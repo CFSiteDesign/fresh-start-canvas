@@ -1,0 +1,73 @@
+# UNI Advisors: build plan
+
+Started 25 September 2026. Client: Mad Monkey Hostels. Built by TheoroX.
+
+## The programme
+
+Students at different universities rep Mad Monkey. Each advisor gets 6 free stays a month plus other perks and keeps 100% of the commission on what they bring in. The goal is brand spread, not profit. The client's pain is doing all the Instagram outreach by hand.
+
+## What we are building
+
+One desk that finds the right students, writes to them, holds the conversation and hands warm ones into onboarding. Two moving parts:
+
+1. **Desk** (Lovable app, this repo). The CRM the client's team logs into. Prospects, send queue with approve buttons, inbox, universities coverage, advisors, settings, engine health.
+2. **Engine** (`engine/`, Python). A worker that holds the Instagram session and does the actual Instagram work through instagrapi (the private mobile API, actively maintained, v3.0.14 as of Sep 2026). Claude API does the thinking inside the engine: sourcing decisions, opener drafts, reply triage and reply drafts.
+
+They share one Supabase database (Lovable Cloud). The desk reads and writes with a logged-in user. The engine uses the service key.
+
+## Why this shape
+
+- The official Instagram API cannot start a conversation, so cold DMs have to go through the account itself. instagrapi is the most maintained way to do that and gives us reads (hashtags, locations, profiles, followers) and DMs (send, inbox, reply) in one client.
+- We searched for something off the shelf first (25 Sep 2026). Cloud cold-DM tools exist (InstaOutreach, ColdmsPro, Coldabry, Apify bulk DM actors) but they are one-way senders with CSV uploads. None of them source, score, hold a conversation, or plug into a CRM. The Apify DM actors also want the account's session cookies handed to a third party. Owning the engine is the same call we made for TheoroX Outreach OS.
+- The risk is the account, not the code. Instagram action-blocks or suspends accounts that behave like bots. Everything in the engine is built around staying under that line. See guards below.
+
+## The account
+
+Recommended: a **dedicated programme account** (for example @madmonkey.uni), warmed up properly, run from one fixed IP. Never the main brand account. If the dedicated account gets restricted, the brand loses nothing.
+
+Warm-up before any automated send: real profile, bio, link, 9+ posts, follow the target unis and societies, a week or two of normal manual use from the same phone or proxy.
+
+## Guards (engine)
+
+| Guard | Rule |
+| --- | --- |
+| Daily cap | Week 1: 10 DMs, week 2: 20, week 3: 30, then 40. Never above `daily_cap` on the account row. |
+| Pacing | 4 to 12 minutes between sends, randomised. Reads 2 to 6 seconds apart, 150 reads an hour max. |
+| Send window | Only inside the account's window (default 09:00 to 21:00 local, 7 days, students are not office hours). |
+| One touch | One opener per handle ever. One follow-up at most, 5+ days later, only if no reply. Opt-out list honoured forever. |
+| Content | Openers under 300 characters, no links in the first message, one specific detail from their profile, one clear question, first-name sign-off. |
+| Hard stop | ChallengeRequired, FeedbackRequired, LoginRequired, SentryBlock, AccountSuspended: engine pauses the account, records the reason, and waits for a human. PleaseWaitFewMinutes and RateLimit: cooldown then resume. |
+| Fixed IP | `IG_PROXY` (residential or mobile) set from the first login. Logging in from new IPs is what triggers challenges. |
+| Session | Login once interactively (`login.py`), session and device saved to `engine/data/session.json`, reused on every run. |
+
+## Data model (Supabase)
+
+`universities`, `prospects`, `dm_queue`, `conversations`, `messages`, `jobs`, `ig_accounts`, `advisors`, `settings`. See `supabase/migrations/20260925000000_uni_advisors.sql`.
+
+Prospect stages: sourced → qualified → queued → sent → replied → interested → applied → onboarded → active. Side exits: declined, unreachable, opted_out.
+
+## Agents (Claude API, inside the engine)
+
+| Agent | Model | Job |
+| --- | --- | --- |
+| Sourcing | claude-sonnet-5, thinking off | Given a university and seeds (hashtags, society accounts, location), reads posts and profiles through the engine's tools, scores fit in words with a reason, saves prospects. Stops when the uni has enough. |
+| Opener | claude-opus-5-5 | Writes the first DM from the profile, the programme brief and the voice rules. Goes to `dm_queue` as a draft for approval. |
+| Triage | claude-haiku-4-5, thinking off | Labels every inbound message: interested, question, not_interested, other, needs_human. |
+| Reply | claude-opus-5-5 | Drafts the reply from the conversation and the programme FAQ. Draft until the team switches on auto-reply for safe intents. |
+
+The ideal profile lives in `engine/uni/prompts.py` and in `settings.ideal_profile` so the client can tune it without a deploy.
+
+## Build order
+
+1. **Scaffold (done 25 Sep):** rename, plan, schema, engine with guards, instagrapi wrapper, agents, worker, login script.
+2. **Database:** enable Lovable Cloud, apply the migration, generate types, seed the account row and settings.
+3. **Desk UI:** Prospects (with fit words and the reason on hover), Queue (approve, edit, approve all once past week 1), Inbox (threads, drafts, send), Universities (coverage map), Settings (brief, FAQ, sender name, window, caps), Health (engine status, sent today, pauses).
+4. **First real run:** dedicated account, proxy, `login.py`, one university, 10 approved openers, watch for a week.
+5. **Then:** society email lane (reuse Outreach OS mailer), Creator Hub "Uni Advisor" tier for codes and commission, advisor performance.
+
+## Decisions still open
+
+- Which Instagram account sends (dedicated recommended).
+- Where the engine runs long term: Charlie's Mac for the pilot, then a small always-on box or VPS with the same proxy.
+- Which countries and universities first, and advisors per university (default 2).
+- Who approves replies during the draft period.

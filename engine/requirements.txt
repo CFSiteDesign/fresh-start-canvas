@@ -1,0 +1,5 @@
+instagrapi>=3.0.14
+supabase>=2.0
+anthropic>=1.8
+python-dotenv>=1.0
+pillow>=10
