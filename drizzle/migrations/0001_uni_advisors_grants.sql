@@ -1,0 +1,2 @@
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.universities, public.prospects, public.ig_accounts, public.dm_queue, public.conversations, public.messages, public.jobs, public.advisors, public.settings TO authenticated;
+GRANT ALL ON public.universities, public.prospects, public.ig_accounts, public.dm_queue, public.conversations, public.messages, public.jobs, public.advisors, public.settings TO service_role;
