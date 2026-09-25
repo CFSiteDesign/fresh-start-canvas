@@ -9,50 +9,246 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as DeskRouteImport } from './routes/_desk'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as DeskIndexRouteImport } from './routes/_desk/index'
+import { Route as DeskAdvisorsRouteImport } from './routes/_desk/advisors'
+import { Route as DeskEngineRouteImport } from './routes/_desk/engine'
+import { Route as DeskInboxRouteImport } from './routes/_desk/inbox'
+import { Route as DeskProspectsRouteImport } from './routes/_desk/prospects'
+import { Route as DeskQueueRouteImport } from './routes/_desk/queue'
+import { Route as DeskSettingsRouteImport } from './routes/_desk/settings'
+import { Route as DeskUniversitiesRouteImport } from './routes/_desk/universities'
 
-const IndexRoute = IndexRouteImport.update({
+const DeskRoute = DeskRouteImport.update({
+  id: '/_desk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeskIndexRoute = DeskIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskAdvisorsRoute = DeskAdvisorsRouteImport.update({
+  id: '/advisors',
+  path: '/advisors',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskEngineRoute = DeskEngineRouteImport.update({
+  id: '/engine',
+  path: '/engine',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskInboxRoute = DeskInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskProspectsRoute = DeskProspectsRouteImport.update({
+  id: '/prospects',
+  path: '/prospects',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskQueueRoute = DeskQueueRouteImport.update({
+  id: '/queue',
+  path: '/queue',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskSettingsRoute = DeskSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskUniversitiesRoute = DeskUniversitiesRouteImport.update({
+  id: '/universities',
+  path: '/universities',
+  getParentRoute: () => DeskRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof DeskIndexRoute
+  '/login': typeof LoginRoute
+  '/advisors': typeof DeskAdvisorsRoute
+  '/engine': typeof DeskEngineRoute
+  '/inbox': typeof DeskInboxRoute
+  '/prospects': typeof DeskProspectsRoute
+  '/queue': typeof DeskQueueRoute
+  '/settings': typeof DeskSettingsRoute
+  '/universities': typeof DeskUniversitiesRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/advisors': typeof DeskAdvisorsRoute
+  '/engine': typeof DeskEngineRoute
+  '/inbox': typeof DeskInboxRoute
+  '/prospects': typeof DeskProspectsRoute
+  '/queue': typeof DeskQueueRoute
+  '/settings': typeof DeskSettingsRoute
+  '/universities': typeof DeskUniversitiesRoute
+  '/': typeof DeskIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_desk': typeof DeskRouteWithChildren
+  '/login': typeof LoginRoute
+  '/_desk/advisors': typeof DeskAdvisorsRoute
+  '/_desk/engine': typeof DeskEngineRoute
+  '/_desk/inbox': typeof DeskInboxRoute
+  '/_desk/prospects': typeof DeskProspectsRoute
+  '/_desk/queue': typeof DeskQueueRoute
+  '/_desk/settings': typeof DeskSettingsRoute
+  '/_desk/universities': typeof DeskUniversitiesRoute
+  '/_desk/': typeof DeskIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/advisors'
+    | '/engine'
+    | '/inbox'
+    | '/prospects'
+    | '/queue'
+    | '/settings'
+    | '/universities'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/login'
+    | '/advisors'
+    | '/engine'
+    | '/inbox'
+    | '/prospects'
+    | '/queue'
+    | '/settings'
+    | '/universities'
+    | '/'
+  id:
+    | '__root__'
+    | '/_desk'
+    | '/login'
+    | '/_desk/advisors'
+    | '/_desk/engine'
+    | '/_desk/inbox'
+    | '/_desk/prospects'
+    | '/_desk/queue'
+    | '/_desk/settings'
+    | '/_desk/universities'
+    | '/_desk/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  DeskRoute: typeof DeskRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_desk': {
+      id: '/_desk'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof DeskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_desk/': {
+      id: '/_desk/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof DeskIndexRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/advisors': {
+      id: '/_desk/advisors'
+      path: '/advisors'
+      fullPath: '/advisors'
+      preLoaderRoute: typeof DeskAdvisorsRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/engine': {
+      id: '/_desk/engine'
+      path: '/engine'
+      fullPath: '/engine'
+      preLoaderRoute: typeof DeskEngineRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/inbox': {
+      id: '/_desk/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof DeskInboxRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/prospects': {
+      id: '/_desk/prospects'
+      path: '/prospects'
+      fullPath: '/prospects'
+      preLoaderRoute: typeof DeskProspectsRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/queue': {
+      id: '/_desk/queue'
+      path: '/queue'
+      fullPath: '/queue'
+      preLoaderRoute: typeof DeskQueueRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/settings': {
+      id: '/_desk/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof DeskSettingsRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/universities': {
+      id: '/_desk/universities'
+      path: '/universities'
+      fullPath: '/universities'
+      preLoaderRoute: typeof DeskUniversitiesRouteImport
+      parentRoute: typeof DeskRoute
     }
   }
 }
 
+interface DeskRouteChildren {
+  DeskAdvisorsRoute: typeof DeskAdvisorsRoute
+  DeskEngineRoute: typeof DeskEngineRoute
+  DeskInboxRoute: typeof DeskInboxRoute
+  DeskProspectsRoute: typeof DeskProspectsRoute
+  DeskQueueRoute: typeof DeskQueueRoute
+  DeskSettingsRoute: typeof DeskSettingsRoute
+  DeskUniversitiesRoute: typeof DeskUniversitiesRoute
+  DeskIndexRoute: typeof DeskIndexRoute
+}
+
+const DeskRouteChildren: DeskRouteChildren = {
+  DeskAdvisorsRoute: DeskAdvisorsRoute,
+  DeskEngineRoute: DeskEngineRoute,
+  DeskInboxRoute: DeskInboxRoute,
+  DeskProspectsRoute: DeskProspectsRoute,
+  DeskQueueRoute: DeskQueueRoute,
+  DeskSettingsRoute: DeskSettingsRoute,
+  DeskUniversitiesRoute: DeskUniversitiesRoute,
+  DeskIndexRoute: DeskIndexRoute,
+}
+
+const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  DeskRoute: DeskRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

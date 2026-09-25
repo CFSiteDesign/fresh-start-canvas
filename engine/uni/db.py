@@ -14,8 +14,11 @@ def now_iso() -> str:
 
 
 class DB:
-    def __init__(self, url: str, key: str):
+    def __init__(self, url: str, key: str, *, email: str = "", password: str = ""):
         self.sb: Client = create_client(url, key)
+        if email and password:
+            # Publishable key plus a team login: RLS "team all" gives full access.
+            self.sb.auth.sign_in_with_password({"email": email, "password": password})
 
     # Settings ---------------------------------------------------------------
 

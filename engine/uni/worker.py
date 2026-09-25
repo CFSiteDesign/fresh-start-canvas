@@ -30,7 +30,7 @@ def _parse_ts(value: str | None) -> datetime | None:
 class Worker:
     def __init__(self, cfg: Config):
         self.cfg = cfg
-        self.db = DB(cfg.supabase_url, cfg.supabase_key)
+        self.db = DB(cfg.supabase_url, cfg.supabase_key, email="" if cfg.supabase_service_role else cfg.engine_email, password="" if cfg.supabase_service_role else cfg.engine_password)
         self.ig = IG(cfg)
         self.claude = anthropic.Anthropic(api_key=cfg.anthropic_key)
         self.account = self.db.ensure_account(cfg.ig_username)
