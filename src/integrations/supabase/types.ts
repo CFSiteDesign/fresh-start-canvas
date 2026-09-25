@@ -14,7 +14,467 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      advisors: {
+        Row: {
+          created_at: string
+          creator_code: string | null
+          email: string | null
+          id: string
+          ig_username: string | null
+          name: string
+          notes: string | null
+          onboarded_at: string | null
+          phone: string | null
+          prospect_id: string | null
+          status: string
+          university_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          creator_code?: string | null
+          email?: string | null
+          id?: string
+          ig_username?: string | null
+          name: string
+          notes?: string | null
+          onboarded_at?: string | null
+          phone?: string | null
+          prospect_id?: string | null
+          status?: string
+          university_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          creator_code?: string | null
+          email?: string | null
+          id?: string
+          ig_username?: string | null
+          name?: string
+          notes?: string | null
+          onboarded_at?: string | null
+          phone?: string | null
+          prospect_id?: string | null
+          status?: string
+          university_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "advisors_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "advisors_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          archived: boolean
+          created_at: string
+          id: string
+          ig_thread_id: string
+          ig_user_id: string | null
+          ig_username: string | null
+          intent: Database["public"]["Enums"]["message_intent"] | null
+          last_direction: string | null
+          last_message_at: string | null
+          needs_human: boolean
+          prospect_id: string | null
+          unread: boolean
+        }
+        Insert: {
+          archived?: boolean
+          created_at?: string
+          id?: string
+          ig_thread_id: string
+          ig_user_id?: string | null
+          ig_username?: string | null
+          intent?: Database["public"]["Enums"]["message_intent"] | null
+          last_direction?: string | null
+          last_message_at?: string | null
+          needs_human?: boolean
+          prospect_id?: string | null
+          unread?: boolean
+        }
+        Update: {
+          archived?: boolean
+          created_at?: string
+          id?: string
+          ig_thread_id?: string
+          ig_user_id?: string | null
+          ig_username?: string | null
+          intent?: Database["public"]["Enums"]["message_intent"] | null
+          last_direction?: string | null
+          last_message_at?: string | null
+          needs_human?: boolean
+          prospect_id?: string | null
+          unread?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dm_queue: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          body: string
+          created_at: string
+          error: string | null
+          id: string
+          ig_item_id: string | null
+          ig_thread_id: string | null
+          kind: Database["public"]["Enums"]["dm_kind"]
+          model: string | null
+          prospect_id: string
+          scheduled_after: string | null
+          sent_at: string | null
+          status: Database["public"]["Enums"]["dm_status"]
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          ig_item_id?: string | null
+          ig_thread_id?: string | null
+          kind?: Database["public"]["Enums"]["dm_kind"]
+          model?: string | null
+          prospect_id: string
+          scheduled_after?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["dm_status"]
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          ig_item_id?: string | null
+          ig_thread_id?: string | null
+          kind?: Database["public"]["Enums"]["dm_kind"]
+          model?: string | null
+          prospect_id?: string
+          scheduled_after?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["dm_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dm_queue_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ig_accounts: {
+        Row: {
+          cooldown_until: string | null
+          created_at: string
+          daily_cap: number
+          id: string
+          last_seen_at: string | null
+          last_sent_at: string | null
+          send_window_end: string
+          send_window_start: string
+          sent_today: number
+          sent_today_date: string | null
+          status: Database["public"]["Enums"]["account_status"]
+          status_reason: string | null
+          timezone: string
+          username: string
+          warmup_started_at: string | null
+        }
+        Insert: {
+          cooldown_until?: string | null
+          created_at?: string
+          daily_cap?: number
+          id?: string
+          last_seen_at?: string | null
+          last_sent_at?: string | null
+          send_window_end?: string
+          send_window_start?: string
+          sent_today?: number
+          sent_today_date?: string | null
+          status?: Database["public"]["Enums"]["account_status"]
+          status_reason?: string | null
+          timezone?: string
+          username: string
+          warmup_started_at?: string | null
+        }
+        Update: {
+          cooldown_until?: string | null
+          created_at?: string
+          daily_cap?: number
+          id?: string
+          last_seen_at?: string | null
+          last_sent_at?: string | null
+          send_window_end?: string
+          send_window_start?: string
+          sent_today?: number
+          sent_today_date?: string | null
+          status?: Database["public"]["Enums"]["account_status"]
+          status_reason?: string | null
+          timezone?: string
+          username?: string
+          warmup_started_at?: string | null
+        }
+        Relationships: []
+      }
+      jobs: {
+        Row: {
+          created_at: string
+          finished_at: string | null
+          id: string
+          kind: Database["public"]["Enums"]["job_kind"]
+          log: Json
+          params: Json
+          requested_by: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["job_status"]
+          summary: string | null
+        }
+        Insert: {
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["job_kind"]
+          log?: Json
+          params?: Json
+          requested_by?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          summary?: string | null
+        }
+        Update: {
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["job_kind"]
+          log?: Json
+          params?: Json
+          requested_by?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          summary?: string | null
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          body: string | null
+          conversation_id: string
+          created_at: string
+          direction: string
+          id: string
+          ig_item_id: string
+          intent: Database["public"]["Enums"]["message_intent"] | null
+          item_type: string | null
+          raw: Json | null
+          sent_at: string
+        }
+        Insert: {
+          body?: string | null
+          conversation_id: string
+          created_at?: string
+          direction: string
+          id?: string
+          ig_item_id: string
+          intent?: Database["public"]["Enums"]["message_intent"] | null
+          item_type?: string | null
+          raw?: Json | null
+          sent_at: string
+        }
+        Update: {
+          body?: string | null
+          conversation_id?: string
+          created_at?: string
+          direction?: string
+          id?: string
+          ig_item_id?: string
+          intent?: Database["public"]["Enums"]["message_intent"] | null
+          item_type?: string | null
+          raw?: Json | null
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prospects: {
+        Row: {
+          bio: string | null
+          created_at: string
+          external_url: string | null
+          fit: Database["public"]["Enums"]["fit_level"] | null
+          fit_reason: string | null
+          followers: number | null
+          following: number | null
+          full_name: string | null
+          id: string
+          ig_user_id: string | null
+          ig_username: string
+          is_private: boolean
+          is_verified: boolean
+          last_synced_at: string | null
+          opt_out: boolean
+          posts: number | null
+          profile_pic_url: string | null
+          signals: Json
+          source: string | null
+          source_detail: string | null
+          stage: Database["public"]["Enums"]["prospect_stage"]
+          university_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string
+          external_url?: string | null
+          fit?: Database["public"]["Enums"]["fit_level"] | null
+          fit_reason?: string | null
+          followers?: number | null
+          following?: number | null
+          full_name?: string | null
+          id?: string
+          ig_user_id?: string | null
+          ig_username: string
+          is_private?: boolean
+          is_verified?: boolean
+          last_synced_at?: string | null
+          opt_out?: boolean
+          posts?: number | null
+          profile_pic_url?: string | null
+          signals?: Json
+          source?: string | null
+          source_detail?: string | null
+          stage?: Database["public"]["Enums"]["prospect_stage"]
+          university_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string
+          external_url?: string | null
+          fit?: Database["public"]["Enums"]["fit_level"] | null
+          fit_reason?: string | null
+          followers?: number | null
+          following?: number | null
+          full_name?: string | null
+          id?: string
+          ig_user_id?: string | null
+          ig_username?: string
+          is_private?: boolean
+          is_verified?: boolean
+          last_synced_at?: string | null
+          opt_out?: boolean
+          posts?: number | null
+          profile_pic_url?: string | null
+          signals?: Json
+          source?: string | null
+          source_detail?: string | null
+          stage?: Database["public"]["Enums"]["prospect_stage"]
+          university_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prospects_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
+      universities: {
+        Row: {
+          city: string | null
+          country: string
+          created_at: string
+          hashtags: string[]
+          id: string
+          ig_handles: string[]
+          location_query: string | null
+          name: string
+          notes: string | null
+          short_name: string | null
+          society_directory_url: string | null
+          target_advisors: number
+        }
+        Insert: {
+          city?: string | null
+          country: string
+          created_at?: string
+          hashtags?: string[]
+          id?: string
+          ig_handles?: string[]
+          location_query?: string | null
+          name: string
+          notes?: string | null
+          short_name?: string | null
+          society_directory_url?: string | null
+          target_advisors?: number
+        }
+        Update: {
+          city?: string | null
+          country?: string
+          created_at?: string
+          hashtags?: string[]
+          id?: string
+          ig_handles?: string[]
+          location_query?: string | null
+          name?: string
+          notes?: string | null
+          short_name?: string | null
+          society_directory_url?: string | null
+          target_advisors?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +483,37 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      account_status: "active" | "paused" | "cooldown" | "logged_out"
+      dm_kind: "opener" | "followup" | "reply"
+      dm_status:
+        | "draft"
+        | "approved"
+        | "sending"
+        | "sent"
+        | "failed"
+        | "cancelled"
+      fit_level: "strong" | "good" | "possible" | "no"
+      job_kind: "source" | "draft_openers" | "sync"
+      job_status: "queued" | "running" | "done" | "failed" | "cancelled"
+      message_intent:
+        | "interested"
+        | "question"
+        | "not_interested"
+        | "other"
+        | "needs_human"
+      prospect_stage:
+        | "sourced"
+        | "qualified"
+        | "queued"
+        | "sent"
+        | "replied"
+        | "interested"
+        | "applied"
+        | "onboarded"
+        | "active"
+        | "declined"
+        | "unreachable"
+        | "opted_out"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +640,41 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      account_status: ["active", "paused", "cooldown", "logged_out"],
+      dm_kind: ["opener", "followup", "reply"],
+      dm_status: [
+        "draft",
+        "approved",
+        "sending",
+        "sent",
+        "failed",
+        "cancelled",
+      ],
+      fit_level: ["strong", "good", "possible", "no"],
+      job_kind: ["source", "draft_openers", "sync"],
+      job_status: ["queued", "running", "done", "failed", "cancelled"],
+      message_intent: [
+        "interested",
+        "question",
+        "not_interested",
+        "other",
+        "needs_human",
+      ],
+      prospect_stage: [
+        "sourced",
+        "qualified",
+        "queued",
+        "sent",
+        "replied",
+        "interested",
+        "applied",
+        "onboarded",
+        "active",
+        "declined",
+        "unreachable",
+        "opted_out",
+      ],
+    },
   },
 } as const
