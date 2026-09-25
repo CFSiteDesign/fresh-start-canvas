@@ -22,6 +22,11 @@ export function emailFor(value: string): string {
   return v.includes("@") ? v : `${v}@${TEAM_DOMAIN}`;
 }
 
+// Local testing only: with VITE_DEV_LOGIN_PASSWORD set in .env.local (gitignored)
+// and the app running in dev, the password box can be left empty. The account is
+// created on first use with that password. Never active on the published site.
+const DEV_PASSWORD: string | undefined = import.meta.env.DEV ? import.meta.env["VITE_DEV_LOGIN_PASSWORD"] : undefined;
+
 function Login() {
   const navigate = useNavigate();
   const { session, loading } = useAuth();
@@ -38,10 +43,16 @@ function Login() {
     e.preventDefault();
     setBusy(true);
     const address = emailFor(email);
-    const { error } =
-      mode === "in"
-        ? await supabase.auth.signInWithPassword({ email: address, password })
-        : await supabase.auth.signUp({ email: address, password });
+    const shortcut = !password && !!DEV_PASSWORD;
+    const secret = shortcut ? DEV_PASSWORD! : password;
+    let { error } =
+      mode === "in" || shortcut
+        ? await supabase.auth.signInWithPassword({ email: address, password: secret })
+        : await supabase.auth.signUp({ email: address, password: secret });
+    if (error && shortcut && /invalid login credentials/i.test(error.message)) {
+      // First time on this machine: create the account with the dev password.
+      ({ error } = await supabase.auth.signUp({ email: address, password: secret }));
+    }
     setBusy(false);
     if (error) {
       toast.error(error.message);
@@ -60,8 +71,8 @@ function Login() {
           <Field label="Username" hint={email && !email.includes("@") ? `Signs in as ${emailFor(email)}` : undefined}>
             <Input type="text" autoComplete="username" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin" />
           </Field>
-          <Field label="Password">
-            <Input type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <Field label={DEV_PASSWORD ? "Password (optional on this machine)" : "Password"} hint={DEV_PASSWORD ? "Local testing shortcut. The published site always asks." : undefined}>
+            <Input type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required={!DEV_PASSWORD} minLength={DEV_PASSWORD ? undefined : 8} value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <Button type="submit" disabled={busy}>
             {busy ? "One moment" : mode === "in" ? "Sign in" : "Create account"}
