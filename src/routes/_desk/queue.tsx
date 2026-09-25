@@ -1,17 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { useAccount } from "@/components/desk/shell";
-import { Avatar, Empty, PageHeader, Pill } from "@/components/desk/ui";
-import { initials, shortDate, timeAgo, warmup, type Prospect, type QueueItem } from "@/lib/desk";
+import { Avatar, Btn, Empty, Headline, Panel, Segmented, SkeletonRows, Tag, cn, toast } from "@/components/desk/kit";
+import { capLabel, shortDate, timeAgo, type Prospect, type QueueItem } from "@/lib/desk";
 import { useAuth } from "@/lib/auth";
 import { useLiveTables } from "@/lib/realtime";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_desk/queue")({
   component: Queue,
@@ -20,17 +16,18 @@ export const Route = createFileRoute("/_desk/queue")({
 type Row = QueueItem & { prospects: Pick<Prospect, "ig_username" | "full_name" | "profile_pic_url" | "fit_reason"> | null };
 
 const TABS = [
-  { key: "draft", label: "Waiting for you" },
-  { key: "approved", label: "Approved, sending" },
-  { key: "sent", label: "Sent" },
-  { key: "failed", label: "Failed" },
+  ["draft", "Waiting for you", "Written by the engine, not sent. Approve, edit or drop each one."],
+  ["approved", "Approved", "Going out one at a time inside the sending hours, a few minutes apart."],
+  ["sent", "Sent", "Delivered to their inbox or requests folder."],
+  ["failed", "Failed", "Instagram refused or the account was paused mid-send."],
 ] as const;
+type Tab = (typeof TABS)[number][0];
 
 function Queue() {
   const queryClient = useQueryClient();
   const { session } = useAuth();
   const { data: account } = useAccount();
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("draft");
+  const [tab, setTab] = useState<Tab>("draft");
   const [edits, setEdits] = useState<Record<string, string>>({});
 
   useLiveTables(["dm_queue"], [["queue"]]);
@@ -52,10 +49,10 @@ function Queue() {
   const { data: counts } = useQuery({
     queryKey: ["queue", "counts"],
     queryFn: async () => {
-      const out: Record<string, number> = {};
-      for (const t of TABS) {
-        const { count } = await supabase.from("dm_queue").select("id", { count: "exact", head: true }).eq("status", t.key);
-        out[t.key] = count ?? 0;
+      const out: Partial<Record<Tab, number>> = {};
+      for (const [key] of TABS) {
+        const { count } = await supabase.from("dm_queue").select("id", { count: "exact", head: true }).eq("status", key);
+        out[key] = count ?? 0;
       }
       return out;
     },
@@ -84,99 +81,72 @@ function Queue() {
       return;
     }
     patch.mutate({ ids: [row.id], fields: { body, status: "approved", approved_at: new Date().toISOString(), approved_by: session?.user.id ?? null } });
+    toast.success("Approved. It goes out in the next free slot.");
   }
 
   function approveAll() {
     if (!rows?.length) return;
-    if (warmup(account).week <= 1) {
-      toast.error("Approve all unlocks after the first warm-up week. Approve one at a time for now.");
-      return;
-    }
     patch.mutate({ ids: rows.map((r) => r.id), fields: { status: "approved", approved_at: new Date().toISOString(), approved_by: session?.user.id ?? null } });
+    toast.success(`${rows.length} approved.`);
   }
 
-  const w = warmup(account);
-
   return (
-    <>
-      <PageHeader
-        title="Queue"
-        blurb={`Every message the engine wants to send. Nothing goes out until someone approves it. Today: ${account?.sent_today ?? 0} of ${w.cap} sent.`}
-        actions={
-          tab === "draft" && (
-            <Button variant="outline" onClick={approveAll} disabled={!rows?.length || patch.isPending}>
-              Approve all
-            </Button>
-          )
-        }
-      />
-      <div className="mb-4 flex flex-wrap gap-1">
-        {TABS.map((t) => (
-          <button key={t.key} type="button" onClick={() => setTab(t.key)} className={cn("rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground", tab === t.key && "bg-secondary text-foreground")}>
-            {t.label}
-            {counts?.[t.key] != null && <span className="ml-2 text-xs tabular-nums">{counts[t.key]}</span>}
-          </button>
-        ))}
+    <div className="space-y-6">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <Headline title="Queue" sub={`Every message the engine wants to send. Nothing goes out without a yes. Today ${account?.sent_today ?? 0} sent, ${capLabel(account)}.`} />
+        <div className="flex items-center gap-2">
+          <Segmented id="queue" value={tab} onChange={setTab} options={TABS.map(([k, l, t]) => ({ value: k, label: l, tip: t, count: counts?.[k] }))} />
+          {tab === "draft" && (
+            <Btn onClick={approveAll} disabled={!rows?.length || patch.isPending} tip="Approves everything waiting. They go out one after another, spaced by the gap in Settings." tipAlign="right">Approve all</Btn>
+          )}
+        </div>
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading</p>
+        <Panel><SkeletonRows rows={4} /></Panel>
       ) : !rows?.length ? (
-        <Empty title={tab === "draft" ? "Nothing waiting" : "Nothing here"} blurb={tab === "draft" ? "Press Write openers on the Prospects page when there are qualified students." : undefined} />
+        <Panel><Empty text={tab === "draft" ? "Nothing waiting for you" : "Nothing here"} hint={tab === "draft" ? "When there are qualified students, press Write openers on the Prospects page." : undefined} /></Panel>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <div className="space-y-4">
           {rows.map((row) => {
             const value = edits[row.id] ?? row.body;
+            const over = row.kind !== "reply" && value.length > 300;
             return (
-              <li key={row.id} className="rounded-xl border border-border bg-card p-4">
-                <div className="flex items-start gap-3">
-                  <Avatar src={row.prospects?.profile_pic_url} text={initials(row.prospects?.full_name, row.prospects?.ig_username ?? "?")} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-medium">
-                        @{row.prospects?.ig_username ?? "unknown"}
-                        {row.prospects?.full_name && <span className="ml-2 font-normal text-muted-foreground">{row.prospects.full_name}</span>}
-                      </p>
-                      <Pill>{row.kind === "opener" ? "First message" : row.kind === "followup" ? "Follow-up" : "Reply"}</Pill>
-                      <span className="ml-auto text-xs text-muted-foreground">{row.sent_at ? `Sent ${shortDate(row.sent_at)}` : timeAgo(row.created_at)}</span>
-                    </div>
-                    {row.prospects?.fit_reason && <p className="mt-1 text-xs text-muted-foreground">{row.prospects.fit_reason}</p>}
-                    {tab === "draft" ? (
-                      <Textarea className="mt-3 min-h-24 text-sm" value={value} onChange={(e) => setEdits({ ...edits, [row.id]: e.target.value })} />
-                    ) : (
-                      <p className="mt-3 whitespace-pre-wrap text-sm">{row.body}</p>
+              <Panel key={row.id}>
+                <div className="flex items-center gap-3 px-4 h-12 border-b border-line">
+                  <Avatar name={row.prospects?.full_name || row.prospects?.ig_username} src={row.prospects?.profile_pic_url} size={28} />
+                  <div className="min-w-0 flex-1 text-[13.5px] truncate">
+                    <span className="font-medium text-ink">@{row.prospects?.ig_username ?? "unknown"}</span>
+                    {row.prospects?.full_name && <span className="ml-2 text-secondary">{row.prospects.full_name}</span>}
+                  </div>
+                  <Tag tone={row.kind === "reply" ? "magenta" : row.kind === "followup" ? "gold" : "violet"}>{row.kind === "opener" ? "First message" : row.kind === "followup" ? "Follow-up" : "Reply"}</Tag>
+                  <span className="text-[12px] text-muted tabular-nums">{row.sent_at ? shortDate(row.sent_at) : timeAgo(row.created_at)}</span>
+                </div>
+                <div className="p-4 space-y-3">
+                  {row.prospects?.fit_reason && <div className="text-[12.5px] text-secondary">{row.prospects.fit_reason}</div>}
+                  {tab === "draft" ? (
+                    <textarea className="input text-[14px] leading-[1.6]" rows={4} value={value} onChange={(e) => setEdits({ ...edits, [row.id]: e.target.value })} />
+                  ) : (
+                    <p className="text-[14px] leading-[1.6] text-ink whitespace-pre-wrap">{row.body}</p>
+                  )}
+                  {row.error && <div className="text-[12.5px] text-danger">{row.error}</div>}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {tab === "draft" && (
+                      <>
+                        <Btn variant="primary" onClick={() => approve(row)} disabled={patch.isPending || over} tip="Sends this exact text in the next free slot inside the sending hours.">Approve</Btn>
+                        <Btn onClick={() => patch.mutate({ ids: [row.id], fields: { status: "cancelled" } })} tip="Drops the draft. The student stays qualified.">Drop</Btn>
+                        <span className={cn("ml-auto text-[12px] tabular-nums", over ? "text-danger" : "text-muted")}>{value.length} of 300</span>
+                      </>
                     )}
-                    {row.error && <p className="mt-2 text-xs text-bad">{row.error}</p>}
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      {tab === "draft" && (
-                        <>
-                          <Button size="sm" onClick={() => approve(row)} disabled={patch.isPending}>
-                            Approve
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={() => patch.mutate({ ids: [row.id], fields: { status: "cancelled" } })}>
-                            Drop
-                          </Button>
-                          <span className={cn("ml-auto text-xs tabular-nums", value.length > 300 && row.kind !== "reply" ? "text-bad" : "text-muted-foreground")}>{value.length} characters</span>
-                        </>
-                      )}
-                      {tab === "approved" && (
-                        <Button size="sm" variant="outline" onClick={() => patch.mutate({ ids: [row.id], fields: { status: "draft", approved_at: null } })}>
-                          Hold
-                        </Button>
-                      )}
-                      {tab === "failed" && (
-                        <Button size="sm" variant="outline" onClick={() => patch.mutate({ ids: [row.id], fields: { status: "draft", error: null } })}>
-                          Back to drafts
-                        </Button>
-                      )}
-                    </div>
+                    {tab === "approved" && <Btn size="sm" onClick={() => patch.mutate({ ids: [row.id], fields: { status: "draft", approved_at: null } })} tip="Pulls it back to drafts before it sends.">Hold</Btn>}
+                    {tab === "failed" && <Btn size="sm" onClick={() => patch.mutate({ ids: [row.id], fields: { status: "draft", error: null } })}>Back to drafts</Btn>}
                   </div>
                 </div>
-              </li>
+              </Panel>
             );
           })}
-        </ul>
+        </div>
       )}
-    </>
+    </div>
   );
 }

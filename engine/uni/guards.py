@@ -1,31 +1,30 @@
-"""Rules that keep the account under Instagram's radar.
+"""Rules the engine checks before it touches Instagram.
 
-Everything here is pure: no network, no database. The worker asks these
-questions before it touches Instagram.
+Charlie's call, 25 Sep 2026: no warm-up ramp and no built-in daily cap. Every
+limit here is optional and off by default. The desk can set a cap, a sending
+window and a gap between sends; zero means no limit.
+
+Everything here is pure: no network, no database.
 """
 
 from __future__ import annotations
 
 import random
 from collections import deque
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-# Automated sends per day by warm-up week. Week 5 onwards stays at the last value.
-RAMP = [10, 20, 30, 40]
+# Seconds between two reads (profile, hashtag, inbox). Pacing, not a cap.
+READ_GAP_MIN = 1.5
+READ_GAP_MAX = 4.0
 
-# Seconds between two sends.
-SEND_GAP_MIN = 4 * 60
-SEND_GAP_MAX = 12 * 60
+# Reads allowed in any rolling hour. Instagram throttles well before this.
+READS_PER_HOUR = 300
 
-# Seconds between two reads (profile, hashtag, inbox).
-READ_GAP_MIN = 2.0
-READ_GAP_MAX = 6.0
+# Default gap between two sends when the desk has not set one.
+DEFAULT_GAP_MIN_S = 30
+DEFAULT_GAP_MAX_S = 90
 
-# Reads allowed in any rolling hour.
-READS_PER_HOUR = 150
-
-# Follow-up rules.
 OPENER_MAX_CHARS = 300
 REPLY_MAX_CHARS = 600
 
@@ -35,40 +34,31 @@ def local_now(tz: str) -> datetime:
 
 
 def in_send_window(now: datetime, start: time, end: time) -> bool:
-    """True when the local clock sits inside [start, end)."""
+    """True when the local clock sits inside [start, end). A window of 00:00 to 00:00 means always."""
+    if start == end:
+        return True
     current = now.time().replace(second=0, microsecond=0)
-    return start <= current < end
+    if start < end:
+        return start <= current < end
+    return current >= start or current < end  # overnight window
 
 
 def next_window_open(now: datetime, start: time, end: time) -> datetime:
-    """When the window next opens, in the same timezone as `now`."""
     today_open = now.replace(hour=start.hour, minute=start.minute, second=0, microsecond=0)
     if now.time() < start:
         return today_open
     return today_open + timedelta(days=1)
 
 
-def ramp_cap(warmup_started: date | None, today: date, daily_cap: int) -> int:
-    """Daily cap for today, the warm-up ramp capped by the account's own limit."""
-    if warmup_started is None:
-        week = 1
-    else:
-        day = (today - warmup_started).days + 1
-        week = max(1, (day - 1) // 7 + 1)
-    ramp = RAMP[min(week, len(RAMP)) - 1]
-    return max(0, min(ramp, daily_cap))
+def cap_for(daily_cap: int | None) -> int | None:
+    """The daily cap in force. None means no limit."""
+    return daily_cap if daily_cap and daily_cap > 0 else None
 
 
-def warmup_info(warmup_started: date | None, today: date, daily_cap: int) -> dict:
-    cap = ramp_cap(warmup_started, today, daily_cap)
-    if warmup_started is None:
-        return {"day": 0, "week": 1, "cap": cap}
-    day = (today - warmup_started).days + 1
-    return {"day": day, "week": max(1, (day - 1) // 7 + 1), "cap": cap}
-
-
-def send_gap_seconds() -> float:
-    return random.uniform(SEND_GAP_MIN, SEND_GAP_MAX)
+def send_gap_seconds(min_s: float | None = None, max_s: float | None = None) -> float:
+    lo = DEFAULT_GAP_MIN_S if min_s is None else max(0.0, float(min_s))
+    hi = DEFAULT_GAP_MAX_S if max_s is None else max(lo, float(max_s))
+    return random.uniform(lo, hi)
 
 
 def read_gap_seconds() -> float:
@@ -76,7 +66,7 @@ def read_gap_seconds() -> float:
 
 
 def gap_elapsed(last_sent_at: datetime | None, now: datetime, gap_seconds: float) -> bool:
-    if last_sent_at is None:
+    if last_sent_at is None or gap_seconds <= 0:
         return True
     return (now - last_sent_at).total_seconds() >= gap_seconds
 

@@ -13,6 +13,7 @@ import { Route as DeskRouteImport } from './routes/_desk'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DeskIndexRouteImport } from './routes/_desk/index'
 import { Route as DeskAdvisorsRouteImport } from './routes/_desk/advisors'
+import { Route as DeskAssistantRouteImport } from './routes/_desk/assistant'
 import { Route as DeskEngineRouteImport } from './routes/_desk/engine'
 import { Route as DeskInboxRouteImport } from './routes/_desk/inbox'
 import { Route as DeskProspectsRouteImport } from './routes/_desk/prospects'
@@ -37,6 +38,11 @@ const DeskIndexRoute = DeskIndexRouteImport.update({
 const DeskAdvisorsRoute = DeskAdvisorsRouteImport.update({
   id: '/advisors',
   path: '/advisors',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskAssistantRoute = DeskAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
   getParentRoute: () => DeskRoute,
 } as any)
 const DeskEngineRoute = DeskEngineRouteImport.update({
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/': typeof DeskIndexRoute
   '/login': typeof LoginRoute
   '/advisors': typeof DeskAdvisorsRoute
+  '/assistant': typeof DeskAssistantRoute
   '/engine': typeof DeskEngineRoute
   '/inbox': typeof DeskInboxRoute
   '/prospects': typeof DeskProspectsRoute
@@ -84,6 +91,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/advisors': typeof DeskAdvisorsRoute
+  '/assistant': typeof DeskAssistantRoute
   '/engine': typeof DeskEngineRoute
   '/inbox': typeof DeskInboxRoute
   '/prospects': typeof DeskProspectsRoute
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   '/_desk': typeof DeskRouteWithChildren
   '/login': typeof LoginRoute
   '/_desk/advisors': typeof DeskAdvisorsRoute
+  '/_desk/assistant': typeof DeskAssistantRoute
   '/_desk/engine': typeof DeskEngineRoute
   '/_desk/inbox': typeof DeskInboxRoute
   '/_desk/prospects': typeof DeskProspectsRoute
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/advisors'
+    | '/assistant'
     | '/engine'
     | '/inbox'
     | '/prospects'
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/advisors'
+    | '/assistant'
     | '/engine'
     | '/inbox'
     | '/prospects'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/_desk'
     | '/login'
     | '/_desk/advisors'
+    | '/_desk/assistant'
     | '/_desk/engine'
     | '/_desk/inbox'
     | '/_desk/prospects'
@@ -175,6 +187,13 @@ declare module '@tanstack/react-router' {
       path: '/advisors'
       fullPath: '/advisors'
       preLoaderRoute: typeof DeskAdvisorsRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/assistant': {
+      id: '/_desk/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof DeskAssistantRouteImport
       parentRoute: typeof DeskRoute
     }
     '/_desk/engine': {
@@ -224,6 +243,7 @@ declare module '@tanstack/react-router' {
 
 interface DeskRouteChildren {
   DeskAdvisorsRoute: typeof DeskAdvisorsRoute
+  DeskAssistantRoute: typeof DeskAssistantRoute
   DeskEngineRoute: typeof DeskEngineRoute
   DeskInboxRoute: typeof DeskInboxRoute
   DeskProspectsRoute: typeof DeskProspectsRoute
@@ -235,6 +255,7 @@ interface DeskRouteChildren {
 
 const DeskRouteChildren: DeskRouteChildren = {
   DeskAdvisorsRoute: DeskAdvisorsRoute,
+  DeskAssistantRoute: DeskAssistantRoute,
   DeskEngineRoute: DeskEngineRoute,
   DeskInboxRoute: DeskInboxRoute,
   DeskProspectsRoute: DeskProspectsRoute,

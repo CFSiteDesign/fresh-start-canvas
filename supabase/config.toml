@@ -1,1 +1,4 @@
 project_id = "bwzobiacowdhcqinxdwh"
+# The assistant edge function is called by signed-in desk users; the gateway checks the JWT.
+[functions.assistant]
+verify_jwt = true

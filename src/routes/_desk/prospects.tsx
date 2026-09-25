@@ -1,15 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Avatar, Empty, PageHeader, Pill, selectClass } from "@/components/desk/ui";
-import { FIT_LABEL, STAGES, STAGE_LABEL, initials, queueJob, timeAgo, type Fit, type Prospect, type Stage, type University } from "@/lib/desk";
+import { Avatar, Btn, Empty, Field, Headline, Icon, Panel, PanelHeader, Segmented, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
+import { FIT_LABEL, FIT_TONE, STAGES, STAGE_LABEL, STAGE_MEANING, STAGE_TONE, queueJob, timeAgo, type Fit, type Prospect, type Stage, type University } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_desk/prospects")({
   component: Prospects,
@@ -17,13 +13,20 @@ export const Route = createFileRoute("/_desk/prospects")({
 
 type Row = Prospect & { universities: Pick<University, "name" | "short_name"> | null };
 
-const FIT_TONE: Record<Fit, "ok" | "accent" | "neutral" | "bad"> = { strong: "ok", good: "accent", possible: "neutral", no: "bad" };
+const VIEWS = [
+  ["all", "Everyone", "Every student the engine has saved."],
+  ["qualified", "Qualified", "Strong or good fit, no opener written yet. Press Write openers."],
+  ["sourced", "To review", "Possible fits. Qualify them or mark not a fit."],
+  ["sent", "Messaged", "First message sent, waiting on a reply."],
+  ["replied", "Replied", "Wrote back. The conversation is in the Inbox."],
+  ["interested", "Interested", "Said yes. Send the application link."],
+] as const;
+type View = (typeof VIEWS)[number][0];
 
 function Prospects() {
   const queryClient = useQueryClient();
-  const [stage, setStage] = useState<string>("");
-  const [fit, setFit] = useState<string>("");
-  const [uni, setUni] = useState<string>("");
+  const [view, setView] = useState<View>("all");
+  const [uni, setUni] = useState("");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -39,11 +42,11 @@ function Prospects() {
   });
 
   const { data: rows, isLoading } = useQuery({
-    queryKey: ["prospects", stage, fit, uni, search],
+    queryKey: ["prospects", view, uni, search],
     queryFn: async () => {
       let q = supabase.from("prospects").select("*, universities(name, short_name)").order("created_at", { ascending: false }).limit(300);
-      if (stage) q = q.eq("stage", stage as Stage);
-      if (fit) q = q.eq("fit", fit as Fit);
+      if (view === "replied") q = q.in("stage", ["replied", "interested", "applied"]);
+      else if (view !== "all") q = q.eq("stage", view as Stage);
       if (uni) q = q.eq("university_id", uni);
       if (search.trim()) q = q.or(`ig_username.ilike.%${search.trim()}%,full_name.ilike.%${search.trim()}%`);
       const { data, error } = await q;
@@ -63,154 +66,117 @@ function Prospects() {
 
   const draftAll = useMutation({
     mutationFn: () => queueJob("draft_openers", { limit: 30 }),
-    onSuccess: () => toast.success("The engine will write openers for every qualified student."),
+    onSuccess: () => toast.success("The engine will write an opener for every qualified student."),
     onError: (e) => toast.error(e.message),
   });
 
   const current = rows?.find((r) => r.id === selected) ?? null;
 
   return (
-    <>
-      <PageHeader
-        title="Prospects"
-        blurb="Students the engine found. Fit is a call with a reason, hover to read it."
-        actions={
-          <Button onClick={() => draftAll.mutate()} disabled={draftAll.isPending}>
-            Write openers for qualified
-          </Button>
-        }
-      />
-      <div className="mb-4 grid gap-2 sm:grid-cols-4">
-        <Input placeholder="Search handle or name" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select className={selectClass} value={stage} onChange={(e) => setStage(e.target.value)}>
-          <option value="">Every stage</option>
-          {STAGES.map((s) => (
-            <option key={s} value={s}>
-              {STAGE_LABEL[s]}
-            </option>
-          ))}
-        </select>
-        <select className={selectClass} value={fit} onChange={(e) => setFit(e.target.value)}>
-          <option value="">Any fit</option>
-          {(Object.keys(FIT_LABEL) as Fit[]).map((f) => (
-            <option key={f} value={f}>
-              {FIT_LABEL[f]}
-            </option>
-          ))}
-        </select>
-        <select className={selectClass} value={uni} onChange={(e) => setUni(e.target.value)}>
+    <div className="space-y-6">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <Headline title="Prospects" sub="Students the engine found. Fit is a call in words, hover it for the reason." />
+        <Btn variant="primary" onClick={() => draftAll.mutate()} disabled={draftAll.isPending} tip="Asks the engine to write a first message for every qualified student. They land in the Queue as drafts." tipAlign="right">
+          <Icon name="spark" />Write openers
+        </Btn>
+      </div>
+
+      <div className="flex items-center gap-3 flex-wrap">
+        <Segmented id="prospects" value={view} onChange={setView} options={VIEWS.map(([v, l, t]) => ({ value: v, label: l, tip: t }))} />
+        <select className="input w-auto" value={uni} onChange={(e) => setUni(e.target.value)}>
           <option value="">Every university</option>
-          {unis?.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
+          {unis?.map((u) => <option key={u.id} value={u.id}>{u.short_name || u.name}</option>)}
         </select>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
-          {isLoading ? (
-            <p className="p-6 text-sm text-muted-foreground">Loading</p>
-          ) : !rows?.length ? (
-            <div className="p-4">
-              <Empty title="No students here yet" blurb="Add a university and press Find students, or loosen the filters." />
-            </div>
-          ) : (
-            <ul className="divide-y divide-border">
-              {rows.map((r) => (
-                <li key={r.id}>
-                  <button type="button" onClick={() => setSelected(r.id)} className={cn("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-secondary/60", selected === r.id && "bg-secondary")}>
-                    <Avatar src={r.profile_pic_url} text={initials(r.full_name, r.ig_username)} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        @{r.ig_username}
-                        {r.full_name && <span className="ml-2 font-normal text-muted-foreground">{r.full_name}</span>}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {r.universities?.short_name || r.universities?.name || "No university"}
-                        {r.followers != null && ` · ${r.followers.toLocaleString()} followers`}
-                        {` · ${timeAgo(r.created_at)}`}
-                      </p>
-                    </div>
-                    {r.fit && (
-                      <Pill tone={FIT_TONE[r.fit]} title={r.fit_reason ?? undefined}>
-                        {FIT_LABEL[r.fit]}
-                      </Pill>
-                    )}
-                    <Pill>{STAGE_LABEL[r.stage]}</Pill>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="relative ml-auto">
+          <Icon name="search" className="absolute left-2.5 top-2.5 text-muted" />
+          <input className="input pl-8 w-56" placeholder="Handle or name" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
+      </div>
 
-        <aside className="rounded-xl border border-border bg-card p-4">
-          {!current ? (
-            <p className="text-sm text-muted-foreground">Pick a student to see the full profile and the reason for the fit call.</p>
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-6 items-start">
+        <Panel className="overflow-hidden">
+          {isLoading ? (
+            <SkeletonRows rows={6} />
+          ) : !rows?.length ? (
+            <Empty text="No students here yet" hint="Add a university, give it a few seed accounts, and press Find students." />
           ) : (
-            <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <Avatar src={current.profile_pic_url} text={initials(current.full_name, current.ig_username)} size={48} />
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{current.full_name || `@${current.ig_username}`}</p>
-                  <a href={`https://instagram.com/${current.ig_username}`} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground underline-offset-2 hover:underline">
-                    @{current.ig_username} on Instagram
-                  </a>
-                </div>
-              </div>
-              {current.bio && <p className="whitespace-pre-wrap text-sm">{current.bio}</p>}
-              <div className="text-xs text-muted-foreground">
-                {current.followers != null && <span>{current.followers.toLocaleString()} followers · </span>}
-                {current.posts != null && <span>{current.posts} posts · </span>}
-                {current.is_private ? "private" : "public"}
-                {current.source && ` · found via ${current.source}${current.source_detail ? ` (${current.source_detail})` : ""}`}
-              </div>
-              {current.fit && (
-                <div className="rounded-md border border-border p-3">
-                  <Pill tone={FIT_TONE[current.fit]}>{FIT_LABEL[current.fit]}</Pill>
-                  <p className="mt-2 text-sm">{current.fit_reason}</p>
-                  {current.signals && Object.keys(current.signals as object).length > 0 && (
-                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-                      {Object.entries(current.signals as Record<string, unknown>).map(([k, v]) => (
-                        <div key={k} className="contents">
-                          <dt className="text-muted-foreground">{k}</dt>
-                          <dd>{String(v)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
-                </div>
-              )}
-              <label className="block">
-                <span className="text-xs text-muted-foreground">Stage</span>
-                <select className={cn(selectClass, "mt-1")} value={current.stage} onChange={(e) => update.mutate({ id: current.id, patch: { stage: e.target.value as Stage } })}>
-                  {STAGES.map((s) => (
-                    <option key={s} value={s}>
-                      {STAGE_LABEL[s]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {current.stage === "sourced" && (
-                  <Button size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "qualified", fit: current.fit ?? "good" } })}>
-                    Qualify
-                  </Button>
-                )}
-                <Button size="sm" variant="outline" onClick={() => update.mutate({ id: current.id, patch: { stage: "declined" } })}>
-                  Not a fit
-                </Button>
-                <Button size="sm" variant="outline" className="text-bad" onClick={() => update.mutate({ id: current.id, patch: { opt_out: true, stage: "opted_out" } })}>
-                  Never contact
-                </Button>
-              </div>
-              {current.opt_out && <p className="text-xs text-bad">Opted out. The engine will never message this person.</p>}
+            <div>
+              {rows.map((r) => (
+                <button key={r.id} type="button" onClick={() => setSelected(r.id)} className={cn("row", selected === r.id && "selected")}>
+                  <Avatar name={r.full_name || r.ig_username} src={r.profile_pic_url} />
+                  <div className="min-w-0 flex-1 py-2">
+                    <div className="text-[13.5px] text-ink truncate">
+                      <span className="font-medium">@{r.ig_username}</span>
+                      {r.full_name && <span className="ml-2 text-secondary">{r.full_name}</span>}
+                    </div>
+                    <div className="text-[12px] text-muted truncate">
+                      {r.universities?.short_name || r.universities?.name || "No university"}
+                      {r.followers != null && ` · ${r.followers.toLocaleString()} followers`}
+                      {r.fit_reason && ` · ${r.fit_reason}`}
+                    </div>
+                  </div>
+                  {r.fit && <Tag tone={FIT_TONE[r.fit]} tip={r.fit_reason ?? undefined}>{FIT_LABEL[r.fit]}</Tag>}
+                  <Tag tone={STAGE_TONE[r.stage]} tip={STAGE_MEANING[r.stage]}>{STAGE_LABEL[r.stage]}</Tag>
+                  <span className="text-[12px] text-muted tabular-nums w-14 text-right">{timeAgo(r.created_at)}</span>
+                </button>
+              ))}
             </div>
           )}
-        </aside>
+        </Panel>
+
+        <Panel className="xl:sticky xl:top-16">
+          {!current ? (
+            <Empty text="Pick a student" hint="The full profile, the fit reason, and what to do next." />
+          ) : (
+            <>
+              <PanelHeader title={current.full_name || `@${current.ig_username}`} right={<a href={`https://instagram.com/${current.ig_username}`} target="_blank" rel="noreferrer" className="text-[12px] text-secondary hover:text-ink inline-flex items-center gap-1">Instagram <Icon name="external" className="w-3.5 h-3.5" /></a>} />
+              <div className="p-4 space-y-4">
+                <div className="flex items-center gap-3">
+                  <Avatar name={current.full_name || current.ig_username} src={current.profile_pic_url} size={44} />
+                  <div className="min-w-0">
+                    <div className="text-[13.5px] font-medium text-ink truncate">@{current.ig_username}</div>
+                    <div className="text-[12px] text-muted">
+                      {current.followers != null && `${current.followers.toLocaleString()} followers · `}
+                      {current.posts != null && `${current.posts} posts · `}
+                      {current.is_private ? "private" : "public"}
+                    </div>
+                  </div>
+                </div>
+                {current.bio && <p className="text-[13.5px] text-ink whitespace-pre-wrap leading-snug">{current.bio}</p>}
+                {current.fit && (
+                  <div className="rounded-xl sq bg-surface-2 p-3.5">
+                    <Tag tone={FIT_TONE[current.fit]}>{FIT_LABEL[current.fit]}</Tag>
+                    <p className="mt-2 text-[13.5px] text-ink leading-snug">{current.fit_reason}</p>
+                    {current.signals && Object.keys(current.signals as object).length > 0 && (
+                      <div className="mt-3 grid grid-cols-2 gap-3">
+                        {Object.entries(current.signals as Record<string, unknown>).slice(0, 6).map(([k, v]) => <Field key={k} label={k.replace(/_/g, " ")} value={String(v)} />)}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Found via" value={current.source ? `${current.source}${current.source_detail ? ` (${current.source_detail})` : ""}` : null} />
+                  <Field label="Added" value={timeAgo(current.created_at)} />
+                </div>
+                <label className="block">
+                  <span className="text-[12px] text-muted">Stage</span>
+                  <select className="input mt-1" value={current.stage} onChange={(e) => update.mutate({ id: current.id, patch: { stage: e.target.value as Stage } })}>
+                    {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
+                  </select>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {current.stage === "sourced" && (
+                    <Btn variant="primary" size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "qualified", fit: current.fit === "no" || !current.fit ? "good" : current.fit } })} tip="Moves them to Qualified so the next Write openers pass includes them.">Qualify</Btn>
+                  )}
+                  <Btn size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "declined" } })} tip="Not right for the programme. They stay on record so the engine never re-reads them.">Not a fit</Btn>
+                  <Btn variant="danger" size="sm" onClick={() => update.mutate({ id: current.id, patch: { opt_out: true, stage: "opted_out" } })} tip="Blocks every future message to this person, for good.">Never contact</Btn>
+                </div>
+                {current.opt_out && <Tip text="Opted out. The engine will never message this person." align="left"><Tag tone="danger">Never contact</Tag></Tip>}
+              </div>
+            </>
+          )}
+        </Panel>
       </div>
-    </>
+    </div>
   );
 }

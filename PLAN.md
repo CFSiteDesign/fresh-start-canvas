@@ -29,15 +29,17 @@ Warm-up before any automated send: real profile, bio, link, 9+ posts, follow the
 
 ## Guards (engine)
 
+Charlie's call, 25 Sep 2026: **no warm-up ramp and no built-in daily cap.** The engine sends whatever is approved. Every limit below is optional and off unless the desk sets it.
+
 | Guard | Rule |
 | --- | --- |
-| Daily cap | Week 1: 10 DMs, week 2: 20, week 3: 30, then 40. Never above `daily_cap` on the account row. |
-| Pacing | 4 to 12 minutes between sends, randomised. Reads 2 to 6 seconds apart, 150 reads an hour max. |
-| Send window | Only inside the account's window (default 09:00 to 21:00 local, 7 days, students are not office hours). |
-| One touch | One opener per handle ever. One follow-up at most, 5+ days later, only if no reply. Opt-out list honoured forever. |
-| Content | Openers under 300 characters, no links in the first message, one specific detail from their profile, one clear question, first-name sign-off. |
-| Hard stop | ChallengeRequired, FeedbackRequired, LoginRequired, SentryBlock, AccountSuspended: engine pauses the account, records the reason, and waits for a human. PleaseWaitFewMinutes and RateLimit: cooldown then resume. |
-| Fixed IP | `IG_PROXY` (residential or mobile) set from the first login. Logging in from new IPs is what triggers challenges. |
+| Daily cap | Off by default (0). Settings can set a ceiling. |
+| Gap between sends | Random 30 to 90 seconds by default, editable in Settings down to 0. |
+| Sending hours | Default 09:00 to 21:00 in the account's timezone, editable. Same start and end means all day. |
+| Reads | 1.5 to 4 seconds apart, 300 an hour. Pacing so the engine does not trip Instagram's own throttle. |
+| One touch | One opener per handle ever. One follow-up at most, only if no reply. Opt-out list honoured forever. |
+| Content | Openers under 300 characters, no links in the first message, one specific detail, one question, first-name sign-off. |
+| Push-back | ChallengeRequired, FeedbackRequired, LoginRequired, SentryBlock, AccountSuspended: engine pauses and records why. PleaseWaitFewMinutes and RateLimit: short cooldown then resume. |
 | Session | Login once interactively (`login.py`), session and device saved to `engine/data/session.json`, reused on every run. |
 
 ## Data model (Supabase)

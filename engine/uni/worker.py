@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import date, datetime, time as dtime, timedelta, timezone
+from datetime import datetime, time as dtime, timedelta, timezone
 
 import anthropic
 
@@ -34,7 +34,7 @@ class Worker:
         self.ig = IG(cfg)
         self.claude = anthropic.Anthropic(api_key=cfg.anthropic_key)
         self.account = self.db.ensure_account(cfg.ig_username)
-        self.next_gap = guards.send_gap_seconds()
+        self.next_gap = self.pick_gap()
         self.last_sync = 0.0
         self.connected = False
 
@@ -136,8 +136,8 @@ class Worker:
         if not guards.in_send_window(now, _parse_time(acc["send_window_start"]), _parse_time(acc["send_window_end"])):
             return
         self.reset_daily_counter()
-        cap = guards.ramp_cap(date.fromisoformat(acc["warmup_started_at"]) if acc.get("warmup_started_at") else None, now.date(), int(acc["daily_cap"]))
-        if int(acc.get("sent_today") or 0) >= cap:
+        cap = guards.cap_for(int(acc.get("daily_cap") or 0))
+        if cap is not None and int(acc.get("sent_today") or 0) >= cap:
             return
         last = _parse_ts(acc.get("last_sent_at"))
         if not guards.gap_elapsed(last, datetime.now(timezone.utc), self.next_gap):
@@ -172,10 +172,7 @@ class Worker:
             return
 
         self.db.mark_queue(item["id"], status="sent", sent_at=now_iso(), ig_item_id=sent.get("item_id"), ig_thread_id=sent.get("thread_id") or item.get("ig_thread_id"))
-        fields = {"sent_today": int(acc.get("sent_today") or 0) + 1, "last_sent_at": now_iso()}
-        if not acc.get("warmup_started_at"):
-            fields["warmup_started_at"] = now.date().isoformat()
-        self.db.update_account(acc["id"], **fields)
+        self.db.update_account(acc["id"], sent_today=int(acc.get("sent_today") or 0) + 1, last_sent_at=now_iso())
         if item["kind"] in ("opener", "followup") and prospect.get("id"):
             self.db.set_stage(prospect["id"], "sent")
         if sent.get("thread_id"):
@@ -188,8 +185,14 @@ class Worker:
                 "last_direction": "out",
             })
             self.db.insert_message({"conversation_id": convo["id"], "ig_item_id": sent["item_id"], "direction": "out", "body": item["body"], "item_type": "text", "sent_at": now_iso()})
-        self.next_gap = guards.send_gap_seconds()
+        self.next_gap = self.pick_gap()
         log.info("sent %s to @%s, next gap %.0fs", item["kind"], prospect.get("ig_username"), self.next_gap)
+
+    def pick_gap(self) -> float:
+        """Gap between sends from Settings. Zero means back to back."""
+        lo = self.db.setting("send_gap_min_seconds", None)
+        hi = self.db.setting("send_gap_max_seconds", None)
+        return guards.send_gap_seconds(None if lo is None else float(lo), None if hi is None else float(hi))
 
     # Sync tick ----------------------------------------------------------
 

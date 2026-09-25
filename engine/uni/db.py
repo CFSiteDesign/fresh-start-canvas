@@ -36,7 +36,8 @@ class DB:
         found = self.account(username)
         if found:
             return found
-        return self.sb.table("ig_accounts").insert({"username": username, "status": "paused", "status_reason": "New account row. Resume in the desk when warm-up is done."}).execute().data[0]
+        # daily_cap 0 = no limit (Charlie, 25 Sep 2026). The desk can set one later.
+        return self.sb.table("ig_accounts").insert({"username": username, "status": "paused", "daily_cap": 0, "status_reason": "New account row. Press Resume in the desk to start sending."}).execute().data[0]
 
     def update_account(self, account_id: str, **fields) -> None:
         self.sb.table("ig_accounts").update(fields).eq("id", account_id).execute()

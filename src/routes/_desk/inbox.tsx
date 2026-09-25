@@ -1,16 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Avatar, Empty, PageHeader, Pill } from "@/components/desk/ui";
-import { INTENT_LABEL, initials, shortDate, timeAgo, type Conversation, type Message, type Prospect, type QueueItem } from "@/lib/desk";
+import { Avatar, Btn, Empty, Headline, Icon, Panel, PanelHeader, Segmented, SkeletonRows, Tag, cn, toast } from "@/components/desk/kit";
+import { INTENT_LABEL, INTENT_TONE, shortDate, timeAgo, type Conversation, type Message, type Prospect, type QueueItem } from "@/lib/desk";
 import { useAuth } from "@/lib/auth";
 import { useLiveTables } from "@/lib/realtime";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_desk/inbox")({
   component: Inbox,
@@ -18,20 +14,20 @@ export const Route = createFileRoute("/_desk/inbox")({
 
 type Thread = Conversation & { prospects: Pick<Prospect, "full_name" | "profile_pic_url" | "fit_reason" | "stage"> | null };
 
-const INTENT_TONE: Record<string, "ok" | "accent" | "neutral" | "bad" | "warn"> = {
-  interested: "ok",
-  question: "accent",
-  not_interested: "neutral",
-  other: "neutral",
-  needs_human: "warn",
-};
+const FILTERS = [
+  ["all", "Everything", "Every conversation the account has had."],
+  ["unread", "Unread", "Replies nobody has opened yet."],
+  ["interested", "Interested", "They want in. Send the application link."],
+  ["human", "Needs a human", "The engine stepped back: complaint, money, press, or anything odd."],
+] as const;
+type Filter = (typeof FILTERS)[number][0];
 
 function Inbox() {
   const queryClient = useQueryClient();
   const { session } = useAuth();
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [filter, setFilter] = useState<"all" | "unread" | "human">("all");
+  const [filter, setFilter] = useState<Filter>("all");
 
   useLiveTables(["conversations", "messages", "dm_queue"], [["threads"], ["thread"], ["reply-draft"]]);
 
@@ -41,6 +37,7 @@ function Inbox() {
       let q = supabase.from("conversations").select("*, prospects(full_name, profile_pic_url, fit_reason, stage)").eq("archived", false).order("last_message_at", { ascending: false, nullsFirst: false }).limit(200);
       if (filter === "unread") q = q.eq("unread", true);
       if (filter === "human") q = q.eq("needs_human", true);
+      if (filter === "interested") q = q.eq("intent", "interested");
       const { data, error } = await q;
       if (error) throw error;
       return data as Thread[];
@@ -94,7 +91,7 @@ function Inbox() {
       await supabase.from("conversations").update({ needs_human: false }).eq("id", current.id);
     },
     onSuccess: () => {
-      toast.success("Approved. The engine sends it in the next window.");
+      toast.success("Approved. The engine sends it in the next slot.");
       setDraft("");
       queryClient.invalidateQueries({ queryKey: ["reply-draft"] });
       queryClient.invalidateQueries({ queryKey: ["threads"] });
@@ -121,97 +118,78 @@ function Inbox() {
   });
 
   return (
-    <>
-      <PageHeader title="Inbox" blurb="Every reply, with the engine's read on it and a drafted answer when it has one." />
-      <div className="mb-4 flex gap-1">
-        {(["all", "unread", "human"] as const).map((f) => (
-          <button key={f} type="button" onClick={() => setFilter(f)} className={cn("rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground", filter === f && "bg-secondary text-foreground")}>
-            {f === "all" ? "Everything" : f === "unread" ? "Unread" : "Needs a human"}
-          </button>
-        ))}
+    <div className="space-y-6">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <Headline title="Inbox" sub="Every reply, with the engine's read on it and a drafted answer when it has one." />
+        <Segmented id="inbox" value={filter} onChange={setFilter} options={FILTERS.map(([k, l, t]) => ({ value: k, label: l, tip: t }))} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 items-start">
+        <Panel className="overflow-hidden">
           {isLoading ? (
-            <p className="p-6 text-sm text-muted-foreground">Loading</p>
+            <SkeletonRows rows={6} />
           ) : !threads?.length ? (
-            <div className="p-4">
-              <Empty title="No conversations yet" blurb="Replies land here as soon as the engine sees them." />
-            </div>
+            <Empty text="No conversations yet" hint="Replies land here the moment the engine sees them." />
           ) : (
-            <ul className="divide-y divide-border">
+            <div>
               {threads.map((t) => (
-                <li key={t.id}>
-                  <button type="button" onClick={() => setSelected(t.id)} className={cn("flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary/60", selected === t.id && "bg-secondary")}>
-                    <Avatar src={t.prospects?.profile_pic_url} text={initials(t.prospects?.full_name, t.ig_username ?? "?")} />
-                    <div className="min-w-0 flex-1">
-                      <p className={cn("truncate text-sm", t.unread ? "font-semibold" : "font-medium")}>
-                        {t.unread && <span className="mr-2 inline-block h-2 w-2 rounded-full bg-primary align-middle" />}
-                        @{t.ig_username}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {t.last_direction === "in" ? "They wrote" : "We wrote"} {timeAgo(t.last_message_at)}
-                      </p>
+                <button key={t.id} type="button" onClick={() => setSelected(t.id)} className={cn("row", selected === t.id && "selected")}>
+                  <Avatar name={t.prospects?.full_name || t.ig_username} src={t.prospects?.profile_pic_url} />
+                  <div className="min-w-0 flex-1 py-2">
+                    <div className={cn("text-[13.5px] truncate", t.unread ? "font-semibold text-ink" : "text-ink")}>
+                      {t.unread && <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />}
+                      {t.prospects?.full_name || `@${t.ig_username}`}
                     </div>
-                    {t.needs_human ? <Pill tone="warn">Needs a human</Pill> : t.intent ? <Pill tone={INTENT_TONE[t.intent]}>{INTENT_LABEL[t.intent]}</Pill> : null}
-                  </button>
-                </li>
+                    <div className="text-[12px] text-muted truncate">{t.last_direction === "in" ? "They wrote" : "We wrote"} {timeAgo(t.last_message_at)}</div>
+                  </div>
+                  {t.needs_human ? <Tag tone="gold">Needs a human</Tag> : t.intent ? <Tag tone={INTENT_TONE[t.intent]}>{INTENT_LABEL[t.intent]}</Tag> : null}
+                </button>
               ))}
-            </ul>
+            </div>
           )}
-        </div>
+        </Panel>
 
-        <div className="flex min-h-[480px] flex-col rounded-xl border border-border bg-card">
+        <Panel className="min-h-[520px] flex flex-col">
           {!current ? (
-            <p className="p-6 text-sm text-muted-foreground">Pick a conversation.</p>
+            <Empty text="Pick a conversation" hint="The whole thread, the engine's draft, and a box to write your own." />
           ) : (
             <>
-              <header className="flex items-center gap-3 border-b border-border px-4 py-3">
-                <Avatar src={current.prospects?.profile_pic_url} text={initials(current.prospects?.full_name, current.ig_username ?? "?")} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{current.prospects?.full_name || `@${current.ig_username}`}</p>
-                  <p className="truncate text-xs text-muted-foreground">{current.prospects?.fit_reason ?? `@${current.ig_username}`}</p>
-                </div>
-                <a href={`https://instagram.com/direct/inbox/`} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground hover:text-foreground">
-                  Open Instagram
-                </a>
-                <Button size="sm" variant="outline" onClick={() => flag.mutate(!current.needs_human)}>
-                  {current.needs_human ? "Hand back to the engine" : "Flag for a human"}
-                </Button>
-              </header>
-              <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
+              <PanelHeader
+                title={current.prospects?.full_name || `@${current.ig_username}`}
+                tip={current.prospects?.fit_reason ?? undefined}
+                right={
+                  <>
+                    <a href={`https://instagram.com/${current.ig_username}`} target="_blank" rel="noreferrer" className="text-[12px] text-secondary hover:text-ink inline-flex items-center gap-1">Profile <Icon name="external" className="w-3.5 h-3.5" /></a>
+                    <Btn size="sm" onClick={() => flag.mutate(!current.needs_human)} tip={current.needs_human ? "Lets the engine draft replies here again." : "Stops the engine drafting here. Only a person replies."}>{current.needs_human ? "Hand back" : "Flag for a human"}</Btn>
+                  </>
+                }
+              />
+              <div className="flex-1 flex flex-col gap-2 p-4 overflow-y-auto max-h-[520px]">
                 {messages?.map((m) => (
-                  <div key={m.id} className={cn("max-w-[75%] rounded-xl px-3 py-2 text-sm", m.direction === "in" ? "self-start bg-secondary" : "self-end bg-primary text-primary-foreground")}>
+                  <div key={m.id} className={cn("bubble", m.direction === "in" ? "in" : "out")}>
                     <p className="whitespace-pre-wrap">{m.body || `[${m.item_type ?? "attachment"}]`}</p>
-                    <p className={cn("mt-1 text-[10px]", m.direction === "in" ? "text-muted-foreground" : "text-white/70")}>{shortDate(m.sent_at)}</p>
+                    <p className={cn("mt-1 text-[10.5px]", m.direction === "in" ? "text-muted" : "text-white/60")}>{shortDate(m.sent_at)}</p>
                   </div>
                 ))}
               </div>
-              <footer className="border-t border-border p-4">
+              <div className="border-t border-line p-4 space-y-2">
                 {pending && pending.status !== "draft" ? (
-                  <p className="text-xs text-muted-foreground">A reply is approved and waiting for the engine's next send slot: "{pending.body}"</p>
+                  <div className="text-[12.5px] text-secondary">Approved and waiting for the engine's next slot: "{pending.body}"</div>
                 ) : (
                   <>
-                    {pending?.status === "draft" && <p className="mb-2 text-xs text-muted-foreground">The engine drafted this. Edit it or send as is.</p>}
-                    <Textarea className="min-h-20 text-sm" placeholder="Write a reply" value={draft} onChange={(e) => setDraft(e.target.value)} />
-                    <div className="mt-2 flex gap-2">
-                      <Button size="sm" onClick={() => send.mutate()} disabled={send.isPending || !draft.trim()}>
-                        Approve and send
-                      </Button>
-                      {pending?.status === "draft" && (
-                        <Button size="sm" variant="outline" onClick={() => discard.mutate()}>
-                          Discard draft
-                        </Button>
-                      )}
+                    {pending?.status === "draft" && <div className="text-[12px] text-muted">The engine drafted this from the FAQ. Edit it or send as is.</div>}
+                    <textarea className="input text-[14px]" rows={3} placeholder="Write a reply" value={draft} onChange={(e) => setDraft(e.target.value)} />
+                    <div className="flex gap-2">
+                      <Btn variant="primary" onClick={() => send.mutate()} disabled={send.isPending || !draft.trim()} tip="Goes out through the engine in the next free slot, paced like everything else.">Approve and send</Btn>
+                      {pending?.status === "draft" && <Btn onClick={() => discard.mutate()}>Discard draft</Btn>}
                     </div>
                   </>
                 )}
-              </footer>
+              </div>
             </>
           )}
-        </div>
+        </Panel>
       </div>
-    </>
+    </div>
   );
 }

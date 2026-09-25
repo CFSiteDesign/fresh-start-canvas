@@ -1,5 +1,6 @@
 import type { Tables } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tone } from "@/components/desk/kit";
 
 export type Prospect = Tables<"prospects">;
 export type University = Tables<"universities">;
@@ -17,7 +18,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   sourced: "Sourced",
   qualified: "Qualified",
   queued: "Opener drafted",
-  sent: "Message sent",
+  sent: "Messaged",
   replied: "Replied",
   interested: "Interested",
   applied: "Applied",
@@ -28,14 +29,40 @@ export const STAGE_LABEL: Record<Stage, string> = {
   opted_out: "Opted out",
 };
 
+export const STAGE_TONE: Record<Stage, Tone> = {
+  sourced: "muted",
+  qualified: "violet",
+  queued: "gold",
+  sent: "neutral",
+  replied: "magenta",
+  interested: "success",
+  applied: "success",
+  onboarded: "success",
+  active: "success",
+  declined: "danger",
+  unreachable: "muted",
+  opted_out: "danger",
+};
+
+export const STAGE_MEANING: Record<Stage, string> = {
+  sourced: "Found, not yet judged a good fit. A person can qualify them.",
+  qualified: "Strong or good fit. Waiting for an opener to be written.",
+  queued: "An opener is drafted, waiting for approval in the Queue.",
+  sent: "First message sent, waiting on a reply.",
+  replied: "They wrote back. See the Inbox.",
+  interested: "They want in. Send the application link.",
+  applied: "Application received.",
+  onboarded: "Approved and set up.",
+  active: "A live advisor with a code.",
+  declined: "Said no. Never contacted again.",
+  unreachable: "Could not be messaged.",
+  opted_out: "Asked not to be contacted. Blocked for good.",
+};
+
 export const STAGES = Object.keys(STAGE_LABEL) as Stage[];
 
-export const FIT_LABEL: Record<Fit, string> = {
-  strong: "Strong fit",
-  good: "Good fit",
-  possible: "Possible fit",
-  no: "Not a fit",
-};
+export const FIT_LABEL: Record<Fit, string> = { strong: "Strong fit", good: "Good fit", possible: "Possible fit", no: "Not a fit" };
+export const FIT_TONE: Record<Fit, Tone> = { strong: "success", good: "violet", possible: "gold", no: "muted" };
 
 export const INTENT_LABEL: Record<string, string> = {
   interested: "Interested",
@@ -44,6 +71,7 @@ export const INTENT_LABEL: Record<string, string> = {
   other: "Other",
   needs_human: "Needs a human",
 };
+export const INTENT_TONE: Record<string, Tone> = { interested: "success", question: "violet", not_interested: "danger", other: "muted", needs_human: "gold" };
 
 export const JOB_LABEL: Record<Job["kind"], string> = {
   source: "Find students",
@@ -65,18 +93,15 @@ export function shortDate(iso: string | null | undefined): string {
   return new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-// Mirrors engine/uni/guards.py so the desk shows the same cap the engine uses.
-const RAMP: readonly [number, number, number, number] = [10, 20, 30, 40];
+// Mirrors engine/uni/guards.py: no warm-up, a cap only if the desk set one. 0 = no limit.
+export function capFor(account: Account | null | undefined): number | null {
+  const cap = account?.daily_cap ?? 0;
+  return cap > 0 ? cap : null;
+}
 
-export function warmup(account: Account | null | undefined) {
-  if (!account) return { day: 0, week: 1, cap: RAMP[0] };
-  if (!account.warmup_started_at) return { day: 0, week: 1, cap: Math.min(RAMP[0], account.daily_cap) };
-  const start = new Date(account.warmup_started_at + "T00:00:00");
-  const day = Math.floor((Date.now() - start.getTime()) / 86400000) + 1;
-  const week = Math.max(1, Math.floor((day - 1) / 7) + 1);
-  const ramp = RAMP[Math.min(week, RAMP.length) - 1] ?? RAMP[3];
-  const cap = Math.min(ramp, account.daily_cap);
-  return { day, week, cap };
+export function capLabel(account: Account | null | undefined): string {
+  const cap = capFor(account);
+  return cap === null ? "no limit" : `of ${cap}`;
 }
 
 export function engineAlive(account: Account | null | undefined): boolean {
@@ -87,15 +112,6 @@ export function engineAlive(account: Account | null | undefined): boolean {
 export async function queueJob(kind: Job["kind"], params: Record<string, unknown> = {}) {
   const { error } = await supabase.from("jobs").insert({ kind, params: params as never });
   if (error) throw error;
-}
-
-export function initials(name: string | null | undefined, fallback: string): string {
-  const src = (name || fallback || "?").trim();
-  const parts = src.split(/\s+/).filter(Boolean);
-  const first = parts[0]?.charAt(0) ?? "";
-  const second = parts[1]?.charAt(0) ?? "";
-  if (parts.length >= 2) return (first + second).toUpperCase();
-  return src.slice(0, 2).toUpperCase();
 }
 
 export function splitList(value: string): string[] {

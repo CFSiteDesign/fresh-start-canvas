@@ -1,12 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Empty, Field, PageHeader, Panel, Pill } from "@/components/desk/ui";
+import { Btn, Empty, Headline, Icon, Labelled, Panel, PanelHeader, Section, SkeletonRows, Tag, Tip, toast } from "@/components/desk/kit";
 import { JOB_LABEL, queueJob, splitList, timeAgo, type Job, type University } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
@@ -80,6 +77,7 @@ function Universities() {
     onSuccess: () => {
       setForm(EMPTY);
       setOpen(false);
+      toast.success("Saved. Press Find students when you are ready.");
       queryClient.invalidateQueries({ queryKey: ["universities"] });
     },
     onError: (e) => toast.error(e.message),
@@ -100,119 +98,74 @@ function Universities() {
     onError: (e) => toast.error(e.message),
   });
 
-  function lastJob(id: string) {
-    return jobs?.find((j) => (j.params as { university_id?: string })?.university_id === id);
-  }
+  const lastJob = (id: string) => jobs?.find((j) => (j.params as { university_id?: string })?.university_id === id);
+  const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
   return (
-    <>
-      <PageHeader
-        title="Universities"
-        blurb="Where the programme wants advisors, and what the engine should use to find them."
-        actions={
-          <Button onClick={() => setOpen(!open)} variant={open ? "outline" : "default"}>
-            {open ? "Close" : "Add a university"}
-          </Button>
-        }
-      />
+    <div className="space-y-10">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <Headline title="Universities" sub="Where the programme wants advisors, and what the engine starts from to find them." />
+        <Btn variant={open ? "outline" : "primary"} onClick={() => setOpen(!open)}><Icon name={open ? "stop" : "plus"} />{open ? "Close" : "Add a university"}</Btn>
+      </div>
 
       {open && (
-        <Panel title="New university" blurb="Seeds are what the engine starts from. Society and student union accounts work best." className="mb-6">
-          <form onSubmit={(e) => add.mutate(e)} className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name">
-              <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="University of Queensland" />
-            </Field>
-            <Field label="Short name">
-              <Input value={form.short_name} onChange={(e) => setForm({ ...form, short_name: e.target.value })} placeholder="UQ" />
-            </Field>
-            <Field label="Country">
-              <Input required value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} placeholder="Australia" />
-            </Field>
-            <Field label="City">
-              <Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Brisbane" />
-            </Field>
-            <Field label="Seed accounts" hint="Comma separated. Student union, societies, halls, sports clubs.">
-              <Input value={form.ig_handles} onChange={(e) => setForm({ ...form, ig_handles: e.target.value })} placeholder="uqunion, uqsnowclub, uqtravelsoc" />
-            </Field>
-            <Field label="Seed hashtags" hint="Comma separated, no #.">
-              <Input value={form.hashtags} onChange={(e) => setForm({ ...form, hashtags: e.target.value })} placeholder="uqlife, uqstlucia" />
-            </Field>
-            <Field label="Campus place to search" hint="How the campus is named on Instagram.">
-              <Input value={form.location_query} onChange={(e) => setForm({ ...form, location_query: e.target.value })} placeholder="University of Queensland St Lucia" />
-            </Field>
-            <Field label="Advisors wanted">
-              <Input type="number" min={1} max={20} value={form.target_advisors} onChange={(e) => setForm({ ...form, target_advisors: e.target.value })} />
-            </Field>
-            <div className="sm:col-span-2">
-              <Button type="submit" disabled={add.isPending}>
-                Save
-              </Button>
-            </div>
-          </form>
-        </Panel>
+        <Section title="New university" sub="Seeds are what the engine reads first. Society and student union accounts work far better than hashtags.">
+          <Panel>
+            <form onSubmit={(e) => add.mutate(e)} className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Labelled label="Name"><input required className="input" value={form.name} onChange={set("name")} placeholder="University of Queensland" /></Labelled>
+              <Labelled label="Short name"><input className="input" value={form.short_name} onChange={set("short_name")} placeholder="UQ" /></Labelled>
+              <Labelled label="Country"><input required className="input" value={form.country} onChange={set("country")} placeholder="Australia" /></Labelled>
+              <Labelled label="City"><input className="input" value={form.city} onChange={set("city")} placeholder="Brisbane" /></Labelled>
+              <Labelled label="Seed accounts" hint="Comma separated. Student union, societies, halls, sports clubs."><input className="input" value={form.ig_handles} onChange={set("ig_handles")} placeholder="uqunion, uqsnowclub, uqtravelsoc" /></Labelled>
+              <Labelled label="Seed hashtags" hint="Comma separated, no #."><input className="input" value={form.hashtags} onChange={set("hashtags")} placeholder="uqlife, uqstlucia" /></Labelled>
+              <Labelled label="Campus as a place" hint="How the campus is named on Instagram, so the engine can read posts tagged there."><input className="input" value={form.location_query} onChange={set("location_query")} placeholder="University of Queensland St Lucia" /></Labelled>
+              <Labelled label="Advisors wanted"><input type="number" min={1} max={20} className="input w-24" value={form.target_advisors} onChange={set("target_advisors")} /></Labelled>
+              <div className="md:col-span-2"><Btn type="submit" variant="primary" disabled={add.isPending}>Save</Btn></div>
+            </form>
+          </Panel>
+        </Section>
       )}
 
-      {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading</p>
-      ) : !unis?.length ? (
-        <Empty title="No universities yet" blurb="Add the first one and give it a few seed accounts." />
-      ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {unis.map((u) => {
-            const c = coverage?.[u.id];
-            const job = lastJob(u.id);
-            const covered = (c?.advisors ?? 0) >= u.target_advisors;
-            return (
-              <li key={u.id} className="rounded-xl border border-border bg-card p-4">
-                <div className="flex items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">
-                      {u.name}
-                      {u.short_name && <span className="ml-2 text-sm font-normal text-muted-foreground">{u.short_name}</span>}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {[u.city, u.country].filter(Boolean).join(", ")}
-                    </p>
-                  </div>
-                  <Pill tone={covered ? "ok" : "neutral"}>
-                    {c?.advisors ?? 0} of {u.target_advisors} advisors
-                  </Pill>
-                </div>
-                <dl className="mt-3 grid grid-cols-4 gap-2 text-center text-xs">
-                  {[
-                    ["Found", c?.total ?? 0],
-                    ["Good fit", c?.good ?? 0],
-                    ["Messaged", c?.sent ?? 0],
-                    ["Replied", c?.replied ?? 0],
-                  ].map(([k, v]) => (
-                    <div key={k} className="rounded-md bg-secondary/60 py-2">
-                      <dt className="text-muted-foreground">{k}</dt>
-                      <dd className="text-base font-semibold tabular-nums">{v}</dd>
+      <Section title="On the list" sub="One card per university. Coverage is advisors signed against the number wanted.">
+        {isLoading ? (
+          <Panel><SkeletonRows rows={3} /></Panel>
+        ) : !unis?.length ? (
+          <Panel><Empty text="No universities yet" hint="Add the first one and give it a few seed accounts." /></Panel>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {unis.map((u) => {
+              const c = coverage?.[u.id];
+              const job = lastJob(u.id);
+              const covered = (c?.advisors ?? 0) >= u.target_advisors;
+              const busy = job?.status === "running" || job?.status === "queued";
+              return (
+                <Panel key={u.id}>
+                  <PanelHeader title={u.short_name ? `${u.name} (${u.short_name})` : u.name} right={<Tag tone={covered ? "success" : "neutral"} tip="Advisors signed against the number wanted.">{c?.advisors ?? 0} of {u.target_advisors} advisors</Tag>} />
+                  <div className="p-4 space-y-3">
+                    <div className="text-[12.5px] text-secondary">{[u.city, u.country].filter(Boolean).join(", ")}</div>
+                    <div className="grid grid-cols-4 divide-x divide-line rounded-xl sq bg-surface-2 overflow-hidden">
+                      {([["Found", c?.total ?? 0, "Everyone saved for this uni"], ["Good fit", c?.good ?? 0, "Strong or good, worth a message"], ["Messaged", c?.sent ?? 0, "First message sent"], ["Replied", c?.replied ?? 0, "Wrote back"]] as const).map(([k, v, tip]) => (
+                        <Tip key={k} text={tip} block><div className="py-2.5 text-center"><div className="text-[11.5px] text-muted">{k}</div><div className="text-[17px] font-semibold tabular-nums text-ink">{v}</div></div></Tip>
+                      ))}
                     </div>
-                  ))}
-                </dl>
-                <p className="mt-3 truncate text-xs text-muted-foreground">
-                  Seeds: {[...u.ig_handles.map((h) => `@${h}`), ...u.hashtags.map((h) => `#${h}`)].join(", ") || "none yet"}
-                </p>
-                {job && (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {JOB_LABEL[job.kind]}: {job.status === "running" ? "running now" : job.status === "queued" ? "waiting for the engine" : `${job.status} ${timeAgo(job.finished_at ?? job.created_at)}`}
-                    {job.summary && job.status !== "running" && <span className="block truncate">{job.summary}</span>}
-                  </p>
-                )}
-                <div className="mt-3 flex gap-2">
-                  <Button size="sm" onClick={() => find.mutate(u)} disabled={find.isPending || job?.status === "running" || job?.status === "queued"}>
-                    Find students
-                  </Button>
-                  <Button size="sm" variant="ghost" className="ml-auto text-muted-foreground" onClick={() => confirm(`Remove ${u.name}? Prospects stay, they just lose the link.`) && remove.mutate(u.id)}>
-                    Remove
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </>
+                    <div className="text-[12px] text-muted truncate">Seeds: {[...u.ig_handles.map((h) => `@${h}`), ...u.hashtags.map((h) => `#${h}`)].join(", ") || "none yet"}</div>
+                    {job && (
+                      <div className="text-[12.5px] text-secondary">
+                        {JOB_LABEL[job.kind]}: {job.status === "running" ? "running now" : job.status === "queued" ? "waiting for the engine" : `${job.status} ${timeAgo(job.finished_at ?? job.created_at)}`}
+                        {job.summary && job.status !== "running" && <span className="block text-muted truncate">{job.summary}</span>}
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <Btn variant="primary" size="sm" onClick={() => find.mutate(u)} disabled={find.isPending || busy} tip="Starts a sourcing run for this university. New students appear on the Prospects page as they are found."><Icon name="spark" className="w-3.5 h-3.5" />Find students</Btn>
+                      <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => confirm(`Remove ${u.name}? Prospects stay, they just lose the link.`) && remove.mutate(u.id)}>Remove</Btn>
+                    </div>
+                  </div>
+                </Panel>
+              );
+            })}
+          </div>
+        )}
+      </Section>
+    </div>
   );
 }

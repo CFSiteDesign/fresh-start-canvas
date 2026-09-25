@@ -1,11 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field } from "@/components/desk/ui";
+import { Btn, Labelled, Toaster, toast } from "@/components/desk/kit";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/login")({
@@ -62,26 +59,30 @@ function Login() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-xl border border-border bg-card p-6">
-        <p className="text-xs text-muted-foreground">Mad Monkey</p>
-        <h1 className="text-xl font-semibold">UNI Advisors</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{mode === "in" ? "Sign in to the outreach desk." : "Create your team account."}</p>
-        <div className="mt-6 flex flex-col gap-4">
-          <Field label="Username" hint={email && !email.includes("@") ? `Signs in as ${emailFor(email)}` : undefined}>
-            <Input type="text" autoComplete="username" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin" />
-          </Field>
-          <Field label={DEV_PASSWORD ? "Password (optional on this machine)" : "Password"} hint={DEV_PASSWORD ? "Local testing shortcut. The published site always asks." : undefined}>
-            <Input type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required={!DEV_PASSWORD} minLength={DEV_PASSWORD ? undefined : 8} value={password} onChange={(e) => setPassword(e.target.value)} />
-          </Field>
-          <Button type="submit" disabled={busy}>
+    <main className="min-h-screen flex items-center justify-center px-4 relative">
+      <div className="atmosphere" aria-hidden><span className="a1" /><span className="a2" /><span className="a3" /></div>
+      <form onSubmit={submit} className="panel relative z-[1] w-full max-w-[380px] p-6">
+        <div className="flex items-center gap-2.5">
+          <span className="sq inline-flex items-center justify-center rounded-[9px] h-8 w-8 bg-ink text-white text-[12.5px] font-semibold">UA</span>
+          <div className="leading-tight"><div className="text-[15px] font-semibold text-ink">UNI Advisors</div><div className="text-[11.5px] text-muted">Mad Monkey</div></div>
+        </div>
+        <p className="mt-4 text-[13.5px] text-secondary">{mode === "in" ? "Sign in to the outreach desk." : "Create your team account."}</p>
+        <div className="mt-5 space-y-4">
+          <Labelled label="Username" hint={email && !email.includes("@") ? `Signs in as ${emailFor(email)}` : undefined}>
+            <input type="text" autoComplete="username" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin" className="input" />
+          </Labelled>
+          <Labelled label={DEV_PASSWORD ? "Password (optional on this machine)" : "Password"} hint={DEV_PASSWORD ? "Local testing shortcut. The published site always asks." : undefined}>
+            <input type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required={!DEV_PASSWORD} minLength={DEV_PASSWORD ? undefined : 8} value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
+          </Labelled>
+          <Btn type="submit" variant="primary" className="w-full h-9" disabled={busy}>
             {busy ? "One moment" : mode === "in" ? "Sign in" : "Create account"}
-          </Button>
-          <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setMode(mode === "in" ? "up" : "in")}>
+          </Btn>
+          <button type="button" className="block w-full text-center text-[12.5px] text-muted hover:text-ink" onClick={() => setMode(mode === "in" ? "up" : "in")}>
             {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
           </button>
         </div>
       </form>
+      <Toaster />
     </main>
   );
 }
