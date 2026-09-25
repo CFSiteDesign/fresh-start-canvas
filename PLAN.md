@@ -67,6 +67,10 @@ The ideal profile lives in `engine/uni/prompts.py` and in `settings.ideal_profil
 4. **First real run:** dedicated account, proxy, `login.py`, one university, 10 approved openers, watch for a week.
 5. **Then:** society email lane (reuse Outreach OS mailer), Creator Hub "Uni Advisor" tier for codes and commission, advisor performance.
 
+## Concierge (25 Sep 2026)
+
+Ewan's Concierge handover and v4.2 instructions live in `docs/concierge/`. The build view, what changes on the platform and the open decisions are in `docs/concierge/PLAN.md`. Short version: the desk recruits ambassadors, the Concierge equips them, and the ALL IN site's own data gives us live prices, departures and deep links without scraping.
+
 ## Decisions still open
 
 - Which Instagram account sends (dedicated recommended).
