@@ -13,6 +13,15 @@ export const Route = createFileRoute("/login")({
   component: Login,
 });
 
+// A bare name like "admin" becomes admin@madmonkeyhostels.com. Accounts
+// auto-confirm, so no email is ever sent to it; it is just the login id.
+const TEAM_DOMAIN = "madmonkeyhostels.com";
+
+export function emailFor(value: string): string {
+  const v = value.trim().toLowerCase();
+  return v.includes("@") ? v : `${v}@${TEAM_DOMAIN}`;
+}
+
 function Login() {
   const navigate = useNavigate();
   const { session, loading } = useAuth();
@@ -28,10 +37,11 @@ function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
+    const address = emailFor(email);
     const { error } =
       mode === "in"
-        ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password });
+        ? await supabase.auth.signInWithPassword({ email: address, password })
+        : await supabase.auth.signUp({ email: address, password });
     setBusy(false);
     if (error) {
       toast.error(error.message);
@@ -47,8 +57,8 @@ function Login() {
         <h1 className="text-xl font-semibold">UNI Advisors</h1>
         <p className="mt-1 text-sm text-muted-foreground">{mode === "in" ? "Sign in to the outreach desk." : "Create your team account."}</p>
         <div className="mt-6 flex flex-col gap-4">
-          <Field label="Email">
-            <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label="Username" hint={email && !email.includes("@") ? `Signs in as ${emailFor(email)}` : undefined}>
+            <Input type="text" autoComplete="username" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin" />
           </Field>
           <Field label="Password">
             <Input type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
