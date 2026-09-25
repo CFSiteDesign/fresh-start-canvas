@@ -74,6 +74,80 @@ export type Database = {
           },
         ]
       }
+      assistant_messages: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          plan_id: string | null
+          role: string
+          thread_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          plan_id?: string | null
+          role: string
+          thread_id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          plan_id?: string | null
+          role?: string
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_messages_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_plans: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          finished_at: string | null
+          id: string
+          result: string | null
+          status: Database["public"]["Enums"]["plan_status"]
+          steps: Json
+          summary: string
+          thread_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          result?: string | null
+          status?: Database["public"]["Enums"]["plan_status"]
+          steps?: Json
+          summary: string
+          thread_id?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          finished_at?: string | null
+          id?: string
+          result?: string | null
+          status?: Database["public"]["Enums"]["plan_status"]
+          steps?: Json
+          summary?: string
+          thread_id?: string
+        }
+        Relationships: []
+      }
       conversations: {
         Row: {
           archived: boolean
@@ -501,6 +575,13 @@ export type Database = {
         | "not_interested"
         | "other"
         | "needs_human"
+      plan_status:
+        | "proposed"
+        | "confirmed"
+        | "running"
+        | "done"
+        | "failed"
+        | "discarded"
       prospect_stage:
         | "sourced"
         | "qualified"
@@ -660,6 +741,14 @@ export const Constants = {
         "not_interested",
         "other",
         "needs_human",
+      ],
+      plan_status: [
+        "proposed",
+        "confirmed",
+        "running",
+        "done",
+        "failed",
+        "discarded",
       ],
       prospect_stage: [
         "sourced",
