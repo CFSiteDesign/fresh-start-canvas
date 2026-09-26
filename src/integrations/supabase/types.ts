@@ -483,6 +483,120 @@ export type Database = {
           },
         ]
       }
+      engine_pairings: {
+        Row: {
+          code_hash: string
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          machine: string | null
+          used_at: string | null
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          machine?: string | null
+          used_at?: string | null
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          machine?: string | null
+          used_at?: string | null
+        }
+        Relationships: []
+      }
+      engine_requests: {
+        Row: {
+          code: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          message: string | null
+          payload: string | null
+          result: Json
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          message?: string | null
+          payload?: string | null
+          result?: Json
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          message?: string | null
+          payload?: string | null
+          result?: Json
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      engine_status: {
+        Row: {
+          id: number
+          ig_connected_at: string | null
+          ig_username: string | null
+          last_seen_at: string | null
+          machine: string | null
+          paired_at: string | null
+          proxy_checked_at: string | null
+          proxy_ip: string | null
+          proxy_label: string | null
+          proxy_place: string | null
+          public_key: string | null
+          version: string | null
+        }
+        Insert: {
+          id?: number
+          ig_connected_at?: string | null
+          ig_username?: string | null
+          last_seen_at?: string | null
+          machine?: string | null
+          paired_at?: string | null
+          proxy_checked_at?: string | null
+          proxy_ip?: string | null
+          proxy_label?: string | null
+          proxy_place?: string | null
+          public_key?: string | null
+          version?: string | null
+        }
+        Update: {
+          id?: number
+          ig_connected_at?: string | null
+          ig_username?: string | null
+          last_seen_at?: string | null
+          machine?: string | null
+          paired_at?: string | null
+          proxy_checked_at?: string | null
+          proxy_ip?: string | null
+          proxy_label?: string | null
+          proxy_place?: string | null
+          public_key?: string | null
+          version?: string | null
+        }
+        Relationships: []
+      }
       ig_accounts: {
         Row: {
           cooldown_until: string | null
