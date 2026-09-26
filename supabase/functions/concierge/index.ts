@@ -57,10 +57,12 @@ async function loadFacts(): Promise<{ facts: Fact[]; trips: TripFact[] }> {
 
 async function loadAdvisor(advisorId: string | null) {
   if (!advisorId) return null;
-  const { data } = await supabase.from("advisors").select("id, name, creator_code, universities(name)").eq("id", advisorId).maybeSingle();
+  const { data } = await supabase.from("advisors").select("id, name, creator_code, code_status, universities(name)").eq("id", advisorId).maybeSingle();
   if (!data) return null;
   const uni = (data as unknown as { universities: { name: string } | null }).universities;
-  return { id: data.id as string, name: data.name as string, creator_code: (data.creator_code as string | null) ?? null, university: uni?.name ?? null };
+  // Only a code that's live on the booking site goes on links; anything else would fail at checkout.
+  const code = data.code_status === "live" ? ((data.creator_code as string | null) ?? null) : null;
+  return { id: data.id as string, name: data.name as string, creator_code: code, university: uni?.name ?? null };
 }
 
 function firstName(name: string) {

@@ -24,6 +24,8 @@ type Ambassador = {
   user_id: string | null;
   username: string | null;
   last_active_at: string | null;
+  code_status: "none" | "live" | "failed" | "off";
+  code_registered_at: string | null;
   onboarded_at: string | null;
   created_at: string;
   universities: { name: string; short_name: string | null } | null;
@@ -33,6 +35,23 @@ type Activity = Record<string, { chats7: number; chats: number; leads: number; l
 
 const EMPTY = { name: "", email: "", ig_username: "", university_id: "", creator_code: "" };
 const STATUS_TONE = { onboarding: "violet", active: "success", paused: "gold", ended: "muted" } as const;
+const CODE_STATE = {
+  live: { tone: "success", label: "Live", tip: "Registered on the ALL IN booking site. Bookings with this code or their links are credited to them." },
+  failed: { tone: "danger", label: "Not registered", tip: "The booking site didn't accept it. Try again or pick another code." },
+  off: { tone: "muted", label: "Switched off", tip: "Their login was switched off, so the code no longer works at checkout." },
+  none: { tone: "gold", label: "No code yet", tip: "Make one and it's registered on the booking site straight away." },
+} as const;
+
+async function codeAction(body: { advisor_id: string; code?: string; replace?: boolean }): Promise<{ code: string }> {
+  const { data, error } = await supabase.functions.invoke("ambassador-access", { body: { action: "code", ...body } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const j = ctx && typeof ctx.json === "function" ? await ctx.json().catch(() => null) : null;
+    throw new Error(j?.error ? String(j.error) : error.message);
+  }
+  if (data?.error) throw new Error(String(data.error));
+  return data as { code: string };
+}
 
 function Ambassadors() {
   const queryClient = useQueryClient();
@@ -103,19 +122,26 @@ function Ambassadors() {
         email: form.email.trim() || null,
         ig_username: ig,
         university_id: form.university_id || null,
-        creator_code: form.creator_code.trim().toUpperCase() || null,
         prospect_id: prospect?.id ?? null,
         status: "onboarding",
       }).select("id").single();
       if (error) throw error;
       if (prospect?.id) await supabase.from("prospects").update({ stage: "onboarded" }).eq("id", prospect.id);
-      return data.id as string;
+      const id = data.id as string;
+      // Their booking code is made and registered on the booking site straight away.
+      try {
+        const r = await codeAction({ advisor_id: id, ...(form.creator_code.trim() ? { code: form.creator_code } : {}) });
+        return { id, code: r.code, codeError: null as string | null };
+      } catch (err) {
+        return { id, code: null, codeError: (err as Error).message };
+      }
     },
-    onSuccess: (id) => {
+    onSuccess: (r) => {
       setForm(EMPTY);
       setOpen(false);
-      setSelected(id);
-      toast.success("Ambassador added. Give them a login when they're ready.");
+      setSelected(r.id);
+      if (r.code) toast.success(`Added, with code ${r.code}. Give them a login when they're ready.`);
+      else toast.error(`Added, but no code yet: ${r.codeError}`);
       queryClient.invalidateQueries({ queryKey: ["ambassadors"] });
     },
     onError: (e) => toast.error(e.message),
@@ -136,14 +162,18 @@ function Ambassadors() {
     onError: (e) => toast.error(e.message),
   });
 
-  const patch = useMutation({
-    mutationFn: async ({ id, fields }: { id: string; fields: Partial<Ambassador> }) => {
-      const { error } = await db.from("advisors").update(fields).eq("id", id);
-      if (error) throw error;
+  const code = useMutation({
+    mutationFn: codeAction,
+    onSuccess: (r) => {
+      toast.success(`Code ${r.code} is live on the booking site.`);
+      queryClient.invalidateQueries({ queryKey: ["ambassadors"] });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["ambassadors"] }),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      toast.error(e.message);
+      queryClient.invalidateQueries({ queryKey: ["ambassadors"] });
+    },
   });
+  const [customCode, setCustomCode] = useState("");
 
   const current = rows?.find((r) => r.id === selected) ?? null;
   const act = (id: string) => activity?.[id] ?? { chats7: 0, chats: 0, leads: 0, last: null };
@@ -169,7 +199,7 @@ function Ambassadors() {
                   {unis?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
                 </select>
               </Labelled>
-              <Labelled label="Creator code" hint="Goes on every booking link they make."><input className="input font-mono" value={form.creator_code} onChange={set("creator_code")} /></Labelled>
+              <Labelled label="Booking code" hint="Leave blank and one is made from their name and uni, like MAYAEXETER."><input className="input font-mono uppercase" value={form.creator_code} onChange={set("creator_code")} placeholder="Made for you" /></Labelled>
               <div className="md:col-span-2"><Btn type="submit" variant="primary" disabled={add.isPending}>Save</Btn></div>
             </form>
           </Panel>
@@ -218,7 +248,7 @@ function Ambassadors() {
               <div className="p-4 space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Uni" value={current.universities?.name} />
-                  <Field label="Creator code" value={current.creator_code} mono />
+                  <Field label="Booking code" value={current.creator_code} mono />
                   <Field label="Chats" value={`${act(current.id).chats} (${act(current.id).chats7} this week)`} />
                   <Field label="Leads" value={act(current.id).leads} />
                   <Field label="Instagram" value={current.ig_username ? `@${current.ig_username}` : null} />
@@ -245,10 +275,29 @@ function Ambassadors() {
                   )}
                 </div>
 
-                <label className="block">
-                  <span className="text-[12px] text-muted">Creator code</span>
-                  <input className="input mt-1 font-mono" defaultValue={current.creator_code ?? ""} onBlur={(e) => e.target.value.trim().toUpperCase() !== (current.creator_code ?? "") && patch.mutate({ id: current.id, fields: { creator_code: e.target.value.trim().toUpperCase() || null } })} />
-                </label>
+                <div className="rounded-xl sq bg-surface-2 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-medium text-secondary">Booking code</span>
+                    <Tag tone={CODE_STATE[current.code_status].tone} tip={CODE_STATE[current.code_status].tip}>{CODE_STATE[current.code_status].label}</Tag>
+                  </div>
+                  {current.creator_code && <div className="mono text-[15px] text-ink tracking-wide">{current.creator_code}</div>}
+                  <div className="text-[12px] text-muted">Students can type it at checkout, and it's on every booking link {current.name.split(" ")[0]} makes. Bookings with it are credited to them.</div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {current.code_status === "none" || !current.creator_code ? (
+                      <Btn variant="primary" size="sm" onClick={() => code.mutate({ advisor_id: current.id })} disabled={code.isPending}>Make a code</Btn>
+                    ) : current.code_status === "failed" ? (
+                      <Btn variant="primary" size="sm" onClick={() => code.mutate({ advisor_id: current.id })} disabled={code.isPending}>Try again</Btn>
+                    ) : current.code_status === "live" ? (
+                      <Btn size="sm" onClick={() => confirm(`Retire ${current.creator_code} and make a new code? The old one stops working at checkout.`) && code.mutate({ advisor_id: current.id, replace: true })} disabled={code.isPending} tip="Switches the old code off on the booking site and makes a fresh one.">New code</Btn>
+                    ) : null}
+                  </div>
+                  {current.code_status !== "off" && (
+                    <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (customCode.trim()) code.mutate({ advisor_id: current.id, code: customCode, replace: current.code_status === "live" }, { onSuccess: () => setCustomCode("") }); }}>
+                      <input className="input h-8 font-mono uppercase text-[12.5px]" placeholder="Or pick their own, e.g. MAYA10" value={customCode} onChange={(e) => setCustomCode(e.target.value)} />
+                      <Btn type="submit" size="sm" disabled={code.isPending || !customCode.trim()}>Use</Btn>
+                    </form>
+                  )}
+                </div>
 
                 <div className="space-y-1.5">
                   <div className="text-[12px] text-muted">Chats</div>
