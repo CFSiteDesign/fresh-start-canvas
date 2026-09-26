@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as DeskRouteImport } from './routes/_desk'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PortalRouteImport } from './routes/portal'
 import { Route as DeskIndexRouteImport } from './routes/_desk/index'
@@ -31,6 +32,11 @@ import { Route as DeskTranscriptsThreadIdRouteImport } from './routes/_desk/tran
 
 const DeskRoute = DeskRouteImport.update({
   id: '/_desk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -126,6 +132,7 @@ const DeskTranscriptsThreadIdRoute = DeskTranscriptsThreadIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof DeskIndexRoute
+  '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/portal': typeof PortalRouteWithChildren
   '/ambassadors': typeof DeskAmbassadorsRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
 }
 export interface FileRoutesByTo {
+  '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/ambassadors': typeof DeskAmbassadorsRoute
   '/assistant': typeof DeskAssistantRoute
@@ -166,6 +174,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_desk': typeof DeskRouteWithChildren
+  '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/portal': typeof PortalRouteWithChildren
   '/_desk/ambassadors': typeof DeskAmbassadorsRoute
@@ -189,6 +198,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/login'
     | '/portal'
     | '/ambassadors'
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/transcripts/$threadId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/admin'
     | '/login'
     | '/ambassadors'
     | '/assistant'
@@ -228,6 +239,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_desk'
+    | '/admin'
     | '/login'
     | '/portal'
     | '/_desk/ambassadors'
@@ -250,6 +262,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   DeskRoute: typeof DeskRouteWithChildren
+  AdminRoute: typeof AdminRoute
   LoginRoute: typeof LoginRoute
   PortalRoute: typeof PortalRouteWithChildren
 }
@@ -261,6 +274,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof DeskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -443,6 +463,7 @@ const PortalRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   DeskRoute: DeskRouteWithChildren,
+  AdminRoute: AdminRoute,
   LoginRoute: LoginRoute,
   PortalRoute: PortalRouteWithChildren,
 }

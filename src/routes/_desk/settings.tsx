@@ -154,6 +154,66 @@ function Settings() {
           </Panel>
         </Section>
       </div>
+
+      <Section title="Team logins" sub="Who can sign in to this desk at /admin. Ambassadors get their logins on the Ambassadors page and sign in at /login.">
+        <TeamLogins />
+      </Section>
     </div>
+  );
+}
+
+type Member = { user_id: string; username: string; created_at: string; last_sign_in_at: string | null; you: boolean };
+
+async function teamAccess<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke("team-access", { body });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(String(data.error));
+  return data as T;
+}
+
+function TeamLogins() {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [creds, setCreds] = useState<{ username: string; password: string } | null>(null);
+  const { data, isLoading } = useQuery({ queryKey: ["team"], queryFn: () => teamAccess<{ members: Member[] }>({ action: "list" }) });
+  const act = useMutation({
+    mutationFn: (body: Record<string, unknown>) => teamAccess<{ username?: string; password?: string; ok?: boolean }>(body),
+    onSuccess: (r) => {
+      if (r.username && r.password) setCreds({ username: r.username, password: r.password });
+      else toast.success("Removed.");
+      setName("");
+      queryClient.invalidateQueries({ queryKey: ["team"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <Panel>
+      {isLoading ? (
+        <div className="p-5 text-[13px] text-muted">Loading</div>
+      ) : (
+        <div>
+          {data?.members.map((m) => (
+            <div key={m.user_id} className="row">
+              <span className="mono text-ink flex-1">{m.username}{m.you && <span className="ml-2 text-muted font-sans text-[12px]">you</span>}</span>
+              <span className="text-[12px] text-muted">{m.last_sign_in_at ? `Signed in ${new Date(m.last_sign_in_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Never signed in"}</span>
+              <Btn size="sm" onClick={() => act.mutate({ action: "reset", user_id: m.user_id })} disabled={act.isPending}>New password</Btn>
+              {!m.you && <Btn variant="danger" size="sm" onClick={() => confirm(`Remove ${m.username}'s login?`) && act.mutate({ action: "remove", user_id: m.user_id })} disabled={act.isPending}>Remove</Btn>}
+            </div>
+          ))}
+        </div>
+      )}
+      {creds && (
+        <div className="border-t border-line p-5 space-y-1.5 bg-surface-2">
+          <div className="text-[13px] text-ink">Send these on. The password isn't shown again.</div>
+          <div className="mono text-ink">Username: {creds.username}</div>
+          <div className="mono text-ink">Password: {creds.password}</div>
+          <Btn size="sm" onClick={async () => { await navigator.clipboard.writeText(`UNI Advisors team login\n${window.location.origin}/admin\nUsername: ${creds.username}\nPassword: ${creds.password}`); toast.success("Copied."); }}>Copy login</Btn>
+        </div>
+      )}
+      <form className="border-t border-line px-5 py-3 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) act.mutate({ action: "create", name: name.trim() }); }}>
+        <input className="input w-56" placeholder="Their first name, e.g. Ewan" value={name} onChange={(e) => setName(e.target.value)} />
+        <Btn type="submit" variant="primary" size="sm" disabled={act.isPending || !name.trim()}>Add team login</Btn>
+      </form>
+    </Panel>
   );
 }

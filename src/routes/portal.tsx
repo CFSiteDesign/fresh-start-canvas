@@ -38,7 +38,7 @@ function PortalLayout() {
 
   async function signOut() {
     await supabase.auth.signOut();
-    navigate({ to: "/login" });
+    navigate({ to: role === "team" ? "/admin" : "/login" });
   }
 
   return (

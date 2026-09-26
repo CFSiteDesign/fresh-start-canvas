@@ -68,7 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   async function signOut() {
     await supabase.auth.signOut();
-    navigate({ to: "/login" });
+    navigate({ to: "/admin" });
   }
 
   return (

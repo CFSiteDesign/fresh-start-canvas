@@ -10,3 +10,7 @@ verify_jwt = true
 # Creates, resets and revokes ambassador logins. Team only, checked inside.
 [functions.ambassador-access]
 verify_jwt = true
+
+# Team logins for the desk. Team only, checked inside.
+[functions.team-access]
+verify_jwt = true
