@@ -1,0 +1,387 @@
+// The Mad Monkey Concierge, hosted. Ewan's v4.2 brain with live ALL IN data,
+// editable facts, saved leads and a logged conversation per ambassador.
+//
+// POST { action: "chat", thread_id?, message, mode? }   -> the Concierge replies
+// POST { action: "trips" }                               -> live trips + facts, for the link builder
+// POST { action: "link", slug, date, spots }             -> a checked booking link, no model involved
+// POST { action: "conclude", thread_id }                 -> closes a chat
+//
+// Mode is set by who is signed in: team members get Direct mode (and can test
+// Ambassador mode), ambassadors always get Ambassador mode.
+
+import Anthropic from "npm:@anthropic-ai/sdk@0.71.0";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+import { bookable, departuresBetween, fromPrice, liveTrips, matchDeparture, pricesByMonth, type LiveTrip } from "./allin.ts";
+import { bookingLink } from "./links.ts";
+import { buildSystem, type Fact, type TripFact, type Who } from "./prompt.ts";
+import { addEvidence, check, evidenceFrom, redact, type Evidence, type Violation } from "./verify.ts";
+
+const MODEL = "claude-opus-5-5";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
+
+type Json = Record<string, unknown>;
+
+type Ctx = {
+  userId: string;
+  role: "team" | "ambassador";
+  who: Who;
+  advisor: { id: string; name: string; creator_code: string | null; university: string | null } | null;
+  settings: Record<string, unknown>;
+  facts: Fact[];
+  trips: TripFact[];
+  threadId: string | null;
+};
+
+// Context -------------------------------------------------------------------
+
+async function loadSettings(): Promise<Record<string, unknown>> {
+  const { data } = await supabase.from("settings").select("key, value");
+  return Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+}
+
+async function loadFacts(): Promise<{ facts: Fact[]; trips: TripFact[] }> {
+  const [{ data: facts }, { data: trips }] = await Promise.all([
+    supabase.from("concierge_facts").select("key, label, body").order("sort"),
+    supabase.from("concierge_trips").select("*").eq("active", true).order("sort"),
+  ]);
+  return { facts: (facts ?? []) as Fact[], trips: (trips ?? []) as TripFact[] };
+}
+
+async function loadAdvisor(advisorId: string | null) {
+  if (!advisorId) return null;
+  const { data } = await supabase.from("advisors").select("id, name, creator_code, universities(name)").eq("id", advisorId).maybeSingle();
+  if (!data) return null;
+  const uni = (data as unknown as { universities: { name: string } | null }).universities;
+  return { id: data.id as string, name: data.name as string, creator_code: (data.creator_code as string | null) ?? null, university: uni?.name ?? null };
+}
+
+function firstName(name: string) {
+  return name.trim().split(/\s+/)[0] ?? name;
+}
+
+// Tools ---------------------------------------------------------------------
+
+const TOOLS: Anthropic.Tool[] = [
+  {
+    name: "live_trips",
+    description: "Every ALL IN trip with its live route, 'from' price (lowest bookable price today), lowest price per month and number of bookable departures, merged with Ewan's facts. Tease-only trips come back without prices or dates. Call this before naming any price.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "trip_departures",
+    description: "Bookable departures for one live trip between two dates (YYYY-MM-DD), with price and spots left. Refuses tease-only trips.",
+    input_schema: { type: "object", properties: { slug: { type: "string" }, from: { type: "string" }, to: { type: "string" }, spots: { type: "integer" } }, required: ["slug"] },
+  },
+  {
+    name: "booking_link",
+    description: "Build a checkout link for a live trip that pre-fills the date and spots and credits the ambassador. Checks the date against real departures; if it is not a departure, returns the nearest ones instead so you can offer those. Refuses tease-only trips.",
+    input_schema: { type: "object", properties: { slug: { type: "string" }, date: { type: "string", description: "YYYY-MM-DD" }, spots: { type: "integer" }, first_name: { type: "string" } }, required: ["slug", "date"] },
+  },
+  {
+    name: "save_lead",
+    description: "Save a HANDOFF TO EWAN lead card. Only include contact if the student has shared it and is happy to be contacted, and set contact_consent to true in that case.",
+    input_schema: {
+      type: "object",
+      properties: {
+        name: { type: "string" }, university: { type: "string" }, contact: { type: "string" }, contact_consent: { type: "boolean" },
+        interested_in: { type: "string" }, travel_window: { type: "string" }, group_size: { type: "string" }, budget: { type: "string" }, notes: { type: "string" }, booking_link: { type: "string" },
+      },
+      required: ["interested_in"],
+    },
+  },
+  {
+    name: "escalate",
+    description: "Send a SEND THIS TO EWAN question straight to Ewan's list.",
+    input_schema: { type: "object", properties: { question: { type: "string" }, context: { type: "string" }, told_them: { type: "string" } }, required: ["question"] },
+  },
+];
+
+function tripView(live: LiveTrip | undefined, fact: TripFact | undefined, ctx: Ctx) {
+  const base = String(ctx.settings.trip_page_base_url ?? "https://madmonkeyhostels.com/all-in-trips").replace(/\/$/, "");
+  const label = fact?.label ?? live?.name ?? "";
+  const route = live?.route.length ? live.route : fact?.route_note ? fact.route_note.split(/\s*→\s*/) : [];
+  if (fact?.tease_only || !live) {
+    return { slug: fact?.slug ?? live?.slug, label, route, days: live?.days ?? null, tease_only: true, note: fact?.tease_note ?? "Not confirmed. Never quote a price or date; tease, offer a stay, hand to Ewan." };
+  }
+  const months = Object.fromEntries(Object.entries(pricesByMonth(live)).slice(0, 12));
+  return {
+    slug: live.slug,
+    label,
+    route,
+    days: live.days,
+    from_price: fromPrice(live),
+    price_by_month: months,
+    bookable_departures: bookable(live).length,
+    trip_page: `${base}/${live.slug}`,
+    ...(fact ? {} : { note: "Live on the site but Ewan hasn't written facts for it yet: describe only what this tool returns." }),
+  };
+}
+
+async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
+  const factBySlug = new Map(ctx.trips.map((t) => [t.slug, t]));
+  switch (name) {
+    case "live_trips": {
+      const live = await liveTrips();
+      const liveBySlug = new Map(live.map((t) => [t.slug, t]));
+      const slugs = [...new Set([...ctx.trips.map((t) => t.slug), ...live.map((t) => t.slug)])];
+      return slugs.map((s) => tripView(liveBySlug.get(s), factBySlug.get(s), ctx));
+    }
+    case "trip_departures": {
+      const slug = String(input.slug);
+      if (factBySlug.get(slug)?.tease_only) return { error: "Tease-only trip: no prices or dates. Tease it, offer a stay, hand to Ewan." };
+      const t = (await liveTrips()).find((x) => x.slug === slug);
+      if (!t) return { error: "No live trip with that slug." };
+      const today = new Date().toISOString().slice(0, 10);
+      const from = String(input.from ?? today);
+      const to = String(input.to ?? new Date(Date.now() + 120 * 86400000).toISOString().slice(0, 10));
+      const deps = departuresBetween(t, from, to, Number(input.spots) || 1).slice(0, 12);
+      return { slug, departures: deps.map((d) => ({ date: d.date, price: d.price, spots_remaining: d.spotsRemaining })) };
+    }
+    case "booking_link": {
+      const slug = String(input.slug);
+      if (factBySlug.get(slug)?.tease_only) return { error: "Tease-only trip: no booking link. Tease it, offer a stay, hand to Ewan." };
+      const t = (await liveTrips()).find((x) => x.slug === slug);
+      if (!t) return { error: "No live trip with that slug." };
+      const spots = Math.max(1, Number(input.spots) || 1);
+      const date = String(input.date ?? "").slice(0, 10);
+      const m = matchDeparture(t, date, spots);
+      if (!m.exact) {
+        return {
+          exact: false,
+          message: `No departure with ${spots} spot(s) on ${date}. Offer one of these instead and call booking_link again with the chosen date.`,
+          nearest: [m.before, m.after].filter(Boolean).map((d) => ({ date: d!.date, price: d!.price, spots_remaining: d!.spotsRemaining })),
+        };
+      }
+      const url = bookingLink({
+        base: String(ctx.settings.booking_base_url ?? "https://madmonkeyhostels.com/all-in-trips/checkout"),
+        slug,
+        date,
+        spots,
+        advisorName: ctx.advisor ? firstName(ctx.advisor.name) : null,
+        creatorCode: ctx.advisor?.creator_code ?? null,
+        aaRef: String(ctx.settings.booking_aa_ref ?? "") || null,
+        university: ctx.advisor?.university ?? null,
+        medium: ctx.who.mode === "ambassador" ? "ambassador" : "direct",
+        firstName: typeof input.first_name === "string" ? input.first_name : null,
+      });
+      return { exact: true, url, departure: { date: m.exact.date, price: m.exact.price, spots_remaining: m.exact.spotsRemaining }, note: "A link is not a held spot. The $99 deposit at checkout holds it." };
+    }
+    case "save_lead": {
+      const consent = input.contact_consent === true;
+      const { data, error } = await supabase.from("leads").insert({
+        kind: "lead",
+        user_id: ctx.userId,
+        advisor_id: ctx.advisor?.id ?? null,
+        thread_id: ctx.threadId,
+        university: (input.university as string) || ctx.advisor?.university || null,
+        name: (input.name as string) ?? null,
+        contact: consent ? ((input.contact as string) ?? null) : null,
+        contact_consent: consent,
+        interested_in: (input.interested_in as string) ?? null,
+        travel_window: (input.travel_window as string) ?? null,
+        group_size: (input.group_size as string) ?? null,
+        budget: (input.budget as string) ?? null,
+        notes: (input.notes as string) ?? null,
+        booking_link: (input.booking_link as string) ?? null,
+      }).select("id").single();
+      return error ? { error: error.message } : { saved: true, id: data.id };
+    }
+    case "escalate": {
+      const { data, error } = await supabase.from("leads").insert({
+        kind: "escalation",
+        user_id: ctx.userId,
+        advisor_id: ctx.advisor?.id ?? null,
+        thread_id: ctx.threadId,
+        university: ctx.advisor?.university ?? null,
+        question: String(input.question),
+        notes: (input.context as string) ?? null,
+        told_them: (input.told_them as string) ?? null,
+      }).select("id").single();
+      return error ? { error: error.message } : { sent_to_ewan: true, id: data.id };
+    }
+  }
+  return { error: `unknown tool ${name}` };
+}
+
+// The loop ------------------------------------------------------------------
+
+type Turn = { text: string; tools: { name: string; input: Json; output: unknown }[]; violations: Violation[]; retried: boolean };
+
+async function converse(system: string, history: Anthropic.MessageParam[], ctx: Ctx, ev: Evidence): Promise<Turn> {
+  const convo = [...history];
+  const tools: Turn["tools"] = [];
+  let retried = false;
+
+  for (let step = 0; step < 14; step++) {
+    const resp = await anthropic.messages.create({
+      model: MODEL,
+      max_tokens: 1800,
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      tools: TOOLS,
+      messages: convo,
+      thinking: { type: "disabled" },
+    } as unknown as Anthropic.MessageCreateParamsNonStreaming);
+    convo.push({ role: "assistant", content: resp.content });
+
+    if (resp.stop_reason === "tool_use") {
+      const results: Anthropic.ToolResultBlockParam[] = [];
+      for (const block of resp.content) {
+        if (block.type !== "tool_use") continue;
+        let out: unknown;
+        try {
+          out = await runTool(block.name, block.input as Json, ctx);
+        } catch (e) {
+          out = { error: String(e) };
+        }
+        const s = JSON.stringify(out);
+        addEvidence(ev, s);
+        tools.push({ name: block.name, input: block.input as Json, output: out });
+        results.push({ type: "tool_result", tool_use_id: block.id, content: s.slice(0, 30000) });
+      }
+      convo.push({ role: "user", content: results });
+      continue;
+    }
+
+    const text = resp.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("").trim();
+    const violations = check(text, ev);
+    if (violations.length && !retried) {
+      retried = true;
+      convo.push({
+        role: "user",
+        content: `Honesty check: your reply states ${violations.map((v) => `"${v.text}"`).join(", ")}, which no fact or tool result in this conversation confirms. Rewrite the whole reply in the same format using only prices and dates from the facts or your tools (call them if you need to), or say it needs confirming and route it to Ewan. Do not mention this check.`,
+      });
+      continue;
+    }
+    return { text: violations.length ? redact(text, violations) : text, tools, violations, retried };
+  }
+  return { text: "That took too many steps. Try asking again in one message.", tools, violations: [], retried };
+}
+
+// Handler -------------------------------------------------------------------
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: userData } = await supabase.auth.getUser(token);
+    const userId = userData?.user?.id;
+    if (!userId) return json({ error: "Sign in first." }, 401);
+
+    const { data: profile } = await supabase.from("profiles").select("role, advisor_id").eq("user_id", userId).maybeSingle();
+    const role = (profile?.role === "ambassador" ? "ambassador" : "team") as Ctx["role"];
+    const body = (await req.json()) as Json;
+    const action = String(body.action ?? "chat");
+
+    const [settings, { facts, trips }] = await Promise.all([loadSettings(), loadFacts()]);
+    const advisor = await loadAdvisor(role === "ambassador" ? (profile?.advisor_id as string | null) : null);
+    if (role === "ambassador" && !advisor) return json({ error: "Your login isn't linked to an ambassador yet. Ask Ewan." }, 403);
+
+    const mode: Who["mode"] = role === "ambassador" ? "ambassador" : body.mode === "ambassador" ? "ambassador" : "direct";
+    const who: Who = advisor
+      ? { mode, name: advisor.name, university: advisor.university, isTeamTest: false }
+      : { mode, name: mode === "direct" ? "Ewan" : "a test ambassador", university: typeof body.test_university === "string" ? body.test_university : null, isTeamTest: mode === "ambassador" };
+    const ctx: Ctx = { userId, role, who, advisor, settings, facts, trips, threadId: null };
+
+    if (action === "trips") {
+      const live = await liveTrips();
+      const liveBySlug = new Map(live.map((t) => [t.slug, t]));
+      const factBySlug = new Map(trips.map((t) => [t.slug, t]));
+      const slugs = [...new Set([...trips.map((t) => t.slug), ...live.map((t) => t.slug)])];
+      return json({
+        trips: slugs.map((s) => {
+          const l = liveBySlug.get(s);
+          const view = tripView(l, factBySlug.get(s), ctx) as Json;
+          if (l && !view.tease_only) view.departures = bookable(l).slice(0, 60).map((d) => ({ date: d.date, price: d.price, spots_remaining: d.spotsRemaining }));
+          return view;
+        }),
+      });
+    }
+
+    if (action === "link") {
+      const out = (await runTool("booking_link", { slug: body.slug, date: body.date, spots: body.spots, first_name: body.first_name }, ctx)) as Json;
+      return json(out);
+    }
+
+    if (action === "conclude") {
+      const q = supabase.from("concierge_threads").update({ status: "concluded", concluded_at: new Date().toISOString() }).eq("id", String(body.thread_id));
+      const { error } = role === "team" ? await q : await q.eq("user_id", userId);
+      return json(error ? { error: error.message } : { ok: true });
+    }
+
+    // Chat.
+    const message = String(body.message ?? "").trim();
+    if (!message) return json({ error: "Paste a message or ask a question first." }, 400);
+
+    let threadId = typeof body.thread_id === "string" ? body.thread_id : null;
+    if (threadId) {
+      const { data: t } = await supabase.from("concierge_threads").select("id, user_id, mode").eq("id", threadId).maybeSingle();
+      if (!t || (role !== "team" && t.user_id !== userId)) threadId = null;
+    }
+    if (!threadId) {
+      const { data: t, error } = await supabase
+        .from("concierge_threads")
+        .insert({ user_id: userId, advisor_id: advisor?.id ?? null, mode, title: message.slice(0, 80) })
+        .select("id")
+        .single();
+      if (error) return json({ error: error.message }, 500);
+      threadId = t.id as string;
+    }
+    ctx.threadId = threadId;
+
+    const { data: past } = await supabase.from("concierge_messages").select("role, body, meta").eq("thread_id", threadId).order("created_at", { ascending: false }).limit(20);
+    const history = (past ?? []).reverse();
+
+    // Evidence the honesty check accepts: the facts, what people wrote, and what tools returned earlier in this chat.
+    const ev = evidenceFrom(
+      ...facts.map((f) => f.body),
+      ...trips.map((t) => [t.route_note, t.highlights, t.best_for, t.aliases, t.tease_note, t.notes].filter(Boolean).join(" ")),
+      message,
+      ...history.filter((m) => m.role === "user").map((m) => m.body as string),
+    );
+    for (const m of history) {
+      const meta = (m.meta ?? {}) as { evidence?: { amounts?: number[]; dates?: string[] } };
+      for (const a of meta.evidence?.amounts ?? []) ev.amounts.add(a);
+      for (const d of meta.evidence?.dates ?? []) ev.dates.add(d);
+    }
+
+    await supabase.from("concierge_messages").insert({ thread_id: threadId, role: "user", body: message });
+
+    const system = buildSystem(facts, trips, who, settings.allow_live_dates !== false);
+    const convo: Anthropic.MessageParam[] = [...history.map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.body as string }) as Anthropic.MessageParam), { role: "user", content: message }];
+    const turn = await converse(system, convo, ctx, ev);
+
+    const links = turn.tools.filter((t) => t.name === "booking_link" && (t.output as Json)?.url).map((t) => (t.output as Json).url as string);
+    const leadIds = turn.tools.filter((t) => (t.name === "save_lead" || t.name === "escalate") && (t.output as Json)?.id).map((t) => ({ kind: t.name === "escalate" ? "escalation" : "lead", id: (t.output as Json).id }));
+    const meta = {
+      links,
+      leads: leadIds,
+      blocked: turn.violations.map((v) => v.text),
+      rewritten: turn.retried,
+      tools: turn.tools.map((t) => t.name),
+      evidence: { amounts: [...ev.amounts].slice(0, 400), dates: [...ev.dates].slice(0, 400) },
+    };
+    await supabase.from("concierge_messages").insert({ thread_id: threadId, role: "assistant", body: turn.text, meta });
+
+    const { count } = await supabase.from("concierge_messages").select("id", { count: "exact", head: true }).eq("thread_id", threadId);
+    const now = new Date().toISOString();
+    await supabase.from("concierge_threads").update({ message_count: count ?? 0, last_message_at: now, status: "open" }).eq("id", threadId);
+    if (advisor) await supabase.from("advisors").update({ last_active_at: now }).eq("id", advisor.id);
+
+    return json({ ok: true, thread_id: threadId, reply: turn.text, meta });
+  } catch (e) {
+    console.error(e);
+    return json({ error: String(e) }, 500);
+  }
+});
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { ...cors, "content-type": "application/json" } });
+}

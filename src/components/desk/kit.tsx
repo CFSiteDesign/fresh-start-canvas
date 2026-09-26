@@ -241,6 +241,8 @@ export function Icon({ name, className }: { name: string; className?: Maybe<stri
     external: <><path d="M14 4h6v6" /><path d="M20 4l-9 9" /><path d="M19 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h5" /></>,
     stop: <><rect x="6" y="6" width="12" height="12" rx="2" /></>,
     plus: <><path d="M12 5v14M5 12h14" /></>,
+    chat: <><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" /></>,
+    book: <><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5v14z" /><path d="M8 7h8M8 11h6" /></>,
   };
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>{p[name]}</svg>;
 }

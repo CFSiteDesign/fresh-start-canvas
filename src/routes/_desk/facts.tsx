@@ -1,0 +1,239 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+import { Btn, Headline, Labelled, Panel, PanelHeader, Section, SkeletonRows, Tag, Tip, Toggle, toast } from "@/components/desk/kit";
+import { callConcierge, fmtDate, type TripView } from "@/lib/concierge";
+import { db } from "@/lib/db";
+import { timeAgo } from "@/lib/desk";
+import { useLiveTables } from "@/lib/realtime";
+
+export const Route = createFileRoute("/_desk/facts")({
+  component: Facts,
+});
+
+type TripFact = {
+  slug: string;
+  label: string;
+  route_note: string | null;
+  highlights: string | null;
+  best_for: string | null;
+  aliases: string | null;
+  tease_only: boolean;
+  tease_note: string | null;
+  notes: string | null;
+  sort: number;
+  active: boolean;
+  updated_at: string;
+};
+type Fact = { key: string; label: string; body: string; sort: number; updated_at: string };
+
+function Facts() {
+  const queryClient = useQueryClient();
+  useLiveTables(["concierge_trips", "concierge_facts"], [["facts"]]);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["facts"],
+    queryFn: async () => {
+      const [{ data: trips, error: e1 }, { data: facts, error: e2 }, { data: history }, { data: settings }] = await Promise.all([
+        db.from("concierge_trips").select("*").order("sort"),
+        db.from("concierge_facts").select("*").order("sort"),
+        db.from("concierge_fact_history").select("kind, key, changed_at").order("changed_at", { ascending: false }).limit(12),
+        db.from("settings").select("key, value").in("key", ["booking_aa_ref", "allow_live_dates", "transcript_retention_days"]),
+      ]);
+      if (e1) throw e1;
+      if (e2) throw e2;
+      return {
+        trips: trips as TripFact[],
+        facts: facts as Fact[],
+        history: (history ?? []) as { kind: string; key: string; changed_at: string }[],
+        settings: Object.fromEntries((settings ?? []).map((r) => [r.key, r.value])) as Record<string, unknown>,
+      };
+    },
+  });
+
+  const { data: live } = useQuery({
+    queryKey: ["concierge-trips"],
+    queryFn: () => callConcierge<{ trips: TripView[] }>({ action: "trips" }),
+    staleTime: 5 * 60 * 1000,
+  });
+  const liveBySlug = new Map((live?.trips ?? []).map((t) => [t.slug, t]));
+  const liveOnly = (live?.trips ?? []).filter((t) => !data?.trips.some((f) => f.slug === t.slug));
+
+  return (
+    <div className="space-y-10">
+      <Headline title="Facts" sub="What the Concierge is allowed to say. Prices, routes and departure dates are never typed here: they come live from the Mad Monkey site, and where the two disagree the site wins." />
+
+      <Section title="Trips" sub="The words around each trip. Tease-only means the Concierge never quotes a price or date for it, offers a stay instead and hands to Ewan.">
+        {isLoading || !data ? (
+          <Panel><SkeletonRows rows={4} /></Panel>
+        ) : (
+          <div className="space-y-4">
+            {data.trips.map((t) => <TripEditor key={t.slug} trip={t} live={liveBySlug.get(t.slug)} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />)}
+            {liveOnly.map((t) => (
+              <Panel key={t.slug}>
+                <PanelHeader title={t.label} right={<Tag tone="gold" tip="Live on the site but has no facts yet. The Concierge only describes what the site shows.">No facts yet</Tag>} />
+                <div className="p-4 text-[13px] text-secondary">{t.route.join(" → ")} · from ${t.from_price}</div>
+              </Panel>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      <Section title="Everything else" sub="Inclusions, policies, the Squad Leader deal, hostels, common questions and what ambassadors must never show students.">
+        {data && <div className="space-y-4">{data.facts.map((f) => <FactEditor key={f.key} fact={f} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />)}</div>}
+      </Section>
+
+      {data && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <Section title="Links and data" sub="How booking links are built and how long chats are kept.">
+            <SettingsBox values={data.settings} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />
+          </Section>
+          <Section title="Recent changes" sub="Every edit is kept with who made it and when.">
+            <Panel>
+              {data.history.length ? (
+                <div>
+                  {data.history.map((h, i) => (
+                    <div key={i} className="row">
+                      <Tag tone={h.kind === "trip" ? "violet" : "neutral"} dot={false}>{h.kind}</Tag>
+                      <span className="flex-1 text-[13px] text-ink">{h.key}</span>
+                      <span className="text-[12px] text-muted">{timeAgo(h.changed_at)}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-4 text-[13px] text-muted">No edits yet.</div>
+              )}
+            </Panel>
+          </Section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TripEditor({ trip, live, onSaved }: { trip: TripFact; live: TripView | undefined; onSaved: () => void }) {
+  const [t, setT] = useState(trip);
+  useEffect(() => setT(trip), [trip]);
+  const dirty = JSON.stringify(t) !== JSON.stringify(trip);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await db.from("concierge_trips").update({
+        label: t.label, route_note: t.route_note || null, highlights: t.highlights || null, best_for: t.best_for || null,
+        aliases: t.aliases || null, tease_only: t.tease_only, tease_note: t.tease_note || null, notes: t.notes || null, updated_at: new Date().toISOString(),
+      }).eq("slug", t.slug);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success(`${t.label} saved.`); onSaved(); },
+    onError: (e) => toast.error(e.message),
+  });
+
+  const next = live?.departures?.[0];
+  const set = (k: keyof TripFact) => (e: { target: { value: string } }) => setT({ ...t, [k]: e.target.value });
+
+  return (
+    <Panel>
+      <PanelHeader
+        title={t.label}
+        right={
+          <>
+            {live && !live.tease_only && <Tag tone="success" tip="What the site shows right now.">Live · from ${live.from_price}</Tag>}
+            {!live && <Tag tone="muted" tip="Not on the ALL IN site. The Concierge can only tease it.">Not on the site</Tag>}
+            <Tip text="On: never quote a price or date, tease the route, offer a stay, hand to Ewan." align="right">
+              <span className="flex items-center gap-2 text-[12.5px] text-secondary">Tease-only <Toggle checked={t.tease_only} onChange={(v) => setT({ ...t, tease_only: v })} label="Tease-only" /></span>
+            </Tip>
+          </>
+        }
+      />
+      <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="lg:col-span-2 text-[12.5px] text-secondary">
+          {live?.route?.length ? <>Route on the site: {live.route.join(" → ")}{live.days ? ` · ${live.days} days` : ""}</> : t.route_note ? <>Route (facts only): {t.route_note}</> : "No route yet."}
+          {next && !t.tease_only && <> · next departure with space {fmtDate(next.date)} at ${next.price}</>}
+          {live?.bookable_departures != null && !t.tease_only && <> · {live.bookable_departures} bookable</>}
+        </div>
+        <Labelled label="Name the Concierge uses"><input className="input" value={t.label} onChange={set("label")} /></Labelled>
+        {!live && <Labelled label="Route (only for trips not on the site)"><input className="input" value={t.route_note ?? ""} onChange={set("route_note")} /></Labelled>}
+        <Labelled label="Highlights" hint="Only things on the site's route."><textarea className="input text-[13.5px]" rows={2} value={t.highlights ?? ""} onChange={set("highlights")} /></Labelled>
+        <Labelled label="Best for"><textarea className="input text-[13.5px]" rows={2} value={t.best_for ?? ""} onChange={set("best_for")} /></Labelled>
+        <Labelled label="What people call it"><textarea className="input text-[13.5px]" rows={2} value={t.aliases ?? ""} onChange={set("aliases")} /></Labelled>
+        {t.tease_only ? (
+          <Labelled label="What to say instead"><textarea className="input text-[13.5px]" rows={2} value={t.tease_note ?? ""} onChange={set("tease_note")} /></Labelled>
+        ) : (
+          <Labelled label="Notes"><textarea className="input text-[13.5px]" rows={2} value={t.notes ?? ""} onChange={set("notes")} /></Labelled>
+        )}
+      </div>
+      <div className="border-t border-line px-4 py-3 flex items-center gap-3">
+        <Btn variant="primary" size="sm" onClick={() => save.mutate()} disabled={!dirty || save.isPending}>Save</Btn>
+        {dirty && <Btn variant="ghost" size="sm" onClick={() => setT(trip)}>Undo</Btn>}
+        <span className="text-[12px] text-muted ml-auto">Edited {timeAgo(trip.updated_at)}</span>
+      </div>
+    </Panel>
+  );
+}
+
+function FactEditor({ fact, onSaved }: { fact: Fact; onSaved: () => void }) {
+  const [body, setBody] = useState(fact.body);
+  useEffect(() => setBody(fact.body), [fact.body]);
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await db.from("concierge_facts").update({ body, updated_at: new Date().toISOString() }).eq("key", fact.key);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success(`${fact.label} saved.`); onSaved(); },
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <Panel>
+      <PanelHeader title={fact.label} right={<span className="text-[12px] text-muted">Edited {timeAgo(fact.updated_at)}</span>} />
+      <div className="p-4">
+        <textarea className="input text-[13.5px]" rows={Math.min(14, Math.max(3, body.split("\n").length + 1))} value={body} onChange={(e) => setBody(e.target.value)} />
+      </div>
+      {body !== fact.body && (
+        <div className="border-t border-line px-4 py-3 flex gap-2">
+          <Btn variant="primary" size="sm" onClick={() => save.mutate()} disabled={save.isPending}>Save</Btn>
+          <Btn variant="ghost" size="sm" onClick={() => setBody(fact.body)}>Undo</Btn>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function SettingsBox({ values, onSaved }: { values: Record<string, unknown>; onSaved: () => void }) {
+  const [aa, setAa] = useState(String(values["booking_aa_ref"] ?? ""));
+  const [liveDates, setLiveDates] = useState(values["allow_live_dates"] !== false);
+  const [days, setDays] = useState(Number(values["transcript_retention_days"] ?? 365));
+  const save = useMutation({
+    mutationFn: async () => {
+      const now = new Date().toISOString();
+      const { error } = await db.from("settings").upsert([
+        { key: "booking_aa_ref", value: aa.trim(), updated_at: now },
+        { key: "allow_live_dates", value: liveDates, updated_at: now },
+        { key: "transcript_retention_days", value: days, updated_at: now },
+      ]);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Saved."); onSaved(); },
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <Panel>
+      <div className="p-5 space-y-5">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-[13.5px] text-ink">Name live departure dates</div>
+            <div className="text-[12px] text-muted">On: the Concierge may name a date the site shows as bookable. Off: it asks for their window and leaves dates to Ewan, as in v4.2.</div>
+          </div>
+          <Toggle checked={liveDates} onChange={setLiveDates} label="Name live departure dates" />
+        </div>
+        <Labelled label="Ewan's advisor ref on every link" hint="Optional. Letters, numbers, dashes. Adds aa= so bookings route through Ewan.">
+          <input className="input font-mono w-56" value={aa} onChange={(e) => setAa(e.target.value)} />
+        </Labelled>
+        <Labelled label="Keep chats for (days)" hint="Chats with students' messages are deleted after this. Leads stay until someone deletes them.">
+          <input type="number" min={30} className="input w-28 font-mono" value={days} onChange={(e) => setDays(Number(e.target.value))} />
+        </Labelled>
+      </div>
+      <div className="border-t border-line px-5 py-3"><Btn variant="primary" size="sm" onClick={() => save.mutate()} disabled={save.isPending}>Save</Btn></div>
+    </Panel>
+  );
+}

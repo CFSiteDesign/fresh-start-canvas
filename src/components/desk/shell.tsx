@@ -9,20 +9,24 @@ import { Icon, Tip, Toaster, cn } from "@/components/desk/kit";
 import { engineAlive, timeAgo, type Account } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
-type NavTo = "/" | "/assistant" | "/prospects" | "/universities" | "/queue" | "/inbox" | "/advisors" | "/engine" | "/settings";
+type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/inbox" | "/engine" | "/settings" | "/portal";
 
 const NAV: readonly [string, NavTo, string, string, string][] = [
   ["Work", "/", "Desk", "desk", "Start here. Where the programme stands today and what needs a person."],
   ["Work", "/assistant", "AI Assistant", "spark", "Ask anything about the data, or tell it what to do. It plans, you confirm, it acts."],
-  ["Work", "/universities", "Universities", "cap", "Where the programme wants advisors, and the seeds the engine starts from."],
-  ["Work", "/prospects", "Prospects", "users", "Every student the engine found, with a fit call and the reason."],
-  ["Messages", "/queue", "Queue", "approvals", "First messages the engine wrote, waiting for your yes. Nothing sends without it."],
-  ["Messages", "/inbox", "Inbox", "inbox", "Every reply, with the engine's read on it and a drafted answer."],
-  ["People", "/advisors", "Advisors", "star", "Students who said yes and are through onboarding."],
+  ["Concierge", "/concierge", "Concierge", "chat", "Paste a traveller's message, get a read and a draft reply with live prices. Test ambassador mode and build booking links."],
+  ["Concierge", "/leads", "Leads", "inbox", "Every lead card and every question the Concierge couldn't answer, by ambassador and uni."],
+  ["Concierge", "/facts", "Facts", "book", "What the Concierge is allowed to say. Prices and dates come live from the site."],
+  ["Ambassadors", "/ambassadors", "Ambassadors", "star", "Who's active, their logins, their leads and every chat they've had."],
+  ["Ambassadors", "/portal", "Ambassador view", "external", "Open the portal exactly as an ambassador sees it."],
+  ["Recruiting", "/universities", "Universities", "cap", "Where the programme wants ambassadors, and the seeds the engine starts from."],
+  ["Recruiting", "/prospects", "Prospects", "users", "Every student the engine found, with a fit call and the reason."],
+  ["Recruiting", "/queue", "Queue", "approvals", "First messages the engine wrote, waiting for your yes. Nothing sends without it."],
+  ["Recruiting", "/inbox", "Inbox", "inbox", "Every Instagram reply, with the engine's read on it and a drafted answer."],
   ["System", "/engine", "Engine", "runs", "The worker that runs the Instagram account: heartbeat, pace, pauses, every run."],
-  ["System", "/settings", "Settings", "settings", "The programme brief, the FAQ, who signs the messages, caps and hours."],
+  ["System", "/settings", "Settings", "settings", "The recruiting brief, the FAQ, who signs the messages, caps and hours."],
 ];
-const GROUPS = ["Work", "Messages", "People", "System"] as const;
+const GROUPS = ["Work", "Concierge", "Ambassadors", "Recruiting", "System"] as const;
 
 export function useAccount() {
   useLiveTables(["ig_accounts"], [["account"]]);

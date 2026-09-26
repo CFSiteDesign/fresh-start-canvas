@@ -11,15 +11,23 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as DeskRouteImport } from './routes/_desk'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PortalRouteImport } from './routes/portal'
 import { Route as DeskIndexRouteImport } from './routes/_desk/index'
-import { Route as DeskAdvisorsRouteImport } from './routes/_desk/advisors'
+import { Route as DeskAmbassadorsRouteImport } from './routes/_desk/ambassadors'
 import { Route as DeskAssistantRouteImport } from './routes/_desk/assistant'
+import { Route as DeskConciergeRouteImport } from './routes/_desk/concierge'
 import { Route as DeskEngineRouteImport } from './routes/_desk/engine'
+import { Route as DeskFactsRouteImport } from './routes/_desk/facts'
 import { Route as DeskInboxRouteImport } from './routes/_desk/inbox'
+import { Route as DeskLeadsRouteImport } from './routes/_desk/leads'
 import { Route as DeskProspectsRouteImport } from './routes/_desk/prospects'
 import { Route as DeskQueueRouteImport } from './routes/_desk/queue'
 import { Route as DeskSettingsRouteImport } from './routes/_desk/settings'
 import { Route as DeskUniversitiesRouteImport } from './routes/_desk/universities'
+import { Route as PortalIndexRouteImport } from './routes/portal/index'
+import { Route as PortalLeadsRouteImport } from './routes/portal/leads'
+import { Route as PortalLinkRouteImport } from './routes/portal/link'
+import { Route as DeskTranscriptsThreadIdRouteImport } from './routes/_desk/transcripts.$threadId'
 
 const DeskRoute = DeskRouteImport.update({
   id: '/_desk',
@@ -30,14 +38,19 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PortalRoute = PortalRouteImport.update({
+  id: '/portal',
+  path: '/portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DeskIndexRoute = DeskIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => DeskRoute,
 } as any)
-const DeskAdvisorsRoute = DeskAdvisorsRouteImport.update({
-  id: '/advisors',
-  path: '/advisors',
+const DeskAmbassadorsRoute = DeskAmbassadorsRouteImport.update({
+  id: '/ambassadors',
+  path: '/ambassadors',
   getParentRoute: () => DeskRoute,
 } as any)
 const DeskAssistantRoute = DeskAssistantRouteImport.update({
@@ -45,14 +58,29 @@ const DeskAssistantRoute = DeskAssistantRouteImport.update({
   path: '/assistant',
   getParentRoute: () => DeskRoute,
 } as any)
+const DeskConciergeRoute = DeskConciergeRouteImport.update({
+  id: '/concierge',
+  path: '/concierge',
+  getParentRoute: () => DeskRoute,
+} as any)
 const DeskEngineRoute = DeskEngineRouteImport.update({
   id: '/engine',
   path: '/engine',
   getParentRoute: () => DeskRoute,
 } as any)
+const DeskFactsRoute = DeskFactsRouteImport.update({
+  id: '/facts',
+  path: '/facts',
+  getParentRoute: () => DeskRoute,
+} as any)
 const DeskInboxRoute = DeskInboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskLeadsRoute = DeskLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
   getParentRoute: () => DeskRoute,
 } as any)
 const DeskProspectsRoute = DeskProspectsRouteImport.update({
@@ -75,88 +103,155 @@ const DeskUniversitiesRoute = DeskUniversitiesRouteImport.update({
   path: '/universities',
   getParentRoute: () => DeskRoute,
 } as any)
+const PortalIndexRoute = PortalIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalLeadsRoute = PortalLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalLinkRoute = PortalLinkRouteImport.update({
+  id: '/link',
+  path: '/link',
+  getParentRoute: () => PortalRoute,
+} as any)
+const DeskTranscriptsThreadIdRoute = DeskTranscriptsThreadIdRouteImport.update({
+  id: '/transcripts/$threadId',
+  path: '/transcripts/$threadId',
+  getParentRoute: () => DeskRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof DeskIndexRoute
   '/login': typeof LoginRoute
-  '/advisors': typeof DeskAdvisorsRoute
+  '/portal': typeof PortalRouteWithChildren
+  '/ambassadors': typeof DeskAmbassadorsRoute
   '/assistant': typeof DeskAssistantRoute
+  '/concierge': typeof DeskConciergeRoute
   '/engine': typeof DeskEngineRoute
+  '/facts': typeof DeskFactsRoute
   '/inbox': typeof DeskInboxRoute
+  '/leads': typeof DeskLeadsRoute
   '/prospects': typeof DeskProspectsRoute
   '/queue': typeof DeskQueueRoute
   '/settings': typeof DeskSettingsRoute
   '/universities': typeof DeskUniversitiesRoute
+  '/portal/leads': typeof PortalLeadsRoute
+  '/portal/link': typeof PortalLinkRoute
+  '/portal/': typeof PortalIndexRoute
+  '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/advisors': typeof DeskAdvisorsRoute
+  '/ambassadors': typeof DeskAmbassadorsRoute
   '/assistant': typeof DeskAssistantRoute
+  '/concierge': typeof DeskConciergeRoute
   '/engine': typeof DeskEngineRoute
+  '/facts': typeof DeskFactsRoute
   '/inbox': typeof DeskInboxRoute
+  '/leads': typeof DeskLeadsRoute
   '/prospects': typeof DeskProspectsRoute
   '/queue': typeof DeskQueueRoute
   '/settings': typeof DeskSettingsRoute
   '/universities': typeof DeskUniversitiesRoute
+  '/portal/leads': typeof PortalLeadsRoute
+  '/portal/link': typeof PortalLinkRoute
   '/': typeof DeskIndexRoute
+  '/portal': typeof PortalIndexRoute
+  '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_desk': typeof DeskRouteWithChildren
   '/login': typeof LoginRoute
-  '/_desk/advisors': typeof DeskAdvisorsRoute
+  '/portal': typeof PortalRouteWithChildren
+  '/_desk/ambassadors': typeof DeskAmbassadorsRoute
   '/_desk/assistant': typeof DeskAssistantRoute
+  '/_desk/concierge': typeof DeskConciergeRoute
   '/_desk/engine': typeof DeskEngineRoute
+  '/_desk/facts': typeof DeskFactsRoute
   '/_desk/inbox': typeof DeskInboxRoute
+  '/_desk/leads': typeof DeskLeadsRoute
   '/_desk/prospects': typeof DeskProspectsRoute
   '/_desk/queue': typeof DeskQueueRoute
   '/_desk/settings': typeof DeskSettingsRoute
   '/_desk/universities': typeof DeskUniversitiesRoute
+  '/portal/leads': typeof PortalLeadsRoute
+  '/portal/link': typeof PortalLinkRoute
   '/_desk/': typeof DeskIndexRoute
+  '/portal/': typeof PortalIndexRoute
+  '/_desk/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/login'
-    | '/advisors'
+    | '/portal'
+    | '/ambassadors'
     | '/assistant'
+    | '/concierge'
     | '/engine'
+    | '/facts'
     | '/inbox'
+    | '/leads'
     | '/prospects'
     | '/queue'
     | '/settings'
     | '/universities'
+    | '/portal/leads'
+    | '/portal/link'
+    | '/portal/'
+    | '/transcripts/$threadId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
-    | '/advisors'
+    | '/ambassadors'
     | '/assistant'
+    | '/concierge'
     | '/engine'
+    | '/facts'
     | '/inbox'
+    | '/leads'
     | '/prospects'
     | '/queue'
     | '/settings'
     | '/universities'
+    | '/portal/leads'
+    | '/portal/link'
     | '/'
+    | '/portal'
+    | '/transcripts/$threadId'
   id:
     | '__root__'
     | '/_desk'
     | '/login'
-    | '/_desk/advisors'
+    | '/portal'
+    | '/_desk/ambassadors'
     | '/_desk/assistant'
+    | '/_desk/concierge'
     | '/_desk/engine'
+    | '/_desk/facts'
     | '/_desk/inbox'
+    | '/_desk/leads'
     | '/_desk/prospects'
     | '/_desk/queue'
     | '/_desk/settings'
     | '/_desk/universities'
+    | '/portal/leads'
+    | '/portal/link'
     | '/_desk/'
+    | '/portal/'
+    | '/_desk/transcripts/$threadId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   DeskRoute: typeof DeskRouteWithChildren
   LoginRoute: typeof LoginRoute
+  PortalRoute: typeof PortalRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -175,6 +270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/portal': {
+      id: '/portal'
+      path: '/portal'
+      fullPath: '/portal'
+      preLoaderRoute: typeof PortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_desk/': {
       id: '/_desk/'
       path: '/'
@@ -182,11 +284,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskIndexRouteImport
       parentRoute: typeof DeskRoute
     }
-    '/_desk/advisors': {
-      id: '/_desk/advisors'
-      path: '/advisors'
-      fullPath: '/advisors'
-      preLoaderRoute: typeof DeskAdvisorsRouteImport
+    '/_desk/ambassadors': {
+      id: '/_desk/ambassadors'
+      path: '/ambassadors'
+      fullPath: '/ambassadors'
+      preLoaderRoute: typeof DeskAmbassadorsRouteImport
       parentRoute: typeof DeskRoute
     }
     '/_desk/assistant': {
@@ -196,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskAssistantRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/_desk/concierge': {
+      id: '/_desk/concierge'
+      path: '/concierge'
+      fullPath: '/concierge'
+      preLoaderRoute: typeof DeskConciergeRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/_desk/engine': {
       id: '/_desk/engine'
       path: '/engine'
@@ -203,11 +312,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskEngineRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/_desk/facts': {
+      id: '/_desk/facts'
+      path: '/facts'
+      fullPath: '/facts'
+      preLoaderRoute: typeof DeskFactsRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/_desk/inbox': {
       id: '/_desk/inbox'
       path: '/inbox'
       fullPath: '/inbox'
       preLoaderRoute: typeof DeskInboxRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/leads': {
+      id: '/_desk/leads'
+      path: '/leads'
+      fullPath: '/leads'
+      preLoaderRoute: typeof DeskLeadsRouteImport
       parentRoute: typeof DeskRoute
     }
     '/_desk/prospects': {
@@ -238,38 +361,90 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskUniversitiesRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/portal/': {
+      id: '/portal/'
+      path: '/'
+      fullPath: '/portal/'
+      preLoaderRoute: typeof PortalIndexRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/portal/leads': {
+      id: '/portal/leads'
+      path: '/leads'
+      fullPath: '/portal/leads'
+      preLoaderRoute: typeof PortalLeadsRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/portal/link': {
+      id: '/portal/link'
+      path: '/link'
+      fullPath: '/portal/link'
+      preLoaderRoute: typeof PortalLinkRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/_desk/transcripts/$threadId': {
+      id: '/_desk/transcripts/$threadId'
+      path: '/transcripts/$threadId'
+      fullPath: '/transcripts/$threadId'
+      preLoaderRoute: typeof DeskTranscriptsThreadIdRouteImport
+      parentRoute: typeof DeskRoute
+    }
   }
 }
 
 interface DeskRouteChildren {
-  DeskAdvisorsRoute: typeof DeskAdvisorsRoute
+  DeskAmbassadorsRoute: typeof DeskAmbassadorsRoute
   DeskAssistantRoute: typeof DeskAssistantRoute
+  DeskConciergeRoute: typeof DeskConciergeRoute
   DeskEngineRoute: typeof DeskEngineRoute
+  DeskFactsRoute: typeof DeskFactsRoute
   DeskInboxRoute: typeof DeskInboxRoute
+  DeskLeadsRoute: typeof DeskLeadsRoute
   DeskProspectsRoute: typeof DeskProspectsRoute
   DeskQueueRoute: typeof DeskQueueRoute
   DeskSettingsRoute: typeof DeskSettingsRoute
   DeskUniversitiesRoute: typeof DeskUniversitiesRoute
   DeskIndexRoute: typeof DeskIndexRoute
+  DeskTranscriptsThreadIdRoute: typeof DeskTranscriptsThreadIdRoute
 }
 
 const DeskRouteChildren: DeskRouteChildren = {
-  DeskAdvisorsRoute: DeskAdvisorsRoute,
+  DeskAmbassadorsRoute: DeskAmbassadorsRoute,
   DeskAssistantRoute: DeskAssistantRoute,
+  DeskConciergeRoute: DeskConciergeRoute,
   DeskEngineRoute: DeskEngineRoute,
+  DeskFactsRoute: DeskFactsRoute,
   DeskInboxRoute: DeskInboxRoute,
+  DeskLeadsRoute: DeskLeadsRoute,
   DeskProspectsRoute: DeskProspectsRoute,
   DeskQueueRoute: DeskQueueRoute,
   DeskSettingsRoute: DeskSettingsRoute,
   DeskUniversitiesRoute: DeskUniversitiesRoute,
   DeskIndexRoute: DeskIndexRoute,
+  DeskTranscriptsThreadIdRoute: DeskTranscriptsThreadIdRoute,
 }
 
 const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)
 
+interface PortalRouteChildren {
+  PortalLeadsRoute: typeof PortalLeadsRoute
+  PortalLinkRoute: typeof PortalLinkRoute
+  PortalIndexRoute: typeof PortalIndexRoute
+}
+
+const PortalRouteChildren: PortalRouteChildren = {
+  PortalLeadsRoute: PortalLeadsRoute,
+  PortalLinkRoute: PortalLinkRoute,
+  PortalIndexRoute: PortalIndexRoute,
+}
+
+const PortalRouteWithChildren =
+  PortalRoute._addFileChildren(PortalRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   DeskRoute: DeskRouteWithChildren,
   LoginRoute: LoginRoute,
+  PortalRoute: PortalRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

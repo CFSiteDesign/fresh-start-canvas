@@ -2,3 +2,11 @@ project_id = "bwzobiacowdhcqinxdwh"
 # The assistant edge function is called by signed-in desk users; the gateway checks the JWT.
 [functions.assistant]
 verify_jwt = true
+
+# Concierge chat, trips and booking links for signed-in team members and ambassadors.
+[functions.concierge]
+verify_jwt = true
+
+# Creates, resets and revokes ambassador logins. Team only, checked inside.
+[functions.ambassador-access]
+verify_jwt = true
