@@ -24,7 +24,7 @@ type Audience = "team" | "ambassador";
 
 const COPY: Record<Audience, { title: string; sub: string; foot: string }> = {
   team: { title: "UNI Advisors", sub: "Mad Monkey team sign in.", foot: "Ambassador? Sign in at /login." },
-  ambassador: { title: "UNI Advisors", sub: "Ambassador sign in. Your username and password come from Ewan.", foot: "Lost your password? Ask Ewan for a new one." },
+  ambassador: { title: "UNI Advisors", sub: "Ambassador sign in.", foot: "Lost your password? Ask Ewan for a new one." },
 };
 
 async function functionError(error: unknown): Promise<string> {
