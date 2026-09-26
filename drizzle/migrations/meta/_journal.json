@@ -64,6 +64,13 @@
       "when": 1790416467268,
       "tag": "0008_engine_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790416484324,
+      "tag": "0009_engine_setup_grants",
+      "breakpoints": true
     }
   ]
 }
