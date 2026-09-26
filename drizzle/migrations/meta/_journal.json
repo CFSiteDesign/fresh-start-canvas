@@ -22,6 +22,20 @@
       "when": 1790301708014,
       "tag": "0002_assistant",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790405687922,
+      "tag": "0003_concierge",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790405707509,
+      "tag": "0004_enable_pg_cron",
+      "breakpoints": true
     }
   ]
 }
