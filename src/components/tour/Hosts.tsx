@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { EwanIntro } from "@/components/tour/EwanIntro";
 import { DESK_STEPS, portalSteps } from "@/components/tour/steps";
 import { Tour, type TourEnd } from "@/components/tour/Tour";
+import type { PortalBase } from "@/components/portal/Frame";
 import { greetingName, useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { TOUR_EVENT, markTourSeen, shouldAutoShow, skipTourThisSession, type TourKey } from "@/lib/tours";
@@ -79,10 +80,11 @@ export function DeskTour() {
   return <Tour steps={steps} label="Desk tour" onEnd={end} />;
 }
 
-/** The ambassador portal: a friendly, straight walkthrough. Team members viewing the portal get a preview of it. */
-export function PortalTour() {
+/** The ambassador portal: a friendly, straight walkthrough. Team members viewing the portal get a preview of it.
+ *  The demo passes its base, its example ambassador, and auto=false (it only opens from the Tour button). */
+export function PortalTour({ base = "/portal", persona, auto = true }: { base?: PortalBase; persona?: { firstName: string; code: string } | undefined; auto?: boolean }) {
   const { session, advisorId, role } = useAuth();
-  const { open, close } = useTourState("portal", !!session);
+  const { open, close } = useTourState("portal", auto && !!session);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -96,16 +98,16 @@ export function PortalTour() {
     },
   });
 
-  // Step 3 spotlights the Concierge box, which only exists on /portal.
+  // Step 3 spotlights the Concierge box, which only exists on the Concierge page.
   useEffect(() => {
-    if (open && pathname !== "/portal" && pathname !== "/portal/") void navigate({ to: "/portal" });
+    if (open && pathname !== base && pathname !== `${base}/`) void navigate({ to: base });
     // Only when the tour opens; the user can't navigate while it's up.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  if (!open || (advisorId && isPending)) return null;
-  const preview = role === "team";
-  const firstName = me?.name?.split(" ")[0] ?? (preview ? greetingName(session) : "");
-  const code = me?.code_status === "live" ? me.creator_code : null;
-  return <Tour steps={portalSteps({ firstName, code, preview })} label="Quick tour" onEnd={close} />;
+  if (!open || (!persona && advisorId && isPending)) return null;
+  const preview = !persona && role === "team";
+  const firstName = persona?.firstName ?? me?.name?.split(" ")[0] ?? (preview ? greetingName(session) : "");
+  const code = persona ? persona.code : me?.code_status === "live" ? me.creator_code : null;
+  return <Tour steps={portalSteps({ firstName, code, preview, base })} label="Quick tour" onEnd={close} />;
 }

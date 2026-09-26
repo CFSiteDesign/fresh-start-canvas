@@ -11,7 +11,7 @@ import { Icon, Tip, Toaster, cn } from "@/components/desk/kit";
 import { engineAlive, timeAgo, type Account } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
-type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/inbox" | "/engine" | "/settings" | "/portal";
+type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/inbox" | "/engine" | "/settings" | "/demo";
 
 const NAV: readonly [string, NavTo, string, string, string][] = [
   ["Work", "/", "Desk", "desk", "Today's status and what needs a person."],
@@ -20,7 +20,7 @@ const NAV: readonly [string, NavTo, string, string, string][] = [
   ["Concierge", "/leads", "Leads", "inbox", "Leads and unanswered Concierge questions."],
   ["Concierge", "/facts", "Facts", "book", "What the Concierge is allowed to say."],
   ["Ambassadors", "/ambassadors", "Ambassadors", "star", "Who's active, their leads and chats."],
-  ["Ambassadors", "/portal", "Ambassador view", "external", "The portal as an ambassador sees it."],
+  ["Ambassadors", "/demo", "Ambassador view", "external", "The portal as an ambassador sees it."],
   ["Recruiting", "/universities", "Universities", "cap", "Target unis and the seeds the engine uses."],
   ["Recruiting", "/prospects", "Prospects", "users", "Students the engine found, with a fit call."],
   ["Recruiting", "/queue", "Queue", "approvals", "First messages waiting for your approval."],

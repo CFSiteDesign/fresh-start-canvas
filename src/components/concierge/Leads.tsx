@@ -10,6 +10,7 @@ import { shortDate, timeAgo } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
 type Row = Lead & { advisors: { name: string } | null };
+export type LeadRow = Row;
 
 const VIEWS = [
   ["new", "New", "Warm leads nobody has picked up yet."],
@@ -23,18 +24,27 @@ type View = (typeof VIEWS)[number][0];
 
 const STATUS_TONE = { new: "gold", contacted: "violet", booked: "success", lost: "muted", answered: "success" } as const;
 
-/** Leads from the Concierge. Team sees everyone's with filters; an ambassador sees their own (RLS). */
-export function LeadsView({ team }: { team: boolean }) {
+// The same rules as the query below, for a list that's already in hand (the demo's example leads).
+function inView(r: Row, view: View) {
+  if (view === "all") return true;
+  if (view === "escalation") return r.kind === "escalation" && r.status !== "answered";
+  return r.kind === "lead" && r.status === view;
+}
+
+/** Leads from the Concierge. Team sees everyone's with filters; an ambassador sees their own (RLS).
+ *  `example`: show these instead of loading any (the /demo page). */
+export function LeadsView({ team, example }: { team: boolean; example?: Row[] | undefined }) {
   const queryClient = useQueryClient();
   const [view, setView] = useState<View>("new");
   const [ambassador, setAmbassador] = useState("");
   const [uni, setUni] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
 
-  useLiveTables(["leads"], [["leads"]]);
+  useLiveTables(["leads"], [["leads"]], !example);
 
   const rowsQ = useQuery({
     queryKey: ["leads", view, ambassador, uni],
+    enabled: !example,
     queryFn: async () => {
       let q = db.from("leads").select("*, advisors(name)").order("created_at", { ascending: false }).limit(300);
       if (view === "escalation") q = q.eq("kind", "escalation").neq("status", "answered");
@@ -46,7 +56,7 @@ export function LeadsView({ team }: { team: boolean }) {
       return data as Row[];
     },
   });
-  const rows = rowsQ.data;
+  const rows = example ? example.filter((r) => inView(r, view)) : rowsQ.data;
 
   const { data: filters } = useQuery({
     queryKey: ["lead-filters"],

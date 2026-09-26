@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as DeskRouteImport } from './routes/_desk'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PortalRouteImport } from './routes/portal'
 import { Route as DeskIndexRouteImport } from './routes/_desk/index'
@@ -25,6 +26,9 @@ import { Route as DeskProspectsRouteImport } from './routes/_desk/prospects'
 import { Route as DeskQueueRouteImport } from './routes/_desk/queue'
 import { Route as DeskSettingsRouteImport } from './routes/_desk/settings'
 import { Route as DeskUniversitiesRouteImport } from './routes/_desk/universities'
+import { Route as DemoIndexRouteImport } from './routes/demo/index'
+import { Route as DemoLeadsRouteImport } from './routes/demo/leads'
+import { Route as DemoLinkRouteImport } from './routes/demo/link'
 import { Route as PortalIndexRouteImport } from './routes/portal/index'
 import { Route as PortalLeadsRouteImport } from './routes/portal/leads'
 import { Route as PortalLinkRouteImport } from './routes/portal/link'
@@ -37,6 +41,11 @@ const DeskRoute = DeskRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -109,6 +118,21 @@ const DeskUniversitiesRoute = DeskUniversitiesRouteImport.update({
   path: '/universities',
   getParentRoute: () => DeskRoute,
 } as any)
+const DemoIndexRoute = DemoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoLeadsRoute = DemoLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoLinkRoute = DemoLinkRouteImport.update({
+  id: '/link',
+  path: '/link',
+  getParentRoute: () => DemoRoute,
+} as any)
 const PortalIndexRoute = PortalIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -133,6 +157,7 @@ const DeskTranscriptsThreadIdRoute = DeskTranscriptsThreadIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof DeskIndexRoute
   '/admin': typeof AdminRoute
+  '/demo': typeof DemoRouteWithChildren
   '/login': typeof LoginRoute
   '/portal': typeof PortalRouteWithChildren
   '/ambassadors': typeof DeskAmbassadorsRoute
@@ -146,8 +171,11 @@ export interface FileRoutesByFullPath {
   '/queue': typeof DeskQueueRoute
   '/settings': typeof DeskSettingsRoute
   '/universities': typeof DeskUniversitiesRoute
+  '/demo/leads': typeof DemoLeadsRoute
+  '/demo/link': typeof DemoLinkRoute
   '/portal/leads': typeof PortalLeadsRoute
   '/portal/link': typeof PortalLinkRoute
+  '/demo/': typeof DemoIndexRoute
   '/portal/': typeof PortalIndexRoute
   '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
 }
@@ -165,9 +193,12 @@ export interface FileRoutesByTo {
   '/queue': typeof DeskQueueRoute
   '/settings': typeof DeskSettingsRoute
   '/universities': typeof DeskUniversitiesRoute
+  '/demo/leads': typeof DemoLeadsRoute
+  '/demo/link': typeof DemoLinkRoute
   '/portal/leads': typeof PortalLeadsRoute
   '/portal/link': typeof PortalLinkRoute
   '/': typeof DeskIndexRoute
+  '/demo': typeof DemoIndexRoute
   '/portal': typeof PortalIndexRoute
   '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
 }
@@ -175,6 +206,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_desk': typeof DeskRouteWithChildren
   '/admin': typeof AdminRoute
+  '/demo': typeof DemoRouteWithChildren
   '/login': typeof LoginRoute
   '/portal': typeof PortalRouteWithChildren
   '/_desk/ambassadors': typeof DeskAmbassadorsRoute
@@ -188,9 +220,12 @@ export interface FileRoutesById {
   '/_desk/queue': typeof DeskQueueRoute
   '/_desk/settings': typeof DeskSettingsRoute
   '/_desk/universities': typeof DeskUniversitiesRoute
+  '/demo/leads': typeof DemoLeadsRoute
+  '/demo/link': typeof DemoLinkRoute
   '/portal/leads': typeof PortalLeadsRoute
   '/portal/link': typeof PortalLinkRoute
   '/_desk/': typeof DeskIndexRoute
+  '/demo/': typeof DemoIndexRoute
   '/portal/': typeof PortalIndexRoute
   '/_desk/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
 }
@@ -199,6 +234,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/demo'
     | '/login'
     | '/portal'
     | '/ambassadors'
@@ -212,8 +248,11 @@ export interface FileRouteTypes {
     | '/queue'
     | '/settings'
     | '/universities'
+    | '/demo/leads'
+    | '/demo/link'
     | '/portal/leads'
     | '/portal/link'
+    | '/demo/'
     | '/portal/'
     | '/transcripts/$threadId'
   fileRoutesByTo: FileRoutesByTo
@@ -231,15 +270,19 @@ export interface FileRouteTypes {
     | '/queue'
     | '/settings'
     | '/universities'
+    | '/demo/leads'
+    | '/demo/link'
     | '/portal/leads'
     | '/portal/link'
     | '/'
+    | '/demo'
     | '/portal'
     | '/transcripts/$threadId'
   id:
     | '__root__'
     | '/_desk'
     | '/admin'
+    | '/demo'
     | '/login'
     | '/portal'
     | '/_desk/ambassadors'
@@ -253,9 +296,12 @@ export interface FileRouteTypes {
     | '/_desk/queue'
     | '/_desk/settings'
     | '/_desk/universities'
+    | '/demo/leads'
+    | '/demo/link'
     | '/portal/leads'
     | '/portal/link'
     | '/_desk/'
+    | '/demo/'
     | '/portal/'
     | '/_desk/transcripts/$threadId'
   fileRoutesById: FileRoutesById
@@ -263,6 +309,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   DeskRoute: typeof DeskRouteWithChildren
   AdminRoute: typeof AdminRoute
+  DemoRoute: typeof DemoRouteWithChildren
   LoginRoute: typeof LoginRoute
   PortalRoute: typeof PortalRouteWithChildren
 }
@@ -281,6 +328,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -381,6 +435,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskUniversitiesRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/demo/': {
+      id: '/demo/'
+      path: '/'
+      fullPath: '/demo/'
+      preLoaderRoute: typeof DemoIndexRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/leads': {
+      id: '/demo/leads'
+      path: '/leads'
+      fullPath: '/demo/leads'
+      preLoaderRoute: typeof DemoLeadsRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/link': {
+      id: '/demo/link'
+      path: '/link'
+      fullPath: '/demo/link'
+      preLoaderRoute: typeof DemoLinkRouteImport
+      parentRoute: typeof DemoRoute
+    }
     '/portal/': {
       id: '/portal/'
       path: '/'
@@ -446,6 +521,20 @@ const DeskRouteChildren: DeskRouteChildren = {
 
 const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)
 
+interface DemoRouteChildren {
+  DemoLeadsRoute: typeof DemoLeadsRoute
+  DemoLinkRoute: typeof DemoLinkRoute
+  DemoIndexRoute: typeof DemoIndexRoute
+}
+
+const DemoRouteChildren: DemoRouteChildren = {
+  DemoLeadsRoute: DemoLeadsRoute,
+  DemoLinkRoute: DemoLinkRoute,
+  DemoIndexRoute: DemoIndexRoute,
+}
+
+const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
+
 interface PortalRouteChildren {
   PortalLeadsRoute: typeof PortalLeadsRoute
   PortalLinkRoute: typeof PortalLinkRoute
@@ -464,6 +553,7 @@ const PortalRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   DeskRoute: DeskRouteWithChildren,
   AdminRoute: AdminRoute,
+  DemoRoute: DemoRouteWithChildren,
   LoginRoute: LoginRoute,
   PortalRoute: PortalRouteWithChildren,
 }
