@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_login_attempts: {
+        Row: {
+          at: string
+          id: number
+          ip: string | null
+          ok: boolean
+        }
+        Insert: {
+          at?: string
+          id?: number
+          ip?: string | null
+          ok: boolean
+        }
+        Update: {
+          at?: string
+          id?: number
+          ip?: string | null
+          ok?: boolean
+        }
+        Relationships: []
+      }
       advisors: {
         Row: {
           code_registered_at: string | null
@@ -709,18 +730,21 @@ export type Database = {
           advisor_id: string | null
           created_at: string
           role: string
+          tours_seen: Json
           user_id: string
         }
         Insert: {
           advisor_id?: string | null
           created_at?: string
           role?: string
+          tours_seen?: Json
           user_id: string
         }
         Update: {
           advisor_id?: string | null
           created_at?: string
           role?: string
+          tours_seen?: Json
           user_id?: string
         }
         Relationships: [
@@ -888,6 +912,10 @@ export type Database = {
     }
     Functions: {
       is_team: { Args: never; Returns: boolean }
+      mark_tour_seen: {
+        Args: { seen?: boolean; tour: string }
+        Returns: undefined
+      }
       my_advisor_id: { Args: never; Returns: string }
       purge_concierge_transcripts: { Args: never; Returns: number }
     }
