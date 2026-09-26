@@ -36,6 +36,13 @@
       "when": 1790405707509,
       "tag": "0004_enable_pg_cron",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790407297030,
+      "tag": "0005_ambassador_codes",
+      "breakpoints": true
     }
   ]
 }

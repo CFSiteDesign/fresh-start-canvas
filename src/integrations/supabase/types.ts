@@ -16,6 +16,8 @@ export type Database = {
     Tables: {
       advisors: {
         Row: {
+          code_registered_at: string | null
+          code_status: string
           created_at: string
           creator_code: string | null
           email: string | null
@@ -33,6 +35,8 @@ export type Database = {
           username: string | null
         }
         Insert: {
+          code_registered_at?: string | null
+          code_status?: string
           created_at?: string
           creator_code?: string | null
           email?: string | null
@@ -50,6 +54,8 @@ export type Database = {
           username?: string | null
         }
         Update: {
+          code_registered_at?: string | null
+          code_status?: string
           created_at?: string
           creator_code?: string | null
           email?: string | null
@@ -507,6 +513,24 @@ export type Database = {
           timezone?: string
           username?: string
           warmup_started_at?: string | null
+        }
+        Relationships: []
+      }
+      integration_keys: {
+        Row: {
+          name: string
+          updated_at: string
+          value: string
+        }
+        Insert: {
+          name: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          name?: string
+          updated_at?: string
+          value?: string
         }
         Relationships: []
       }
