@@ -21,6 +21,7 @@ export type Database = {
           email: string | null
           id: string
           ig_username: string | null
+          last_active_at: string | null
           name: string
           notes: string | null
           onboarded_at: string | null
@@ -28,6 +29,8 @@ export type Database = {
           prospect_id: string | null
           status: string
           university_id: string | null
+          user_id: string | null
+          username: string | null
         }
         Insert: {
           created_at?: string
@@ -35,6 +38,7 @@ export type Database = {
           email?: string | null
           id?: string
           ig_username?: string | null
+          last_active_at?: string | null
           name: string
           notes?: string | null
           onboarded_at?: string | null
@@ -42,6 +46,8 @@ export type Database = {
           prospect_id?: string | null
           status?: string
           university_id?: string | null
+          user_id?: string | null
+          username?: string | null
         }
         Update: {
           created_at?: string
@@ -49,6 +55,7 @@ export type Database = {
           email?: string | null
           id?: string
           ig_username?: string | null
+          last_active_at?: string | null
           name?: string
           notes?: string | null
           onboarded_at?: string | null
@@ -56,6 +63,8 @@ export type Database = {
           prospect_id?: string | null
           status?: string
           university_id?: string | null
+          user_id?: string | null
+          username?: string | null
         }
         Relationships: [
           {
@@ -145,6 +154,193 @@ export type Database = {
           steps?: Json
           summary?: string
           thread_id?: string
+        }
+        Relationships: []
+      }
+      concierge_fact_history: {
+        Row: {
+          after: Json | null
+          before: Json | null
+          changed_at: string
+          changed_by: string | null
+          id: string
+          key: string
+          kind: string
+        }
+        Insert: {
+          after?: Json | null
+          before?: Json | null
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key: string
+          kind: string
+        }
+        Update: {
+          after?: Json | null
+          before?: Json | null
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key?: string
+          kind?: string
+        }
+        Relationships: []
+      }
+      concierge_facts: {
+        Row: {
+          body: string
+          key: string
+          label: string
+          sort: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          body: string
+          key: string
+          label: string
+          sort?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string
+          key?: string
+          label?: string
+          sort?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      concierge_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          meta: Json
+          role: string
+          thread_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          meta?: Json
+          role: string
+          thread_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          meta?: Json
+          role?: string
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "concierge_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "concierge_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      concierge_threads: {
+        Row: {
+          advisor_id: string | null
+          concluded_at: string | null
+          created_at: string
+          id: string
+          last_message_at: string | null
+          message_count: number
+          mode: string
+          status: string
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          advisor_id?: string | null
+          concluded_at?: string | null
+          created_at?: string
+          id?: string
+          last_message_at?: string | null
+          message_count?: number
+          mode: string
+          status?: string
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          advisor_id?: string | null
+          concluded_at?: string | null
+          created_at?: string
+          id?: string
+          last_message_at?: string | null
+          message_count?: number
+          mode?: string
+          status?: string
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "concierge_threads_advisor_id_fkey"
+            columns: ["advisor_id"]
+            isOneToOne: false
+            referencedRelation: "advisors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      concierge_trips: {
+        Row: {
+          active: boolean
+          aliases: string | null
+          best_for: string | null
+          highlights: string | null
+          label: string
+          notes: string | null
+          route_note: string | null
+          slug: string
+          sort: number
+          tease_note: string | null
+          tease_only: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          active?: boolean
+          aliases?: string | null
+          best_for?: string | null
+          highlights?: string | null
+          label: string
+          notes?: string | null
+          route_note?: string | null
+          slug: string
+          sort?: number
+          tease_note?: string | null
+          tease_only?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          aliases?: string | null
+          best_for?: string | null
+          highlights?: string | null
+          label?: string
+          notes?: string | null
+          route_note?: string | null
+          slug?: string
+          sort?: number
+          tease_note?: string | null
+          tease_only?: boolean
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -353,6 +549,90 @@ export type Database = {
         }
         Relationships: []
       }
+      leads: {
+        Row: {
+          advisor_id: string | null
+          booking_link: string | null
+          budget: string | null
+          contact: string | null
+          contact_consent: boolean
+          created_at: string
+          group_size: string | null
+          id: string
+          interested_in: string | null
+          kind: string
+          name: string | null
+          notes: string | null
+          question: string | null
+          status: string
+          thread_id: string | null
+          told_them: string | null
+          travel_window: string | null
+          university: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          advisor_id?: string | null
+          booking_link?: string | null
+          budget?: string | null
+          contact?: string | null
+          contact_consent?: boolean
+          created_at?: string
+          group_size?: string | null
+          id?: string
+          interested_in?: string | null
+          kind?: string
+          name?: string | null
+          notes?: string | null
+          question?: string | null
+          status?: string
+          thread_id?: string | null
+          told_them?: string | null
+          travel_window?: string | null
+          university?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          advisor_id?: string | null
+          booking_link?: string | null
+          budget?: string | null
+          contact?: string | null
+          contact_consent?: boolean
+          created_at?: string
+          group_size?: string | null
+          id?: string
+          interested_in?: string | null
+          kind?: string
+          name?: string | null
+          notes?: string | null
+          question?: string | null
+          status?: string
+          thread_id?: string | null
+          told_them?: string | null
+          travel_window?: string | null
+          university?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leads_advisor_id_fkey"
+            columns: ["advisor_id"]
+            isOneToOne: false
+            referencedRelation: "advisors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "concierge_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           body: string | null
@@ -396,6 +676,35 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          advisor_id: string | null
+          created_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          advisor_id?: string | null
+          created_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          advisor_id?: string | null
+          created_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_advisor_id_fkey"
+            columns: ["advisor_id"]
+            isOneToOne: false
+            referencedRelation: "advisors"
             referencedColumns: ["id"]
           },
         ]
@@ -554,7 +863,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_team: { Args: never; Returns: boolean }
+      my_advisor_id: { Args: never; Returns: string }
+      purge_concierge_transcripts: { Args: never; Returns: number }
     }
     Enums: {
       account_status: "active" | "paused" | "cooldown" | "logged_out"
