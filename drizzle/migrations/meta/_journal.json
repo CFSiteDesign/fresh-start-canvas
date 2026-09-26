@@ -50,6 +50,13 @@
       "when": 1790409529904,
       "tag": "0006_tours",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1790409545258,
+      "tag": "0007_admin_login",
+      "breakpoints": true
     }
   ]
 }

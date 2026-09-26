@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_login_attempts: {
+        Row: {
+          at: string
+          id: number
+          ip: string | null
+          ok: boolean
+        }
+        Insert: {
+          at?: string
+          id?: number
+          ip?: string | null
+          ok: boolean
+        }
+        Update: {
+          at?: string
+          id?: number
+          ip?: string | null
+          ok?: boolean
+        }
+        Relationships: []
+      }
       advisors: {
         Row: {
           code_registered_at: string | null
