@@ -64,80 +64,84 @@
 html { color-scheme: light; scrollbar-gutter: stable; }
 body { @apply bg-canvas text-ink font-sans antialiased; font-feature-settings: "tnum", "cv11"; }
 
-/* Atmosphere: the brand gradient as three very soft, slowly drifting fields behind everything. */
-.atmosphere { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.atmosphere span { position: absolute; border-radius: 9999px; filter: blur(90px); opacity: 0.5; will-change: transform; }
-.atmosphere .a1 { width: 52vw; height: 52vw; left: -14vw; top: -22vw; background: oklch(0.9 0.09 75); animation: drift1 38s ease-in-out infinite alternate; }
-.atmosphere .a2 { width: 46vw; height: 46vw; right: -12vw; top: 8vh; background: oklch(0.9 0.08 335); animation: drift2 46s ease-in-out infinite alternate; }
-.atmosphere .a3 { width: 56vw; height: 56vw; left: 22vw; bottom: -30vw; background: oklch(0.9 0.08 300); animation: drift3 52s ease-in-out infinite alternate; }
-@keyframes drift1 { to { transform: translate(6vw, 5vh); } }
-@keyframes drift2 { to { transform: translate(-5vw, 6vh); } }
-@keyframes drift3 { to { transform: translate(-4vw, -5vh); } }
-
-/* Frosted surfaces. Near opaque so text stays crisp. */
-.glass { background: oklch(0.995 0.002 300 / 0.82); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); border: 1px solid oklch(1 0 0 / 0.7); box-shadow: 0 1px 0 oklch(1 0 0 / 0.9) inset, 0 1px 2px oklch(0.2 0.02 300 / 0.04), 0 12px 32px -16px oklch(0.2 0.03 300 / 0.18); }
 ::selection { background: oklch(0.9 0.06 305); }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
 /* On dark overlays (the desk welcome) the violet ring is too faint; use white. */
 .on-dark :focus-visible { outline-color: #fff; }
 button:focus:not(:focus-visible) { outline: none; }
-
-.sq { corner-shape: squircle; }
-.panel { @apply rounded-2xl; corner-shape: squircle; background: oklch(0.995 0.002 300 / 0.84); -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25); border: 1px solid oklch(1 0 0 / 0.75); box-shadow: 0 1px 0 oklch(1 0 0 / 0.9) inset, 0 1px 2px oklch(0.2 0.02 300 / 0.04), 0 14px 36px -20px oklch(0.2 0.03 300 / 0.2); }
-.widget { @apply rounded-[22px] p-5 relative overflow-hidden; corner-shape: squircle; transition: transform 220ms var(--ease-out-quart), box-shadow 220ms var(--ease-out-quart); background: oklch(0.995 0.002 300 / 0.86); -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25); border: 1px solid oklch(1 0 0 / 0.8); box-shadow: 0 1px 0 oklch(1 0 0 / 0.95) inset, 0 14px 36px -20px oklch(0.2 0.03 300 / 0.22); }
-.widget:hover { transform: translateY(-2px); box-shadow: 0 1px 0 oklch(1 0 0 / 0.95) inset, 0 22px 44px -22px oklch(0.2 0.03 300 / 0.3); }
-.widget-label { @apply text-[12px] font-medium text-secondary; }
-.widget-value { @apply text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-ink; }
-.section-title { @apply text-[15px] font-semibold text-ink tracking-[-0.005em]; }
-.section-sub { @apply text-[13px] text-secondary mt-0.5; }
-.label-xs { @apply text-[12px] font-medium text-muted; }
-.mono { @apply font-mono text-[12.5px]; }
-.btn-base { @apply inline-flex items-center justify-center gap-2 rounded-md border px-3 h-8 text-[13px] font-medium select-none disabled:opacity-40 disabled:pointer-events-none; corner-shape: squircle; transition: background-color 150ms var(--ease-out-quart), border-color 150ms var(--ease-out-quart), color 150ms var(--ease-out-quart); }
-.input { corner-shape: squircle; @apply w-full bg-surface border border-line rounded-md px-3 h-9 text-[13.5px] text-ink placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15; transition: border-color 150ms var(--ease-out-quart), box-shadow 150ms var(--ease-out-quart); }
-select.input { @apply pr-8; }
-textarea.input { @apply h-auto py-2 leading-[1.55] resize-y; }
-.hairline { height: 1px; background: var(--color-line); }
-.nav-item { @apply flex items-center gap-2.5 h-8 px-2.5 rounded-md text-[13.5px] text-secondary; transition: background-color 120ms var(--ease-out-quart), color 120ms var(--ease-out-quart); }
-.nav-item:hover { @apply bg-surface-3/70 text-ink; }
-.nav-item.active { @apply text-ink font-medium; background: oklch(1 0 0 / 0.85); box-shadow: 0 1px 2px oklch(0.2 0.02 300 / 0.08), 0 1px 0 oklch(1 0 0 / 0.9) inset; }
-.nav-group { @apply px-3 lg:px-5 pt-4 pb-1 text-[11px] font-medium text-muted; }
-
-/* List rows, Gmail style: quiet, dense, selection is a tint not a stripe */
-.row { @apply w-full text-left px-4 min-h-[44px] flex items-center gap-3 border-b border-line last:border-b-0; transition: background-color 120ms var(--ease-out-quart); }
-.row:hover { @apply bg-surface-2; }
-.row.selected { @apply bg-accent-tint/70; }
-
-.skeleton { @apply rounded-md bg-surface-3; background-image: linear-gradient(90deg, transparent 0, oklch(0.985 0.002 300 / 0.9) 50%, transparent 100%); background-size: 200% 100%; animation: shimmer 1.4s var(--ease-out-quart) infinite; }
-@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-
-/* Tooltips live in a portal on <body>, above everything. */
-.tip-bubble { position: fixed; z-index: 2147483000; pointer-events: none; background: oklch(0.2 0.012 300); color: oklch(0.985 0.002 300); font-size: 12px; line-height: 1.45; font-weight: 400; padding: 6px 9px; border-radius: 6px; width: max-content; max-width: 280px; white-space: normal; text-align: left; box-shadow: 0 4px 14px rgba(20,10,40,.14); animation: tip-in 120ms var(--ease-out-quart); }
-.tip-arrow { position: absolute; top: 100%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: oklch(0.2 0.012 300); }
-.tip-arrow-up { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: oklch(0.2 0.012 300); }
-@keyframes tip-in { from { opacity: 0; } to { opacity: 1; } }
-
-.toast { @apply fixed left-1/2 -translate-x-1/2 bottom-6 z-[1000] flex items-center gap-3 rounded-full bg-ink text-white text-[13px] pl-4 pr-3 h-10 shadow-[0_8px_24px_rgba(20,10,40,0.18)]; }
-
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-/* Segmented control, iOS style */
-.seg { @apply inline-flex items-center rounded-full p-0.5 gap-0.5; background: oklch(0.2 0.012 300 / 0.06); }
-.seg button { @apply relative h-7 px-3 rounded-full text-[12.5px] text-secondary; transition: color 150ms var(--ease-out-quart); }
-.seg button.on { @apply text-ink font-medium; }
-.seg .thumb { position: absolute; inset: 0; border-radius: 9999px; background: oklch(1 0 0 / 0.95); box-shadow: 0 1px 2px oklch(0.2 0.02 300 / 0.12), 0 1px 0 oklch(1 0 0) inset; z-index: 0; }
-.seg button > span { position: relative; z-index: 1; }
+/* Component classes live in a layer so utilities on an element win over them (w-auto on an .input, h-7 on a small button). */
+@layer components {
+  /* Atmosphere: the brand gradient as three very soft, slowly drifting fields behind everything. */
+  .atmosphere { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .atmosphere span { position: absolute; border-radius: 9999px; filter: blur(90px); opacity: 0.5; will-change: transform; }
+  .atmosphere .a1 { width: 52vw; height: 52vw; left: -14vw; top: -22vw; background: oklch(0.9 0.09 75); animation: drift1 38s ease-in-out infinite alternate; }
+  .atmosphere .a2 { width: 46vw; height: 46vw; right: -12vw; top: 8vh; background: oklch(0.9 0.08 335); animation: drift2 46s ease-in-out infinite alternate; }
+  .atmosphere .a3 { width: 56vw; height: 56vw; left: 22vw; bottom: -30vw; background: oklch(0.9 0.08 300); animation: drift3 52s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(6vw, 5vh); } }
+  @keyframes drift2 { to { transform: translate(-5vw, 6vh); } }
+  @keyframes drift3 { to { transform: translate(-4vw, -5vh); } }
 
-/* Toggle, iOS style */
-.toggle { @apply relative inline-flex items-center h-[26px] w-[44px] rounded-full shrink-0; background: oklch(0.2 0.012 300 / 0.16); transition: background-color 200ms var(--ease-out-quart); }
-.toggle[aria-checked="true"] { background: var(--color-success); }
-.toggle .knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 9999px; background: white; box-shadow: 0 2px 6px oklch(0.2 0.02 300 / 0.3), 0 0 0 0.5px oklch(0.2 0.02 300 / 0.08); transition: transform 220ms var(--ease-out-quart); }
-.toggle[aria-checked="true"] .knob { transform: translateX(18px); }
+  /* Frosted surfaces. Near opaque so text stays crisp. */
+  .glass { background: oklch(0.995 0.002 300 / 0.82); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); border: 1px solid oklch(1 0 0 / 0.7); box-shadow: 0 1px 0 oklch(1 0 0 / 0.9) inset, 0 1px 2px oklch(0.2 0.02 300 / 0.04), 0 12px 32px -16px oklch(0.2 0.03 300 / 0.18); }
 
-/* Island: the engine's status, floating top centre */
-.island { @apply fixed left-1/2 -translate-x-1/2 top-3 z-40 rounded-full text-white flex items-center gap-2.5 pl-3 pr-4 h-9 text-[12.5px]; background: oklch(0.18 0.012 300 / 0.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 8px 24px -8px oklch(0.2 0.03 300 / 0.5), 0 0 0 0.5px oklch(1 0 0 / 0.12) inset; }
-@keyframes breathe { 0%, 100% { transform: scale(0.9); opacity: 0.6; } 50% { transform: scale(1.15); opacity: 1; } }
+  .sq { corner-shape: squircle; }
+  .panel { @apply rounded-2xl; corner-shape: squircle; background: oklch(0.995 0.002 300 / 0.84); -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25); border: 1px solid oklch(1 0 0 / 0.75); box-shadow: 0 1px 0 oklch(1 0 0 / 0.9) inset, 0 1px 2px oklch(0.2 0.02 300 / 0.04), 0 14px 36px -20px oklch(0.2 0.03 300 / 0.2); }
+  .widget { @apply rounded-[22px] p-5 relative overflow-hidden; corner-shape: squircle; transition: transform 220ms var(--ease-out-quart), box-shadow 220ms var(--ease-out-quart); background: oklch(0.995 0.002 300 / 0.86); -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25); border: 1px solid oklch(1 0 0 / 0.8); box-shadow: 0 1px 0 oklch(1 0 0 / 0.95) inset, 0 14px 36px -20px oklch(0.2 0.03 300 / 0.22); }
+  .widget:hover { transform: translateY(-2px); box-shadow: 0 1px 0 oklch(1 0 0 / 0.95) inset, 0 22px 44px -22px oklch(0.2 0.03 300 / 0.3); }
+  .widget-label { @apply text-[12px] font-medium text-secondary; }
+  .widget-value { @apply text-[30px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-ink; }
+  .section-title { @apply text-[15px] font-semibold text-ink tracking-[-0.005em]; }
+  .section-sub { @apply text-[13px] text-secondary mt-0.5; }
+  .label-xs { @apply text-[12px] font-medium text-muted; }
+  .mono { @apply font-mono text-[12.5px]; }
+  .btn-base { @apply inline-flex items-center justify-center gap-2 rounded-md border px-3 h-8 text-[13px] font-medium select-none disabled:opacity-40 disabled:pointer-events-none; corner-shape: squircle; transition: background-color 150ms var(--ease-out-quart), border-color 150ms var(--ease-out-quart), color 150ms var(--ease-out-quart); }
+  .input { corner-shape: squircle; @apply w-full bg-surface border border-line rounded-md px-3 h-9 text-[13.5px] text-ink placeholder:text-muted focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15; transition: border-color 150ms var(--ease-out-quart), box-shadow 150ms var(--ease-out-quart); }
+  select.input { @apply pr-8; }
+  textarea.input { @apply h-auto py-2 leading-[1.55] resize-y; }
+  .hairline { height: 1px; background: var(--color-line); }
+  .nav-item { @apply flex items-center gap-2.5 h-8 px-2.5 rounded-md text-[13.5px] text-secondary; transition: background-color 120ms var(--ease-out-quart), color 120ms var(--ease-out-quart); }
+  .nav-item:hover { @apply bg-surface-3/70 text-ink; }
+  .nav-item.active { @apply text-ink font-medium; background: oklch(1 0 0 / 0.85); box-shadow: 0 1px 2px oklch(0.2 0.02 300 / 0.08), 0 1px 0 oklch(1 0 0 / 0.9) inset; }
+  .nav-group { @apply px-3 lg:px-5 pt-4 pb-1 text-[11px] font-medium text-muted; }
 
-/* Message bubbles in the inbox */
-.bubble { @apply max-w-[78%] rounded-2xl px-3.5 py-2 text-[13.5px] leading-[1.5]; corner-shape: squircle; }
-.bubble.in { @apply self-start bg-surface-2 text-ink; }
-.bubble.out { @apply self-end bg-ink text-white; }
+  /* List rows, Gmail style: quiet, dense, selection is a tint not a stripe */
+  .row { @apply w-full text-left px-4 min-h-[44px] flex items-center gap-3 border-b border-line last:border-b-0; transition: background-color 120ms var(--ease-out-quart); }
+  .row:hover { @apply bg-surface-2; }
+  .row.selected { @apply bg-accent-tint/70; }
+
+  .skeleton { @apply rounded-md bg-surface-3; background-image: linear-gradient(90deg, transparent 0, oklch(0.985 0.002 300 / 0.9) 50%, transparent 100%); background-size: 200% 100%; animation: shimmer 1.4s var(--ease-out-quart) infinite; }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+  /* Tooltips live in a portal on <body>, above everything. */
+  .tip-bubble { position: fixed; z-index: 2147483000; pointer-events: none; background: oklch(0.2 0.012 300); color: oklch(0.985 0.002 300); font-size: 12px; line-height: 1.45; font-weight: 400; padding: 6px 9px; border-radius: 6px; width: max-content; max-width: 280px; white-space: normal; text-align: left; box-shadow: 0 4px 14px rgba(20,10,40,.14); animation: tip-in 120ms var(--ease-out-quart); }
+  .tip-arrow { position: absolute; top: 100%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: oklch(0.2 0.012 300); }
+  .tip-arrow-up { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: oklch(0.2 0.012 300); }
+  @keyframes tip-in { from { opacity: 0; } to { opacity: 1; } }
+
+  .toast { @apply fixed left-1/2 -translate-x-1/2 bottom-6 z-[1000] flex items-center gap-3 rounded-full bg-ink text-white text-[13px] pl-4 pr-3 h-10 shadow-[0_8px_24px_rgba(20,10,40,0.18)]; }
+
+
+  /* Segmented control, iOS style */
+  .seg { @apply inline-flex items-center rounded-full p-0.5 gap-0.5; background: oklch(0.2 0.012 300 / 0.06); }
+  .seg button { @apply relative h-7 px-3 rounded-full text-[12.5px] text-secondary; transition: color 150ms var(--ease-out-quart); }
+  .seg button.on { @apply text-ink font-medium; }
+  .seg .thumb { position: absolute; inset: 0; border-radius: 9999px; background: oklch(1 0 0 / 0.95); box-shadow: 0 1px 2px oklch(0.2 0.02 300 / 0.12), 0 1px 0 oklch(1 0 0) inset; z-index: 0; }
+  .seg button > span { position: relative; z-index: 1; }
+
+  /* Toggle, iOS style */
+  .toggle { @apply relative inline-flex items-center h-[26px] w-[44px] rounded-full shrink-0; background: oklch(0.2 0.012 300 / 0.16); transition: background-color 200ms var(--ease-out-quart); }
+  .toggle[aria-checked="true"] { background: var(--color-success); }
+  .toggle .knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 9999px; background: white; box-shadow: 0 2px 6px oklch(0.2 0.02 300 / 0.3), 0 0 0 0.5px oklch(0.2 0.02 300 / 0.08); transition: transform 220ms var(--ease-out-quart); }
+  .toggle[aria-checked="true"] .knob { transform: translateX(18px); }
+
+  /* Island: the engine's status, floating top centre */
+  .island { @apply fixed left-1/2 -translate-x-1/2 top-3 z-40 rounded-full text-white flex items-center gap-2.5 pl-3 pr-4 h-9 text-[12.5px]; background: oklch(0.18 0.012 300 / 0.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 8px 24px -8px oklch(0.2 0.03 300 / 0.5), 0 0 0 0.5px oklch(1 0 0 / 0.12) inset; }
+  @keyframes breathe { 0%, 100% { transform: scale(0.9); opacity: 0.6; } 50% { transform: scale(1.15); opacity: 1; } }
+
+  /* Message bubbles in the inbox */
+  .bubble { @apply max-w-[78%] rounded-2xl px-3.5 py-2 text-[13.5px] leading-[1.5]; corner-shape: squircle; }
+  .bubble.in { @apply self-start bg-surface-2 text-ink; }
+  .bubble.out { @apply self-end bg-ink text-white; }
+}

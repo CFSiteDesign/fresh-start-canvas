@@ -30,10 +30,11 @@ const NAV: readonly [string, NavTo, string, string, string][] = [
 ];
 const GROUPS = ["Work", "Concierge", "Ambassadors", "Recruiting", "System"] as const;
 
-export function useAccount() {
-  useLiveTables(["ig_accounts"], [["account"]]);
+export function useAccount(enabled = true) {
+  useLiveTables(["ig_accounts"], [["account"]], enabled);
   return useQuery({
     queryKey: ["account"],
+    enabled,
     queryFn: async () => {
       const { data, error } = await supabase.from("ig_accounts").select("*").order("created_at").limit(1);
       if (error) throw error;
@@ -43,10 +44,11 @@ export function useAccount() {
   });
 }
 
-function useBadges() {
-  useLiveTables(["dm_queue", "conversations"], [["badges"]]);
+function useBadges(enabled: boolean) {
+  useLiveTables(["dm_queue", "conversations"], [["badges"]], enabled);
   return useQuery({
     queryKey: ["badges"],
+    enabled,
     queryFn: async () => {
       const [{ count: drafts }, { count: unread }] = await Promise.all([
         supabase.from("dm_queue").select("id", { count: "exact", head: true }).eq("status", "draft"),
@@ -58,10 +60,13 @@ function useBadges() {
   });
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+/** The desk frame. Not ready while the session is being checked: the rail is already in place and the
+ *  page shows its skeleton, so nothing jumps when the session arrives. */
+export function Shell({ children, ready = true }: { children: ReactNode; ready?: boolean | undefined }) {
   const navigate = useNavigate();
-  const { data: account } = useAccount();
-  const { data: badges } = useBadges();
+  const accountQ = useAccount(ready);
+  const account = accountQ.data;
+  const { data: badges } = useBadges(ready);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const route = pathname.split("/")[1] || "desk";
   const firstRoute = useRef(route);
@@ -76,13 +81,13 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex relative">
       <div className="atmosphere" aria-hidden><span className="a1" /><span className="a2" /><span className="a3" /></div>
-      <Island account={account} />
+      <Island account={account} failed={accountQ.isError} />
       <aside className="w-[72px] lg:w-[236px] shrink-0 sticky top-0 h-screen p-3 pr-0 z-10">
         <div className="glass rounded-[22px] h-full flex flex-col">
-          <div className="min-h-14 shrink-0 px-3 lg:px-5 pt-3 pb-2 flex items-center justify-center lg:justify-start">
+          <div className="min-h-14 shrink-0 px-2 lg:px-5 pt-3 pb-2 flex items-center justify-center lg:justify-start">
             <Link to="/" aria-label="UNI Advisors, Mad Monkey" className="flex flex-col items-center lg:items-start gap-1">
-              <img src="/brand/mad-monkey-mark.png" alt="" width={41} height={33} className="h-8 w-auto lg:hidden" />
-              <img src="/brand/mad-monkey-wordmark.png" alt="" width={108} height={34} className="hidden lg:block h-[34px] w-auto" />
+              <img src="/brand/mad-monkey-mark.png" alt="" width={40} height={32} className="h-8 w-10 max-w-none object-contain lg:hidden" />
+              <img src="/brand/mad-monkey-wordmark.png" alt="" width={108} height={34} className="hidden lg:block h-[34px] w-[108px] max-w-none object-contain" />
               <span className="hidden lg:block text-[11.5px] font-medium text-muted">UNI Advisors</span>
             </Link>
           </div>
@@ -107,8 +112,12 @@ export function Shell({ children }: { children: ReactNode }) {
           </nav>
           <div className="shrink-0 px-2 lg:px-5 py-4 space-y-2">
             {account && <div className="hidden lg:block text-[12px] text-muted truncate">@{account.username}</div>}
-            <button type="button" data-tour="replay" onClick={() => startTour("desk")} aria-label="Take the tour" className="text-[12px] text-secondary hover:text-ink w-full flex items-center justify-center lg:justify-start gap-2"><Icon name="spark" className="w-3.5 h-3.5 lg:hidden" /><span className="hidden lg:inline">Take the tour</span></button>
-            <button type="button" onClick={signOut} className="text-[12px] text-muted hover:text-ink w-full text-center lg:text-left">Sign out</button>
+            <Tip text="Take the tour" align="left" block>
+              <button type="button" data-tour="replay" onClick={() => startTour("desk")} aria-label="Take the tour" className="text-[12px] text-secondary hover:text-ink w-full flex items-center justify-center lg:justify-start gap-2"><Icon name="help" className="w-4 h-4 lg:hidden" /><span className="hidden lg:inline">Take the tour</span></button>
+            </Tip>
+            <Tip text="Sign out" align="left" block>
+              <button type="button" onClick={signOut} aria-label="Sign out" className="text-[12px] text-muted hover:text-ink w-full flex items-center justify-center lg:justify-start"><Icon name="signout" className="w-4 h-4 lg:hidden" /><span className="hidden lg:inline">Sign out</span></button>
+            </Tip>
           </div>
         </div>
       </aside>
@@ -117,16 +126,33 @@ export function Shell({ children }: { children: ReactNode }) {
           {children}
         </motion.div>
       </main>
-      <AssistantWidget />
-      <DeskTour />
+      {ready && <AssistantWidget />}
+      {ready && <DeskTour />}
       <Toaster />
     </div>
   );
 }
 
-/** The engine's state, floating top centre. Click goes to the Engine page. */
-function Island({ account }: { account: Account | null | undefined }) {
+/** The engine's state, floating top centre. Click goes to the Engine page. Undefined account = still loading. */
+function Island({ account, failed }: { account: Account | null | undefined; failed: boolean }) {
   const reduce = useReducedMotion();
+  if (account === undefined && failed) {
+    return (
+      <motion.div layout className="island" transition={{ type: "spring", stiffness: 400, damping: 36 }}>
+        <Tip text="Couldn't read the engine's status. It retries by itself." align="center">
+          <Link to="/engine" className="flex items-center gap-2.5"><span className="h-2 w-2 rounded-full bg-white/35" /><span className="whitespace-nowrap">Engine status unavailable</span></Link>
+        </Tip>
+      </motion.div>
+    );
+  }
+  if (account === undefined) {
+    return (
+      <motion.div layout className="island" transition={{ type: "spring", stiffness: 400, damping: 36 }} role="status" aria-label="Checking the engine">
+        <span className="h-2 w-2 rounded-full bg-white/25" />
+        <span className="h-2.5 w-28 rounded-full bg-white/15 animate-pulse" />
+      </motion.div>
+    );
+  }
   const alive = engineAlive(account);
   const state = !account ? "setup" : !alive ? "offline" : account.status === "active" ? "running" : account.status === "cooldown" ? "cooldown" : "paused";
   const label = { setup: "Engine not set up", offline: `Engine offline, seen ${timeAgo(account?.last_seen_at)}`, running: "Engine running", cooldown: "Engine cooling down", paused: "Engine paused" }[state];

@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/components/desk/shell";
-import { Avatar, Btn, Empty, Headline, Panel, Segmented, SkeletonRows, Tag, cn, toast } from "@/components/desk/kit";
+import { Avatar, Btn, Empty, Headline, Panel, Pending, Segmented, Skeleton, SkeletonInline, Tag, cn, toast } from "@/components/desk/kit";
 import { capLabel, shortDate, timeAgo, type Prospect, type QueueItem } from "@/lib/desk";
 import { useAuth } from "@/lib/auth";
 import { useLiveTables } from "@/lib/realtime";
@@ -32,7 +32,7 @@ function Queue() {
 
   useLiveTables(["dm_queue"], [["queue"]]);
 
-  const { data: rows, isLoading } = useQuery({
+  const rowsQ = useQuery({
     queryKey: ["queue", tab],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -45,16 +45,13 @@ function Queue() {
       return data as Row[];
     },
   });
+  const rows = rowsQ.data;
 
   const { data: counts } = useQuery({
     queryKey: ["queue", "counts"],
     queryFn: async () => {
-      const out: Partial<Record<Tab, number>> = {};
-      for (const [key] of TABS) {
-        const { count } = await supabase.from("dm_queue").select("id", { count: "exact", head: true }).eq("status", key);
-        out[key] = count ?? 0;
-      }
-      return out;
+      const got = await Promise.all(TABS.map(([key]) => supabase.from("dm_queue").select("id", { count: "exact", head: true }).eq("status", key)));
+      return Object.fromEntries(TABS.map(([key], i) => [key, got[i]?.count ?? 0])) as Partial<Record<Tab, number>>;
     },
   });
 
@@ -93,7 +90,7 @@ function Queue() {
   return (
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <Headline title="Queue" sub={`Every message the engine wants to send. Nothing goes out without a yes. Today ${account?.sent_today ?? 0} sent, ${capLabel(account)}.`} />
+        <Headline title="Queue" sub={<>Every message the engine wants to send. Nothing goes out without a yes. {account === undefined ? <SkeletonInline width="7.5rem" /> : `Today ${account?.sent_today ?? 0} sent, ${capLabel(account)}.`}</>} />
         <div className="flex items-center gap-2">
           <Segmented id="queue" value={tab} onChange={setTab} options={TABS.map(([k, l, t]) => ({ value: k, label: l, tip: t, count: counts?.[k] }))} />
           {tab === "draft" && (
@@ -102,9 +99,9 @@ function Queue() {
         </div>
       </div>
 
-      {isLoading ? (
-        <Panel><SkeletonRows rows={4} /></Panel>
-      ) : !rows?.length ? (
+      {!rows ? (
+        <Pending query={rowsQ} boxed><QueueSkeleton /></Pending>
+      ) : !rows.length ? (
         <Panel><Empty text={tab === "draft" ? "Nothing waiting for you" : "Nothing here"} hint={tab === "draft" ? "When there are qualified students, press Write openers on the Prospects page." : undefined} /></Panel>
       ) : (
         <div className="space-y-4">
@@ -147,6 +144,28 @@ function Queue() {
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Queue cards in skeleton: the header strip, the message box, the buttons. */
+function QueueSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy>
+      {[0, 1].map((i) => (
+        <Panel key={i}>
+          <div className="flex items-center gap-3 px-4 h-12 border-b border-line">
+            <Skeleton className="h-7 w-7 rounded-[10px] shrink-0" />
+            <Skeleton className={cn("h-3", i ? "w-44" : "w-56")} />
+            <Skeleton className="ml-auto h-[22px] w-24 rounded-full" />
+          </div>
+          <div className="p-4 space-y-3">
+            <Skeleton className="h-3 w-[46%]" />
+            <Skeleton className="h-[112px] w-full rounded-md" />
+            <div className="flex items-center gap-2"><Skeleton className="h-8 w-20 rounded-md" /><Skeleton className="h-8 w-14 rounded-md" /></div>
+          </div>
+        </Panel>
+      ))}
     </div>
   );
 }

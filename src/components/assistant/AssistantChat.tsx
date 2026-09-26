@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Btn, Icon, Tag, Tip, cn, toast } from "@/components/desk/kit";
+import { Btn, Icon, Pending, SkeletonBubbles, Tag, Tip, cn, toast } from "@/components/desk/kit";
 import { useLiveTables } from "@/lib/realtime";
 import { shortDate } from "@/lib/desk";
 
@@ -33,7 +33,7 @@ export function AssistantChat({ compact }: { compact?: boolean | undefined }) {
 
   useLiveTables(["assistant_messages", "assistant_plans"], [["assistant"], ["assistant-plans"]]);
 
-  const { data: messages } = useQuery({
+  const messagesQ = useQuery({
     queryKey: ["assistant"],
     queryFn: async () => {
       const { data, error } = await raw.from("assistant_messages").select("*").eq("thread_id", THREAD).order("created_at", { ascending: false }).limit(60);
@@ -41,8 +41,9 @@ export function AssistantChat({ compact }: { compact?: boolean | undefined }) {
       return (data as Msg[]).reverse();
     },
   });
+  const messages = messagesQ.data;
 
-  const { data: plans } = useQuery({
+  const plansQ = useQuery({
     queryKey: ["assistant-plans"],
     queryFn: async () => {
       const { data, error } = await raw.from("assistant_plans").select("*").eq("thread_id", THREAD).order("created_at", { ascending: false }).limit(30);
@@ -50,22 +51,26 @@ export function AssistantChat({ compact }: { compact?: boolean | undefined }) {
       return data as Plan[];
     },
   });
+  const plans = plansQ.data;
+  // The conversation waits for both, so a plan card never pops in under a message that's already showing.
+  const loaded = messages !== undefined && plans !== undefined;
 
-  useEffect(() => {
-    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [messages?.length, plans?.length]);
 
+
+  // `after` is the last message on screen when this was asked: once that changes, the question itself
+  // has landed and its stand-in bubble goes.
   const ask = useMutation({
-    mutationFn: async (message: string) => {
+    mutationFn: async ({ message }: { message: string; after: string | null }) => {
       const { data, error } = await supabase.functions.invoke("assistant", { body: { thread_id: THREAD, message } });
       if (error) throw new Error(error.message);
       if (data?.error) throw new Error(String(data.error));
       return data as { reply: string; plan_id: string | null };
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assistant"] });
-      queryClient.invalidateQueries({ queryKey: ["assistant-plans"] });
-    },
+    // Hold "Reading the data" until the answer is loaded, so there's no blank between the two.
+    onSuccess: () => Promise.all([
+      queryClient.refetchQueries({ queryKey: ["assistant"] }),
+      queryClient.refetchQueries({ queryKey: ["assistant-plans"] }),
+    ]).catch(() => undefined),
     onError: (e) => toast.error(e.message),
   });
 
@@ -99,16 +104,22 @@ export function AssistantChat({ compact }: { compact?: boolean | undefined }) {
     const m = message.trim();
     if (!m || ask.isPending) return;
     setText("");
-    ask.mutate(m);
+    ask.mutate({ message: m, after: messages?.at(-1)?.id ?? null });
   }
 
   const busy = ask.isPending || confirm.isPending;
+  const asked = ask.isPending && ask.variables && (messages?.at(-1)?.id ?? null) === ask.variables.after ? ask.variables.message : null;
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  }, [messages?.length, plans?.length, asked, busy]);
   const planFor = (id: string | null) => (id ? plans?.find((p) => p.id === id) : undefined);
 
   return (
     <div className={cn("flex flex-col", compact ? "h-full" : "min-h-[560px]")}>
       <div ref={scroller} className="flex-1 overflow-y-auto p-4 space-y-3">
-        {!messages?.length && (
+        {!loaded && <Pending query={[messagesQ, plansQ]}><SkeletonBubbles n={compact ? 3 : 4} /></Pending>}
+        {loaded && !messages.length && !asked && (
           <div className="py-6 text-center">
             <div className="text-[13.5px] text-secondary">Ask anything about the programme, or tell it what to do.</div>
             <div className="mt-1 text-[12.5px] text-muted">It reads the live data. Anything that changes data comes back as a plan you confirm first.</div>
@@ -126,6 +137,7 @@ export function AssistantChat({ compact }: { compact?: boolean | undefined }) {
             </div>
           );
         })}
+        {asked && <div className="flex flex-col items-end"><div className="bubble out"><p className="whitespace-pre-wrap">{asked}</p></div></div>}
         {busy && (
           <div className="flex items-center gap-2 text-[12.5px] text-muted">
             <span className="h-2 w-2 rounded-full bg-violet-soft" style={{ animation: "breathe 1.4s ease-in-out infinite" }} />
@@ -133,7 +145,7 @@ export function AssistantChat({ compact }: { compact?: boolean | undefined }) {
           </div>
         )}
       </div>
-      {!messages?.length && (
+      {loaded && !messages.length && !busy && (
         <div className="px-4 pb-3 flex flex-wrap gap-2">
           {QUICK.map(([q, tip]) => (
             <Tip key={q} text={tip}>

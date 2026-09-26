@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/components/desk/shell";
-import { Btn, Empty, Headline, Icon, Panel, PanelHeader, Section, Stat, Tag, cn, toast } from "@/components/desk/kit";
+import { Btn, Empty, Headline, Icon, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonLines, SkeletonStats, Stat, Tag, cn, toast } from "@/components/desk/kit";
 import { JOB_LABEL, capFor, capLabel, engineAlive, queueJob, shortDate, timeAgo, type Job } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
@@ -16,12 +16,13 @@ const JOB_TONE = { done: "success", failed: "danger", running: "violet", queued:
 
 function Engine() {
   const queryClient = useQueryClient();
-  const { data: account } = useAccount();
+  const accountQ = useAccount();
+  const account = accountQ.data;
   const [openJob, setOpenJob] = useState<string | null>(null);
 
   useLiveTables(["jobs"], [["jobs"]]);
 
-  const { data: jobs } = useQuery({
+  const jobsQ = useQuery({
     queryKey: ["jobs"],
     queryFn: async () => {
       const { data, error } = await supabase.from("jobs").select("*").order("created_at", { ascending: false }).limit(40);
@@ -30,6 +31,7 @@ function Engine() {
     },
     refetchInterval: 15000,
   });
+  const jobs = jobsQ.data;
 
   const run = useMutation({
     mutationFn: ({ kind, params }: { kind: Job["kind"]; params?: Record<string, unknown> | undefined }) => queueJob(kind, params),
@@ -61,7 +63,9 @@ function Engine() {
         <div className="flex items-center gap-2 flex-wrap">
           <Btn onClick={() => run.mutate({ kind: "sync" })} disabled={run.isPending} tip="Reads the inbox now, not on the next pass.">Check the inbox</Btn>
           <Btn onClick={() => run.mutate({ kind: "draft_openers", params: { limit: 30 } })} disabled={run.isPending} tip="Drafts an opener for each qualified student without one."><Icon name="spark" />Write openers</Btn>
-          {account && account.status === "active" ? (
+          {account === undefined ? (
+            <Skeleton className="h-8 w-[118px] rounded-md" />
+          ) : account && account.status === "active" ? (
             <Btn variant="danger" onClick={() => setStatus.mutate("paused")} tip="Stops sending and inbox reads until Resume.">Pause sending</Btn>
           ) : account ? (
             <Btn variant="primary" onClick={() => setStatus.mutate("active")} tip="Lets the engine send again, inside the hours and caps." tipAlign="right">Resume sending</Btn>
@@ -69,7 +73,18 @@ function Engine() {
         </div>
       </div>
 
-      {!account ? (
+      {account === undefined && accountQ.isError ? (
+        <Pending query={accountQ} boxed>{null}</Pending>
+      ) : account === undefined ? (
+        <>
+          <Section title="Right now" sub="Heartbeat, account state, today's sends and the cap if there is one.">
+            <Panel className="overflow-hidden"><SkeletonStats n={4} /></Panel>
+          </Section>
+          <Section title="Recent runs" sub="What the engine was asked to do and how it went, in plain English.">
+            <Panel><PanelHeader title="Runs" right={<span className="text-[12px] text-muted">Click a run for its steps</span>} /><SkeletonLines rows={4} /></Panel>
+          </Section>
+        </>
+      ) : !account ? (
         <Panel><Empty text="The engine has not connected yet" hint="Start it on the machine that holds the Instagram session. It registers the account here on its first heartbeat." /></Panel>
       ) : (
         <>
@@ -102,7 +117,9 @@ function Engine() {
           <Section title="Recent runs" sub="What the engine was asked to do and how it went, in plain English.">
             <Panel>
               <PanelHeader title="Runs" right={<span className="text-[12px] text-muted">Click a run for its steps</span>} />
-              {!jobs?.length ? (
+              {!jobs ? (
+                <Pending query={jobsQ}><SkeletonLines rows={4} /></Pending>
+              ) : !jobs.length ? (
                 <Empty text="Nothing yet" hint="Runs appear here when you press Find students, Write openers or Check the inbox." />
               ) : (
                 <div>

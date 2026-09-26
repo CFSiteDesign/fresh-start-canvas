@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, Btn, Empty, Field, Headline, Icon, Labelled, Panel, PanelHeader, Section, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
+import { Avatar, Btn, Empty, Field, Headline, Icon, Labelled, Panel, PanelHeader, Pending, Section, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
 import type { Thread } from "@/lib/concierge";
 import { db } from "@/lib/db";
 import { shortDate, timeAgo, type University } from "@/lib/desk";
@@ -62,7 +62,7 @@ function Ambassadors() {
 
   useLiveTables(["advisors", "concierge_threads", "leads"], [["ambassadors"], ["ambassador-activity"], ["ambassador-threads"]]);
 
-  const { data: rows, isLoading } = useQuery({
+  const rowsQ = useQuery({
     queryKey: ["ambassadors"],
     queryFn: async () => {
       const { data, error } = await db.from("advisors").select("*, universities(name, short_name)").order("created_at", { ascending: false });
@@ -70,8 +70,9 @@ function Ambassadors() {
       return data as Ambassador[];
     },
   });
+  const rows = rowsQ.data;
 
-  const { data: activity } = useQuery({
+  const activityQ = useQuery({
     queryKey: ["ambassador-activity"],
     queryFn: async () => {
       const since = new Date(Date.now() - 7 * 86400000).toISOString();
@@ -92,6 +93,7 @@ function Ambassadors() {
       return out;
     },
   });
+  const activity = activityQ.data;
 
   const { data: unis } = useQuery({
     queryKey: ["universities"],
@@ -102,7 +104,7 @@ function Ambassadors() {
     },
   });
 
-  const { data: threads } = useQuery({
+  const threadsQ = useQuery({
     queryKey: ["ambassador-threads", selected],
     enabled: !!selected,
     queryFn: async () => {
@@ -111,6 +113,7 @@ function Ambassadors() {
       return data as Thread[];
     },
   });
+  const threads = threadsQ.data;
 
   const add = useMutation({
     mutationFn: async (e: FormEvent) => {
@@ -206,7 +209,7 @@ function Ambassadors() {
         </Section>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_400px] gap-6 items-start">
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-[1fr_340px] xl:grid-cols-[1fr_400px] gap-6 items-start">
         <Panel className="overflow-hidden">
           <div className="flex items-center gap-3 px-4 h-9 border-b border-line text-[11.5px] text-muted">
             <span className="flex-1">Ambassador</span>
@@ -214,9 +217,9 @@ function Ambassadors() {
             <Tip text="Leads they've handed to Ewan"><span className="w-12 text-right cursor-help">Leads</span></Tip>
             <span className="w-20 text-right">Last active</span>
           </div>
-          {isLoading ? (
-            <SkeletonRows rows={5} />
-          ) : !rows?.length ? (
+          {!rows || !activity ? (
+            <Pending query={[rowsQ, activityQ]}><SkeletonRows rows={5} /></Pending>
+          ) : !rows.length ? (
             <Empty text="No ambassadors yet" hint="Add the pilot group, then give each one a login." />
           ) : (
             <div>
@@ -239,7 +242,7 @@ function Ambassadors() {
           )}
         </Panel>
 
-        <Panel className="xl:sticky xl:top-16">
+        <Panel className="min-[900px]:sticky min-[900px]:top-16">
           {!current ? (
             <Empty text="Pick an ambassador" hint="Their login, their numbers and every chat they've had." />
           ) : (
@@ -301,7 +304,9 @@ function Ambassadors() {
 
                 <div className="space-y-1.5">
                   <div className="text-[12px] text-muted">Chats</div>
-                  {!threads?.length ? (
+                  {!threads ? (
+                    <Pending query={threadsQ}><div className="rounded-xl sq border border-line overflow-hidden"><SkeletonRows rows={2} /></div></Pending>
+                  ) : !threads.length ? (
                     <div className="text-[12.5px] text-muted">No Concierge chats yet.</div>
                   ) : (
                     <div className="rounded-xl sq border border-line overflow-hidden max-h-[320px] overflow-y-auto">

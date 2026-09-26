@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
@@ -71,13 +71,18 @@ export function PanelHeader({ title, right, tip }: { title: string; right?: Reac
   );
 }
 
-export function Headline({ title, sub }: { title: string; sub?: Maybe<string> }) {
+export function Headline({ title, sub }: { title: ReactNode; sub?: ReactNode }) {
   return (
     <div>
       <h1 className="text-[22px] lg:text-[26px] font-semibold tracking-[-0.015em] leading-tight text-ink">{title}</h1>
       {sub && <p className="mt-1 text-[13.5px] text-secondary">{sub}</p>}
     </div>
   );
+}
+
+/** A skeleton that sits inside a sentence, for the one part of a line that comes from data. */
+export function SkeletonInline({ width }: { width: string }) {
+  return <span className="skeleton inline-block align-middle h-[0.8em] rounded" style={{ width }} aria-hidden />;
 }
 
 const toneMap = {
@@ -135,33 +140,110 @@ export function Btn({ variant, size, className, children, tip, tipAlign, ...rest
 export function Empty({ text, hint, action }: { text: string; hint?: Maybe<string>; action?: ReactNode }) {
   return (
     <div className="px-6 py-12 text-center flex flex-col items-center gap-2">
-      <Mark size={28} muted />
-      <div className="text-[13.5px] text-secondary mt-1">{text}</div>
+      <div className="text-[13.5px] text-secondary">{text}</div>
       {hint && <div className="text-[12.5px] text-muted max-w-[42ch]">{hint}</div>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
 
-/** The gradient mark. Muted variant for empty states. */
-export function Mark({ size = 24, muted }: { size?: Maybe<number>; muted?: Maybe<boolean> }) {
-  const id = muted ? "mark-muted" : "mark-full";
-  const o = muted ? 0.55 : 1;
+// Loading, the Outreach OS way: a panel shows a skeleton in the shape of its content until its data
+// is here, never zeros, defaults or an empty state first. Revisits paint from the query cache instantly.
+
+export function Skeleton({ className, style }: { className?: Maybe<string>; style?: Maybe<CSSProperties> }) { return <div className={cn("skeleton", className)} style={style} aria-hidden />; }
+
+/** A bar that sits in a line of text, so it takes exactly that line's height. Give it the text's size classes. */
+export function SkeletonText({ width, className }: { width: string; className?: Maybe<string> }) {
+  return <span className={cn("block", className)} aria-hidden><span className="skeleton inline-block align-middle h-[0.8em] max-w-full" style={{ width }} /></span>;
+}
+
+export function SkeletonRows({ rows = 5 }: { rows?: Maybe<number> }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden>
-      <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f6a855" stopOpacity={o} /><stop offset="0.5" stopColor="#c93fa6" stopOpacity={o} /><stop offset="1" stopColor="#9b42db" stopOpacity={o} /></linearGradient></defs>
-      <path d="M7 7l18 18M25 7L7 25" stroke={`url(#${id})`} strokeWidth="5.5" strokeLinecap="round" />
-    </svg>
+    <div className="divide-y divide-line" aria-busy>
+      {Array.from({ length: rows ?? 5 }).map((_, i) => (
+        <div key={i} className="px-4 py-3 flex items-center gap-3"><Skeleton className="h-8 w-8 rounded-full shrink-0" /><div className="flex-1 space-y-2"><Skeleton className={cn("h-3", i % 2 ? "w-[30%]" : "w-[38%]")} /><Skeleton className={cn("h-3", i % 2 ? "w-[64%]" : "w-[72%]")} /></div><Skeleton className="h-3 w-10" /></div>
+      ))}
+    </div>
   );
 }
 
-export function Skeleton({ className }: { className?: Maybe<string> }) { return <div className={cn("skeleton", className)} aria-hidden />; }
-export function SkeletonRows({ rows = 5 }: { rows?: Maybe<number> }) {
+/** Stands in for plain list rows (a number or label, then text), row for row. */
+export function SkeletonLines({ rows = 4 }: { rows?: Maybe<number> }) {
   return (
-    <div className="divide-y divide-line">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="px-4 py-3 flex items-center gap-3"><Skeleton className="h-8 w-8 rounded-full shrink-0" /><div className="flex-1 space-y-2"><Skeleton className="h-3 w-[38%]" /><Skeleton className="h-3 w-[72%]" /></div><Skeleton className="h-3 w-10" /></div>
+    <div aria-busy>
+      {Array.from({ length: rows ?? 4 }).map((_, i) => (
+        <div key={i} className="row"><Skeleton className="h-3.5 w-8" /><Skeleton className={cn("h-3", ["w-[46%]", "w-[58%]", "w-[38%]", "w-[52%]"][i % 4])} /></div>
       ))}
+    </div>
+  );
+}
+
+/** Stands in for a strip of Stat boxes. Pass the same grid classes as the real strip. */
+export function SkeletonStats({ n = 4, className }: { n?: Maybe<number>; className?: Maybe<string> }) {
+  return (
+    <div className={cn("grid grid-cols-2 lg:grid-cols-4 divide-x divide-line", className)} aria-busy>
+      {Array.from({ length: n ?? 4 }).map((_, i) => (
+        <div key={i} className="px-4 lg:px-5 py-3.5 lg:py-4 min-w-0">
+          <SkeletonText width="5rem" className="text-[12px] lg:text-[12.5px] leading-tight" />
+          <Skeleton className="mt-1.5 h-[22px] lg:h-[26px] w-16" />
+          <SkeletonText width="7rem" className="mt-1.5 text-[12px]" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Stands in for labelled inputs: a label line, then an input-sized block (36px, or the height given for that field). */
+export function SkeletonFields({ n = 3, cols = 1, tall }: { n?: Maybe<number>; cols?: Maybe<1 | 2>; tall?: Maybe<Record<number, number>> }) {
+  return (
+    <div className={cols === 2 ? "p-5 grid grid-cols-2 gap-4" : "p-5 space-y-4"} aria-busy>
+      {Array.from({ length: n ?? 3 }).map((_, i) => (
+        <div key={i}>
+          <SkeletonText width={i % 2 ? "6rem" : "9rem"} className="text-[12px]" />
+          <div className="skeleton mt-1 w-full rounded-md" style={{ height: tall?.[i] ?? 36 }} aria-hidden />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Stands in for a chat: bubbles on alternating sides. */
+export function SkeletonBubbles({ n = 4 }: { n?: Maybe<number> }) {
+  return (
+    <div className="flex flex-col gap-3" aria-busy>
+      {Array.from({ length: n ?? 4 }).map((_, i) => (
+        <Skeleton key={i} className={cn("rounded-2xl sq", i % 2 ? "self-end bg-surface-3 h-10 w-[46%]" : "self-start h-16 w-[64%]")} />
+      ))}
+    </div>
+  );
+}
+
+/** A page before it knows who's signed in: a headline and a panel, in skeleton. */
+export function PageSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy>
+      <div>
+        <SkeletonText width="9rem" className="text-[22px] lg:text-[26px] leading-tight" />
+        <SkeletonText width="min(30rem, 85%)" className="mt-1 text-[13.5px]" />
+      </div>
+      <Panel><SkeletonRows rows={5} /></Panel>
+    </div>
+  );
+}
+
+type Loadable = { isError: boolean; refetch: () => unknown };
+
+/** While data is on its way: the skeleton passed in, or, if the load failed, a way to try again.
+ *  `boxed` puts the retry in a panel, for skeletons that are panels themselves. */
+export function Pending({ query, boxed, children }: { query: Loadable | Loadable[]; boxed?: Maybe<boolean>; children: ReactNode }) {
+  const all = Array.isArray(query) ? query : [query];
+  const failed = all.filter((q) => q.isError);
+  if (!failed.length) return <>{children}</>;
+  return (
+    <div className={cn("px-6 py-10 text-center flex flex-col items-center gap-2", boxed && "panel")} role="alert">
+      <div className="text-[13.5px] text-secondary">Couldn't load this.</div>
+      <div className="text-[12.5px] text-muted">Check the connection, then try again.</div>
+      <Btn size="sm" className="mt-2" onClick={() => failed.forEach((q) => q.refetch())}>Try again</Btn>
     </div>
   );
 }
@@ -243,6 +325,8 @@ export function Icon({ name, className }: { name: string; className?: Maybe<stri
     plus: <><path d="M12 5v14M5 12h14" /></>,
     chat: <><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" /></>,
     book: <><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5v14z" /><path d="M8 7h8M8 11h6" /></>,
+    help: <><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6" /><path d="M12 17.2v.1" /></>,
+    signout: <><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3" /><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /></>,
   };
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>{p[name]}</svg>;
 }

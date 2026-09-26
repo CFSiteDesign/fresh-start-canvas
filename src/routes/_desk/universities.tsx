@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Btn, Empty, Headline, Icon, Labelled, Panel, PanelHeader, Section, SkeletonRows, Tag, Tip, toast } from "@/components/desk/kit";
+import { Btn, Empty, Headline, Icon, Labelled, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonText, Tag, Tip, toast } from "@/components/desk/kit";
 import { JOB_LABEL, queueJob, splitList, timeAgo, type Job, type University } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
@@ -20,7 +20,7 @@ function Universities() {
 
   useLiveTables(["universities", "prospects", "advisors", "jobs"], [["universities"], ["uni-coverage"], ["uni-jobs"]]);
 
-  const { data: unis, isLoading } = useQuery({
+  const unisQ = useQuery({
     queryKey: ["universities"],
     queryFn: async () => {
       const { data, error } = await supabase.from("universities").select("*").order("name");
@@ -28,8 +28,9 @@ function Universities() {
       return data as University[];
     },
   });
+  const unis = unisQ.data;
 
-  const { data: coverage } = useQuery({
+  const coverageQ = useQuery({
     queryKey: ["uni-coverage"],
     queryFn: async () => {
       const [{ data: p }, { data: a }] = await Promise.all([
@@ -49,8 +50,9 @@ function Universities() {
       return out;
     },
   });
+  const coverage = coverageQ.data;
 
-  const { data: jobs } = useQuery({
+  const jobsQ = useQuery({
     queryKey: ["uni-jobs"],
     queryFn: async () => {
       const { data, error } = await supabase.from("jobs").select("*").eq("kind", "source").order("created_at", { ascending: false }).limit(50);
@@ -58,6 +60,7 @@ function Universities() {
       return data as Job[];
     },
   });
+  const jobs = jobsQ.data;
 
   const add = useMutation({
     mutationFn: async (e: FormEvent) => {
@@ -127,9 +130,9 @@ function Universities() {
       )}
 
       <Section title="On the list" sub="One card per university. Coverage is advisors signed against the number wanted.">
-        {isLoading ? (
-          <Panel><SkeletonRows rows={3} /></Panel>
-        ) : !unis?.length ? (
+        {!unis || !coverage || !jobs ? (
+          <Pending query={[unisQ, coverageQ, jobsQ]} boxed><UniSkeleton /></Pending>
+        ) : !unis.length ? (
           <Panel><Empty text="No universities yet" hint="Add the first one and give it a few seed accounts." /></Panel>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -166,6 +169,28 @@ function Universities() {
           </div>
         )}
       </Section>
+    </div>
+  );
+}
+
+/** University cards in skeleton: header with the advisors tag, place, the four numbers, seeds, buttons. */
+function UniSkeleton() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy>
+      {[0, 1].map((i) => (
+        <Panel key={i}>
+          <div className="flex items-center justify-between gap-4 border-b border-line px-4 h-11">
+            <Skeleton className={i ? "h-3 w-40" : "h-3 w-52"} />
+            <Skeleton className="h-[22px] w-28 rounded-full" />
+          </div>
+          <div className="p-4 space-y-3">
+            <SkeletonText width="7rem" className="text-[12.5px]" />
+            <Skeleton className="h-[62px] w-full rounded-xl" />
+            <SkeletonText width="70%" className="text-[12px]" />
+            <div className="flex gap-2"><Skeleton className="h-7 w-28 rounded-md" /><Skeleton className="ml-auto h-7 w-16 rounded-md" /></div>
+          </div>
+        </Panel>
+      ))}
     </div>
   );
 }

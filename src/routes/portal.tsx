@@ -2,7 +2,7 @@ import { Link, Navigate, Outlet, createFileRoute, useNavigate } from "@tanstack/
 import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Skeleton, Toaster } from "@/components/desk/kit";
+import { PageSkeleton, SkeletonText, Toaster } from "@/components/desk/kit";
 import { PortalTour } from "@/components/tour/Hosts";
 import { startTour } from "@/lib/tours";
 import { useAuth } from "@/lib/auth";
@@ -24,7 +24,7 @@ function PortalLayout() {
   const { session, loading, role, advisorId } = useAuth();
   const navigate = useNavigate();
 
-  const { data: me } = useQuery({
+  const meQ = useQuery({
     queryKey: ["me-advisor", advisorId],
     enabled: !!advisorId,
     queryFn: async () => {
@@ -32,11 +32,12 @@ function PortalLayout() {
       return data as { name: string; universities: { name: string } | null } | null;
     },
   });
+  const me = meQ.data;
 
-  if (loading) {
-    return <div className="min-h-screen bg-canvas p-4"><Skeleton className="h-10 w-full max-w-[720px] mx-auto" /></div>;
-  }
-  if (!session) return <Navigate to="/login" />;
+  if (!loading && !session) return <Navigate to="/login" />;
+  // The header is on screen from the first frame; the name and uni wait for the ambassador's record,
+  // so it never reads "UNI Advisors" first and then changes.
+  const naming = loading || (!!advisorId && me === undefined && !meQ.isError);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -48,10 +49,20 @@ function PortalLayout() {
       <div className="atmosphere" aria-hidden><span className="a1" /><span className="a2" /><span className="a3" /></div>
       <header className="sticky top-0 z-20 px-3 pt-3">
         <div className="glass rounded-[18px] mx-auto max-w-[1100px] px-4 py-2.5 flex items-center gap-3 flex-wrap">
-          <img src="/brand/mad-monkey-mark.png" alt="Mad Monkey" width={40} height={32} className="h-8 w-auto shrink-0" />
-          <div className="leading-tight mr-2">
-            <div className="text-[13.5px] font-semibold text-ink">{me?.name ?? (role === "team" ? "Ambassador view" : "UNI Advisors")}</div>
-            <div className="text-[11px] text-muted">{me?.universities?.name ?? "Mad Monkey ambassador"}</div>
+          <img src="/brand/mad-monkey-mark.png" alt="Mad Monkey" width={40} height={32} className="h-8 w-10 max-w-none object-contain shrink-0" />
+          {/* Fixed width, so the tabs beside it never move when the name arrives. */}
+          <div className="leading-tight mr-2 w-40 min-w-0 shrink-0">
+            {naming ? (
+              <>
+                <SkeletonText width="6rem" className="text-[13.5px]" />
+                <SkeletonText width="8.5rem" className="text-[11px]" />
+              </>
+            ) : (
+              <>
+                <div className="text-[13.5px] font-semibold text-ink truncate">{me?.name ?? (role === "team" ? "Ambassador view" : "UNI Advisors")}</div>
+                <div className="text-[11px] text-muted truncate">{me?.universities?.name ?? "Mad Monkey ambassador"}</div>
+              </>
+            )}
           </div>
           <nav className="flex items-center gap-1 overflow-x-auto order-3 w-full sm:order-none sm:w-auto sm:flex-1">
             {TABS.map((t) => (
@@ -61,16 +72,16 @@ function PortalLayout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3">
-            {role === "team" && <Link to="/" className="text-[12px] text-secondary hover:text-ink">Back to the desk</Link>}
+            {!loading && role === "team" && <Link to="/" className="text-[12px] text-secondary hover:text-ink">Back to the desk</Link>}
             <button type="button" data-tour="replay" onClick={() => startTour("portal")} className="text-[12px] text-secondary hover:text-ink">Tour</button>
             <button type="button" onClick={signOut} className="text-[12px] text-muted hover:text-ink">Sign out</button>
           </div>
         </div>
       </header>
       <main className="relative z-[1] mx-auto max-w-[1100px] px-4 pt-6 pb-24">
-        <Outlet />
+        {loading ? <PageSkeleton /> : <Outlet />}
       </main>
-      <PortalTour />
+      {!loading && <PortalTour />}
       <Toaster />
     </div>
   );

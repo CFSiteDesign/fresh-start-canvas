@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, Btn, Empty, Field, Headline, Icon, Panel, PanelHeader, Segmented, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
+import { Avatar, Btn, Empty, Field, Headline, Icon, Panel, PanelHeader, Pending, Segmented, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
 import { FIT_LABEL, FIT_TONE, STAGES, STAGE_LABEL, STAGE_MEANING, STAGE_TONE, queueJob, timeAgo, type Fit, type Prospect, type Stage, type University } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
@@ -41,19 +41,24 @@ function Prospects() {
     },
   });
 
-  const { data: rows, isLoading } = useQuery({
-    queryKey: ["prospects", view, uni, search],
+  // Commas and brackets would break the search filter, so they're read as spaces.
+  const term = search.trim().replace(/[,()*%\\]/g, " ").trim();
+  const rowsQ = useQuery({
+    queryKey: ["prospects", view, uni, term],
+    // A new filter or search keeps the current list on screen (dimmed) until the new one lands.
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       let q = supabase.from("prospects").select("*, universities(name, short_name)").order("created_at", { ascending: false }).limit(300);
       if (view === "replied") q = q.in("stage", ["replied", "interested", "applied"]);
       else if (view !== "all") q = q.eq("stage", view as Stage);
       if (uni) q = q.eq("university_id", uni);
-      if (search.trim()) q = q.or(`ig_username.ilike.%${search.trim()}%,full_name.ilike.%${search.trim()}%`);
+      if (term) q = q.or(`ig_username.ilike.%${term}%,full_name.ilike.%${term}%`);
       const { data, error } = await q;
       if (error) throw error;
       return data as Row[];
     },
   });
+  const rows = rowsQ.data;
 
   const update = useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: Partial<Prospect> }) => {
@@ -93,14 +98,14 @@ function Prospects() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-6 items-start">
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-[1fr_340px] xl:grid-cols-[1fr_380px] gap-6 items-start">
         <Panel className="overflow-hidden">
-          {isLoading ? (
-            <SkeletonRows rows={6} />
-          ) : !rows?.length ? (
+          {!rows ? (
+            <Pending query={rowsQ}><SkeletonRows rows={6} /></Pending>
+          ) : !rows.length ? (
             <Empty text="No students here yet" hint="Add a university, give it a few seed accounts, and press Find students." />
           ) : (
-            <div>
+            <div className={cn("transition-opacity duration-150", rowsQ.isPlaceholderData && "opacity-60")}>
               {rows.map((r) => (
                 <button key={r.id} type="button" onClick={() => setSelected(r.id)} className={cn("row", selected === r.id && "selected")}>
                   <Avatar name={r.full_name || r.ig_username} src={r.profile_pic_url} />
@@ -124,7 +129,7 @@ function Prospects() {
           )}
         </Panel>
 
-        <Panel className="xl:sticky xl:top-16">
+        <Panel className="min-[900px]:sticky min-[900px]:top-16">
           {!current ? (
             <Empty text="Pick a student" hint="The full profile, the fit reason, and what to do next." />
           ) : (

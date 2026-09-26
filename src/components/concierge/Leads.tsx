@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { Avatar, Btn, Empty, Field, Icon, Panel, PanelHeader, Segmented, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
+import { Avatar, Btn, Empty, Field, Icon, Panel, PanelHeader, Pending, Segmented, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
 import { LinkCard } from "@/components/concierge/Reply";
 import type { Lead } from "@/lib/concierge";
 import { db } from "@/lib/db";
@@ -33,7 +33,7 @@ export function LeadsView({ team }: { team: boolean }) {
 
   useLiveTables(["leads"], [["leads"]]);
 
-  const { data: rows, isLoading } = useQuery({
+  const rowsQ = useQuery({
     queryKey: ["leads", view, ambassador, uni],
     queryFn: async () => {
       let q = db.from("leads").select("*, advisors(name)").order("created_at", { ascending: false }).limit(300);
@@ -46,6 +46,7 @@ export function LeadsView({ team }: { team: boolean }) {
       return data as Row[];
     },
   });
+  const rows = rowsQ.data;
 
   const { data: filters } = useQuery({
     queryKey: ["lead-filters"],
@@ -101,11 +102,11 @@ export function LeadsView({ team }: { team: boolean }) {
         )}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_400px] gap-6 items-start">
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-[1fr_340px] xl:grid-cols-[1fr_400px] gap-6 items-start">
         <Panel className="overflow-hidden">
-          {isLoading ? (
-            <SkeletonRows rows={5} />
-          ) : !rows?.length ? (
+          {!rows ? (
+            <Pending query={rowsQ}><SkeletonRows rows={5} /></Pending>
+          ) : !rows.length ? (
             <Empty text="Nothing here" hint={team ? "Leads land here when the Concierge fills in a HANDOFF TO EWAN card." : "When the Concierge hands a student to Ewan, it shows here."} />
           ) : (
             <div>
@@ -128,7 +129,7 @@ export function LeadsView({ team }: { team: boolean }) {
           )}
         </Panel>
 
-        <Panel className="xl:sticky xl:top-16">
+        <Panel className="min-[900px]:sticky min-[900px]:top-16">
           {!current ? (
             <Empty text="Pick a lead" hint="Everything the Concierge captured, and the chat it came from." />
           ) : (

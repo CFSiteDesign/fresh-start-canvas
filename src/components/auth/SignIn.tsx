@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Btn, Labelled, Toaster, toast } from "@/components/desk/kit";
+import { Btn, Labelled, Skeleton, SkeletonText, Toaster, toast } from "@/components/desk/kit";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -66,6 +66,9 @@ export function SignIn({ audience }: { audience: Audience }) {
   }, [loading, session, role, audience, navigate]);
 
   const shortcut = !!DEV_PASSWORD && !password && (passwordOnly || username.trim().toLowerCase() === "admin");
+  // Until we know whether someone is already signed in (and so about to be sent on), the fields are a
+  // skeleton: nobody sees a form flash up and vanish.
+  const checking = loading || !!session;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -117,18 +120,29 @@ export function SignIn({ audience }: { audience: Audience }) {
         <div className="mt-4 text-[15px] font-semibold text-ink">{copy.title}</div>
         <p className="mt-1 text-[13.5px] text-secondary">{copy.sub}</p>
         <div className="mt-5 space-y-4">
-          {passwordOnly ? (
-            // Lets password managers save it against a name, without anyone having to type one.
-            <input type="text" name="username" autoComplete="username" value="UNI Advisors admin" readOnly hidden />
+          {checking ? (
+            <div className="space-y-4" aria-busy>
+              {(passwordOnly ? ["3.75rem"] : ["4rem", "3.75rem"]).map((w, i) => (
+                <div key={i}><SkeletonText width={w} className="text-[12px]" /><Skeleton className="mt-1 h-9 w-full rounded-md" /></div>
+              ))}
+              <Skeleton className="h-9 w-full rounded-md" />
+            </div>
           ) : (
-            <Labelled label="Username">
-              <input type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={username} onChange={(e) => setUsername(e.target.value)} className="input" />
-            </Labelled>
+            <>
+              {passwordOnly ? (
+                // Lets password managers save it against a name, without anyone having to type one.
+                <input type="text" name="username" autoComplete="username" value="UNI Advisors admin" readOnly hidden />
+              ) : (
+                <Labelled label="Username">
+                  <input type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required value={username} onChange={(e) => setUsername(e.target.value)} className="input" />
+                </Labelled>
+              )}
+              <Labelled label="Password">
+                <input type="password" autoComplete="current-password" autoFocus={passwordOnly} required={!shortcut} value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
+              </Labelled>
+              <Btn type="submit" variant="primary" className="w-full h-9" disabled={busy}>{busy ? "One moment" : "Sign in"}</Btn>
+            </>
           )}
-          <Labelled label="Password">
-            <input type="password" autoComplete="current-password" autoFocus={passwordOnly} required={!shortcut} value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
-          </Labelled>
-          <Btn type="submit" variant="primary" className="w-full h-9" disabled={busy}>{busy ? "One moment" : "Sign in"}</Btn>
           {audience === "team" && (
             <button type="button" onClick={() => setWithUsername(!withUsername)} className="block w-full text-center text-[12px] text-secondary hover:text-ink">
               {withUsername ? "Just the password" : "Someone else on the team?"}

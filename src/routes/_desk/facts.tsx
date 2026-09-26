@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
-import { Btn, Headline, Labelled, Panel, PanelHeader, Section, SkeletonRows, Tag, Tip, Toggle, toast } from "@/components/desk/kit";
+import { Btn, Headline, Labelled, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonFields, SkeletonLines, SkeletonText, Tag, Tip, Toggle, toast } from "@/components/desk/kit";
 import { callConcierge, fmtDate, type TripView } from "@/lib/concierge";
 import { db } from "@/lib/db";
 import { timeAgo } from "@/lib/desk";
@@ -32,7 +32,7 @@ function Facts() {
   const queryClient = useQueryClient();
   useLiveTables(["concierge_trips", "concierge_facts"], [["facts"]]);
 
-  const { data, isLoading } = useQuery({
+  const factsQ = useQuery({
     queryKey: ["facts"],
     queryFn: async () => {
       const [{ data: trips, error: e1 }, { data: facts, error: e2 }, { data: history }, { data: settings }] = await Promise.all([
@@ -51,25 +51,41 @@ function Facts() {
       };
     },
   });
+  const data = factsQ.data;
 
-  const { data: live } = useQuery({
+  const liveQ = useQuery({
     queryKey: ["concierge-trips"],
     queryFn: () => callConcierge<{ trips: TripView[] }>({ action: "trips" }),
     staleTime: 5 * 60 * 1000,
   });
+  const live = liveQ.data;
+  // The trips wait for the site as well, so none says "Not on the site" before the site has answered.
+  // If the site can't be reached, they show without live details and say so.
+  const siteDown = !live && liveQ.isError;
   const liveBySlug = new Map((live?.trips ?? []).map((t) => [t.slug, t]));
   const liveOnly = (live?.trips ?? []).filter((t) => !data?.trips.some((f) => f.slug === t.slug));
 
+  const headline = <Headline title="Facts" sub="What the Concierge is allowed to say. Prices, routes and departure dates are never typed here: they come live from the Mad Monkey site, and where the two disagree the site wins." />;
+  // Nothing on this page works without the facts, so a failed load is one retry, not a page of skeletons.
+  if (!data && factsQ.isError) {
+    return (
+      <div className="space-y-10">
+        {headline}
+        <Pending query={factsQ} boxed>{null}</Pending>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-10">
-      <Headline title="Facts" sub="What the Concierge is allowed to say. Prices, routes and departure dates are never typed here: they come live from the Mad Monkey site, and where the two disagree the site wins." />
+      {headline}
 
       <Section title="Trips" sub="The words around each trip. Tease-only means the Concierge never quotes a price or date for it, offers a stay instead and hands to Ewan.">
-        {isLoading || !data ? (
-          <Panel><SkeletonRows rows={4} /></Panel>
+        {!data || (!live && !siteDown) ? (
+          <Pending query={factsQ} boxed><TripSkeleton /></Pending>
         ) : (
           <div className="space-y-4">
-            {data.trips.map((t) => <TripEditor key={t.slug} trip={t} live={liveBySlug.get(t.slug)} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />)}
+            {data.trips.map((t) => <TripEditor key={t.slug} trip={t} live={liveBySlug.get(t.slug)} siteDown={siteDown} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />)}
             {liveOnly.map((t) => (
               <Panel key={t.slug}>
                 <PanelHeader title={t.label} right={<Tag tone="gold" tip="Live on the site. Concierge only says what it shows.">No facts yet</Tag>} />
@@ -81,10 +97,23 @@ function Facts() {
       </Section>
 
       <Section title="Everything else" sub="Inclusions, policies, the Squad Leader deal, hostels, common questions and what ambassadors must never show students.">
-        {data && <div className="space-y-4">{data.facts.map((f) => <FactEditor key={f.key} fact={f} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />)}</div>}
+        {!data ? (
+          <Pending query={factsQ} boxed><div className="space-y-4">{[132, 92].map((h, i) => <Panel key={i}><div className="flex items-center justify-between gap-4 border-b border-line px-4 h-11"><Skeleton className="h-3 w-36" /><Skeleton className="h-3 w-20" /></div><div className="p-4"><Skeleton className="w-full rounded-md" style={{ height: h }} /></div></Panel>)}</div></Pending>
+        ) : (
+          <div className="space-y-4">{data.facts.map((f) => <FactEditor key={f.key} fact={f} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />)}</div>
+        )}
       </Section>
 
-      {data && (
+      {!data ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <Section title="Links and data" sub="How booking links are built and how long chats are kept.">
+            <Panel><SkeletonFields n={3} /></Panel>
+          </Section>
+          <Section title="Recent changes" sub="Every edit is kept with who made it and when.">
+            <Panel><SkeletonLines rows={4} /></Panel>
+          </Section>
+        </div>
+      ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <Section title="Links and data" sub="How booking links are built and how long chats are kept.">
             <SettingsBox values={data.settings} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />
@@ -112,7 +141,7 @@ function Facts() {
   );
 }
 
-function TripEditor({ trip, live, onSaved }: { trip: TripFact; live: TripView | undefined; onSaved: () => void }) {
+function TripEditor({ trip, live, siteDown, onSaved }: { trip: TripFact; live: TripView | undefined; siteDown: boolean; onSaved: () => void }) {
   const [t, setT] = useState(trip);
   useEffect(() => setT(trip), [trip]);
   const dirty = JSON.stringify(t) !== JSON.stringify(trip);
@@ -139,7 +168,8 @@ function TripEditor({ trip, live, onSaved }: { trip: TripFact; live: TripView | 
         right={
           <>
             {live && !live.tease_only && <Tag tone="success" tip="What the site shows right now.">Live · from ${live.from_price}</Tag>}
-            {!live && <Tag tone="muted" tip="Not on the ALL IN site. The Concierge can only tease it.">Not on the site</Tag>}
+            {!live && !siteDown && <Tag tone="muted" tip="Not on the ALL IN site. The Concierge can only tease it.">Not on the site</Tag>}
+            {siteDown && <Tag tone="gold" tip="The ALL IN site didn't answer just now. Live prices and dates show here when it does.">Site not reachable</Tag>}
             <Tip text="On: tease it, no prices or dates, hand to Ewan." align="right">
               <span className="flex items-center gap-2 text-[12.5px] text-secondary">Tease-only <Toggle checked={t.tease_only} onChange={(v) => setT({ ...t, tease_only: v })} label="Tease-only" /></span>
             </Tip>
@@ -148,12 +178,12 @@ function TripEditor({ trip, live, onSaved }: { trip: TripFact; live: TripView | 
       />
       <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="lg:col-span-2 text-[12.5px] text-secondary">
-          {live?.route?.length ? <>Route on the site: {live.route.join(" → ")}{live.days ? ` · ${live.days} days` : ""}</> : t.route_note ? <>Route (facts only): {t.route_note}</> : "No route yet."}
+          {live?.route?.length ? <>Route on the site: {live.route.join(" → ")}{live.days ? ` · ${live.days} days` : ""}</> : siteDown ? "Live route and dates unavailable while the site isn't answering." : t.route_note ? <>Route (facts only): {t.route_note}</> : "No route yet."}
           {next && !t.tease_only && <> · next departure with space {fmtDate(next.date)} at ${next.price}</>}
           {live?.bookable_departures != null && !t.tease_only && <> · {live.bookable_departures} bookable</>}
         </div>
         <Labelled label="Name the Concierge uses"><input className="input" value={t.label} onChange={set("label")} /></Labelled>
-        {!live && <Labelled label="Route (only for trips not on the site)"><input className="input" value={t.route_note ?? ""} onChange={set("route_note")} /></Labelled>}
+        {!live && !siteDown && <Labelled label="Route (only for trips not on the site)"><input className="input" value={t.route_note ?? ""} onChange={set("route_note")} /></Labelled>}
         <Labelled label="Highlights" hint="Only things on the site's route."><textarea className="input text-[13.5px]" rows={2} value={t.highlights ?? ""} onChange={set("highlights")} /></Labelled>
         <Labelled label="Best for"><textarea className="input text-[13.5px]" rows={2} value={t.best_for ?? ""} onChange={set("best_for")} /></Labelled>
         <Labelled label="What people call it"><textarea className="input text-[13.5px]" rows={2} value={t.aliases ?? ""} onChange={set("aliases")} /></Labelled>
@@ -235,5 +265,28 @@ function SettingsBox({ values, onSaved }: { values: Record<string, unknown>; onS
       </div>
       <div className="border-t border-line px-5 py-3"><Btn variant="primary" size="sm" onClick={() => save.mutate()} disabled={save.isPending}>Save</Btn></div>
     </Panel>
+  );
+}
+
+/** Trip editors in skeleton: the header with its tags and switch, the route line, the fields, the save bar. */
+function TripSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy>
+      {[0, 1].map((i) => (
+        <Panel key={i}>
+          <div className="flex items-center justify-between gap-4 border-b border-line px-4 h-11">
+            <Skeleton className={i ? "h-3 w-28" : "h-3 w-36"} />
+            <div className="flex items-center gap-2"><Skeleton className="h-[22px] w-32 rounded-full" /><Skeleton className="h-[26px] w-[44px] rounded-full" /></div>
+          </div>
+          <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <SkeletonText width="min(30rem, 80%)" className="lg:col-span-2 text-[12.5px]" />
+            {[36, 64, 64, 64].map((h, j) => (
+              <div key={j}><SkeletonText width={j % 2 ? "5rem" : "8rem"} className="text-[12px]" /><Skeleton className="mt-1 w-full rounded-md" style={{ height: h }} /></div>
+            ))}
+          </div>
+          <div className="border-t border-line px-4 py-3 flex items-center gap-3"><Skeleton className="h-7 w-14 rounded-md" /><Skeleton className="ml-auto h-3 w-24" /></div>
+        </Panel>
+      ))}
+    </div>
   );
 }

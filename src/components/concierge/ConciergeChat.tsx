@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import { Btn, Empty, Icon, Panel, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
+import { Btn, Empty, Icon, Panel, Pending, SkeletonBubbles, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
 import { ConciergeReply } from "@/components/concierge/Reply";
 import { callConcierge, type ConciergeMessage, type Thread } from "@/lib/concierge";
 import { db } from "@/lib/db";
@@ -16,19 +16,27 @@ type Props = {
   testUniversity?: string | undefined;
 };
 
+async function loadMessages(threadId: string) {
+  const { data, error } = await db.from("concierge_messages").select("*").eq("thread_id", threadId).order("created_at");
+  if (error) throw error;
+  return data as ConciergeMessage[];
+}
+
 /** The Concierge: chats on the left, the conversation on the right. Shared by Ewan's desk and the ambassador portal. */
 export function ConciergeChat({ mode, starters, intro, testUniversity }: Props) {
   const queryClient = useQueryClient();
   const { session } = useAuth();
   const [threadId, setThreadId] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [pending, setPending] = useState<string | null>(null);
+  // The question being answered, and the last message on screen when it was sent. Once that changes the
+  // question itself has landed (realtime brings it before the answer), so its stand-in bubble goes.
+  const [pending, setPending] = useState<{ text: string; after: string | null } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const userId = session?.user.id;
 
   useLiveTables(["concierge_threads", "concierge_messages"], [["cthreads"], ["cmessages"]]);
 
-  const { data: threads, isLoading } = useQuery({
+  const threadsQ = useQuery({
     queryKey: ["cthreads", userId, mode],
     enabled: !!userId,
     queryFn: async () => {
@@ -37,16 +45,14 @@ export function ConciergeChat({ mode, starters, intro, testUniversity }: Props) 
       return data as Thread[];
     },
   });
+  const threads = threadsQ.data;
 
-  const { data: messages } = useQuery({
+  const messagesQ = useQuery({
     queryKey: ["cmessages", threadId],
     enabled: !!threadId,
-    queryFn: async () => {
-      const { data, error } = await db.from("concierge_messages").select("*").eq("thread_id", threadId!).order("created_at");
-      if (error) throw error;
-      return data as ConciergeMessage[];
-    },
+    queryFn: () => loadMessages(threadId!),
   });
+  const messages = messagesQ.data;
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
@@ -55,11 +61,15 @@ export function ConciergeChat({ mode, starters, intro, testUniversity }: Props) 
   const send = useMutation({
     mutationFn: async (message: string) =>
       callConcierge<{ thread_id: string; reply: string }>({ action: "chat", mode, thread_id: threadId, message, ...(testUniversity ? { test_university: testUniversity } : {}) }),
-    onMutate: (message) => setPending(message),
-    onSuccess: (r) => {
+    onMutate: (message) => setPending({ text: message, after: messages?.at(-1)?.id ?? null }),
+    // Load the conversation with the answer in it (and the chat list with its title) before the
+    // "writing" bubble goes, so the chat never blanks between the question and the answer.
+    onSuccess: async (r) => {
+      await Promise.all([
+        queryClient.fetchQuery({ queryKey: ["cmessages", r.thread_id], queryFn: () => loadMessages(r.thread_id) }),
+        queryClient.refetchQueries({ queryKey: ["cthreads", userId, mode] }),
+      ]).catch(() => undefined);
       setThreadId(r.thread_id);
-      queryClient.invalidateQueries({ queryKey: ["cthreads"] });
-      queryClient.invalidateQueries({ queryKey: ["cmessages", r.thread_id] });
     },
     onError: (e) => toast.error(e.message),
     onSettled: () => setPending(null),
@@ -92,9 +102,9 @@ export function ConciergeChat({ mode, starters, intro, testUniversity }: Props) 
           <span className="text-[13px] font-medium text-ink">Chats</span>
           <Btn size="sm" onClick={newChat} tip="Start a fresh chat. Old chats stay saved."><Icon name="plus" className="w-3.5 h-3.5" />New</Btn>
         </div>
-        {isLoading ? (
-          <SkeletonRows rows={4} />
-        ) : !threads?.length ? (
+        {!threads ? (
+          <Pending query={threadsQ}><SkeletonRows rows={4} /></Pending>
+        ) : !threads.length ? (
           <div className="px-4 py-6 text-[12.5px] text-muted">No chats yet.</div>
         ) : (
           <div className="max-h-[640px] overflow-y-auto">
@@ -132,6 +142,7 @@ export function ConciergeChat({ mode, starters, intro, testUniversity }: Props) 
               </div>
             </div>
           )}
+          {threadId && !messages && <Pending query={messagesQ}><SkeletonBubbles n={4} /></Pending>}
           {messages?.map((m) =>
             m.role === "user" ? (
               <div key={m.id} className="flex justify-end">
@@ -145,7 +156,7 @@ export function ConciergeChat({ mode, starters, intro, testUniversity }: Props) 
           )}
           {pending && (
             <>
-              <div className="flex justify-end"><div className="bubble out">{pending}</div></div>
+              {(messages?.at(-1)?.id ?? null) === pending.after && <div className="flex justify-end"><div className="bubble out">{pending.text}</div></div>}
               <div className="flex items-center gap-2 text-[12.5px] text-muted">
                 <span className="h-2 w-2 rounded-full bg-violet-soft" style={{ animation: "breathe 1.4s ease-in-out infinite" }} />
                 Checking the live trips and writing

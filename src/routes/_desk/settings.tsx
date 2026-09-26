@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/components/desk/shell";
-import { Btn, Field, Headline, Labelled, Panel, PanelHeader, Section, Tag, Tip, Toggle, toast } from "@/components/desk/kit";
+import { Btn, Field, Headline, Labelled, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonFields, SkeletonRows, Tag, Tip, Toggle, toast } from "@/components/desk/kit";
 import type { Account } from "@/lib/desk";
 
 export const Route = createFileRoute("/_desk/settings")({
@@ -26,12 +26,15 @@ const DEFAULTS: Values = { sender_name: "", programme_brief: "", programme_faq: 
 
 function Settings() {
   const queryClient = useQueryClient();
-  const { data: account } = useAccount();
-  const [values, setValues] = useState<Values>(DEFAULTS);
+  const accountQ = useAccount();
+  const account = accountQ.data;
+  // Null until the saved settings are in. The form only renders from real values, so it never shows
+  // defaults first, and Save can't write the defaults over what's saved.
+  const [values, setValues] = useState<Values | null>(null);
   const [acct, setAcct] = useState<Partial<Account>>({});
   const [saved, setSaved] = useState(false);
 
-  const { data } = useQuery({
+  const settingsQ = useQuery({
     queryKey: ["settings"],
     queryFn: async () => {
       const { data, error } = await supabase.from("settings").select("key, value");
@@ -42,16 +45,21 @@ function Settings() {
     },
   });
 
+  const data = settingsQ.data;
   useEffect(() => {
     if (data) setValues({ ...DEFAULTS, ...(data as Partial<Values>) });
   }, [data]);
 
+  // Only when these fields change on the server. The engine's heartbeat rewrites the account row every
+  // minute, and re-seeding on that would wipe whatever is being typed here.
   useEffect(() => {
     if (account) setAcct({ daily_cap: account.daily_cap, send_window_start: account.send_window_start, send_window_end: account.send_window_end, timezone: account.timezone });
-  }, [account]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account?.id, account?.daily_cap, account?.send_window_start, account?.send_window_end, account?.timezone]);
 
   const save = useMutation({
     mutationFn: async () => {
+      if (!values) throw new Error("Settings haven't loaded yet.");
       const rows = Object.entries(values).map(([key, value]) => ({ key, value: value as never, updated_at: new Date().toISOString() }));
       const { error } = await supabase.from("settings").upsert(rows);
       if (error) throw error;
@@ -76,6 +84,38 @@ function Settings() {
       {saved && <span className="text-[12.5px] text-success">Saved.</span>}
     </div>
   );
+
+  if (!values || account === undefined) {
+    const failed = (!values && settingsQ.isError) || (account === undefined && accountQ.isError);
+    return (
+      <div className="space-y-10">
+        <Headline title="Settings" sub="What the engine is allowed to say, and how hard it is allowed to work." />
+        {failed ? (
+          <Pending query={[settingsQ, accountQ]} boxed>{null}</Pending>
+        ) : (
+          <>
+            <Section title="The programme" sub="The only facts the engine may use in a message. If it is not here, the engine says it will check.">
+              <Panel><SkeletonFields n={3} tall={{ 1: 110, 2: 250 }} /></Panel>
+            </Section>
+            <Section title="Who we are looking for" sub="Read by the sourcing agent before every search. Plain words work best.">
+              <Panel><div className="p-5"><Skeleton className="h-[134px] w-full rounded-md" /></div></Panel>
+            </Section>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              <Section title="Replies" sub="Every reply starts as a draft for you. Switch on auto-reply once you trust it.">
+                <Panel><SkeletonFields n={2} /></Panel>
+              </Section>
+              <Section title="Pace and limits" sub="All optional. No warm-up ramp: the engine sends whatever is approved, spaced by this gap.">
+                <Panel><SkeletonFields n={2} cols={2} /></Panel>
+              </Section>
+            </div>
+          </>
+        )}
+        <Section title="Team logins" sub="Who can sign in to this desk at /admin. Ambassadors get their logins on the Ambassadors page and sign in at /login.">
+          <TeamLogins />
+        </Section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-10">
@@ -175,7 +215,8 @@ function TeamLogins() {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [creds, setCreds] = useState<{ username: string; password: string } | null>(null);
-  const { data, isLoading } = useQuery({ queryKey: ["team"], queryFn: () => teamAccess<{ members: Member[] }>({ action: "list" }) });
+  const teamQ = useQuery({ queryKey: ["team"], queryFn: () => teamAccess<{ members: Member[] }>({ action: "list" }) });
+  const data = teamQ.data;
   const act = useMutation({
     mutationFn: (body: Record<string, unknown>) => teamAccess<{ username?: string; password?: string; ok?: boolean }>(body),
     onSuccess: (r) => {
@@ -188,11 +229,11 @@ function TeamLogins() {
   });
   return (
     <Panel>
-      {isLoading ? (
-        <div className="p-5 text-[13px] text-muted">Loading</div>
+      {!data ? (
+        <Pending query={teamQ}><SkeletonRows rows={2} /></Pending>
       ) : (
         <div>
-          {data?.members.map((m) => (
+          {data.members.map((m) => (
             <div key={m.user_id} className="row">
               <span className="mono text-ink flex-1">{m.username}{m.you && <span className="ml-2 text-muted font-sans text-[12px]">you</span>}</span>
               <span className="text-[12px] text-muted">{m.last_sign_in_at ? `Signed in ${new Date(m.last_sign_in_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Never signed in"}</span>

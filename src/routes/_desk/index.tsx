@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/components/desk/shell";
-import { Headline, Icon, Panel, PanelHeader, Ring, Section, Skeleton, Tag, Tip, cn } from "@/components/desk/kit";
+import { Headline, Icon, Panel, PanelHeader, Pending, Ring, Section, Skeleton, SkeletonInline, SkeletonLines, SkeletonText, Tag, cn } from "@/components/desk/kit";
 import { capFor, engineAlive } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
@@ -20,22 +20,29 @@ async function count(table: "prospects" | "dm_queue" | "conversations" | "univer
 }
 
 function Desk() {
-  const { data: account } = useAccount();
+  const accountQ = useAccount();
+  const account = accountQ.data;
   useLiveTables(["prospects", "dm_queue", "conversations"], [["overview"]]);
-  const { data } = useQuery({
+  const overviewQ = useQuery({
     queryKey: ["overview"],
-    queryFn: async () => ({
-      qualified: await count("prospects", (q) => q.eq("stage", "qualified")),
-      drafts: await count("dm_queue", (q) => q.eq("status", "draft")),
-      approved: await count("dm_queue", (q) => q.eq("status", "approved")),
-      sent: await count("prospects", (q) => q.eq("stage", "sent")),
-      replied: await count("prospects", (q) => q.in("stage", ["replied", "interested", "applied", "onboarded", "active"])),
-      interested: await count("prospects", (q) => q.eq("stage", "interested")),
-      unread: await count("conversations", (q) => q.eq("unread", true)),
-      human: await count("conversations", (q) => q.eq("needs_human", true)),
-      unis: await count("universities", (q) => q),
-    }),
+    queryFn: async () => {
+      const [qualified, drafts, approved, sent, replied, interested, unread, human, unis] = await Promise.all([
+        count("prospects", (q) => q.eq("stage", "qualified")),
+        count("dm_queue", (q) => q.eq("status", "draft")),
+        count("dm_queue", (q) => q.eq("status", "approved")),
+        count("prospects", (q) => q.eq("stage", "sent")),
+        count("prospects", (q) => q.in("stage", ["replied", "interested", "applied", "onboarded", "active"])),
+        count("prospects", (q) => q.eq("stage", "interested")),
+        count("conversations", (q) => q.eq("unread", true)),
+        count("conversations", (q) => q.eq("needs_human", true)),
+        count("universities", (q) => q),
+      ]);
+      return { qualified, drafts, approved, sent, replied, interested, unread, human, unis };
+    },
   });
+  const data = overviewQ.data;
+  // Everything on this page needs both, so it all waits for both: no zeros or "not set up" first.
+  const ready = data !== undefined && account !== undefined;
 
   const cap = capFor(account);
   const sent = account?.sent_today ?? 0;
@@ -45,7 +52,7 @@ function Desk() {
   return (
     <div className="space-y-10">
       <div className="flex items-end justify-between gap-6 flex-wrap">
-        <Headline title="Desk" sub={account ? `Messaging as @${account.username}. Nothing leaves without an approval.` : "No Instagram account connected yet. The engine registers it on its first heartbeat."} />
+        <Headline title="Desk" sub={account === undefined ? (accountQ.isError ? "Couldn't read the Instagram account just now. It retries by itself." : <SkeletonInline width="min(26rem, 70vw)" />) : account ? `Messaging as @${account.username}. Nothing leaves without an approval.` : "No Instagram account connected yet. The engine registers it on its first heartbeat."} />
         <div className="flex items-center gap-2">
           {account && account.status === "paused" && <Tag tone="danger" tip={account.status_reason ?? undefined}>Paused</Tag>}
           {account && account.status === "cooldown" && <Tag tone="gold" tip={account.status_reason ?? undefined}>Cooling down</Tag>}
@@ -53,8 +60,8 @@ function Desk() {
       </div>
 
       <Section title="Today" sub="Where the programme stands right now.">
-        {!data ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="widget h-32"><Skeleton className="h-3 w-20" /><Skeleton className="h-8 w-14 mt-4" /></div>)}</div>
+        {!ready ? (
+          <Pending query={[overviewQ, accountQ]} boxed><TodaySkeleton /></Pending>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="widget col-span-2 row-span-2 flex items-center gap-6">
@@ -76,29 +83,60 @@ function Desk() {
         )}
       </Section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-6 items-start">
         <Panel>
           <PanelHeader title="Needs a person" tip="Things the engine will not do on its own." />
-          <div>
-            <NeedRow n={data?.drafts ?? 0} label="first messages to approve" to="/queue" />
-            <NeedRow n={data?.human ?? 0} label="conversations flagged for a human" to="/inbox" />
-            <NeedRow n={data?.unread ?? 0} label="unread replies" to="/inbox" />
-            <NeedRow n={data?.qualified ?? 0} label="qualified students, press Write openers" to="/prospects" />
-            {account && !alive && <NeedRow n={1} label="the engine is offline" to="/engine" danger />}
-            {account && alive && account.status !== "active" && <NeedRow n={1} label={`the engine is ${account.status}`} to="/engine" danger />}
-          </div>
+          {!ready ? (
+            <Pending query={[overviewQ, accountQ]}><SkeletonLines rows={4} /></Pending>
+          ) : (
+            <div>
+              <NeedRow n={data.drafts} label="first messages to approve" to="/queue" />
+              <NeedRow n={data.human} label="conversations flagged for a human" to="/inbox" />
+              <NeedRow n={data.unread} label="unread replies" to="/inbox" />
+              <NeedRow n={data.qualified} label="qualified students, press Write openers" to="/prospects" />
+              {account && !alive && <NeedRow n={1} label="the engine is offline" to="/engine" danger />}
+              {account && alive && account.status !== "active" && <NeedRow n={1} label={`the engine is ${account.status}`} to="/engine" danger />}
+            </div>
+          )}
         </Panel>
         <Panel>
           <PanelHeader title="Pipeline" tip="Students by stage, from found to advisor." />
-          <div>
-            <NeedRow n={data?.qualified ?? 0} label="qualified" to="/prospects" />
-            <NeedRow n={data?.sent ?? 0} label="messaged, waiting on a reply" to="/prospects" />
-            <NeedRow n={data?.replied ?? 0} label="replied" to="/inbox" />
-            <NeedRow n={data?.interested ?? 0} label="interested" to="/prospects" />
-            <NeedRow n={data?.unis ?? 0} label="universities on the list" to="/universities" />
-          </div>
+          {!data ? (
+            <Pending query={overviewQ}><SkeletonLines rows={5} /></Pending>
+          ) : (
+            <div>
+              <NeedRow n={data.qualified} label="qualified" to="/prospects" />
+              <NeedRow n={data.sent} label="messaged, waiting on a reply" to="/prospects" />
+              <NeedRow n={data.replied} label="replied" to="/inbox" />
+              <NeedRow n={data.interested} label="interested" to="/prospects" />
+              <NeedRow n={data.unis} label="universities on the list" to="/universities" />
+            </div>
+          )}
         </Panel>
       </div>
+    </div>
+  );
+}
+
+/** The Today grid in skeleton: the big sent-today ring on the left, four small widgets beside it. */
+function TodaySkeleton() {
+  return (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-busy>
+      <div className="widget col-span-2 row-span-2 flex items-center gap-6">
+        <Skeleton className="h-[120px] w-[120px] rounded-full shrink-0" />
+        <div className="min-w-0 flex-1">
+          <SkeletonText width="5rem" className="text-[12px]" />
+          <SkeletonText width="8rem" className="mt-1 text-[15px]" />
+          <SkeletonText width="min(18rem, 90%)" className="mt-1 text-[12.5px]" />
+        </div>
+      </div>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="widget">
+          <SkeletonText width={["6.5rem", "4rem", "4.5rem", "3.5rem"][i]!} className="text-[12px]" />
+          <Skeleton className="mt-2 h-[30px] w-12" />
+          <SkeletonText width="8rem" className="mt-1.5 text-[12px]" />
+        </div>
+      ))}
     </div>
   );
 }

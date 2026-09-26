@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, Btn, Empty, Headline, Icon, Panel, PanelHeader, Segmented, SkeletonRows, Tag, cn, toast } from "@/components/desk/kit";
+import { Avatar, Btn, Empty, Headline, Icon, Panel, PanelHeader, Pending, Segmented, Skeleton, SkeletonBubbles, SkeletonRows, Tag, cn, toast } from "@/components/desk/kit";
 import { INTENT_LABEL, INTENT_TONE, shortDate, timeAgo, type Conversation, type Message, type Prospect, type QueueItem } from "@/lib/desk";
 import { useAuth } from "@/lib/auth";
 import { useLiveTables } from "@/lib/realtime";
@@ -31,7 +31,7 @@ function Inbox() {
 
   useLiveTables(["conversations", "messages", "dm_queue"], [["threads"], ["thread"], ["reply-draft"]]);
 
-  const { data: threads, isLoading } = useQuery({
+  const threadsQ = useQuery({
     queryKey: ["threads", filter],
     queryFn: async () => {
       let q = supabase.from("conversations").select("*, prospects(full_name, profile_pic_url, fit_reason, stage)").eq("archived", false).order("last_message_at", { ascending: false, nullsFirst: false }).limit(200);
@@ -43,10 +43,11 @@ function Inbox() {
       return data as Thread[];
     },
   });
+  const threads = threadsQ.data;
 
   const current = threads?.find((t) => t.id === selected) ?? null;
 
-  const { data: messages } = useQuery({
+  const messagesQ = useQuery({
     queryKey: ["thread", selected],
     enabled: !!selected,
     queryFn: async () => {
@@ -55,8 +56,9 @@ function Inbox() {
       return data as Message[];
     },
   });
+  const messages = messagesQ.data;
 
-  const { data: pending } = useQuery({
+  const pendingQ = useQuery({
     queryKey: ["reply-draft", current?.ig_thread_id],
     enabled: !!current,
     queryFn: async () => {
@@ -65,6 +67,8 @@ function Inbox() {
       return (data?.[0] as QueueItem | undefined) ?? null;
     },
   });
+  // Undefined while loading, null when there's no draft for this thread.
+  const pending = pendingQ.data;
 
   useEffect(() => {
     setDraft(pending?.status === "draft" ? pending.body : "");
@@ -124,11 +128,11 @@ function Inbox() {
         <Segmented id="inbox" value={filter} onChange={setFilter} options={FILTERS.map(([k, l, t]) => ({ value: k, label: l, tip: t }))} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 items-start">
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-[300px_1fr] xl:grid-cols-[360px_1fr] gap-6 items-start">
         <Panel className="overflow-hidden">
-          {isLoading ? (
-            <SkeletonRows rows={6} />
-          ) : !threads?.length ? (
+          {!threads ? (
+            <Pending query={threadsQ}><SkeletonRows rows={6} /></Pending>
+          ) : !threads.length ? (
             <Empty text="No conversations yet" hint="Replies land here the moment the engine sees them." />
           ) : (
             <div>
@@ -165,6 +169,7 @@ function Inbox() {
                 }
               />
               <div className="flex-1 flex flex-col gap-2 p-4 overflow-y-auto max-h-[520px]">
+                {!messages && <Pending query={messagesQ}><SkeletonBubbles n={4} /></Pending>}
                 {messages?.map((m) => (
                   <div key={m.id} className={cn("bubble", m.direction === "in" ? "in" : "out")}>
                     <p className="whitespace-pre-wrap">{m.body || `[${m.item_type ?? "attachment"}]`}</p>
@@ -173,7 +178,11 @@ function Inbox() {
                 ))}
               </div>
               <div className="border-t border-line p-4 space-y-2">
-                {pending && pending.status !== "draft" ? (
+                {pending === undefined ? (
+                  <Pending query={pendingQ}>
+                    <div className="space-y-2" aria-busy><Skeleton className="h-[82px] w-full rounded-md" /><Skeleton className="h-8 w-36 rounded-md" /></div>
+                  </Pending>
+                ) : pending && pending.status !== "draft" ? (
                   <div className="text-[12.5px] text-secondary">Approved and waiting for the engine's next slot: "{pending.body}"</div>
                 ) : (
                   <>

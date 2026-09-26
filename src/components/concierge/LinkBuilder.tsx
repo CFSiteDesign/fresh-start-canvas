@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { Btn, Empty, Labelled, Panel, PanelHeader, SkeletonRows, Tag, toast } from "@/components/desk/kit";
+import { Btn, Empty, Labelled, Panel, PanelHeader, Pending, Skeleton, SkeletonText, Tag, toast } from "@/components/desk/kit";
 import { LinkCard } from "@/components/concierge/Reply";
 import { callConcierge, fmtDate, type LinkResult, type TripView } from "@/lib/concierge";
 
@@ -13,11 +13,12 @@ export function LinkBuilder() {
   const [first, setFirst] = useState("");
   const [result, setResult] = useState<LinkResult | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const tripsQ = useQuery({
     queryKey: ["concierge-trips"],
     queryFn: () => callConcierge<{ trips: TripView[] }>({ action: "trips" }),
     staleTime: 5 * 60 * 1000,
   });
+  const data = tripsQ.data;
   const trips = useMemo(() => (data?.trips ?? []).filter((t) => !t.tease_only && t.departures?.length), [data]);
   const trip = trips.find((t) => t.slug === slug);
 
@@ -34,11 +35,18 @@ export function LinkBuilder() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6 items-start">
+    <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-6 items-start">
       <Panel>
         <PanelHeader title="What do they want?" tip="Only live trips with open departures are listed." />
-        {isLoading ? (
-          <SkeletonRows rows={3} />
+        {!data ? (
+          <Pending query={tripsQ}>
+            <div className="p-4 space-y-4" aria-busy>
+              <div><SkeletonText width="2.5rem" className="text-[12px]" /><Skeleton className="mt-1 h-9 w-full rounded-md" /></div>
+              <div className="grid grid-cols-2 gap-3">{["7rem", "3rem"].map((w) => <div key={w}><SkeletonText width={w} className="text-[12px]" /><Skeleton className="mt-1 h-9 w-full rounded-md" /></div>)}</div>
+              <div><SkeletonText width="7rem" className="text-[12px]" /><Skeleton className="mt-1 h-9 w-full rounded-md" /><SkeletonText width="11rem" className="mt-1 text-[11.5px]" /></div>
+              <Skeleton className="h-9 w-full rounded-md" />
+            </div>
+          </Pending>
         ) : (
           <div className="p-4 space-y-4">
             <Labelled label="Trip">

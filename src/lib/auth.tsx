@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -38,13 +39,20 @@ async function loadProfile(session: Session | null): Promise<Omit<AuthState, "se
 // Client-side session only. The desk renders its shell on the server and
 // fetches everything once the browser has a session and knows the role.
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({ session: null, loading: true, role: null, advisorId: null, toursSeen: null });
+  const lastUser = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
     const apply = async (session: Session | null) => {
       const p = await loadProfile(session);
-      if (active) setState({ session, loading: false, ...p });
+      if (!active) return;
+      // Pages paint from the cache, so a different person (or signing out) starts with it empty.
+      const id = session?.user.id ?? null;
+      if (lastUser.current !== undefined && lastUser.current !== id) queryClient.clear();
+      lastUser.current = id;
+      setState({ session, loading: false, ...p });
     };
     supabase.auth.getSession().then(({ data }) => apply(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -54,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
 }
