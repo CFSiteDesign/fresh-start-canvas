@@ -1,0 +1,182 @@
+"""Setup steps from the Engine page: test and keep the proxy, log in to Instagram.
+
+The desk writes an engine_requests row with the details sealed to this engine's key (keys.py). The engine
+opens it, does the step, wipes the sealed details and reports back in plain words. If Instagram asks for a
+code, the row goes to needs_code, the desk shows a box, and the code comes back sealed the same way.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from dataclasses import replace
+from typing import Callable
+
+import requests
+from instagrapi import exceptions as ex
+
+from . import keys, local
+from .config import Config
+from .db import DB, now_iso
+from .ig import IG
+
+log = logging.getLogger("uni.setup")
+
+CODE_WAIT_SECONDS = 10 * 60
+
+
+class Failed(Exception):
+    """A setup step that didn't work, with the message for the desk."""
+
+
+def where(proxy: str) -> dict:
+    """The address and place the internet sees through this proxy."""
+    proxies = {"http": proxy, "https": proxy}
+    try:
+        r = requests.get("http://ip-api.com/json/?fields=status,country,city,query", proxies=proxies, timeout=25)
+        j = r.json()
+        if j.get("status") == "success":
+            place = ", ".join(p for p in (j.get("city"), j.get("country")) if p)
+            return {"ip": j.get("query"), "place": place}
+    except (requests.RequestException, ValueError):
+        pass
+    try:
+        r = requests.get("https://ipinfo.io/json", proxies=proxies, timeout=25)
+        j = r.json()
+        place = ", ".join(p for p in (j.get("city"), j.get("country")) if p)
+        return {"ip": j.get("ip"), "place": place}
+    except (requests.RequestException, ValueError) as e:
+        raise Failed(f"Couldn't get through the proxy. Check the address and that the proxy is paid up. ({type(e).__name__})") from e
+
+
+def login_failure(e: Exception) -> str:
+    if isinstance(e, ex.BadPassword):
+        return "Instagram says that password isn't right."
+    if isinstance(e, ex.TwoFactorRequired):
+        return "That code didn't work. Press Connect to try again with a new one."
+    if isinstance(e, ex.ProxyAddressIsBlocked):
+        return "Instagram has blocked this proxy's address. Get a different proxy, add it in step 2, then connect again."
+    if isinstance(e, (ex.ChallengeRequired, ex.ChallengeError, ex.SelectContactPointRecoveryForm, ex.RecaptchaChallengeForm)):
+        return "Instagram wants to check it's really you. Open Instagram on a phone that's logged in to this account, tap This was me, then press Connect again."
+    if isinstance(e, (ex.PleaseWaitFewMinutes, ex.RateLimitError, ex.ClientThrottledError)):
+        return "Instagram asked for a pause. Wait 30 minutes, then press Connect again."
+    if isinstance(e, ex.AccountSuspended):
+        return "Instagram says this account is suspended."
+    if isinstance(e, (ex.ClientConnectionError, ex.ClientRequestTimeout, requests.RequestException)):
+        return "Couldn't reach Instagram through the proxy. Check the proxy, then press Connect again."
+    return f"Instagram didn't accept the login ({type(e).__name__}). Press Connect to try again."
+
+
+class Setup:
+    def __init__(self, cfg: Config, db: DB, on_change: Callable[[Config], None]):
+        self.cfg = cfg
+        self.db = db
+        self.on_change = on_change
+
+    # Reporting ------------------------------------------------------------
+
+    def report(self) -> None:
+        """Tell the desk who this engine is and how far it's set up. Every tick doubles as its heartbeat."""
+        self.db.engine_status(
+            last_seen_at=now_iso(),
+            machine=local.load().get("machine") or local.machine_name(),
+            version=local.version(),
+            public_key=keys.public_key_b64(),
+            proxy_label=local.proxy_label(self.cfg.ig_proxy),
+            ig_username=self.cfg.ig_username or None,
+        )
+
+    def check_proxy_on_start(self) -> None:
+        """Re-test the saved proxy when the engine starts, so the desk shows where it is now."""
+        if not self.cfg.ig_proxy:
+            return
+        try:
+            seen = where(self.cfg.ig_proxy)
+            self.db.engine_status(proxy_ip=seen["ip"], proxy_place=seen["place"], proxy_checked_at=now_iso())
+        except Failed as e:
+            log.warning("proxy check on start failed: %s", e)
+
+    # Requests -------------------------------------------------------------
+
+    def tick(self) -> None:
+        req = self.db.next_setup_request()
+        if not req:
+            return
+        rid = req["id"]
+        self.db.update_setup_request(rid, status="working")
+        try:
+            details = keys.open_sealed(req["payload"] or "")
+        except Exception:  # noqa: BLE001
+            self.db.update_setup_request(rid, status="failed", payload=None, message="This engine couldn't read that. Reload the Engine page and try again.")
+            return
+        # The sealed details are only needed now: wipe them from the desk straight away.
+        self.db.update_setup_request(rid, payload=None)
+        try:
+            if req["kind"] == "proxy":
+                self.proxy(rid, details)
+            elif req["kind"] == "ig_login":
+                self.ig_login(rid, details)
+            else:
+                raise Failed("Unknown setup step.")
+        except Failed as e:
+            self.db.update_setup_request(rid, status="failed", code=None, message=str(e))
+        except Exception as e:  # noqa: BLE001
+            log.exception("setup step failed")
+            self.db.update_setup_request(rid, status="failed", code=None, message=f"Something went wrong on the engine ({type(e).__name__}). Try again.")
+
+    def proxy(self, rid: str, details: dict) -> None:
+        try:
+            proxy = local.normalise_proxy(str(details.get("proxy") or ""))
+        except ValueError as e:
+            raise Failed(str(e)) from e
+        seen = where(proxy)
+        local.save(proxy=proxy)
+        self.cfg = replace(self.cfg, ig_proxy=proxy)
+        self.db.engine_status(proxy_label=local.proxy_label(proxy), proxy_ip=seen["ip"], proxy_place=seen["place"], proxy_checked_at=now_iso())
+        self.db.update_setup_request(rid, status="done", result=seen, message=f"Working: {seen['ip']}" + (f", {seen['place']}" if seen["place"] else ""))
+        self.on_change(self.cfg)
+
+    def ig_login(self, rid: str, details: dict) -> None:
+        username = str(details.get("username") or "").strip().lstrip("@").lower()
+        password = str(details.get("password") or "")
+        if not username or not password:
+            raise Failed("Type the Instagram username and password.")
+        if not self.cfg.ig_proxy:
+            raise Failed("Add the proxy first (step 2). Instagram should only ever see the engine through it.")
+
+        def ask_code(how: str) -> str:
+            self.db.update_setup_request(rid, status="needs_code", result={"via": how})
+            deadline = time.time() + CODE_WAIT_SECONDS
+            while time.time() < deadline:
+                time.sleep(3)
+                row = self.db.setup_request(rid) or {}
+                if row.get("code"):
+                    try:
+                        code = str(keys.open_sealed(row["code"]).get("code") or "").strip().replace(" ", "")
+                    finally:
+                        self.db.update_setup_request(rid, status="working", code=None)
+                    if code:
+                        return code
+                if row.get("status") == "failed":
+                    raise Failed("Cancelled.")
+            raise Failed("No code came through in 10 minutes. Press Connect to try again.")
+
+        trial = replace(self.cfg, ig_username=username, ig_password=password)
+        ig = IG(trial)
+        try:
+            ig.desk_login(username, password, ask_code, same_account=username == self.cfg.ig_username)
+        except Failed:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.warning("instagram login failed: %s: %s", type(e).__name__, e)
+            raise Failed(login_failure(e)) from e
+
+        local.save(ig_username=username, ig_password=password)
+        self.cfg = trial
+        account = self.db.ensure_account(username)
+        # A reconnect after Instagram pushed back: clear the old reason, but leave it paused for a person to start.
+        if account.get("status") == "paused" and account.get("status_reason") and not account["status_reason"].startswith("Connected"):
+            self.db.update_account(account["id"], status_reason="Reconnected. Press Start sending when you're ready.", cooldown_until=None)
+        self.db.engine_status(ig_username=username, ig_connected_at=now_iso())
+        self.db.update_setup_request(rid, status="done", result={"username": username}, message=f"Connected as @{username}")
+        self.on_change(self.cfg)

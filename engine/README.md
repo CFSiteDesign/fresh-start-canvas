@@ -2,16 +2,43 @@
 
 The Python worker that runs the programme's Instagram account. It is the only thing that talks to Instagram. The desk never does.
 
+## Setting it up
+
+Everything happens on the **Engine page** in the desk, in four steps:
+
+1. **Install on the Mac.** The page gives a one-line Terminal command with a one-time code (valid 30 minutes). It puts the engine and its own copy of Python in `~/Library/Application Support/UNI Advisors Engine`, links it to the desk, and starts it as a background service (it starts with the Mac, restarts if it stops, and keeps a plugged-in Mac awake).
+2. **Proxy.** Paste the proxy address in the desk. The engine tests it and shows the address and place Instagram will see.
+3. **Instagram.** Type the programme account's username and password in the desk. If Instagram sends a code, a box appears in the desk for it.
+4. **Start sending.**
+
+The proxy and the Instagram login are encrypted in the browser to the engine's own key (`uni/keys.py`, `src/lib/seal.ts`), so only the engine can read them. Claude runs through the desk's `engine-claude` function, so there's no API key on the Mac.
+
+To move it to another Mac or update it, get a new command on the Engine page and run it there. Pairing again retires the old install.
+
+To remove it from a Mac:
+
+```sh
+launchctl bootout gui/$(id -u)/com.madmonkey.uni-engine
+rm -f ~/Library/LaunchAgents/com.madmonkey.uni-engine.plist
+rm -rf ~/Library/Application\ Support/UNI\ Advisors\ Engine
+```
+
+Logs: `~/Library/Application Support/UNI Advisors Engine/data/engine.log`.
+
 ## What it does, on a loop
 
-1. **Heartbeat.** Updates `ig_accounts.last_seen_at`, lifts cooldowns that have expired.
+1. **Heartbeat and setup.** Reports itself to `engine_status`, picks up setup steps from `engine_requests` (every few seconds), and updates `ig_accounts.last_seen_at`.
 2. **Jobs.** Picks up `jobs` rows the desk queued: `source` (find students for a university), `draft_openers` (write first DMs for qualified prospects), `sync` (pull the inbox now).
 3. **Send tick.** If the account is active, inside its hours, under the daily cap if one is set, and past the gap between sends, sends the next approved row in `dm_queue`. No warm-up ramp.
 4. **Sync tick.** Every few minutes pulls primary, general and pending inboxes, stores new messages, triages inbound ones with Claude and drafts replies.
 
 If Instagram pushes back (challenge, feedback required, login required) the engine pauses the account with the reason and stops touching Instagram until someone resumes it in the desk.
 
-## Setup
+## Changing the engine
+
+After any change in `engine/`, run `node scripts/pack-engine.mjs` (it rebuilds `supabase/functions/engine-install/bundle.ts`) and deploy the `engine-install` function. Macs pick up the new version the next time the install command is run.
+
+## Running it by hand (developers)
 
 ```sh
 cd engine
@@ -22,20 +49,23 @@ cp .env.example .env     # fill it in yourself, never paste credentials into cha
 .venv/bin/python run.py
 ```
 
-`login.py` is interactive: it logs in once, handles the SMS or email code if Instagram asks, and saves the session and device to `data/session.json`. Every later run reuses that session. Run it on the machine and IP the engine will live on.
+`DRY_RUN=1` runs everything except the actual send, and logs what it would have sent.
 
 ## Layout
 
 ```
-uni/config.py    env and model ids
-uni/ig.py        instagrapi wrapper, pacing, hard stops
-uni/guards.py    send window, warm-up ramp, gaps
-uni/db.py        Supabase helpers
-uni/prompts.py   system prompts and voice rules
-uni/agent.py     Claude tool loop: sourcing, opener, triage, reply
-uni/worker.py    the loop
-login.py         one-time interactive login
-run.py           entry point
+uni/config.py       settings: data/engine.json from the desk, or .env by hand
+uni/local.py        what the engine keeps on its Mac, proxy formats
+uni/keys.py         the engine's key pair; opens what the desk sealed for it
+uni/pairing.py      run.py pair CODE, the installer's last step
+uni/setup.py        the Engine page's proxy and Instagram steps
+uni/desk_claude.py  Claude through the desk's engine-claude function
+uni/ig.py           instagrapi wrapper, pacing, hard stops
+uni/guards.py       send window, caps, gaps
+uni/db.py           Supabase helpers
+uni/prompts.py      system prompts and voice rules
+uni/agent.py        Claude tool loop: sourcing, opener, triage, reply
+uni/worker.py       the loop
+run.py              entry point (run, pair, --once)
+login.py            one-time interactive login, hand-run engines only
 ```
-
-`DRY_RUN=1` runs everything except the actual `direct_send`, and logs what it would have sent.

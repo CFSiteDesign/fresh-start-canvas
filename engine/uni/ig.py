@@ -128,9 +128,9 @@ class IG:
     # Session ---------------------------------------------------------------
 
     def connect(self) -> None:
-        """Reuse the saved session. Never logs in fresh on its own: that is login.py's job."""
+        """Reuse the saved session. Never logs in fresh on its own: that's the Engine page's Connect Instagram step."""
         if not self.session_path.exists():
-            raise Paused("No saved Instagram session on this machine. Run engine/login.py once.")
+            raise Paused("No Instagram session on this Mac yet. Connect Instagram on the Engine page in the desk.")
         self.cl.load_settings(self.session_path)
         try:
             self.cl.login(self.cfg.ig_username, self.cfg.ig_password)
@@ -150,6 +150,23 @@ class IG:
         self.cl.dump_settings(self.session_path)
         self.user_id = str(self.cl.user_id)
         log.info("connected as %s (%s)", self.cfg.ig_username, self.user_id)
+
+    def desk_login(self, username: str, password: str, ask_code: Callable[[str], str], same_account: bool) -> None:
+        """The first login, from the Engine page. If Instagram wants a code, `ask_code(how)` gets it from the desk.
+
+        Reconnecting the same account keeps the saved device, so Instagram sees the same phone as before.
+        """
+        if same_account and self.session_path.exists():
+            self.cl.load_settings(self.session_path)
+        self.cl.challenge_code_handler = lambda _u, choice: ask_code("email" if getattr(choice, "name", "") == "EMAIL" else "text message")
+        try:
+            self.cl.login(username, password)
+        except ex.TwoFactorRequired:
+            code = ask_code("two-factor")
+            self.cl.login(username, password, verification_code=code)
+        self.cl.get_timeline_feed()
+        self.cl.dump_settings(self.session_path)
+        self.user_id = str(self.cl.user_id)
 
     def interactive_login(self, code_prompt: Callable[[str], str]) -> None:
         """One-time login used by login.py. Asks for the challenge code through `code_prompt`."""

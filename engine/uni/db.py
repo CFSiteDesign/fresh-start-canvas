@@ -1,4 +1,4 @@
-"""Supabase helpers. The engine uses the service role, so RLS does not apply."""
+"""Supabase helpers. The engine signs in as its own team login (from pairing), so RLS "team all" applies."""
 
 from __future__ import annotations
 
@@ -20,6 +20,13 @@ class DB:
             # Publishable key plus a team login: RLS "team all" gives full access.
             self.sb.auth.sign_in_with_password({"email": email, "password": password})
 
+    def access_token(self) -> str:
+        """The current session token (refreshed by the client as it nears expiry)."""
+        session = self.sb.auth.get_session()
+        if not session:
+            raise RuntimeError("not signed in to the desk")
+        return session.access_token
+
     # Settings ---------------------------------------------------------------
 
     def setting(self, key: str, default: Any = None) -> Any:
@@ -37,13 +44,29 @@ class DB:
         if found:
             return found
         # daily_cap 0 = no limit (Charlie, 25 Sep 2026). The desk can set one later.
-        return self.sb.table("ig_accounts").insert({"username": username, "status": "paused", "daily_cap": 0, "status_reason": "New account row. Press Resume in the desk to start sending."}).execute().data[0]
+        return self.sb.table("ig_accounts").insert({"username": username, "status": "paused", "daily_cap": 0, "status_reason": "Connected. Press Start sending when you're ready."}).execute().data[0]
 
     def update_account(self, account_id: str, **fields) -> None:
         self.sb.table("ig_accounts").update(fields).eq("id", account_id).execute()
 
     def heartbeat(self, account_id: str) -> None:
         self.update_account(account_id, last_seen_at=now_iso())
+
+    # The engine itself (Engine page setup) -----------------------------------
+
+    def engine_status(self, **fields) -> None:
+        self.sb.table("engine_status").upsert({"id": 1, **fields}).execute()
+
+    def next_setup_request(self) -> dict | None:
+        rows = self.sb.table("engine_requests").select("*").eq("status", "pending").order("created_at").limit(1).execute().data
+        return rows[0] if rows else None
+
+    def setup_request(self, request_id: str) -> dict | None:
+        rows = self.sb.table("engine_requests").select("*").eq("id", request_id).limit(1).execute().data
+        return rows[0] if rows else None
+
+    def update_setup_request(self, request_id: str, **fields) -> None:
+        self.sb.table("engine_requests").update({**fields, "updated_at": now_iso()}).eq("id", request_id).execute()
 
     # Jobs -------------------------------------------------------------------
 

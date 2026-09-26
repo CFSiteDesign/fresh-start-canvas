@@ -1,4 +1,4 @@
-"""The loop. Heartbeat, jobs, send tick, sync tick."""
+"""The loop. Heartbeat and setup steps from the desk, then (once Instagram is connected) jobs, sends, inbox."""
 
 from __future__ import annotations
 
@@ -6,14 +6,17 @@ import logging
 import time
 from datetime import datetime, time as dtime, timedelta, timezone
 
-import anthropic
-
-from . import agent, guards
+from . import agent, guards, local
 from .config import MODEL_DRAFT, Config
 from .db import DB, now_iso
+from .desk_claude import claude_for
 from .ig import IG, Paused
+from .setup import Setup
 
 log = logging.getLogger("uni.worker")
+
+# Setup steps from the Engine page are picked up this often, so the desk never waits long.
+SETUP_POLL_SECONDS = 4
 
 
 def _parse_time(value: str) -> dtime:
@@ -31,20 +34,36 @@ class Worker:
     def __init__(self, cfg: Config):
         self.cfg = cfg
         self.db = DB(cfg.supabase_url, cfg.supabase_key, email="" if cfg.supabase_service_role else cfg.engine_email, password="" if cfg.supabase_service_role else cfg.engine_password)
-        self.ig = IG(cfg)
-        self.claude = anthropic.Anthropic(api_key=cfg.anthropic_key)
-        self.account = self.db.ensure_account(cfg.ig_username)
+        self.claude = claude_for(cfg, self.db)
+        self.setup = Setup(cfg, self.db, self.use)
+        self.ig: IG | None = None
+        self.account: dict | None = None
         self.next_gap = self.pick_gap()
         self.last_sync = 0.0
         self.connected = False
+        self.use(cfg)
+
+    def use(self, cfg: Config) -> None:
+        """(Re)load the Instagram side, at start and after a setup step: a new proxy or a new login."""
+        self.cfg = cfg
+        self.connected = False
+        if cfg.ig_ready:
+            self.ig = IG(cfg)
+            self.account = self.db.ensure_account(cfg.ig_username)
+        else:
+            self.ig = None
+            self.account = None
 
     # Account state -------------------------------------------------------
 
     def refresh_account(self) -> dict:
+        assert self.account is not None
         self.account = self.db.account(self.cfg.ig_username) or self.account
         return self.account
 
     def pause(self, reason: str, cooldown_s: int | None) -> None:
+        if self.account is None:
+            return
         if cooldown_s:
             until = datetime.now(timezone.utc) + timedelta(seconds=cooldown_s)
             log.warning("cooldown %ss: %s", cooldown_s, reason)
@@ -65,6 +84,8 @@ class Worker:
     def ensure_connected(self) -> bool:
         if self.connected:
             return True
+        if self.ig is None:
+            return False
         try:
             self.ig.connect()
             self.connected = True
@@ -89,6 +110,9 @@ class Worker:
             return
         log.info("job %s %s", job["kind"], job["id"])
         try:
+            if job["kind"] in ("source", "sync") and self.ig is None:
+                self.db.finish_job(job["id"], "failed", "Instagram isn't connected yet. Finish the setup on the Engine page first.")
+                return
             if job["kind"] == "source":
                 if not self.ensure_connected():
                     self.db.finish_job(job["id"], "failed", "Instagram account is paused. Fix that in the desk first.")
@@ -271,15 +295,31 @@ class Worker:
 
     # Loop ---------------------------------------------------------------
 
-    def run_forever(self) -> None:
-        log.info("engine up for %s (dry run: %s)", self.cfg.ig_username, self.cfg.dry_run)
+    def run_forever(self, once: bool = False) -> None:
+        log.info("engine %s up (instagram: %s, dry run: %s)", local.version(), self.cfg.ig_username or "not connected yet", self.cfg.dry_run)
+        self.setup.check_proxy_on_start()
         while True:
             try:
-                self.db.heartbeat(self.account["id"])
-                self.lift_cooldown_if_due()
-                self.run_jobs()
-                self.send_tick()
-                self.sync_tick()
+                self.setup.report()
+                self.setup.tick()
+                if self.account is not None:
+                    self.db.heartbeat(self.account["id"])
+                    self.lift_cooldown_if_due()
+                    self.run_jobs()
+                    self.send_tick()
+                    self.sync_tick()
+                else:
+                    self.run_jobs()
             except Exception:  # noqa: BLE001
                 log.exception("tick failed")
-            time.sleep(self.cfg.tick_seconds)
+            if once:
+                return
+            # Between ticks, keep an eye out for setup steps from the desk.
+            slept = 0.0
+            while slept < self.cfg.tick_seconds:
+                time.sleep(SETUP_POLL_SECONDS)
+                slept += SETUP_POLL_SECONDS
+                try:
+                    self.setup.tick()
+                except Exception:  # noqa: BLE001
+                    log.exception("setup step failed")

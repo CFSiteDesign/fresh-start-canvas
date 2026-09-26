@@ -19,3 +19,16 @@ verify_jwt = true
 # against the ADMIN_PASSWORD secret, with lockout after repeated wrong tries.
 [functions.admin-login]
 verify_jwt = false
+
+# Engine setup (Engine page). No JWT: the installer isn't signed in, a one-time code is the key.
+# The "create" action (the Engine page's "Get the install command") checks for a team login inside.
+[functions.engine-pair]
+verify_jwt = false
+
+# Serves the Mac installer for `curl ... | bash`, for a current one-time code only.
+[functions.engine-install]
+verify_jwt = false
+
+# Claude for the engine on the desk's key. The engine signs in as its own team login.
+[functions.engine-claude]
+verify_jwt = true

@@ -158,7 +158,7 @@ function Island({ account, failed }: { account: Account | null | undefined; fail
   const label = { setup: "Engine not set up", offline: `Engine offline, seen ${timeAgo(account?.last_seen_at)}`, running: "Engine running", cooldown: "Engine cooling down", paused: "Engine paused" }[state];
   const dot = { setup: "bg-white/35", offline: "bg-white/35", running: "bg-success", cooldown: "bg-gold", paused: "bg-danger" }[state];
   const tip = {
-    setup: "Start the engine where the Instagram session lives.",
+    setup: "Set it up on the Engine page.",
     offline: "No heartbeat in two minutes. Worker not running.",
     running: "Sends approved messages in sending hours, checks the inbox.",
     cooldown: account?.status_reason ?? "Instagram asked for a short wait. It resumes by itself.",

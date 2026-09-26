@@ -233,7 +233,13 @@ function TeamLogins() {
         <Pending query={teamQ}><SkeletonRows rows={2} /></Pending>
       ) : (
         <div>
-          {data.members.map((m) => (
+          {data.members.map((m) => m.username === "engine" ? (
+            // The engine's own login, made by its installer. Removing it would disconnect the engine.
+            <div key={m.user_id} className="row">
+              <span className="mono text-ink flex-1">engine<span className="ml-2 text-muted font-sans text-[12px]">the engine's own login, set up by its installer</span></span>
+              <span className="text-[12px] text-muted">{m.last_sign_in_at ? `Signed in ${new Date(m.last_sign_in_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Never signed in"}</span>
+            </div>
+          ) : (
             <div key={m.user_id} className="row">
               <span className="mono text-ink flex-1">{m.username}{m.you && <span className="ml-2 text-muted font-sans text-[12px]">you</span>}</span>
               <span className="text-[12px] text-muted">{m.last_sign_in_at ? `Signed in ${new Date(m.last_sign_in_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Never signed in"}</span>

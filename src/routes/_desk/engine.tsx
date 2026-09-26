@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { EngineSetup } from "@/components/desk/EngineSetup";
 import { useAccount } from "@/components/desk/shell";
 import { Btn, Empty, Headline, Icon, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonLines, SkeletonStats, Stat, Tag, cn, toast } from "@/components/desk/kit";
 import { JOB_LABEL, capFor, capLabel, engineAlive, queueJob, shortDate, timeAgo, type Job } from "@/lib/desk";
@@ -61,8 +62,12 @@ function Engine() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <Headline title="Engine" sub="The worker that runs the Instagram account. It only ever sends what the Queue has approved." />
         <div className="flex items-center gap-2 flex-wrap">
-          <Btn onClick={() => run.mutate({ kind: "sync" })} disabled={run.isPending} tip="Reads the inbox now, not on the next pass.">Check the inbox</Btn>
-          <Btn onClick={() => run.mutate({ kind: "draft_openers", params: { limit: 30 } })} disabled={run.isPending} tip="Drafts an opener for each qualified student without one."><Icon name="spark" />Write openers</Btn>
+          {account && (
+            <>
+              <Btn onClick={() => run.mutate({ kind: "sync" })} disabled={run.isPending} tip="Reads the inbox now, not on the next pass.">Check the inbox</Btn>
+              <Btn onClick={() => run.mutate({ kind: "draft_openers", params: { limit: 30 } })} disabled={run.isPending} tip="Drafts an opener for each qualified student without one."><Icon name="spark" />Write openers</Btn>
+            </>
+          )}
           {account === undefined ? (
             <Skeleton className="h-8 w-[118px] rounded-md" />
           ) : account && account.status === "active" ? (
@@ -85,9 +90,10 @@ function Engine() {
           </Section>
         </>
       ) : !account ? (
-        <Panel><Empty text="The engine has not connected yet" hint="Start it on the machine that holds the Instagram session. It registers the account here on its first heartbeat." /></Panel>
+        <EngineSetup account={null} />
       ) : (
         <>
+          <EngineSetup account={account} />
           <Section title="Right now" sub="Heartbeat, account state, today's sends and the cap if there is one.">
             <Panel className="overflow-hidden">
               <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-line">

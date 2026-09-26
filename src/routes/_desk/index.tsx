@@ -52,7 +52,7 @@ function Desk() {
   return (
     <div className="space-y-10">
       <div className="flex items-end justify-between gap-6 flex-wrap">
-        <Headline title="Desk" sub={account === undefined ? (accountQ.isError ? "Couldn't read the Instagram account just now. It retries by itself." : <SkeletonInline width="min(26rem, 70vw)" />) : account ? `Messaging as @${account.username}. Nothing leaves without an approval.` : "No Instagram account connected yet. The engine registers it on its first heartbeat."} />
+        <Headline title="Desk" sub={account === undefined ? (accountQ.isError ? "Couldn't read the Instagram account just now. It retries by itself." : <SkeletonInline width="min(26rem, 70vw)" />) : account ? `Messaging as @${account.username}. Nothing leaves without an approval.` : "Instagram isn't connected yet. Set the engine up on the Engine page."} />
         <div className="flex items-center gap-2">
           {account && account.status === "paused" && <Tag tone="danger" tip={account.status_reason ?? undefined}>Paused</Tag>}
           {account && account.status === "cooldown" && <Tag tone="gold" tip={account.status_reason ?? undefined}>Cooling down</Tag>}

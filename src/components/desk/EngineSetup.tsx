@@ -1,0 +1,401 @@
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent, type ReactNode } from "react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { Btn, Icon, Panel, Pending, Section, Skeleton, SkeletonText, Tag, cn, toast } from "@/components/desk/kit";
+import { db } from "@/lib/db";
+import { timeAgo, type Account } from "@/lib/desk";
+import { useLiveTables } from "@/lib/realtime";
+import { sealForEngine } from "@/lib/seal";
+
+// The Engine page's setup, in four steps Ewan can follow on his own: install on his Mac with one command,
+// the proxy, the Instagram login (with Instagram's code if it asks), start sending. The proxy and the login
+// are sealed in the browser to the engine's own key; the engine does each step and reports back live.
+
+type EngineStatus = {
+  machine: string | null;
+  version: string | null;
+  public_key: string | null;
+  paired_at: string | null;
+  last_seen_at: string | null;
+  proxy_label: string | null;
+  proxy_ip: string | null;
+  proxy_place: string | null;
+  ig_username: string | null;
+};
+
+type SetupRequest = {
+  id: string;
+  kind: "proxy" | "ig_login";
+  status: "pending" | "working" | "needs_code" | "done" | "failed";
+  result: { via?: string } | null;
+  message: string | null;
+  created_at: string;
+};
+
+const DESK_URL = String(import.meta.env["VITE_SUPABASE_URL"] ?? "").replace(/\/$/, "");
+const UNINSTALL = "launchctl bootout gui/$(id -u)/com.madmonkey.uni-engine; rm -f ~/Library/LaunchAgents/com.madmonkey.uni-engine.plist; rm -rf ~/Library/Application\\ Support/UNI\\ Advisors\\ Engine";
+
+const online = (s: EngineStatus | null | undefined) => !!s?.last_seen_at && Date.now() - Date.parse(s.last_seen_at) < 120_000;
+
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success("Copied.");
+  } catch {
+    toast.error("Couldn't copy. Select the text and copy it instead.");
+  }
+}
+
+export function EngineSetup({ account }: { account: Account | null }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  useLiveTables(["engine_status", "engine_requests"], [["engine-status"], ["engine-requests"]]);
+
+  const statusQ = useQuery({
+    queryKey: ["engine-status"],
+    queryFn: async () => {
+      const { data, error } = await db.from("engine_status").select("*").eq("id", 1).maybeSingle();
+      if (error) throw error;
+      return (data as EngineStatus | null) ?? null;
+    },
+    refetchInterval: 30_000,
+  });
+  const requestsQ = useQuery({
+    queryKey: ["engine-requests"],
+    queryFn: async () => {
+      const { data, error } = await db.from("engine_requests").select("id, kind, status, result, message, created_at").order("created_at", { ascending: false }).limit(10);
+      if (error) throw error;
+      return data as SetupRequest[];
+    },
+  });
+
+  const s = statusQ.data;
+  const requests = requestsQ.data;
+  if (s === undefined || requests === undefined) {
+    return (
+      <Section title="Set up the engine" sub="Four steps, all from this page.">
+        <Panel><Pending query={[statusQ, requestsQ]}><div className="p-5 space-y-5">{[0, 1, 2, 3].map((i) => <div key={i} className="flex gap-4"><Skeleton className="h-7 w-7 rounded-full shrink-0" /><div className="flex-1 space-y-2"><SkeletonText width="12rem" className="text-[14px]" /><SkeletonText width="70%" className="text-[12.5px]" /></div></div>)}</div></Pending></Panel>
+      </Section>
+    );
+  }
+
+  const paired = !!s?.paired_at;
+  const live = online(s);
+  const proxyDone = !!s?.proxy_label;
+  const igDone = !!s?.ig_username && !!account;
+  const started = account?.status === "active" || account?.status === "cooldown";
+  const latest = (kind: SetupRequest["kind"]) => requests.find((r) => r.kind === kind);
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["engine-status"] });
+    void queryClient.invalidateQueries({ queryKey: ["engine-requests"] });
+    void queryClient.invalidateQueries({ queryKey: ["account"] });
+  };
+
+  // All done: one line, with the steps a click away (to move Macs, change the proxy or reconnect).
+  if (paired && proxyDone && igDone && started && !open) {
+    return (
+      <Panel className="px-4 py-3 flex items-center gap-x-4 gap-y-2 flex-wrap text-[13px]">
+        <span className="flex items-center gap-2 text-ink"><span className={cn("h-2 w-2 rounded-full", live ? "bg-success" : "bg-danger")} />{s?.machine ?? "The engine's Mac"}</span>
+        <span className="text-secondary">{live ? "Online" : `Not heard from since ${timeAgo(s?.last_seen_at)}`}</span>
+        <span className="text-secondary">Proxy: {s?.proxy_place || s?.proxy_label}</span>
+        <span className="text-secondary">@{s?.ig_username}</span>
+        <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => setOpen(true)}>Setup</Btn>
+      </Panel>
+    );
+  }
+
+  return (
+    <Section title="Set up the engine" sub="Four steps, all from this page. About ten minutes." right={open ? <Btn variant="ghost" size="sm" onClick={() => setOpen(false)}>Close</Btn> : undefined}>
+      <Panel className="divide-y divide-line">
+        <InstallStep paired={paired} live={live} status={s} onPaired={refresh} />
+        <ProxyStep status={s} ready={paired && live} request={latest("proxy")} onSent={refresh} />
+        <InstagramStep status={s} ready={paired && live && proxyDone} done={igDone} request={latest("ig_login")} onSent={refresh} />
+        <StartStep account={account} ready={igDone} started={started} onStarted={refresh} />
+      </Panel>
+    </Section>
+  );
+}
+
+function Step({ n, title, state, summary, children }: { n: number; title: string; state: "done" | "current" | "locked"; summary?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className={cn("p-5 flex gap-4", state === "locked" && "opacity-55")}>
+      <span className={cn("h-7 w-7 shrink-0 rounded-full inline-flex items-center justify-center text-[13px] font-semibold", state === "done" ? "bg-success text-white" : state === "current" ? "bg-ink text-white" : "bg-surface-3 text-muted")}>
+        {state === "done" ? <Icon name="approvals" className="w-3.5 h-3.5" /> : n}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-[14px] font-medium text-ink">{title}</div>
+        {summary && <div className="mt-0.5 text-[13px] text-secondary">{summary}</div>}
+        {children && <div className="mt-3 space-y-3">{children}</div>}
+      </div>
+    </div>
+  );
+}
+
+function Waiting({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 text-[12.5px] text-secondary" role="status">
+      <span className="h-2 w-2 rounded-full bg-violet-soft" style={{ animation: "breathe 1.4s ease-in-out infinite" }} />
+      {children}
+    </div>
+  );
+}
+
+function CommandBox({ command }: { command: string }) {
+  return (
+    <div className="rounded-xl sq bg-ink text-white/90 p-3 flex items-start gap-3">
+      <code className="mono text-[12px] break-all flex-1 select-all">{command}</code>
+      <button type="button" onClick={() => void copy(command)} className="shrink-0 h-7 px-2.5 rounded-md bg-white/10 hover:bg-white/20 text-[12px] text-white">Copy</button>
+    </div>
+  );
+}
+
+function InstallStep({ paired, live, status, onPaired }: { paired: boolean; live: boolean; status: EngineStatus | null; onPaired: () => void }) {
+  const [code, setCode] = useState<{ code: string; prev: string | null } | null>(null);
+  const [showRemove, setShowRemove] = useState(false);
+  const make = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke("engine-pair", { body: { action: "create" } });
+      if (error) throw new Error(error.message);
+      if (!data?.code) throw new Error(data?.error ?? "Couldn't make an install code.");
+      return data.code as string;
+    },
+    onSuccess: (c) => {
+      setCode({ code: c, prev: status?.paired_at ?? null });
+      onPaired();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  // Waiting for this command to be run: done once the engine pairs again (paired_at changes).
+  const pairedNow = !!code && !!status?.paired_at && status.paired_at !== code.prev;
+  const waiting = !!code && !pairedNow;
+  const done = paired && !waiting;
+  const command = code ? `curl -fsSL "${DESK_URL}/functions/v1/engine-install?code=${code.code}" | bash` : "";
+
+  return (
+    <Step
+      n={1}
+      title="Install the engine on your Mac"
+      state={done ? "done" : "current"}
+      summary={done ? <>{status?.machine ?? "Installed"}. {live ? <span className="text-success">Online.</span> : <span className="text-danger">Not heard from since {timeAgo(status?.last_seen_at)}. Is the Mac on and awake?</span>}</> : "Use the Mac that will run the engine. It needs to stay on and plugged in. While the engine runs, a plugged-in Mac won't go to sleep."}
+    >
+      {!done && !code && <Btn variant="primary" onClick={() => make.mutate()} disabled={make.isPending}>{make.isPending ? "One moment" : "Get the install command"}</Btn>}
+      {waiting && (
+        <>
+          <ol className="space-y-2 text-[13px] text-ink list-decimal pl-5">
+            <li>Open Terminal: press <kbd className="mono">⌘</kbd> and <kbd className="mono">Space</kbd>, type <b>Terminal</b>, press Return.</li>
+            <li>Copy this, paste it into Terminal and press Return:</li>
+          </ol>
+          <CommandBox command={command} />
+          <ol start={3} className="space-y-2 text-[13px] text-ink list-decimal pl-5">
+            <li>Wait about a minute. This step turns green by itself.</li>
+          </ol>
+          <Waiting>Waiting for your Mac. The command works once, for 30 minutes.</Waiting>
+          <button type="button" onClick={() => make.mutate()} className="text-[12px] text-secondary hover:text-ink">Get a new command</button>
+        </>
+      )}
+      {done && (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
+          <button type="button" onClick={() => make.mutate()} className="text-secondary hover:text-ink" title="To update the engine, or move it to another Mac. The old install stops.">Install again</button>
+          <button type="button" onClick={() => setShowRemove(!showRemove)} className="text-secondary hover:text-ink">Remove from a Mac</button>
+        </div>
+      )}
+      {done && showRemove && (
+        <div className="space-y-2">
+          <div className="text-[12.5px] text-secondary">Paste this into Terminal on that Mac. It stops the engine and deletes it, with its Instagram session.</div>
+          <CommandBox command={UNINSTALL} />
+        </div>
+      )}
+    </Step>
+  );
+}
+
+const OPEN = ["pending", "working", "needs_code"];
+
+/** The request this step is following: the one it just sent, or one still open from before a reload. */
+function following(request: SetupRequest | undefined, sentId: string | null): SetupRequest | undefined {
+  if (!request) return undefined;
+  if (sentId) return request.id === sentId ? request : undefined;
+  return OPEN.includes(request.status) ? request : undefined;
+}
+
+function RequestLine({ request }: { request: SetupRequest | undefined }) {
+  if (!request) return null;
+  if (request.status === "pending") return <Waiting>Sent to the engine.</Waiting>;
+  if (request.status === "working") return <Waiting>{request.kind === "proxy" ? "Testing the proxy." : "Logging in to Instagram."}</Waiting>;
+  if (request.status === "failed") return <div className="text-[12.5px] text-danger" role="alert">{request.message ?? "That didn't work. Try again."}</div>;
+  return null;
+}
+
+function ProxyStep({ status, ready, request, onSent }: { status: EngineStatus | null; ready: boolean; request: SetupRequest | undefined; onSent: () => void }) {
+  const done = !!status?.proxy_label;
+  const [editing, setEditing] = useState(false);
+  const [proxy, setProxy] = useState("");
+  const [sentId, setSentId] = useState<string | null>(null);
+  const mine = following(request, sentId);
+  const busy = !!mine && (mine.status === "pending" || mine.status === "working");
+  const send = useMutation({
+    mutationFn: async (e: FormEvent) => {
+      e.preventDefault();
+      if (!status?.public_key) throw new Error("The engine hasn't checked in yet.");
+      const payload = await sealForEngine(status.public_key, { proxy: proxy.trim() });
+      const { data, error } = await db.from("engine_requests").insert({ kind: "proxy", payload }).select("id").single();
+      if (error) throw error;
+      return (data as { id: string }).id;
+    },
+    onSuccess: (id) => {
+      setSentId(id);
+      setProxy("");
+      setEditing(false);
+      onSent();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const showForm = ready && (!done || editing);
+
+  return (
+    <Step
+      n={2}
+      title="Add the proxy"
+      state={done && !editing ? "done" : ready ? "current" : "locked"}
+      summary={done && !editing ? <>Working: {status?.proxy_ip ?? status?.proxy_label}{status?.proxy_place ? `, ${status.proxy_place}` : ""}.</> : "A proxy gives the engine one fixed home-internet address, so Instagram always sees it in the same place. Buy one static residential (ISP) proxy in the UK, for example from IPRoyal or Decodo, and paste the address they give you."}
+    >
+      {showForm && (
+        <form onSubmit={(e) => send.mutate(e)} className="space-y-2">
+          <div className="flex gap-2 flex-wrap">
+            <input className="input flex-1 min-w-[220px] mono" placeholder="http://user:pass@host:port" autoComplete="off" spellCheck={false} value={proxy} onChange={(e) => setProxy(e.target.value)} />
+            <Btn type="submit" variant="primary" className="h-9" disabled={!proxy.trim() || send.isPending || busy}>Test and save</Btn>
+            {editing && <Btn type="button" variant="ghost" className="h-9" onClick={() => setEditing(false)}>Cancel</Btn>}
+          </div>
+          <div className="text-[12px] text-muted">Any format the provider gives works, including host:port:user:pass. It goes to your Mac encrypted.</div>
+        </form>
+      )}
+      <RequestLine request={mine} />
+      {done && !editing && ready && !busy && <button type="button" onClick={() => setEditing(true)} className="text-[12px] text-secondary hover:text-ink">Change the proxy</button>}
+    </Step>
+  );
+}
+
+function InstagramStep({ status, ready, done, request, onSent }: { status: EngineStatus | null; ready: boolean; done: boolean; request: SetupRequest | undefined; onSent: () => void }) {
+  const [again, setAgain] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [sentId, setSentId] = useState<string | null>(null);
+  const mine = following(request, sentId);
+  const busy = !!mine && (mine.status === "pending" || mine.status === "working");
+  const needsCode = mine?.status === "needs_code";
+
+  const connect = useMutation({
+    mutationFn: async (e: FormEvent) => {
+      e.preventDefault();
+      if (!status?.public_key) throw new Error("The engine hasn't checked in yet.");
+      const payload = await sealForEngine(status.public_key, { username: username.trim(), password });
+      const { data, error } = await db.from("engine_requests").insert({ kind: "ig_login", payload }).select("id").single();
+      if (error) throw error;
+      return (data as { id: string }).id;
+    },
+    onSuccess: (id) => {
+      setSentId(id);
+      setPassword("");
+      setAgain(false);
+      onSent();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const sendCode = useMutation({
+    mutationFn: async (e: FormEvent) => {
+      e.preventDefault();
+      if (!mine || !status?.public_key) return;
+      const sealed = await sealForEngine(status.public_key, { code: code.trim() });
+      const { error } = await db.from("engine_requests").update({ code: sealed }).eq("id", mine.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setCode("");
+      onSent();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const cancel = useMutation({
+    mutationFn: async () => {
+      if (!mine) return;
+      await db.from("engine_requests").update({ status: "failed", message: "Cancelled." }).eq("id", mine.id);
+    },
+    onSuccess: onSent,
+  });
+
+  const showForm = ready && (!done || again) && !busy && !needsCode;
+  const via = mine?.result?.via;
+
+  return (
+    <Step
+      n={3}
+      title="Connect Instagram"
+      state={done && !again ? "done" : ready ? "current" : "locked"}
+      summary={done && !again ? <>Connected as @{status?.ig_username}.</> : "The programme's own Instagram account. Never Mad Monkey's main account."}
+    >
+      {showForm && (
+        <form onSubmit={(e) => connect.mutate(e)} className="space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-[520px]">
+            <input className="input" placeholder="Instagram username" autoComplete="off" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
+            <input className="input" type="password" placeholder="Password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Btn type="submit" variant="primary" disabled={!username.trim() || !password || connect.isPending}>Connect</Btn>
+            {again && <Btn type="button" variant="ghost" onClick={() => setAgain(false)}>Cancel</Btn>}
+          </div>
+          <div className="text-[12px] text-muted">The password goes to your Mac encrypted. The desk can't read it. If the account has two-factor on, have the authenticator app ready.</div>
+        </form>
+      )}
+      {needsCode && (
+        <form onSubmit={(e) => sendCode.mutate(e)} className="space-y-2">
+          <div className="text-[13px] text-ink">{via === "two-factor" ? "Instagram wants the two-factor code. Use the code in the authenticator app, or the one it just texted." : `Instagram sent a code by ${via ?? "email or text"}. Type it here.`}</div>
+          <div className="flex gap-2 flex-wrap">
+            <input className="input w-40 mono tracking-widest" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} />
+            <Btn type="submit" variant="primary" className="h-9" disabled={!code.trim() || sendCode.isPending}>Send code</Btn>
+            <Btn type="button" variant="ghost" className="h-9" onClick={() => cancel.mutate()}>Cancel</Btn>
+          </div>
+        </form>
+      )}
+      {!needsCode && <RequestLine request={mine} />}
+      {done && !again && ready && !busy && !needsCode && <button type="button" onClick={() => setAgain(true)} className="text-[12px] text-secondary hover:text-ink">Reconnect Instagram</button>}
+    </Step>
+  );
+}
+
+function StartStep({ account, ready, started, onStarted }: { account: Account | null; ready: boolean; started: boolean; onStarted: () => void }) {
+  const start = useMutation({
+    mutationFn: async () => {
+      if (!account) return;
+      const { error } = await supabase.from("ig_accounts").update({ status: "active", status_reason: null, cooldown_until: null }).eq("id", account.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Sending is on.");
+      onStarted();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const hours = account ? `${account.send_window_start.slice(0, 5)} to ${account.send_window_end.slice(0, 5)}, ${account.timezone.replace(/_/g, " ")} time` : "";
+  const cap = account && account.daily_cap > 0 ? `at most ${account.daily_cap} a day` : "no daily limit";
+
+  return (
+    <Step
+      n={4}
+      title="Start sending"
+      state={started ? "done" : ready ? "current" : "locked"}
+      summary={started ? "Sending is on. Pause it any time from the top of this page." : "Nothing goes out until you approve it in the Queue, and only inside the sending hours."}
+    >
+      {ready && !started && account && (
+        <>
+          <div className="text-[13px] text-ink">Sends {hours}, {cap}. <Link to="/settings" className="text-violet hover:underline">Change in Settings</Link>.</div>
+          <Btn variant="primary" onClick={() => start.mutate()} disabled={start.isPending}>Start sending</Btn>
+        </>
+      )}
+      {started && <Tag tone="success">On</Tag>}
+    </Step>
+  );
+}

@@ -1,8 +1,7 @@
-"""One-time interactive Instagram login.
+"""One-time interactive Instagram login, for an engine run by hand from engine/.env.
 
-Run this on the machine and IP the engine will live on. It saves the session
-and device fingerprint to data/session.json so every later run looks like the
-same phone. If Instagram asks for a code it will prompt you here.
+Engines installed from the desk don't need this: the Engine page's Connect Instagram step does it, and asks
+for Instagram's code in the desk. Run this on the machine and IP the engine will live on.
 """
 
 import logging
@@ -14,6 +13,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname
 
 if __name__ == "__main__":
     cfg = Config.load()
+    if not cfg.ig_ready:
+        raise SystemExit("Set IG_USERNAME and IG_PASSWORD in engine/.env first, or use Connect Instagram on the Engine page.")
     ig = IG(cfg)
     print(f"Logging in as {cfg.ig_username}" + (f" through proxy {cfg.ig_proxy.split('@')[-1]}" if cfg.ig_proxy else " with no proxy (set IG_PROXY before the first login if you can)"))
     ig.interactive_login(input)

@@ -1,4 +1,11 @@
-"""Environment and model configuration for the engine."""
+"""Engine configuration.
+
+Normally everything comes from the desk: the installer pairs the engine (its own team login) and the Engine
+page sends the proxy and the Instagram login, all kept in data/engine.json (local.py). Claude runs through
+the desk's engine-claude function, so there's no API key on the Mac.
+
+The older way still works for a hand-run engine: engine/.env with the keys from .env.example.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +15,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-ENGINE_DIR = Path(__file__).resolve().parents[1]
+from . import local
+
+ENGINE_DIR = local.ENGINE_DIR
 load_dotenv(ENGINE_DIR / ".env")
 
 # Exact ids on purpose. Aliases have resolved to older models before.
@@ -17,11 +26,8 @@ MODEL_SOURCE = "claude-sonnet-5"
 MODEL_TRIAGE = "claude-haiku-4-5-20251001"
 
 
-def _required(name: str) -> str:
-    value = os.environ.get(name, "").strip()
-    if not value:
-        raise SystemExit(f"{name} is not set. Copy engine/.env.example to engine/.env and fill it in.")
-    return value
+def _env(name: str) -> str:
+    return os.environ.get(name, "").strip()
 
 
 @dataclass(frozen=True)
@@ -34,6 +40,7 @@ class Config:
     supabase_service_role: bool
     engine_email: str
     engine_password: str
+    # Empty: Claude goes through the desk (engine-claude). Set in .env to call Anthropic directly.
     anthropic_key: str
     tz: str
     tick_seconds: int
@@ -41,32 +48,36 @@ class Config:
     dry_run: bool
     data_dir: Path
 
+    @property
+    def ig_ready(self) -> bool:
+        return bool(self.ig_username and self.ig_password)
+
     @classmethod
-    def load(cls, *, need_ig: bool = True) -> "Config":
-        data_dir = ENGINE_DIR / "data"
-        data_dir.mkdir(exist_ok=True)
-        # Lovable Cloud does not expose the service role key, so the engine can
-        # instead sign in as a team user with the publishable key. Either works.
-        service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-        publishable = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
-        if not service_key and not publishable:
-            raise SystemExit("Set SUPABASE_SERVICE_ROLE_KEY, or SUPABASE_PUBLISHABLE_KEY plus ENGINE_EMAIL and ENGINE_PASSWORD, in engine/.env.")
-        if not service_key:
-            _required("ENGINE_EMAIL")
-            _required("ENGINE_PASSWORD")
+    def load(cls) -> "Config":
+        store = local.load()
+        desk = local.desk()
+        service_key = _env("SUPABASE_SERVICE_ROLE_KEY")
+        email = store.get("email") or _env("ENGINE_EMAIL")
+        password = store.get("password") or _env("ENGINE_PASSWORD")
+        if not service_key and not (email and password):
+            raise SystemExit("This engine isn't connected to the desk yet. Get the install command on the Engine page and run it.")
+        url = desk["url"] or _env("SUPABASE_URL")
+        key = service_key or desk["key"] or _env("SUPABASE_PUBLISHABLE_KEY")
+        if not url or not key:
+            raise SystemExit("The desk's address is missing. Run the install command from the Engine page again.")
         return cls(
-            ig_username=_required("IG_USERNAME") if need_ig else os.environ.get("IG_USERNAME", ""),
-            ig_password=_required("IG_PASSWORD") if need_ig else os.environ.get("IG_PASSWORD", ""),
-            ig_proxy=os.environ.get("IG_PROXY", "").strip() or None,
-            supabase_url=_required("SUPABASE_URL"),
-            supabase_key=service_key or publishable,
+            ig_username=store.get("ig_username") or _env("IG_USERNAME"),
+            ig_password=store.get("ig_password") or _env("IG_PASSWORD"),
+            ig_proxy=store.get("proxy") or _env("IG_PROXY") or None,
+            supabase_url=url,
+            supabase_key=key,
             supabase_service_role=bool(service_key),
-            engine_email=os.environ.get("ENGINE_EMAIL", "").strip(),
-            engine_password=os.environ.get("ENGINE_PASSWORD", "").strip(),
-            anthropic_key=_required("ANTHROPIC_API_KEY"),
-            tz=os.environ.get("ENGINE_TZ", "Australia/Brisbane"),
-            tick_seconds=int(os.environ.get("ENGINE_TICK_SECONDS", "30")),
-            sync_minutes=int(os.environ.get("ENGINE_SYNC_MINUTES", "5")),
-            dry_run=os.environ.get("DRY_RUN", "0") == "1",
-            data_dir=data_dir,
+            engine_email=email,
+            engine_password=password,
+            anthropic_key=_env("ANTHROPIC_API_KEY"),
+            tz=_env("ENGINE_TZ") or "Europe/London",
+            tick_seconds=int(_env("ENGINE_TICK_SECONDS") or "30"),
+            sync_minutes=int(_env("ENGINE_SYNC_MINUTES") or "5"),
+            dry_run=_env("DRY_RUN") == "1",
+            data_dir=local.data_dir(),
         )
