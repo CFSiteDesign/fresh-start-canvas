@@ -57,6 +57,13 @@
       "when": 1790409545258,
       "tag": "0007_admin_login",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790416467268,
+      "tag": "0008_engine_setup",
+      "breakpoints": true
     }
   ]
 }
