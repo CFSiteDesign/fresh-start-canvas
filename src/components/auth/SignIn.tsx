@@ -113,11 +113,9 @@ export function SignIn({ audience }: { audience: Audience }) {
     <main className="min-h-screen flex items-center justify-center px-4 relative">
       <div className="atmosphere" aria-hidden><span className="a1" /><span className="a2" /><span className="a3" /></div>
       <form onSubmit={submit} className="panel relative z-[1] w-full max-w-[380px] p-6">
-        <div className="flex items-center gap-2.5">
-          <span className="sq inline-flex items-center justify-center rounded-[9px] h-8 w-8 bg-ink text-white text-[12.5px] font-semibold">UA</span>
-          <div className="leading-tight"><div className="text-[15px] font-semibold text-ink">{copy.title}</div><div className="text-[11.5px] text-muted">Mad Monkey</div></div>
-        </div>
-        <p className="mt-4 text-[13.5px] text-secondary">{copy.sub}</p>
+        <img src="/brand/mad-monkey-wordmark.png" alt="Mad Monkey" width={140} height={44} className="h-11 w-auto" />
+        <div className="mt-4 text-[15px] font-semibold text-ink">{copy.title}</div>
+        <p className="mt-1 text-[13.5px] text-secondary">{copy.sub}</p>
         <div className="mt-5 space-y-4">
           {passwordOnly ? (
             // Lets password managers save it against a name, without anyone having to type one.

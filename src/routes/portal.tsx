@@ -48,7 +48,7 @@ function PortalLayout() {
       <div className="atmosphere" aria-hidden><span className="a1" /><span className="a2" /><span className="a3" /></div>
       <header className="sticky top-0 z-20 px-3 pt-3">
         <div className="glass rounded-[18px] mx-auto max-w-[1100px] px-4 py-2.5 flex items-center gap-3 flex-wrap">
-          <span className="sq inline-flex items-center justify-center rounded-[9px] h-7 w-7 bg-ink text-white text-[12px] font-semibold">UA</span>
+          <img src="/brand/mad-monkey-mark.png" alt="Mad Monkey" width={40} height={32} className="h-8 w-auto shrink-0" />
           <div className="leading-tight mr-2">
             <div className="text-[13.5px] font-semibold text-ink">{me?.name ?? (role === "team" ? "Ambassador view" : "UNI Advisors")}</div>
             <div className="text-[11px] text-muted">{me?.universities?.name ?? "Mad Monkey ambassador"}</div>

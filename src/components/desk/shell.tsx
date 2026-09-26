@@ -79,10 +79,11 @@ export function Shell({ children }: { children: ReactNode }) {
       <Island account={account} />
       <aside className="w-[72px] lg:w-[236px] shrink-0 sticky top-0 h-screen p-3 pr-0 z-10">
         <div className="glass rounded-[22px] h-full flex flex-col">
-          <div className="h-14 shrink-0 px-3 lg:px-5 flex items-center justify-center lg:justify-start">
-            <Link to="/" className="flex items-center gap-2.5">
-              <span className="sq inline-flex items-center justify-center rounded-[9px] h-7 w-7 bg-ink text-white text-[12px] font-semibold">UA</span>
-              <span className="hidden lg:block leading-tight"><span className="block text-[13.5px] font-semibold text-ink">UNI Advisors</span><span className="block text-[11px] text-muted">Mad Monkey</span></span>
+          <div className="min-h-14 shrink-0 px-3 lg:px-5 pt-3 pb-2 flex items-center justify-center lg:justify-start">
+            <Link to="/" aria-label="UNI Advisors, Mad Monkey" className="flex flex-col items-center lg:items-start gap-1">
+              <img src="/brand/mad-monkey-mark.png" alt="" width={41} height={33} className="h-8 w-auto lg:hidden" />
+              <img src="/brand/mad-monkey-wordmark.png" alt="" width={108} height={34} className="hidden lg:block h-[34px] w-auto" />
+              <span className="hidden lg:block text-[11.5px] font-medium text-muted">UNI Advisors</span>
             </Link>
           </div>
           <nav className="px-2 lg:px-3 mt-1 space-y-0.5 flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin]">
