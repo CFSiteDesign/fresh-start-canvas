@@ -17,7 +17,7 @@ function Rich({ text }: { text: string }) {
 
 function CopyBtn({ text, label = "Copy" }: { text: string; label?: string }) {
   return (
-    <Btn size="sm" onClick={async () => { await copy(plain(text)); toast.success("Copied."); }} tip="Copies plain text, ready to paste into Instagram, WhatsApp or email.">
+    <Btn size="sm" onClick={async () => { await copy(plain(text)); toast.success("Copied."); }} tip="Copies plain text to paste anywhere.">
       {label}
     </Btn>
   );
@@ -77,7 +77,7 @@ export function ConciergeReply({ message }: { message: ConciergeMessage }) {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[12px] font-medium text-secondary">{s.title}</span>
                 {saved ? (
-                  <Tip text={s.kind === "lead" ? "Saved on Ewan's Leads page, tagged with the ambassador and uni." : "Already on Ewan's list. No need to forward it."}><Tag tone="success">{s.kind === "lead" ? "Saved to leads" : "Sent to Ewan"}</Tag></Tip>
+                  <Tip text={s.kind === "lead" ? "Saved on Ewan's Leads page." : "Already on Ewan's list. No need to forward it."}><Tag tone="success">{s.kind === "lead" ? "Saved to leads" : "Sent to Ewan"}</Tag></Tip>
                 ) : (
                   <CopyBtn text={s.body} />
                 )}
@@ -95,7 +95,7 @@ export function ConciergeReply({ message }: { message: ConciergeMessage }) {
       })}
       {links.map((u) => <LinkCard key={u} url={u} />)}
       {blocked.length > 0 && (
-        <Tip text="The honesty check couldn't match these to the facts or the live site, so they were taken out. Ask Ewan before quoting anything." align="left">
+        <Tip text="Couldn't be verified, so taken out. Ask Ewan first." align="left">
           <div className="text-[12px] text-gold-ink cursor-help">Held back {blocked.length} unverified figure{blocked.length === 1 ? "" : "s"}.</div>
         </Tip>
       )}

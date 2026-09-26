@@ -6,28 +6,45 @@ import { db } from "@/lib/db";
 
 export type Role = "team" | "ambassador";
 
-type AuthState = { session: Session | null; loading: boolean; role: Role | null; advisorId: string | null };
+type AuthState = {
+  session: Session | null;
+  loading: boolean;
+  role: Role | null;
+  advisorId: string | null;
+  /** Walkthroughs this person has finished or dismissed, from their profile. */
+  toursSeen: Record<string, unknown> | null;
+};
 
-const AuthContext = createContext<AuthState>({ session: null, loading: true, role: null, advisorId: null });
+const AuthContext = createContext<AuthState>({ session: null, loading: true, role: null, advisorId: null, toursSeen: null });
 
-async function loadRole(session: Session | null): Promise<{ role: Role | null; advisorId: string | null }> {
-  if (!session) return { role: null, advisorId: null };
-  const { data, error } = await db.from("profiles").select("role, advisor_id").eq("user_id", session.user.id).maybeSingle();
-  // Before the roles migration exists every signed-in user was team.
-  if (error || !data) return { role: "team", advisorId: null };
-  return { role: data.role === "ambassador" ? "ambassador" : "team", advisorId: (data.advisor_id as string | null) ?? null };
+async function loadProfile(session: Session | null): Promise<Omit<AuthState, "session" | "loading">> {
+  if (!session) return { role: null, advisorId: null, toursSeen: null };
+  let { data, error } = await db.from("profiles").select("role, advisor_id, tours_seen").eq("user_id", session.user.id).maybeSingle();
+  // Before the walkthrough migration lands, tours_seen doesn't exist yet.
+  if (error) ({ data, error } = await db.from("profiles").select("role, advisor_id").eq("user_id", session.user.id).maybeSingle());
+  // Profile didn't load (network blip, stale token): fall back to the role stamped on the login itself,
+  // so an ambassador is never mistaken for team. toursSeen stays null, which also holds the walkthroughs back.
+  if (error || !data) {
+    const meta = (session.user.app_metadata ?? {}) as { role?: string; advisor_id?: string };
+    return { role: meta.role === "ambassador" ? "ambassador" : "team", advisorId: meta.advisor_id ?? null, toursSeen: null };
+  }
+  return {
+    role: data.role === "ambassador" ? "ambassador" : "team",
+    advisorId: (data.advisor_id as string | null) ?? null,
+    toursSeen: ((data as { tours_seen?: Record<string, unknown> }).tours_seen ?? {}) as Record<string, unknown>,
+  };
 }
 
 // Client-side session only. The desk renders its shell on the server and
 // fetches everything once the browser has a session and knows the role.
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({ session: null, loading: true, role: null, advisorId: null });
+  const [state, setState] = useState<AuthState>({ session: null, loading: true, role: null, advisorId: null, toursSeen: null });
 
   useEffect(() => {
     let active = true;
     const apply = async (session: Session | null) => {
-      const r = await loadRole(session);
-      if (active) setState({ session, loading: false, ...r });
+      const p = await loadProfile(session);
+      if (active) setState({ session, loading: false, ...p });
     };
     supabase.auth.getSession().then(({ data }) => apply(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -44,4 +61,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   return useContext(AuthContext);
+}
+
+/** First name to greet someone by. Team logins made without a name (like the admin test login) get Ewan's desk greeting. */
+export function greetingName(session: Session | null): string {
+  const meta = (session?.user.user_metadata ?? {}) as { name?: string };
+  const fromMeta = meta.name?.trim().split(/\s+/)[0];
+  if (fromMeta) return fromMeta;
+  const username = (session?.user.email ?? "").split("@")[0] ?? "";
+  if (!username || username === "admin") return "Ewan";
+  return username.charAt(0).toUpperCase() + username.slice(1);
 }

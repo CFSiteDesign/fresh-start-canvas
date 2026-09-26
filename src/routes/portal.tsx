@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton, Toaster } from "@/components/desk/kit";
+import { PortalTour } from "@/components/tour/Hosts";
+import { startTour } from "@/lib/tours";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -60,6 +62,7 @@ function PortalLayout() {
           </nav>
           <div className="ml-auto flex items-center gap-3">
             {role === "team" && <Link to="/" className="text-[12px] text-secondary hover:text-ink">Back to the desk</Link>}
+            <button type="button" data-tour="replay" onClick={() => startTour("portal")} className="text-[12px] text-secondary hover:text-ink">Tour</button>
             <button type="button" onClick={signOut} className="text-[12px] text-muted hover:text-ink">Sign out</button>
           </div>
         </div>
@@ -67,6 +70,7 @@ function PortalLayout() {
       <main className="relative z-[1] mx-auto max-w-[1100px] px-4 pt-6 pb-24">
         <Outlet />
       </main>
+      <PortalTour />
       <Toaster />
     </div>
   );

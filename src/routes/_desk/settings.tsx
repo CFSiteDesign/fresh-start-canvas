@@ -146,7 +146,7 @@ function Settings() {
             ) : (
               <>
                 <div className="border-t border-line p-5">
-                  <Field label="Instagram account" value={<Tip text="The engine creates this row on its first heartbeat. Hours and the daily cap appear here then." align="left"><span className="text-muted cursor-help">Not connected yet</span></Tip>} />
+                  <Field label="Instagram account" value={<Tip text="Appears once the engine first checks in." align="left"><span className="text-muted cursor-help">Not connected yet</span></Tip>} />
                 </div>
                 <SaveBar />
               </>

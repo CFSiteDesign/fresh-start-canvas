@@ -15,7 +15,7 @@ type Row = Prospect & { universities: Pick<University, "name" | "short_name"> | 
 
 const VIEWS = [
   ["all", "Everyone", "Every student the engine has saved."],
-  ["qualified", "Qualified", "Strong or good fit, no opener written yet. Press Write openers."],
+  ["qualified", "Qualified", "Strong or good fits, no opener written yet."],
   ["sourced", "To review", "Possible fits. Qualify them or mark not a fit."],
   ["sent", "Messaged", "First message sent, waiting on a reply."],
   ["replied", "Replied", "Wrote back. The conversation is in the Inbox."],
@@ -76,7 +76,7 @@ function Prospects() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <Headline title="Prospects" sub="Students the engine found. Fit is a call in words, hover it for the reason." />
-        <Btn variant="primary" onClick={() => draftAll.mutate()} disabled={draftAll.isPending} tip="Asks the engine to write a first message for every qualified student. They land in the Queue as drafts." tipAlign="right">
+        <Btn variant="primary" onClick={() => draftAll.mutate()} disabled={draftAll.isPending} tip="Drafts a first message for each qualified student." tipAlign="right">
           <Icon name="spark" />Write openers
         </Btn>
       </div>
@@ -166,9 +166,9 @@ function Prospects() {
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {current.stage === "sourced" && (
-                    <Btn variant="primary" size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "qualified", fit: current.fit === "no" || !current.fit ? "good" : current.fit } })} tip="Moves them to Qualified so the next Write openers pass includes them.">Qualify</Btn>
+                    <Btn variant="primary" size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "qualified", fit: current.fit === "no" || !current.fit ? "good" : current.fit } })} tip="Adds them to the next Write openers pass.">Qualify</Btn>
                   )}
-                  <Btn size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "declined" } })} tip="Not right for the programme. They stay on record so the engine never re-reads them.">Not a fit</Btn>
+                  <Btn size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "declined" } })} tip="Not for the programme. The engine won't re-read them.">Not a fit</Btn>
                   <Btn variant="danger" size="sm" onClick={() => update.mutate({ id: current.id, patch: { opt_out: true, stage: "opted_out" } })} tip="Blocks every future message to this person, for good.">Never contact</Btn>
                 </div>
                 {current.opt_out && <Tip text="Opted out. The engine will never message this person." align="left"><Tag tone="danger">Never contact</Tag></Tip>}

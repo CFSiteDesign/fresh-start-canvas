@@ -36,7 +36,7 @@ export function LinkBuilder() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-6 items-start">
       <Panel>
-        <PanelHeader title="What do they want?" tip="Only live trips with open departures are listed. Tease-only trips never get a link." />
+        <PanelHeader title="What do they want?" tip="Only live trips with open departures are listed." />
         {isLoading ? (
           <SkeletonRows rows={3} />
         ) : (

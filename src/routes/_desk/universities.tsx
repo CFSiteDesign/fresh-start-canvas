@@ -156,7 +156,7 @@ function Universities() {
                       </div>
                     )}
                     <div className="flex gap-2">
-                      <Btn variant="primary" size="sm" onClick={() => find.mutate(u)} disabled={find.isPending || busy} tip="Starts a sourcing run for this university. New students appear on the Prospects page as they are found."><Icon name="spark" className="w-3.5 h-3.5" />Find students</Btn>
+                      <Btn variant="primary" size="sm" onClick={() => find.mutate(u)} disabled={find.isPending || busy} tip="Finds students at this uni. They appear on Prospects."><Icon name="spark" className="w-3.5 h-3.5" />Find students</Btn>
                       <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => confirm(`Remove ${u.name}? Prospects stay, they just lose the link.`) && remove.mutate(u.id)}>Remove</Btn>
                     </div>
                   </div>

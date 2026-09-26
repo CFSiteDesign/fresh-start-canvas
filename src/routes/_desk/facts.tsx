@@ -72,7 +72,7 @@ function Facts() {
             {data.trips.map((t) => <TripEditor key={t.slug} trip={t} live={liveBySlug.get(t.slug)} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />)}
             {liveOnly.map((t) => (
               <Panel key={t.slug}>
-                <PanelHeader title={t.label} right={<Tag tone="gold" tip="Live on the site but has no facts yet. The Concierge only describes what the site shows.">No facts yet</Tag>} />
+                <PanelHeader title={t.label} right={<Tag tone="gold" tip="Live on the site. Concierge only says what it shows.">No facts yet</Tag>} />
                 <div className="p-4 text-[13px] text-secondary">{t.route.join(" → ")} · from ${t.from_price}</div>
               </Panel>
             ))}
@@ -140,7 +140,7 @@ function TripEditor({ trip, live, onSaved }: { trip: TripFact; live: TripView | 
           <>
             {live && !live.tease_only && <Tag tone="success" tip="What the site shows right now.">Live · from ${live.from_price}</Tag>}
             {!live && <Tag tone="muted" tip="Not on the ALL IN site. The Concierge can only tease it.">Not on the site</Tag>}
-            <Tip text="On: never quote a price or date, tease the route, offer a stay, hand to Ewan." align="right">
+            <Tip text="On: tease it, no prices or dates, hand to Ewan." align="right">
               <span className="flex items-center gap-2 text-[12.5px] text-secondary">Tease-only <Toggle checked={t.tease_only} onChange={(v) => setT({ ...t, tease_only: v })} label="Tease-only" /></span>
             </Tip>
           </>

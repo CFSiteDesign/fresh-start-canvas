@@ -59,10 +59,10 @@ function Engine() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <Headline title="Engine" sub="The worker that runs the Instagram account. It only ever sends what the Queue has approved." />
         <div className="flex items-center gap-2 flex-wrap">
-          <Btn onClick={() => run.mutate({ kind: "sync" })} disabled={run.isPending} tip="Reads the inbox now instead of waiting for the next few-minute pass.">Check the inbox</Btn>
-          <Btn onClick={() => run.mutate({ kind: "draft_openers", params: { limit: 30 } })} disabled={run.isPending} tip="Writes a first message for every qualified student without one."><Icon name="spark" />Write openers</Btn>
+          <Btn onClick={() => run.mutate({ kind: "sync" })} disabled={run.isPending} tip="Reads the inbox now, not on the next pass.">Check the inbox</Btn>
+          <Btn onClick={() => run.mutate({ kind: "draft_openers", params: { limit: 30 } })} disabled={run.isPending} tip="Drafts an opener for each qualified student without one."><Icon name="spark" />Write openers</Btn>
           {account && account.status === "active" ? (
-            <Btn variant="danger" onClick={() => setStatus.mutate("paused")} tip="Stops all sending until someone presses Resume. Reading the inbox stops too.">Pause sending</Btn>
+            <Btn variant="danger" onClick={() => setStatus.mutate("paused")} tip="Stops sending and inbox reads until Resume.">Pause sending</Btn>
           ) : account ? (
             <Btn variant="primary" onClick={() => setStatus.mutate("active")} tip="Lets the engine send again, inside the hours and caps." tipAlign="right">Resume sending</Btn>
           ) : null}
@@ -76,16 +76,16 @@ function Engine() {
           <Section title="Right now" sub="Heartbeat, account state, today's sends and the cap if there is one.">
             <Panel className="overflow-hidden">
               <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-line">
-                <Stat label="Worker" value={alive ? "Online" : "Offline"} tone={alive ? "success" : "danger"} hint={`Last heartbeat ${timeAgo(account.last_seen_at)}`} tip="The engine writes a heartbeat every 30 seconds. Two minutes without one means it is not running." />
+                <Stat label="Worker" value={alive ? "Online" : "Offline"} tone={alive ? "success" : "danger"} hint={`Last heartbeat ${timeAgo(account.last_seen_at)}`} tip="Offline after two minutes with no heartbeat." />
                 <Stat
                   label="Account"
                   value={account.status === "active" ? "Sending" : account.status === "cooldown" ? "Cooling down" : account.status === "paused" ? "Paused" : "Logged out"}
                   tone={account.status === "active" ? "success" : account.status === "cooldown" ? "gold" : "danger"}
                   hint={account.status_reason ?? (account.cooldown_until ? `Until ${shortDate(account.cooldown_until)}` : `@${account.username}`)}
-                  tip="Active sends inside the hours. Cooldown is a short automatic wait after Instagram asked for one. Paused waits for a person."
+                  tip="Cooldown is an automatic wait. Paused needs a person."
                 />
                 <Stat label="Sent today" value={account.sent_today} suffix={capLabel(account)} hint={account.last_sent_at ? `Last send ${timeAgo(account.last_sent_at)}` : "Nothing sent yet"} tip="Counts first messages, follow-ups and replies together." />
-                <Stat label="Daily cap" value={cap === null ? "None" : cap} hint={cap === null ? "Set one in Settings if you want a ceiling." : "Change it in Settings. 0 means no limit."} tip="There is no warm-up ramp. The engine sends whatever is approved, spaced by the gap in Settings." />
+                <Stat label="Daily cap" value={cap === null ? "None" : cap} hint={cap === null ? "Set one in Settings if you want a ceiling." : "Change it in Settings. 0 means no limit."} tip="No warm-up ramp. Sends everything approved." />
               </div>
             </Panel>
             {pushedBack && (

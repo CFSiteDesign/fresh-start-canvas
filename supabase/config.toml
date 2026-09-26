@@ -14,3 +14,8 @@ verify_jwt = true
 # Team logins for the desk. Team only, checked inside.
 [functions.team-access]
 verify_jwt = true
+
+# Password-only admin sign in from /admin. No JWT (you are not signed in yet): checked
+# against the ADMIN_PASSWORD secret, with lockout after repeated wrong tries.
+[functions.admin-login]
+verify_jwt = false

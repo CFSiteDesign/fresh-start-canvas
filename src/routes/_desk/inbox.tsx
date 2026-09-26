@@ -18,7 +18,7 @@ const FILTERS = [
   ["all", "Everything", "Every conversation the account has had."],
   ["unread", "Unread", "Replies nobody has opened yet."],
   ["interested", "Interested", "They want in. Send the application link."],
-  ["human", "Needs a human", "The engine stepped back: complaint, money, press, or anything odd."],
+  ["human", "Needs a human", "Complaints, money, press or anything odd."],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
 
@@ -180,7 +180,7 @@ function Inbox() {
                     {pending?.status === "draft" && <div className="text-[12px] text-muted">The engine drafted this from the FAQ. Edit it or send as is.</div>}
                     <textarea className="input text-[14px]" rows={3} placeholder="Write a reply" value={draft} onChange={(e) => setDraft(e.target.value)} />
                     <div className="flex gap-2">
-                      <Btn variant="primary" onClick={() => send.mutate()} disabled={send.isPending || !draft.trim()} tip="Goes out through the engine in the next free slot, paced like everything else.">Approve and send</Btn>
+                      <Btn variant="primary" onClick={() => send.mutate()} disabled={send.isPending || !draft.trim()} tip="Sent by the engine in the next free slot.">Approve and send</Btn>
                       {pending?.status === "draft" && <Btn onClick={() => discard.mutate()}>Discard draft</Btn>}
                     </div>
                   </>

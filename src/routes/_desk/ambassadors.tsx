@@ -36,10 +36,10 @@ type Activity = Record<string, { chats7: number; chats: number; leads: number; l
 const EMPTY = { name: "", email: "", ig_username: "", university_id: "", creator_code: "" };
 const STATUS_TONE = { onboarding: "violet", active: "success", paused: "gold", ended: "muted" } as const;
 const CODE_STATE = {
-  live: { tone: "success", label: "Live", tip: "Registered on the ALL IN booking site. Bookings with this code or their links are credited to them." },
-  failed: { tone: "danger", label: "Not registered", tip: "The booking site didn't accept it. Try again or pick another code." },
-  off: { tone: "muted", label: "Switched off", tip: "Their login was switched off, so the code no longer works at checkout." },
-  none: { tone: "gold", label: "No code yet", tip: "Make one and it's registered on the booking site straight away." },
+  live: { tone: "success", label: "Live", tip: "On the booking site. Bookings with it credit them." },
+  failed: { tone: "danger", label: "Not registered", tip: "Booking site rejected it. Retry or pick another." },
+  off: { tone: "muted", label: "Switched off", tip: "Login switched off, so the code no longer works." },
+  none: { tone: "gold", label: "No code yet", tip: "Make one to register it on the booking site." },
 } as const;
 
 async function codeAction(body: { advisor_id: string; code?: string; replace?: boolean }): Promise<{ code: string }> {
@@ -271,7 +271,7 @@ function Ambassadors() {
                       <Btn variant="danger" size="sm" onClick={() => confirm(`Switch off ${current.name}'s login?`) && access.mutate({ id: current.id, action: "revoke" })} disabled={access.isPending}>Switch off</Btn>
                     </div>
                   ) : (
-                    <Btn variant="primary" size="sm" onClick={() => access.mutate({ id: current.id, action: "create" })} disabled={access.isPending} tip="Creates a username and password for the ambassador portal. You'll see the password once.">Give a login</Btn>
+                    <Btn variant="primary" size="sm" onClick={() => access.mutate({ id: current.id, action: "create" })} disabled={access.isPending} tip="Creates a portal login. Password shown once.">Give a login</Btn>
                   )}
                 </div>
 
@@ -288,7 +288,7 @@ function Ambassadors() {
                     ) : current.code_status === "failed" ? (
                       <Btn variant="primary" size="sm" onClick={() => code.mutate({ advisor_id: current.id })} disabled={code.isPending}>Try again</Btn>
                     ) : current.code_status === "live" ? (
-                      <Btn size="sm" onClick={() => confirm(`Retire ${current.creator_code} and make a new code? The old one stops working at checkout.`) && code.mutate({ advisor_id: current.id, replace: true })} disabled={code.isPending} tip="Switches the old code off on the booking site and makes a fresh one.">New code</Btn>
+                      <Btn size="sm" onClick={() => confirm(`Retire ${current.creator_code} and make a new code? The old one stops working at checkout.`) && code.mutate({ advisor_id: current.id, replace: true })} disabled={code.isPending} tip="Retires the old code and makes a fresh one.">New code</Btn>
                     ) : null}
                   </div>
                   {current.code_status !== "off" && (

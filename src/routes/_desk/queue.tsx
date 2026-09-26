@@ -16,8 +16,8 @@ export const Route = createFileRoute("/_desk/queue")({
 type Row = QueueItem & { prospects: Pick<Prospect, "ig_username" | "full_name" | "profile_pic_url" | "fit_reason"> | null };
 
 const TABS = [
-  ["draft", "Waiting for you", "Written by the engine, not sent. Approve, edit or drop each one."],
-  ["approved", "Approved", "Going out one at a time inside the sending hours, a few minutes apart."],
+  ["draft", "Waiting for you", "Drafts, not sent yet. Approve, edit or drop each one."],
+  ["approved", "Approved", "Going out one at a time in sending hours."],
   ["sent", "Sent", "Delivered to their inbox or requests folder."],
   ["failed", "Failed", "Instagram refused or the account was paused mid-send."],
 ] as const;
@@ -97,7 +97,7 @@ function Queue() {
         <div className="flex items-center gap-2">
           <Segmented id="queue" value={tab} onChange={setTab} options={TABS.map(([k, l, t]) => ({ value: k, label: l, tip: t, count: counts?.[k] }))} />
           {tab === "draft" && (
-            <Btn onClick={approveAll} disabled={!rows?.length || patch.isPending} tip="Approves everything waiting. They go out one after another, spaced by the gap in Settings." tipAlign="right">Approve all</Btn>
+            <Btn onClick={approveAll} disabled={!rows?.length || patch.isPending} tip="Approve every draft. Sent one at a time." tipAlign="right">Approve all</Btn>
           )}
         </div>
       </div>
@@ -133,7 +133,7 @@ function Queue() {
                   <div className="flex items-center gap-2 flex-wrap">
                     {tab === "draft" && (
                       <>
-                        <Btn variant="primary" onClick={() => approve(row)} disabled={patch.isPending || over} tip="Sends this exact text in the next free slot inside the sending hours.">Approve</Btn>
+                        <Btn variant="primary" onClick={() => approve(row)} disabled={patch.isPending || over} tip="Sends this text in the next free slot.">Approve</Btn>
                         <Btn onClick={() => patch.mutate({ ids: [row.id], fields: { status: "cancelled" } })} tip="Drops the draft. The student stays qualified.">Drop</Btn>
                         <span className={cn("ml-auto text-[12px] tabular-nums", over ? "text-danger" : "text-muted")}>{value.length} of 300</span>
                       </>

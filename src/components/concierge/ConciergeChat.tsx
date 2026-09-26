@@ -90,7 +90,7 @@ export function ConciergeChat({ mode, starters, intro, testUniversity }: Props) 
       <Panel className="overflow-hidden hidden lg:block">
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 h-11">
           <span className="text-[13px] font-medium text-ink">Chats</span>
-          <Btn size="sm" onClick={newChat} tip="Closes this chat and starts a fresh one. Closed chats stay saved."><Icon name="plus" className="w-3.5 h-3.5" />New</Btn>
+          <Btn size="sm" onClick={newChat} tip="Start a fresh chat. Old chats stay saved."><Icon name="plus" className="w-3.5 h-3.5" />New</Btn>
         </div>
         {isLoading ? (
           <SkeletonRows rows={4} />

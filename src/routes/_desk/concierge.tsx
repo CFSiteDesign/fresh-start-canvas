@@ -38,7 +38,7 @@ function ConciergePage() {
           onChange={setView}
           options={[
             { value: "direct", label: "Direct", tip: "You replying to a traveller: MATCH plus DRAFT REPLY." },
-            { value: "ambassador", label: "Test as ambassador", tip: "See exactly what an ambassador gets: QUICK READ, DRAFT REPLY, lead card." },
+            { value: "ambassador", label: "Test as ambassador", tip: "See exactly what an ambassador gets." },
             { value: "link", label: "Booking link", tip: "Trip, date, people: a checked checkout link." },
           ]}
         />

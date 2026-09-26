@@ -148,7 +148,7 @@ export function LeadsView({ team }: { team: boolean }) {
                     <Field label="Dates" value={current.travel_window} />
                     <Field label="Group size" value={current.group_size} />
                     <Field label="Budget" value={current.budget} />
-                    <Field label="Contact" value={current.contact_consent ? current.contact : <Tip text="Only stored when the student said they're happy to be contacted." align="left"><span className="text-muted cursor-help">Not shared</span></Tip>} />
+                    <Field label="Contact" value={current.contact_consent ? current.contact : <Tip text="Only kept if the student agreed to be contacted." align="left"><span className="text-muted cursor-help">Not shared</span></Tip>} />
                     <div className="col-span-2"><Field label="Notes" value={current.notes} /></div>
                   </div>
                 )}

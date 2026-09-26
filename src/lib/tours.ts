@@ -1,0 +1,39 @@
+import { db } from "@/lib/db";
+
+export type TourKey = "desk" | "portal";
+
+// Replay buttons anywhere in the app fire this; the tour hosts listen for it.
+export const TOUR_EVENT = "uni:tour";
+export function startTour(key: TourKey) {
+  window.dispatchEvent(new CustomEvent(TOUR_EVENT, { detail: key }));
+}
+
+const localKey = (key: TourKey, userId: string) => `uni-tour-seen:${key}:${userId}`;
+// Both keys carry the user id, so the next person signing in on the same tab starts fresh.
+const sessionKey = (key: TourKey, userId: string) => `uni-tour-skipped:${key}:${userId}`;
+
+function safe<T>(fn: () => T, fallback: T): T {
+  try {
+    return fn();
+  } catch {
+    return fallback;
+  }
+}
+
+/** Finished, or "Don't show again": remembered on the profile (every device) and locally as a backup. */
+export async function markTourSeen(key: TourKey, userId: string) {
+  safe(() => localStorage.setItem(localKey(key, userId), "1"), undefined);
+  await db.rpc("mark_tour_seen", { tour: key, seen: true });
+}
+
+/** Skip: gone for this visit, back next time. */
+export function skipTourThisSession(key: TourKey, userId: string) {
+  safe(() => sessionStorage.setItem(sessionKey(key, userId), "1"), undefined);
+}
+
+export function shouldAutoShow(key: TourKey, userId: string, seenOnProfile: Record<string, unknown> | null): boolean {
+  if (seenOnProfile && seenOnProfile[key]) return false;
+  if (safe(() => localStorage.getItem(localKey(key, userId)) === "1", false)) return false;
+  if (safe(() => sessionStorage.getItem(sessionKey(key, userId)) === "1", false)) return false;
+  return true;
+}

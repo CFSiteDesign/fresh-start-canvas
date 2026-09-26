@@ -5,6 +5,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
+import { DeskTour } from "@/components/tour/Hosts";
+import { startTour } from "@/lib/tours";
 import { Icon, Tip, Toaster, cn } from "@/components/desk/kit";
 import { engineAlive, timeAgo, type Account } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
@@ -12,19 +14,19 @@ import { useLiveTables } from "@/lib/realtime";
 type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/inbox" | "/engine" | "/settings" | "/portal";
 
 const NAV: readonly [string, NavTo, string, string, string][] = [
-  ["Work", "/", "Desk", "desk", "Start here. Where the programme stands today and what needs a person."],
-  ["Work", "/assistant", "AI Assistant", "spark", "Ask anything about the data, or tell it what to do. It plans, you confirm, it acts."],
-  ["Concierge", "/concierge", "Concierge", "chat", "Paste a traveller's message, get a read and a draft reply with live prices. Test ambassador mode and build booking links."],
-  ["Concierge", "/leads", "Leads", "inbox", "Every lead card and every question the Concierge couldn't answer, by ambassador and uni."],
-  ["Concierge", "/facts", "Facts", "book", "What the Concierge is allowed to say. Prices and dates come live from the site."],
-  ["Ambassadors", "/ambassadors", "Ambassadors", "star", "Who's active, their logins, their leads and every chat they've had."],
-  ["Ambassadors", "/portal", "Ambassador view", "external", "Open the portal exactly as an ambassador sees it."],
-  ["Recruiting", "/universities", "Universities", "cap", "Where the programme wants ambassadors, and the seeds the engine starts from."],
-  ["Recruiting", "/prospects", "Prospects", "users", "Every student the engine found, with a fit call and the reason."],
-  ["Recruiting", "/queue", "Queue", "approvals", "First messages the engine wrote, waiting for your yes. Nothing sends without it."],
-  ["Recruiting", "/inbox", "Inbox", "inbox", "Every Instagram reply, with the engine's read on it and a drafted answer."],
-  ["System", "/engine", "Engine", "runs", "The worker that runs the Instagram account: heartbeat, pace, pauses, every run."],
-  ["System", "/settings", "Settings", "settings", "The recruiting brief, the FAQ, who signs the messages, caps and hours."],
+  ["Work", "/", "Desk", "desk", "Today's status and what needs a person."],
+  ["Work", "/assistant", "AI Assistant", "spark", "Ask about the data or tell it what to do."],
+  ["Concierge", "/concierge", "Concierge", "chat", "Draft traveller replies with live prices."],
+  ["Concierge", "/leads", "Leads", "inbox", "Leads and unanswered Concierge questions."],
+  ["Concierge", "/facts", "Facts", "book", "What the Concierge is allowed to say."],
+  ["Ambassadors", "/ambassadors", "Ambassadors", "star", "Who's active, their leads and chats."],
+  ["Ambassadors", "/portal", "Ambassador view", "external", "The portal as an ambassador sees it."],
+  ["Recruiting", "/universities", "Universities", "cap", "Target unis and the seeds the engine uses."],
+  ["Recruiting", "/prospects", "Prospects", "users", "Students the engine found, with a fit call."],
+  ["Recruiting", "/queue", "Queue", "approvals", "First messages waiting for your approval."],
+  ["Recruiting", "/inbox", "Inbox", "inbox", "Instagram replies, with a read and a draft."],
+  ["System", "/engine", "Engine", "runs", "The worker running the Instagram account."],
+  ["System", "/settings", "Settings", "settings", "The brief, FAQ, sign-off, caps and hours."],
 ];
 const GROUPS = ["Work", "Concierge", "Ambassadors", "Recruiting", "System"] as const;
 
@@ -77,13 +79,13 @@ export function Shell({ children }: { children: ReactNode }) {
       <Island account={account} />
       <aside className="w-[72px] lg:w-[236px] shrink-0 sticky top-0 h-screen p-3 pr-0 z-10">
         <div className="glass rounded-[22px] h-full flex flex-col">
-          <div className="h-14 px-3 lg:px-5 flex items-center justify-center lg:justify-start">
+          <div className="h-14 shrink-0 px-3 lg:px-5 flex items-center justify-center lg:justify-start">
             <Link to="/" className="flex items-center gap-2.5">
               <span className="sq inline-flex items-center justify-center rounded-[9px] h-7 w-7 bg-ink text-white text-[12px] font-semibold">UA</span>
               <span className="hidden lg:block leading-tight"><span className="block text-[13.5px] font-semibold text-ink">UNI Advisors</span><span className="block text-[11px] text-muted">Mad Monkey</span></span>
             </Link>
           </div>
-          <nav className="px-2 lg:px-3 mt-1 space-y-0.5">
+          <nav className="px-2 lg:px-3 mt-1 space-y-0.5 flex-1 min-h-0 overflow-y-auto [scrollbar-width:thin]">
             {GROUPS.map((g) => (
               <div key={g} className="space-y-0.5">
                 <div className="nav-group hidden lg:block">{g}</div><div className="lg:hidden h-2" />
@@ -102,8 +104,9 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
             ))}
           </nav>
-          <div className="mt-auto px-2 lg:px-5 py-4 space-y-2">
+          <div className="shrink-0 px-2 lg:px-5 py-4 space-y-2">
             {account && <div className="hidden lg:block text-[12px] text-muted truncate">@{account.username}</div>}
+            <button type="button" data-tour="replay" onClick={() => startTour("desk")} aria-label="Take the tour" className="text-[12px] text-secondary hover:text-ink w-full flex items-center justify-center lg:justify-start gap-2"><Icon name="spark" className="w-3.5 h-3.5 lg:hidden" /><span className="hidden lg:inline">Take the tour</span></button>
             <button type="button" onClick={signOut} className="text-[12px] text-muted hover:text-ink w-full text-center lg:text-left">Sign out</button>
           </div>
         </div>
@@ -114,6 +117,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </motion.div>
       </main>
       <AssistantWidget />
+      <DeskTour />
       <Toaster />
     </div>
   );
@@ -127,11 +131,11 @@ function Island({ account }: { account: Account | null | undefined }) {
   const label = { setup: "Engine not set up", offline: `Engine offline, seen ${timeAgo(account?.last_seen_at)}`, running: "Engine running", cooldown: "Engine cooling down", paused: "Engine paused" }[state];
   const dot = { setup: "bg-white/35", offline: "bg-white/35", running: "bg-success", cooldown: "bg-gold", paused: "bg-danger" }[state];
   const tip = {
-    setup: "Start the engine on the machine that holds the Instagram session. It registers here on its first heartbeat.",
-    offline: "No heartbeat for over two minutes. The worker is not running.",
-    running: "Sending approved messages inside the window, checking the inbox every few minutes.",
+    setup: "Start the engine where the Instagram session lives.",
+    offline: "No heartbeat in two minutes. Worker not running.",
+    running: "Sends approved messages in sending hours, checks the inbox.",
     cooldown: account?.status_reason ?? "Instagram asked for a short wait. It resumes by itself.",
-    paused: account?.status_reason ?? "Paused. Nothing touches Instagram until someone presses Resume.",
+    paused: account?.status_reason ?? "Paused. Nothing touches Instagram until Resume.",
   }[state];
   return (
     <motion.div layout className="island" transition={{ type: "spring", stiffness: 400, damping: 36 }}>
