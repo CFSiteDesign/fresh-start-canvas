@@ -7,7 +7,7 @@ The Python worker that runs the programme's Instagram account. It is the only th
 Everything happens on the **Engine page** in the desk, in three steps:
 
 1. **Install on the Mac.** The page gives a one-line Terminal command with a one-time code (valid 30 minutes). It puts the engine and its own copy of Python in `~/Library/Application Support/UNI Advisors Engine`, links it to the desk, and starts it as a background service (it starts with the Mac, restarts if it stops, and keeps a plugged-in Mac awake).
-2. **Instagram.** Type the programme account's username and password in the desk. If Instagram sends a code, a box appears in the desk for it.
+2. **Instagram.** Type the programme account's username and password in the desk. If the account has two-factor on, add one of its backup codes in the two-factor box (each works once): the engine uses it in the same login. If Instagram turns it down or sends a code of its own, a box appears in the desk for it, with Instagram's reason if it gave one. Pasting the authenticator app's setup key there instead lets the engine make its own codes and log itself back in when Instagram asks.
 3. **Start sending.**
 
 A proxy is optional (Charlie's call, 28 Sep 2026: none for now, outreach is held to 20 an hour instead). If one is added under the steps, the engine tests it and shows the address and place Instagram will see.

@@ -34,6 +34,9 @@ def _env(name: str) -> str:
 class Config:
     ig_username: str
     ig_password: str
+    # The authenticator app's setup key, if that's the two-factor code typed on the Engine page: the engine
+    # makes its own codes with it when Instagram asks it to log in again.
+    ig_totp_key: str | None
     ig_proxy: str | None
     supabase_url: str
     supabase_key: str
@@ -68,6 +71,7 @@ class Config:
         return cls(
             ig_username=store.get("ig_username") or _env("IG_USERNAME"),
             ig_password=store.get("ig_password") or _env("IG_PASSWORD"),
+            ig_totp_key=store.get("ig_totp_key") or _env("IG_TOTP_KEY") or None,
             ig_proxy=store.get("proxy") or _env("IG_PROXY") or None,
             supabase_url=url,
             supabase_key=key,

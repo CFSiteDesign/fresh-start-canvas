@@ -8,6 +8,7 @@ exception the worker knows how to handle.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -53,6 +54,48 @@ HARD_STOP: tuple[type[Exception], ...] = (
     ex.BadPassword,
     ex.ClientForbiddenError,
 )
+
+
+# An authenticator app's setup key: 16 or more letters and digits 2 to 7 (base32).
+SETUP_KEY = re.compile(r"[A-Z2-7]{16,}")
+_ERRORISH = re.compile(r"incorrect|isn.t (right|valid)|not valid|invalid|already|been used|expired|wrong|try again|doesn.t match|couldn.t", re.I)
+_SENTENCE = re.compile(r"[A-Z][^\"{}\\<>\n]{10,200}?[.!?](?=\s|\"|$)")
+
+
+def two_factor_code(typed: str) -> tuple[str, str | None]:
+    """The code to give Instagram now, and an authenticator key to keep, from what was typed on the Engine page.
+
+    A backup code (8 digits, each works once) or the authenticator app's current code goes as typed. The app's
+    setup key makes the current code and is kept, so the engine can log itself back in later on its own.
+    """
+    s = re.sub(r"[\s=-]+", "", typed or "")
+    if s and not s.isdigit() and SETUP_KEY.fullmatch(s.upper()):
+        key = s.upper()
+        return Client.totp_generate_code(key), key
+    return s, None
+
+
+def instagram_said(data: Any) -> str | None:
+    """Instagram's own words about a code it turned down ("This code has already been used", say), if it gave any."""
+    strings: list[str] = []
+
+    def collect(v: Any) -> None:
+        if isinstance(v, str):
+            strings.append(v)
+        elif isinstance(v, dict):
+            for child in v.values():
+                collect(child)
+        elif isinstance(v, list):
+            for child in v:
+                collect(child)
+
+    collect(data)
+    for text in strings:
+        for m in _SENTENCE.finditer(text):
+            sentence = m.group(0).strip()
+            if _ERRORISH.search(sentence) and "code" in sentence.lower():
+                return sentence[:200]
+    return None
 
 
 def _user_dict(u: Any) -> dict:
@@ -127,13 +170,17 @@ class IG:
 
     # Session ---------------------------------------------------------------
 
+    def code_now(self) -> str:
+        """A current two-factor code if the engine has the authenticator key, so it can log itself back in."""
+        return Client.totp_generate_code(self.cfg.ig_totp_key) if self.cfg.ig_totp_key else ""
+
     def connect(self) -> None:
         """Reuse the saved session. Never logs in fresh on its own: that's the Engine page's Connect Instagram step."""
         if not self.session_path.exists():
             raise Paused("No Instagram session on this Mac yet. Connect Instagram on the Engine page in the desk.")
         self.cl.load_settings(self.session_path)
         try:
-            self.cl.login(self.cfg.ig_username, self.cfg.ig_password)
+            self.cl.login(self.cfg.ig_username, self.cfg.ig_password, verification_code=self.code_now())
             self.cl.get_timeline_feed()
         except ex.LoginRequired:
             # Session expired. Keep the device uuids, log in again once.
@@ -142,7 +189,7 @@ class IG:
             self.cl.set_settings({})
             self.cl.set_uuids(old.get("uuids", {}))
             try:
-                self.cl.login(self.cfg.ig_username, self.cfg.ig_password)
+                self.cl.login(self.cfg.ig_username, self.cfg.ig_password, verification_code=self.code_now())
             except Exception as e:  # noqa: BLE001
                 raise self._translate(e) from e
         except Exception as e:  # noqa: BLE001
@@ -151,22 +198,36 @@ class IG:
         self.user_id = str(self.cl.user_id)
         log.info("connected as %s (%s)", self.cfg.ig_username, self.user_id)
 
-    def desk_login(self, username: str, password: str, ask_code: Callable[[str], str], same_account: bool) -> None:
-        """The first login, from the Engine page. If Instagram wants a code, `ask_code(how)` gets it from the desk.
+    def desk_login(self, username: str, password: str, ask_code: Callable[..., str], same_account: bool, code: str = "") -> str | None:
+        """The first login, from the Engine page. Returns the authenticator key to keep, if that's what was typed.
 
-        Reconnecting the same account keeps the saved device, so Instagram sees the same phone as before.
+        Two-factor: a code typed with the login (the account's backup code, say) goes in with it, in one attempt.
+        Without one, or if Instagram turns it down, `ask_code` gets one from the desk: three codes in all. A code
+        Instagram sends by email or text for a new device comes through the desk the same way. Reconnecting the
+        same account keeps the saved device, so Instagram sees the same phone as before.
         """
         if same_account and self.session_path.exists():
             self.cl.load_settings(self.session_path)
         self.cl.challenge_code_handler = lambda _u, choice: ask_code("email" if getattr(choice, "name", "") == "EMAIL" else "text message")
-        try:
-            self.cl.login(username, password)
-        except ex.TwoFactorRequired:
-            code = ask_code("two-factor")
-            self.cl.login(username, password, verification_code=code)
+        send, key = two_factor_code(code)
+        tried = 0
+        while True:
+            try:
+                self.cl.login(username, password, verification_code=send)
+                break
+            except ex.TwoFactorRequired:
+                if not send:
+                    typed = ask_code("two-factor")
+                else:
+                    tried += 1
+                    if tried >= 3:
+                        raise
+                    typed = ask_code("two-factor", again=True, said=instagram_said(self.cl.last_json))
+                send, key = two_factor_code(typed)
         self.cl.get_timeline_feed()
         self.cl.dump_settings(self.session_path)
         self.user_id = str(self.cl.user_id)
+        return key
 
     def interactive_login(self, code_prompt: Callable[[str], str]) -> None:
         """One-time login used by login.py. Asks for the challenge code through `code_prompt`."""

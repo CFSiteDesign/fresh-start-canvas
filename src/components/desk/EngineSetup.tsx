@@ -31,7 +31,7 @@ type SetupRequest = {
   id: string;
   kind: "proxy" | "ig_login";
   status: "pending" | "working" | "needs_code" | "done" | "failed";
-  result: { via?: string } | null;
+  result: { via?: string; again?: boolean; said?: string } | null;
   message: string | null;
   created_at: string;
 };
@@ -322,6 +322,8 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
   const [again, setAgain] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  // The account's own two-factor code (a backup code, set up in advance), sent with the login.
+  const [twoFactor, setTwoFactor] = useState("");
   const [code, setCode] = useState("");
   const [sentId, setSentId] = useState<string | null>(null);
   const mine = following(request, sentId);
@@ -332,7 +334,7 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
     mutationFn: async (e: FormEvent) => {
       e.preventDefault();
       if (!status?.public_key) throw new Error("The engine hasn't checked in yet.");
-      const payload = await sealForEngine(status.public_key, { username: username.trim(), password });
+      const payload = await sealForEngine(status.public_key, { username: username.trim(), password, ...(twoFactor.trim() ? { code: twoFactor.trim() } : {}) });
       const { data, error } = await db.from("engine_requests").insert({ kind: "ig_login", payload }).select("id").single();
       if (error) throw error;
       return (data as { id: string }).id;
@@ -340,6 +342,7 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
     onSuccess: (id) => {
       setSentId(id);
       setPassword("");
+      setTwoFactor("");
       setAgain(false);
       onSent();
     },
@@ -368,7 +371,13 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
   });
 
   const showForm = ready && (!done || again) && !busy && !needsCode;
-  const via = mine?.result?.via;
+  const asked = mine?.result;
+  const prompt =
+    asked?.via === "two-factor"
+      ? asked.again
+        ? "Instagram didn't take that code. If it was a backup code, it may have been used already: type another one."
+        : "Instagram wants a two-factor code for this account. Type one of its backup codes, or the code from its authenticator app."
+      : `Instagram sent a code by ${asked?.via ?? "email or text"}. Type it here.`;
 
   return (
     <Step
@@ -382,19 +391,22 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-[520px]">
             <input className="input" placeholder="Instagram username" autoComplete="off" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
             <input className="input" type="password" placeholder="Password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input className="input mono" placeholder="Two-factor code (optional)" autoComplete="off" autoCapitalize="none" spellCheck={false} value={twoFactor} onChange={(e) => setTwoFactor(e.target.value)} />
           </div>
+          <div className="text-[12px] text-muted max-w-[520px]">If the account asks for a code when it logs in, type one of its backup codes here. Each backup code works once, so use one that hasn't been used.</div>
           <div className="flex items-center gap-2 flex-wrap">
             <Btn type="submit" variant="primary" disabled={!username.trim() || !password || connect.isPending}>Connect</Btn>
             {again && <Btn type="button" variant="ghost" onClick={() => setAgain(false)}>Cancel</Btn>}
           </div>
-          <div className="text-[12px] text-muted">The password goes to your Mac encrypted. The desk can't read it. If the account has two-factor on, have the authenticator app ready.</div>
+          <div className="text-[12px] text-muted">The password and code go to your Mac encrypted. The desk can't read them.</div>
         </form>
       )}
       {needsCode && (
         <form onSubmit={(e) => sendCode.mutate(e)} className="space-y-2">
-          <div className="text-[13px] text-ink">{via === "two-factor" ? "Instagram wants the two-factor code. Use the code in the authenticator app, or the one it just texted." : `Instagram sent a code by ${via ?? "email or text"}. Type it here.`}</div>
+          <div className="text-[13px] text-ink">{prompt}</div>
+          {asked?.said && <div className="text-[12.5px] text-secondary">Instagram said: “{asked.said}”</div>}
           <div className="flex gap-2 flex-wrap">
-            <input className="input w-40 mono tracking-widest" inputMode="numeric" autoComplete="one-time-code" placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} />
+            <input className="input w-48 mono tracking-widest" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} placeholder="Code" value={code} onChange={(e) => setCode(e.target.value)} />
             <Btn type="submit" variant="primary" className="h-9" disabled={!code.trim() || sendCode.isPending}>Send code</Btn>
             <Btn type="button" variant="ghost" className="h-9" onClick={() => cancel.mutate()}>Cancel</Btn>
           </div>

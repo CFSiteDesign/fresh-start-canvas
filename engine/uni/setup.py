@@ -18,7 +18,7 @@ from instagrapi import exceptions as ex
 from . import keys, local
 from .config import Config
 from .db import DB, now_iso
-from .ig import IG
+from .ig import IG, instagram_said
 
 log = logging.getLogger("uni.setup")
 
@@ -26,7 +26,11 @@ CODE_WAIT_SECONDS = 10 * 60
 
 
 class Failed(Exception):
-    """A setup step that didn't work, with the message for the desk."""
+    """A setup step that didn't work, with the message for the desk (and what went wrong, for looking into it)."""
+
+    def __init__(self, message: str, result: dict | None = None):
+        super().__init__(message)
+        self.result = result
 
 
 def where(proxy: str) -> dict:
@@ -53,7 +57,7 @@ def login_failure(e: Exception, proxy: bool = False) -> str:
     if isinstance(e, ex.BadPassword):
         return "Instagram says that password isn't right."
     if isinstance(e, ex.TwoFactorRequired):
-        return "That code didn't work. Press Connect to try again with a new one."
+        return "Instagram didn't accept the two-factor code. Each backup code works once, so use one that hasn't been used, then press Connect again."
     if isinstance(e, ex.ProxyAddressIsBlocked):
         return "Instagram has blocked this proxy's address. Change the proxy on the Engine page, then connect again."
     if isinstance(e, (ex.ChallengeRequired, ex.ChallengeError, ex.SelectContactPointRecoveryForm, ex.RecaptchaChallengeForm)):
@@ -121,7 +125,7 @@ class Setup:
             else:
                 raise Failed("Unknown setup step.")
         except Failed as e:
-            self.db.update_setup_request(rid, status="failed", code=None, message=str(e))
+            self.db.update_setup_request(rid, status="failed", code=None, message=str(e), **({"result": e.result} if e.result is not None else {}))
         except Exception as e:  # noqa: BLE001
             log.exception("setup step failed")
             self.db.update_setup_request(rid, status="failed", code=None, message=f"Something went wrong on the engine ({type(e).__name__}). Try again.")
@@ -141,38 +145,49 @@ class Setup:
     def ig_login(self, rid: str, details: dict) -> None:
         username = str(details.get("username") or "").strip().lstrip("@").lower()
         password = str(details.get("password") or "")
+        code = str(details.get("code") or "").strip()
         if not username or not password:
             raise Failed("Type the Instagram username and password.")
+        asked: dict = {}
 
-        def ask_code(how: str) -> str:
-            self.db.update_setup_request(rid, status="needs_code", result={"via": how})
+        def ask_code(how: str, again: bool = False, said: str | None = None) -> str:
+            asked.clear()
+            asked.update({"via": how, **({"again": True} if again else {}), **({"said": said} if said else {})})
+            self.db.update_setup_request(rid, status="needs_code", result=dict(asked))
             deadline = time.time() + CODE_WAIT_SECONDS
             while time.time() < deadline:
                 time.sleep(3)
                 row = self.db.setup_request(rid) or {}
                 if row.get("code"):
                     try:
-                        code = str(keys.open_sealed(row["code"]).get("code") or "").strip().replace(" ", "")
+                        typed = str(keys.open_sealed(row["code"]).get("code") or "").strip().replace(" ", "")
                     finally:
                         self.db.update_setup_request(rid, status="working", code=None)
-                    if code:
-                        return code
+                    if typed:
+                        return typed
                 if row.get("status") == "failed":
                     raise Failed("Cancelled.")
             raise Failed("No code came through in 10 minutes. Press Connect to try again.")
 
+        same = username == self.cfg.ig_username
         trial = replace(self.cfg, ig_username=username, ig_password=password)
         ig = IG(trial)
         try:
-            ig.desk_login(username, password, ask_code, same_account=username == self.cfg.ig_username)
+            key = ig.desk_login(username, password, ask_code, same_account=same, code=code)
         except Failed:
             raise
         except Exception as e:  # noqa: BLE001
             log.warning("instagram login failed: %s: %s", type(e).__name__, e)
-            raise Failed(login_failure(e, proxy=bool(self.cfg.ig_proxy))) from e
+            message = login_failure(e, proxy=bool(self.cfg.ig_proxy))
+            said = instagram_said(ig.cl.last_json) if isinstance(e, ex.TwoFactorRequired) else None
+            if said:
+                message += f" Instagram said: \u201c{said}\u201d"
+            raise Failed(message, result={**asked, "detail": f"{type(e).__name__}: {e}"[:400]}) from e
 
-        local.save(ig_username=username, ig_password=password)
-        self.cfg = trial
+        # Keep an authenticator key (the engine logs itself back in with it); a new account drops the old one.
+        key = key or (self.cfg.ig_totp_key if same else None)
+        local.save(ig_username=username, ig_password=password, ig_totp_key=key)
+        self.cfg = replace(trial, ig_totp_key=key)
         account = self.db.ensure_account(username)
         # A reconnect after Instagram pushed back: clear the old reason, but leave it paused for a person to start.
         if account.get("status") == "paused" and account.get("status_reason") and not account["status_reason"].startswith("Connected"):

@@ -1,6 +1,6 @@
 """What the engine keeps on its own Mac, in data/ (readable by this Mac's user only).
 
-engine.json   its desk login (from pairing), the proxy, the Instagram login, the Mac's name
+engine.json   its desk login (from pairing), the proxy, the Instagram login (and authenticator key, if given), the Mac's name
 engine_key.pem, session.json   its key pair and Instagram session (keys.py, ig.py)
 
 desk.json and version.txt sit next to run.py: the installer ships them (scripts/pack-engine.mjs).
