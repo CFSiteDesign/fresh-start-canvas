@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Btn, Icon, Panel, Pending, Section, Skeleton, SkeletonText, Tag, cn, toast } from "@/components/desk/kit";
@@ -12,7 +12,8 @@ import { sealForEngine } from "@/lib/seal";
 // The Engine page's setup, in three steps Ewan can follow on his own: install on his Mac with one command,
 // the Instagram login (with Instagram's code if it asks), start sending. A proxy is optional (Charlie's call,
 // 28 Sep 2026: none for now; outreach is held to 20 an hour instead). The login and any proxy are sealed in
-// the browser to the engine's own key; the engine does each step and reports back live.
+// the browser to the engine's own key; the engine does each step and reports back live. The engine keeps itself
+// on the version the desk serves (engine/uni/update.py); one installed before that needs the command once more.
 
 type EngineStatus = {
   machine: string | null;
@@ -36,6 +37,8 @@ type SetupRequest = {
 };
 
 const DESK_URL = String(import.meta.env["VITE_SUPABASE_URL"] ?? "").replace(/\/$/, "");
+// Engines from before they could update themselves (28 Sep 2026). Everything newer follows the desk on its own.
+const NO_SELF_UPDATE = new Set(["2026-09-26.30e3073c", "2026-09-28.0e09e560"]);
 const UNINSTALL = "launchctl bootout gui/$(id -u)/com.madmonkey.uni-engine; rm -f ~/Library/LaunchAgents/com.madmonkey.uni-engine.plist; rm -rf ~/Library/Application\\ Support/UNI\\ Advisors\\ Engine";
 
 const online = (s: EngineStatus | null | undefined) => !!s?.last_seen_at && Date.now() - Date.parse(s.last_seen_at) < 120_000;
@@ -71,10 +74,31 @@ export function EngineSetup({ account }: { account: Account | null }) {
       return data as SetupRequest[];
     },
   });
+  // The version the installer serves now. Not being able to check just means no update notice.
+  const latestQ = useQuery({
+    queryKey: ["engine-latest"],
+    queryFn: async () => {
+      const r = await fetch(`${DESK_URL}/functions/v1/engine-install?version`, { cache: "no-store" });
+      if (!r.ok) throw new Error(`Couldn't check the engine's version (${r.status}).`);
+      return ((await r.json()) as { version?: string }).version ?? null;
+    },
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+    retry: 1,
+  });
+  // When the Mac's engine changes version (it just updated), check the desk's again rather than wait.
+  const runningVersion = statusQ.data === undefined ? undefined : (statusQ.data?.version ?? null);
+  const lastVersion = useRef(runningVersion);
+  const { refetch: refetchLatest } = latestQ;
+  useEffect(() => {
+    if (runningVersion === undefined) return;
+    if (lastVersion.current !== undefined && lastVersion.current !== runningVersion) void refetchLatest();
+    lastVersion.current = runningVersion;
+  }, [runningVersion, refetchLatest]);
 
   const s = statusQ.data;
   const requests = requestsQ.data;
-  if (s === undefined || requests === undefined) {
+  if (s === undefined || requests === undefined || latestQ.isPending) {
     return (
       <Section title="Set up the engine" sub="Three steps, all from this page.">
         <Panel><Pending query={[statusQ, requestsQ]}><div className="p-5 space-y-5">{[0, 1, 2].map((i) => <div key={i} className="flex gap-4"><Skeleton className="h-7 w-7 rounded-full shrink-0" /><div className="flex-1 space-y-2"><SkeletonText width="12rem" className="text-[14px]" /><SkeletonText width="70%" className="text-[12.5px]" /></div></div>)}</div></Pending></Panel>
@@ -84,6 +108,9 @@ export function EngineSetup({ account }: { account: Account | null }) {
 
   const paired = !!s?.paired_at;
   const live = online(s);
+  const version = s?.version ?? null;
+  const behind: Behind = paired && latestQ.data && version && version !== "dev" && version !== latestQ.data ? (NO_SELF_UPDATE.has(version) ? "reinstall" : "updating") : null;
+  const usable = paired && live && behind !== "reinstall";
   const igDone = !!s?.ig_username && !!account;
   const started = account?.status === "active" || account?.status === "cooldown";
   const latest = (kind: SetupRequest["kind"]) => requests.find((r) => r.kind === kind);
@@ -99,6 +126,8 @@ export function EngineSetup({ account }: { account: Account | null }) {
       <Panel className="px-4 py-3 flex items-center gap-x-4 gap-y-2 flex-wrap text-[13px]">
         <span className="flex items-center gap-2 text-ink"><span className={cn("h-2 w-2 rounded-full", live ? "bg-success" : "bg-danger")} />{s?.machine ?? "The engine's Mac"}</span>
         <span className="text-secondary">{live ? "Online" : `Not heard from since ${timeAgo(s?.last_seen_at)}`}</span>
+        {behind === "updating" && live && <span className="text-secondary">Updating itself</span>}
+        {behind === "reinstall" && <span className="text-danger">Needs one more install</span>}
         {s?.proxy_label && <span className="text-secondary">Proxy: {s.proxy_place || s.proxy_label}</span>}
         <span className="text-secondary">@{s?.ig_username}</span>
         <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => setOpen(true)}>Setup</Btn>
@@ -109,10 +138,10 @@ export function EngineSetup({ account }: { account: Account | null }) {
   return (
     <Section title="Set up the engine" sub="Three steps, all from this page. About five minutes." right={open ? <Btn variant="ghost" size="sm" onClick={() => setOpen(false)}>Close</Btn> : undefined}>
       <Panel className="divide-y divide-line">
-        <InstallStep paired={paired} live={live} status={s} onPaired={refresh} />
-        <InstagramStep status={s} ready={paired && live} done={igDone} request={latest("ig_login")} onSent={refresh} />
+        <InstallStep paired={paired} live={live} behind={behind} status={s} onPaired={refresh} />
+        <InstagramStep status={s} ready={usable} blocked={paired && live && !usable} done={igDone} request={latest("ig_login")} onSent={refresh} />
         <StartStep account={account} ready={igDone} started={started} onStarted={refresh} />
-        <ProxyOption status={s} ready={paired && live} request={latest("proxy")} onSent={refresh} />
+        <ProxyOption status={s} ready={usable} request={latest("proxy")} onSent={refresh} />
       </Panel>
     </Section>
   );
@@ -151,7 +180,9 @@ function CommandBox({ command }: { command: string }) {
   );
 }
 
-function InstallStep({ paired, live, status, onPaired }: { paired: boolean; live: boolean; status: EngineStatus | null; onPaired: () => void }) {
+type Behind = "updating" | "reinstall" | null;
+
+function InstallStep({ paired, live, behind, status, onPaired }: { paired: boolean; live: boolean; behind: Behind; status: EngineStatus | null; onPaired: () => void }) {
   const [code, setCode] = useState<{ code: string; prev: string | null } | null>(null);
   const [showRemove, setShowRemove] = useState(false);
   const make = useMutation({
@@ -172,16 +203,25 @@ function InstallStep({ paired, live, status, onPaired }: { paired: boolean; live
   const pairedNow = !!code && !!status?.paired_at && status.paired_at !== code.prev;
   const waiting = !!code && !pairedNow;
   const done = paired && !waiting;
+  // Installed before engines updated themselves: one more run of the command, and never again.
+  const reinstall = done && behind === "reinstall";
   const command = code ? `curl -fsSL "${DESK_URL}/functions/v1/engine-install?code=${code.code}" | bash` : "";
 
   return (
     <Step
       n={1}
       title="Install the engine on your Mac"
-      state={done ? "done" : "current"}
+      state={done && !reinstall ? "done" : "current"}
       summary={done ? <>{status?.machine ?? "Installed"}. {live ? <span className="text-success">Online.</span> : <span className="text-danger">Not heard from since {timeAgo(status?.last_seen_at)}. Is the Mac on and awake?</span>}</> : "Use the Mac that will run the engine. It needs to stay on and plugged in. While the engine runs, a plugged-in Mac won't go to sleep."}
     >
       {!done && !code && <Btn variant="primary" onClick={() => make.mutate()} disabled={make.isPending}>{make.isPending ? "One moment" : "Get the install command"}</Btn>}
+      {reinstall && (
+        <>
+          <div className="text-[13px] text-ink">This Mac has an older engine that can't update itself. Install it once more, the same way as the first time. It takes about a minute and keeps everything set up so far. From then on it updates itself.</div>
+          <Btn variant="primary" onClick={() => make.mutate()} disabled={make.isPending}>{make.isPending ? "One moment" : "Get the update command"}</Btn>
+        </>
+      )}
+      {done && behind === "updating" && live && <Waiting>Updating itself to the latest version. This takes a minute or two.</Waiting>}
       {waiting && (
         <>
           <ol className="space-y-2 text-[13px] text-ink list-decimal pl-5">
@@ -198,7 +238,7 @@ function InstallStep({ paired, live, status, onPaired }: { paired: boolean; live
       )}
       {done && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
-          <button type="button" onClick={() => make.mutate()} className="text-secondary hover:text-ink" title="To update the engine, or move it to another Mac. The old install stops.">Install again</button>
+          {!reinstall && <button type="button" onClick={() => make.mutate()} className="text-secondary hover:text-ink" title="To move the engine to another Mac, or if it stops updating itself. The old install stops.">Install again</button>}
           <button type="button" onClick={() => setShowRemove(!showRemove)} className="text-secondary hover:text-ink">Remove from a Mac</button>
         </div>
       )}
@@ -278,7 +318,7 @@ function ProxyOption({ status, ready, request, onSent }: { status: EngineStatus 
   );
 }
 
-function InstagramStep({ status, ready, done, request, onSent }: { status: EngineStatus | null; ready: boolean; done: boolean; request: SetupRequest | undefined; onSent: () => void }) {
+function InstagramStep({ status, ready, blocked, done, request, onSent }: { status: EngineStatus | null; ready: boolean; blocked: boolean; done: boolean; request: SetupRequest | undefined; onSent: () => void }) {
   const [again, setAgain] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -335,7 +375,7 @@ function InstagramStep({ status, ready, done, request, onSent }: { status: Engin
       n={2}
       title="Connect Instagram"
       state={done && !again ? "done" : ready ? "current" : "locked"}
-      summary={done && !again ? <>Connected as @{status?.ig_username}.</> : "The programme's own Instagram account. Never Mad Monkey's main account."}
+      summary={done && !again ? <>Connected as @{status?.ig_username}.</> : blocked ? "After the engine update above." : "The programme's own Instagram account. Never Mad Monkey's main account."}
     >
       {showForm && (
         <form onSubmit={(e) => connect.mutate(e)} className="space-y-2">

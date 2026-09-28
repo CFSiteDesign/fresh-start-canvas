@@ -14,7 +14,7 @@ A proxy is optional (Charlie's call, 28 Sep 2026: none for now, outreach is held
 
 The Instagram login and any proxy are encrypted in the browser to the engine's own key (`uni/keys.py`, `src/lib/seal.ts`), so only the engine can read them. Claude runs through the desk's `engine-claude` function, so there's no API key on the Mac.
 
-To move it to another Mac or update it, get a new command on the Engine page and run it there. Pairing again retires the old install.
+It keeps itself up to date (see Changing the engine). To move it to another Mac, get a new command on the Engine page and run it there. Pairing again retires the old install.
 
 To remove it from a Mac:
 
@@ -28,7 +28,7 @@ Logs: `~/Library/Application Support/UNI Advisors Engine/data/engine.log`.
 
 ## What it does, on a loop
 
-1. **Heartbeat and setup.** Reports itself to `engine_status`, picks up setup steps from `engine_requests` (every few seconds), and updates `ig_accounts.last_seen_at`.
+1. **Heartbeat and setup.** Reports itself to `engine_status`, picks up setup steps from `engine_requests` (every few seconds), and updates `ig_accounts.last_seen_at`. At start and every five minutes it checks the desk for a newer version of itself.
 2. **Jobs.** Picks up `jobs` rows the desk queued: `source` (find students for a university), `draft_openers` (write first DMs for qualified prospects), `sync` (pull the inbox now).
 3. **Send tick.** If the account is active, inside its hours, under the daily cap if one is set, and past the gap between sends, sends the next approved row in `dm_queue`. Outreach (first messages and follow-ups) is held to `outreach_per_hour` in any rolling hour, 20 unless Settings says otherwise; replies to people who wrote back still go. No warm-up ramp.
 4. **Sync tick.** Every few minutes pulls primary, general and pending inboxes, stores new messages, triages inbound ones with Claude and drafts replies.
@@ -37,7 +37,9 @@ If Instagram pushes back (challenge, feedback required, login required) the engi
 
 ## Changing the engine
 
-After any change in `engine/`, run `node scripts/pack-engine.mjs` (it rebuilds `supabase/functions/engine-install/bundle.ts`) and deploy the `engine-install` function. Macs pick up the new version the next time the install command is run.
+After any change in `engine/`, run `node scripts/pack-engine.mjs` (it rebuilds `supabase/functions/engine-install/bundle.ts`) and deploy the `engine-install` function. Installed engines pick it up by themselves within about five minutes (`uni/update.py`): they ask `engine-install?version`, download the new version with their own desk login, check it starts (`run.py --check`), swap it in and restart. Their data stays put, and the version they replaced is kept in `.previous/`. A version that fails the check is never switched to.
+
+Engines installed before 28 Sep 2026 (2026-09-26.30e3073c, 2026-09-28.0e09e560) can't update themselves. The Engine page spots them and asks for the install command once more.
 
 ## Running it by hand (developers)
 
@@ -59,6 +61,7 @@ uni/config.py       settings: data/engine.json from the desk, or .env by hand
 uni/local.py        what the engine keeps on its Mac, proxy formats
 uni/keys.py         the engine's key pair; opens what the desk sealed for it
 uni/pairing.py      run.py pair CODE, the installer's last step
+uni/update.py       keeps the engine on the version the desk serves
 uni/setup.py        the Engine page's proxy and Instagram steps
 uni/desk_claude.py  Claude through the desk's engine-claude function
 uni/ig.py           instagrapi wrapper, pacing, hard stops
@@ -67,6 +70,6 @@ uni/db.py           Supabase helpers
 uni/prompts.py      system prompts and voice rules
 uni/agent.py        Claude tool loop: sourcing, opener, triage, reply
 uni/worker.py       the loop
-run.py              entry point (run, pair, --once)
+run.py              entry point (run, pair, --once, --check)
 login.py            one-time interactive login, hand-run engines only
 ```

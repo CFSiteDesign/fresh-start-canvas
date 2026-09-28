@@ -6,7 +6,7 @@ import logging
 import time
 from datetime import datetime, time as dtime, timedelta, timezone
 
-from . import agent, guards, local
+from . import agent, guards, local, update
 from .config import MODEL_DRAFT, Config
 from .db import DB, now_iso
 from .desk_claude import claude_for
@@ -31,8 +31,11 @@ def _parse_ts(value: str | None) -> datetime | None:
 
 
 class Worker:
-    def __init__(self, cfg: Config):
+    def __init__(self, cfg: Config, updates: bool = False):
         self.cfg = cfg
+        # The background service follows the desk's version (update.py); it checked once already at start.
+        self.updates = updates
+        self.last_update_check = time.time()
         self.db = DB(cfg.supabase_url, cfg.supabase_key, email="" if cfg.supabase_service_role else cfg.engine_email, password="" if cfg.supabase_service_role else cfg.engine_password)
         self.claude = claude_for(cfg, self.db)
         self.setup = Setup(cfg, self.db, self.use)
@@ -318,6 +321,9 @@ class Worker:
                 log.exception("tick failed")
             if once:
                 return
+            if self.updates and time.time() - self.last_update_check >= update.CHECK_SECONDS:
+                self.last_update_check = time.time()
+                update.run("check")  # restarts the engine if the desk has a new version
             # Between ticks, keep an eye out for setup steps from the desk.
             slept = 0.0
             while slept < self.cfg.tick_seconds:

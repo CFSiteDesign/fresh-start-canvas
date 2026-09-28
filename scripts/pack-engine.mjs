@@ -2,6 +2,7 @@
 // Run after changing anything in engine/, then deploy the engine-install function:
 //   node scripts/pack-engine.mjs
 // Ships the desk's address and publishable key (both public: the site's own bundle has them) and a version.
+// Installed engines follow the deployed version by themselves (engine/uni/update.py), within a few minutes.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -41,12 +42,15 @@ try {
   const tgz = join(stage, "engine.tgz");
   // No Mac metadata, and no local user names in the archive.
   execFileSync("tar", ["--no-mac-metadata", "--uid", "0", "--gid", "0", "--uname", "", "--gname", "", "-czf", tgz, "-C", stage, "desk.json", "version.txt", ...files], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
-  const b64 = readFileSync(tgz).toString("base64");
+  const bytes = readFileSync(tgz);
+  const b64 = bytes.toString("base64");
+  const sha256 = createHash("sha256").update(bytes).digest("hex");
 
   writeFileSync(
     out,
     `// Made by scripts/pack-engine.mjs from engine/. Don't edit: change engine/ and run the script again.\n` +
       `export const VERSION = ${JSON.stringify(version)};\n` +
+      `export const BUNDLE_SHA256 = ${JSON.stringify(sha256)};\n` +
       `export const BUNDLE = ${JSON.stringify(b64)};\n`,
   );
   console.log(`engine ${version}: ${files.length} files, ${Math.round(b64.length / 1024)} KB -> ${out.replace(root, "")}`);

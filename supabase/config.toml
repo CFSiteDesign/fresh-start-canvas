@@ -25,7 +25,8 @@ verify_jwt = false
 [functions.engine-pair]
 verify_jwt = false
 
-# Serves the Mac installer for `curl ... | bash`, for a current one-time code only.
+# Serves the Mac installer for `curl ... | bash`, for a current one-time code only. Also answers ?version
+# (no login) and hands the engine to a team login (checked inside) so installed engines update themselves.
 [functions.engine-install]
 verify_jwt = false
 

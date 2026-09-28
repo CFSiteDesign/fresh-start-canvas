@@ -49,13 +49,13 @@ def where(proxy: str) -> dict:
         raise Failed(f"Couldn't get through the proxy. Check the address and that the proxy is paid up. ({type(e).__name__})") from e
 
 
-def login_failure(e: Exception) -> str:
+def login_failure(e: Exception, proxy: bool = False) -> str:
     if isinstance(e, ex.BadPassword):
         return "Instagram says that password isn't right."
     if isinstance(e, ex.TwoFactorRequired):
         return "That code didn't work. Press Connect to try again with a new one."
     if isinstance(e, ex.ProxyAddressIsBlocked):
-        return "Instagram has blocked this proxy's address. Get a different proxy, add it in step 2, then connect again."
+        return "Instagram has blocked this proxy's address. Change the proxy on the Engine page, then connect again."
     if isinstance(e, (ex.ChallengeRequired, ex.ChallengeError, ex.SelectContactPointRecoveryForm, ex.RecaptchaChallengeForm)):
         return "Instagram wants to check it's really you. Open Instagram on a phone that's logged in to this account, tap This was me, then press Connect again."
     if isinstance(e, (ex.PleaseWaitFewMinutes, ex.RateLimitError, ex.ClientThrottledError)):
@@ -63,7 +63,9 @@ def login_failure(e: Exception) -> str:
     if isinstance(e, ex.AccountSuspended):
         return "Instagram says this account is suspended."
     if isinstance(e, (ex.ClientConnectionError, ex.ClientRequestTimeout, requests.RequestException)):
-        return "Couldn't reach Instagram through the proxy. Check the proxy, then press Connect again."
+        if proxy:
+            return "Couldn't reach Instagram through the proxy. Check the proxy, then press Connect again."
+        return "Couldn't reach Instagram. Check this Mac's internet connection, then press Connect again."
     return f"Instagram didn't accept the login ({type(e).__name__}). Press Connect to try again."
 
 
@@ -167,7 +169,7 @@ class Setup:
             raise
         except Exception as e:  # noqa: BLE001
             log.warning("instagram login failed: %s: %s", type(e).__name__, e)
-            raise Failed(login_failure(e)) from e
+            raise Failed(login_failure(e, proxy=bool(self.cfg.ig_proxy))) from e
 
         local.save(ig_username=username, ig_password=password)
         self.cfg = trial
