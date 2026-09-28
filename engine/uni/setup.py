@@ -141,8 +141,6 @@ class Setup:
         password = str(details.get("password") or "")
         if not username or not password:
             raise Failed("Type the Instagram username and password.")
-        if not self.cfg.ig_proxy:
-            raise Failed("Add the proxy first (step 2). Instagram should only ever see the engine through it.")
 
         def ask_code(how: str) -> str:
             self.db.update_setup_request(rid, status="needs_code", result={"via": how})

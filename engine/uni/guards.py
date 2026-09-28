@@ -1,8 +1,10 @@
 """Rules the engine checks before it touches Instagram.
 
-Charlie's call, 25 Sep 2026: no warm-up ramp and no built-in daily cap. Every
-limit here is optional and off by default. The desk can set a cap, a sending
-window and a gap between sends; zero means no limit.
+Charlie's call, 25 Sep 2026: no warm-up ramp and no built-in daily cap. The desk
+can set a cap, a sending window and a gap between sends; zero means no limit.
+Charlie's call, 28 Sep 2026: no proxy, so outreach is held to 20 an hour by
+default instead (Settings can change it). Replies to people who wrote back
+don't count towards it.
 
 Everything here is pure: no network, no database.
 """
@@ -20,6 +22,10 @@ READ_GAP_MAX = 4.0
 
 # Reads allowed in any rolling hour. Instagram throttles well before this.
 READS_PER_HOUR = 300
+
+# Outreach (first messages and follow-ups) allowed in any rolling hour, unless Settings says otherwise.
+DEFAULT_OUTREACH_PER_HOUR = 20
+OUTREACH_KINDS = ("opener", "followup")
 
 # Default gap between two sends when the desk has not set one.
 DEFAULT_GAP_MIN_S = 30
@@ -116,3 +122,12 @@ def validate_reply(body: str) -> str | None:
     if "—" in text:
         return "contains an em dash"
     return None
+
+
+def outreach_cap(value: object) -> int | None:
+    """Outreach allowed per rolling hour; None means no limit (0 in Settings)."""
+    try:
+        n = int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        n = DEFAULT_OUTREACH_PER_HOUR
+    return n if n > 0 else None

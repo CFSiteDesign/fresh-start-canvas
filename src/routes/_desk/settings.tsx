@@ -20,9 +20,10 @@ type Values = {
   followup_after_days: number;
   send_gap_min_seconds: number;
   send_gap_max_seconds: number;
+  outreach_per_hour: number;
 };
 
-const DEFAULTS: Values = { sender_name: "", programme_brief: "", programme_faq: "", ideal_profile: "", auto_reply_safe: false, followup_after_days: 5, send_gap_min_seconds: 30, send_gap_max_seconds: 90 };
+const DEFAULTS: Values = { sender_name: "", programme_brief: "", programme_faq: "", ideal_profile: "", auto_reply_safe: false, followup_after_days: 5, send_gap_min_seconds: 30, send_gap_max_seconds: 90, outreach_per_hour: 20 };
 
 function Settings() {
   const queryClient = useQueryClient();
@@ -104,8 +105,8 @@ function Settings() {
               <Section title="Replies" sub="Every reply starts as a draft for you. Switch on auto-reply once you trust it.">
                 <Panel><SkeletonFields n={2} /></Panel>
               </Section>
-              <Section title="Pace and limits" sub="All optional. No warm-up ramp: the engine sends whatever is approved, spaced by this gap.">
-                <Panel><SkeletonFields n={2} cols={2} /></Panel>
+              <Section title="Pace and limits" sub="No warm-up ramp. Sends are spaced by this gap, with at most this many outreach messages an hour.">
+                <Panel><SkeletonFields n={3} cols={2} /></Panel>
               </Section>
             </div>
           </>
@@ -166,9 +167,11 @@ function Settings() {
           </Panel>
         </Section>
 
-        <Section title="Pace and limits" sub="All optional. No warm-up ramp: the engine sends whatever is approved, spaced by this gap.">
+        <Section title="Pace and limits" sub="No warm-up ramp. Sends are spaced by this gap, with at most this many outreach messages an hour.">
           <Panel>
             <div className="p-5 grid grid-cols-2 gap-4">
+              <Labelled label="Most outreach messages an hour" hint="First messages and follow-ups. Replies to people who wrote back aren't counted. 0 means no limit."><input type="number" min={0} className="input w-28 font-mono" value={values.outreach_per_hour} onChange={(e) => setValues({ ...values, outreach_per_hour: Number(e.target.value) })} /></Labelled>
+              <div />
               <Labelled label="Shortest gap between sends" hint="Seconds. 0 sends back to back."><input type="number" min={0} className="input w-28 font-mono" value={values.send_gap_min_seconds} onChange={(e) => setValues({ ...values, send_gap_min_seconds: Number(e.target.value) })} /></Labelled>
               <Labelled label="Longest gap" hint="Seconds. The engine picks a random gap between the two."><input type="number" min={0} className="input w-28 font-mono" value={values.send_gap_max_seconds} onChange={(e) => setValues({ ...values, send_gap_max_seconds: Number(e.target.value) })} /></Labelled>
             </div>

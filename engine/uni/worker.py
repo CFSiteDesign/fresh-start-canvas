@@ -166,7 +166,11 @@ class Worker:
         last = _parse_ts(acc.get("last_sent_at"))
         if not guards.gap_elapsed(last, datetime.now(timezone.utc), self.next_gap):
             return
-        item = self.db.next_approved()
+        # At most N outreach messages in any hour (Settings, 20 by default). Replies still go.
+        hourly = guards.outreach_cap(self.db.setting("outreach_per_hour", guards.DEFAULT_OUTREACH_PER_HOUR))
+        hour_ago = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        outreach_full = hourly is not None and self.db.outreach_sent_since(hour_ago, guards.OUTREACH_KINDS) >= hourly
+        item = self.db.next_approved(kinds=("reply",) if outreach_full else None)
         if not item:
             return
         if not self.ensure_connected():

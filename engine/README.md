@@ -4,14 +4,15 @@ The Python worker that runs the programme's Instagram account. It is the only th
 
 ## Setting it up
 
-Everything happens on the **Engine page** in the desk, in four steps:
+Everything happens on the **Engine page** in the desk, in three steps:
 
 1. **Install on the Mac.** The page gives a one-line Terminal command with a one-time code (valid 30 minutes). It puts the engine and its own copy of Python in `~/Library/Application Support/UNI Advisors Engine`, links it to the desk, and starts it as a background service (it starts with the Mac, restarts if it stops, and keeps a plugged-in Mac awake).
-2. **Proxy.** Paste the proxy address in the desk. The engine tests it and shows the address and place Instagram will see.
-3. **Instagram.** Type the programme account's username and password in the desk. If Instagram sends a code, a box appears in the desk for it.
-4. **Start sending.**
+2. **Instagram.** Type the programme account's username and password in the desk. If Instagram sends a code, a box appears in the desk for it.
+3. **Start sending.**
 
-The proxy and the Instagram login are encrypted in the browser to the engine's own key (`uni/keys.py`, `src/lib/seal.ts`), so only the engine can read them. Claude runs through the desk's `engine-claude` function, so there's no API key on the Mac.
+A proxy is optional (Charlie's call, 28 Sep 2026: none for now, outreach is held to 20 an hour instead). If one is added under the steps, the engine tests it and shows the address and place Instagram will see.
+
+The Instagram login and any proxy are encrypted in the browser to the engine's own key (`uni/keys.py`, `src/lib/seal.ts`), so only the engine can read them. Claude runs through the desk's `engine-claude` function, so there's no API key on the Mac.
 
 To move it to another Mac or update it, get a new command on the Engine page and run it there. Pairing again retires the old install.
 
@@ -29,7 +30,7 @@ Logs: `~/Library/Application Support/UNI Advisors Engine/data/engine.log`.
 
 1. **Heartbeat and setup.** Reports itself to `engine_status`, picks up setup steps from `engine_requests` (every few seconds), and updates `ig_accounts.last_seen_at`.
 2. **Jobs.** Picks up `jobs` rows the desk queued: `source` (find students for a university), `draft_openers` (write first DMs for qualified prospects), `sync` (pull the inbox now).
-3. **Send tick.** If the account is active, inside its hours, under the daily cap if one is set, and past the gap between sends, sends the next approved row in `dm_queue`. No warm-up ramp.
+3. **Send tick.** If the account is active, inside its hours, under the daily cap if one is set, and past the gap between sends, sends the next approved row in `dm_queue`. Outreach (first messages and follow-ups) is held to `outreach_per_hour` in any rolling hour, 20 unless Settings says otherwise; replies to people who wrote back still go. No warm-up ramp.
 4. **Sync tick.** Every few minutes pulls primary, general and pending inboxes, stores new messages, triages inbound ones with Claude and drafts replies.
 
 If Instagram pushes back (challenge, feedback required, login required) the engine pauses the account with the reason and stops touching Instagram until someone resumes it in the desk.

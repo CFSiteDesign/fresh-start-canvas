@@ -9,9 +9,10 @@ import { timeAgo, type Account } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 import { sealForEngine } from "@/lib/seal";
 
-// The Engine page's setup, in four steps Ewan can follow on his own: install on his Mac with one command,
-// the proxy, the Instagram login (with Instagram's code if it asks), start sending. The proxy and the login
-// are sealed in the browser to the engine's own key; the engine does each step and reports back live.
+// The Engine page's setup, in three steps Ewan can follow on his own: install on his Mac with one command,
+// the Instagram login (with Instagram's code if it asks), start sending. A proxy is optional (Charlie's call,
+// 28 Sep 2026: none for now; outreach is held to 20 an hour instead). The login and any proxy are sealed in
+// the browser to the engine's own key; the engine does each step and reports back live.
 
 type EngineStatus = {
   machine: string | null;
@@ -75,15 +76,14 @@ export function EngineSetup({ account }: { account: Account | null }) {
   const requests = requestsQ.data;
   if (s === undefined || requests === undefined) {
     return (
-      <Section title="Set up the engine" sub="Four steps, all from this page.">
-        <Panel><Pending query={[statusQ, requestsQ]}><div className="p-5 space-y-5">{[0, 1, 2, 3].map((i) => <div key={i} className="flex gap-4"><Skeleton className="h-7 w-7 rounded-full shrink-0" /><div className="flex-1 space-y-2"><SkeletonText width="12rem" className="text-[14px]" /><SkeletonText width="70%" className="text-[12.5px]" /></div></div>)}</div></Pending></Panel>
+      <Section title="Set up the engine" sub="Three steps, all from this page.">
+        <Panel><Pending query={[statusQ, requestsQ]}><div className="p-5 space-y-5">{[0, 1, 2].map((i) => <div key={i} className="flex gap-4"><Skeleton className="h-7 w-7 rounded-full shrink-0" /><div className="flex-1 space-y-2"><SkeletonText width="12rem" className="text-[14px]" /><SkeletonText width="70%" className="text-[12.5px]" /></div></div>)}</div></Pending></Panel>
       </Section>
     );
   }
 
   const paired = !!s?.paired_at;
   const live = online(s);
-  const proxyDone = !!s?.proxy_label;
   const igDone = !!s?.ig_username && !!account;
   const started = account?.status === "active" || account?.status === "cooldown";
   const latest = (kind: SetupRequest["kind"]) => requests.find((r) => r.kind === kind);
@@ -93,13 +93,13 @@ export function EngineSetup({ account }: { account: Account | null }) {
     void queryClient.invalidateQueries({ queryKey: ["account"] });
   };
 
-  // All done: one line, with the steps a click away (to move Macs, change the proxy or reconnect).
-  if (paired && proxyDone && igDone && started && !open) {
+  // All done: one line, with the steps a click away (to move Macs, reconnect or add a proxy).
+  if (paired && igDone && started && !open) {
     return (
       <Panel className="px-4 py-3 flex items-center gap-x-4 gap-y-2 flex-wrap text-[13px]">
         <span className="flex items-center gap-2 text-ink"><span className={cn("h-2 w-2 rounded-full", live ? "bg-success" : "bg-danger")} />{s?.machine ?? "The engine's Mac"}</span>
         <span className="text-secondary">{live ? "Online" : `Not heard from since ${timeAgo(s?.last_seen_at)}`}</span>
-        <span className="text-secondary">Proxy: {s?.proxy_place || s?.proxy_label}</span>
+        {s?.proxy_label && <span className="text-secondary">Proxy: {s.proxy_place || s.proxy_label}</span>}
         <span className="text-secondary">@{s?.ig_username}</span>
         <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => setOpen(true)}>Setup</Btn>
       </Panel>
@@ -107,12 +107,12 @@ export function EngineSetup({ account }: { account: Account | null }) {
   }
 
   return (
-    <Section title="Set up the engine" sub="Four steps, all from this page. About ten minutes." right={open ? <Btn variant="ghost" size="sm" onClick={() => setOpen(false)}>Close</Btn> : undefined}>
+    <Section title="Set up the engine" sub="Three steps, all from this page. About five minutes." right={open ? <Btn variant="ghost" size="sm" onClick={() => setOpen(false)}>Close</Btn> : undefined}>
       <Panel className="divide-y divide-line">
         <InstallStep paired={paired} live={live} status={s} onPaired={refresh} />
-        <ProxyStep status={s} ready={paired && live} request={latest("proxy")} onSent={refresh} />
-        <InstagramStep status={s} ready={paired && live && proxyDone} done={igDone} request={latest("ig_login")} onSent={refresh} />
+        <InstagramStep status={s} ready={paired && live} done={igDone} request={latest("ig_login")} onSent={refresh} />
         <StartStep account={account} ready={igDone} started={started} onStarted={refresh} />
+        <ProxyOption status={s} ready={paired && live} request={latest("proxy")} onSent={refresh} />
       </Panel>
     </Section>
   );
@@ -229,9 +229,10 @@ function RequestLine({ request }: { request: SetupRequest | undefined }) {
   return null;
 }
 
-function ProxyStep({ status, ready, request, onSent }: { status: EngineStatus | null; ready: boolean; request: SetupRequest | undefined; onSent: () => void }) {
+/** Optional: a proxy gives the engine one fixed address. Off by default (no proxy for now). */
+function ProxyOption({ status, ready, request, onSent }: { status: EngineStatus | null; ready: boolean; request: SetupRequest | undefined; onSent: () => void }) {
   const done = !!status?.proxy_label;
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [proxy, setProxy] = useState("");
   const [sentId, setSentId] = useState<string | null>(null);
   const mine = following(request, sentId);
@@ -248,33 +249,32 @@ function ProxyStep({ status, ready, request, onSent }: { status: EngineStatus | 
     onSuccess: (id) => {
       setSentId(id);
       setProxy("");
-      setEditing(false);
+      setOpen(false);
       onSent();
     },
     onError: (e) => toast.error(e.message),
   });
-  const showForm = ready && (!done || editing);
+  if (!ready) return null;
 
   return (
-    <Step
-      n={2}
-      title="Add the proxy"
-      state={done && !editing ? "done" : ready ? "current" : "locked"}
-      summary={done && !editing ? <>Working: {status?.proxy_ip ?? status?.proxy_label}{status?.proxy_place ? `, ${status.proxy_place}` : ""}.</> : "A proxy gives the engine one fixed home-internet address, so Instagram always sees it in the same place. Buy one static residential (ISP) proxy in the UK, for example from IPRoyal or Decodo, and paste the address they give you."}
-    >
-      {showForm && (
+    <div className="px-5 py-4 space-y-2 text-[12.5px]">
+      {!open ? (
+        <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
+          <span className="text-secondary">{done ? <>Proxy: {status?.proxy_ip ?? status?.proxy_label}{status?.proxy_place ? `, ${status.proxy_place}` : ""}.</> : "No proxy. Instagram sees this Mac's own internet connection."}</span>
+          {!busy && <button type="button" onClick={() => setOpen(true)} className="text-secondary hover:text-ink underline underline-offset-2">{done ? "Change the proxy" : "Add one (optional)"}</button>}
+        </div>
+      ) : (
         <form onSubmit={(e) => send.mutate(e)} className="space-y-2">
+          <div className="text-secondary">A static residential proxy gives the engine one fixed address, so Instagram always sees it in the same place. Paste the address the provider gives you. Adding one after Instagram is connected can make Instagram ask to confirm it's you.</div>
           <div className="flex gap-2 flex-wrap">
             <input className="input flex-1 min-w-[220px] mono" placeholder="http://user:pass@host:port" autoComplete="off" spellCheck={false} value={proxy} onChange={(e) => setProxy(e.target.value)} />
             <Btn type="submit" variant="primary" className="h-9" disabled={!proxy.trim() || send.isPending || busy}>Test and save</Btn>
-            {editing && <Btn type="button" variant="ghost" className="h-9" onClick={() => setEditing(false)}>Cancel</Btn>}
+            <Btn type="button" variant="ghost" className="h-9" onClick={() => setOpen(false)}>Cancel</Btn>
           </div>
-          <div className="text-[12px] text-muted">Any format the provider gives works, including host:port:user:pass. It goes to your Mac encrypted.</div>
         </form>
       )}
       <RequestLine request={mine} />
-      {done && !editing && ready && !busy && <button type="button" onClick={() => setEditing(true)} className="text-[12px] text-secondary hover:text-ink">Change the proxy</button>}
-    </Step>
+    </div>
   );
 }
 
@@ -332,7 +332,7 @@ function InstagramStep({ status, ready, done, request, onSent }: { status: Engin
 
   return (
     <Step
-      n={3}
+      n={2}
       title="Connect Instagram"
       state={done && !again ? "done" : ready ? "current" : "locked"}
       summary={done && !again ? <>Connected as @{status?.ig_username}.</> : "The programme's own Instagram account. Never Mad Monkey's main account."}
@@ -384,7 +384,7 @@ function StartStep({ account, ready, started, onStarted }: { account: Account | 
 
   return (
     <Step
-      n={4}
+      n={3}
       title="Start sending"
       state={started ? "done" : ready ? "current" : "locked"}
       summary={started ? "Sending is on. Pause it any time from the top of this page." : "Nothing goes out until you approve it in the Queue, and only inside the sending hours."}

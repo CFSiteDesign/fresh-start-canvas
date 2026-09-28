@@ -165,18 +165,16 @@ class DB:
     def queue_draft(self, prospect_id: str, kind: str, body: str, model: str) -> dict:
         return self.sb.table("dm_queue").insert({"prospect_id": prospect_id, "kind": kind, "body": body, "status": "draft", "model": model}).execute().data[0]
 
-    def next_approved(self) -> dict | None:
-        rows = (
-            self.sb.table("dm_queue")
-            .select("*, prospects(*)")
-            .eq("status", "approved")
-            .or_(f"scheduled_after.is.null,scheduled_after.lte.{now_iso()}")
-            .order("approved_at")
-            .limit(1)
-            .execute()
-            .data
-        )
+    def next_approved(self, kinds: tuple[str, ...] | None = None) -> dict | None:
+        q = self.sb.table("dm_queue").select("*, prospects(*)").eq("status", "approved").or_(f"scheduled_after.is.null,scheduled_after.lte.{now_iso()}")
+        if kinds:
+            q = q.in_("kind", list(kinds))
+        rows = q.order("approved_at").limit(1).execute().data
         return rows[0] if rows else None
+
+    def outreach_sent_since(self, since_iso: str, kinds: tuple[str, ...]) -> int:
+        res = self.sb.table("dm_queue").select("id", count="exact").in_("kind", list(kinds)).eq("status", "sent").gte("sent_at", since_iso).limit(1).execute()
+        return int(res.count or 0)
 
     def mark_queue(self, queue_id: str, **fields) -> None:
         self.sb.table("dm_queue").update(fields).eq("id", queue_id).execute()
