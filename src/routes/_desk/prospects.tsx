@@ -90,7 +90,7 @@ function Prospects() {
         </div>
       </div>
 
-      {adding && <AddStudent unis={unis} onClose={() => setAdding(false)} />}
+      {adding && <AddStudent onClose={() => setAdding(false)} />}
 
       <div className="flex items-center gap-3 flex-wrap">
         <Segmented id="prospects" value={view} onChange={setView} options={VIEWS.map(([v, l, t]) => ({ value: v, label: l, tip: t }))} />
@@ -193,10 +193,9 @@ function Prospects() {
 }
 
 /** A student found by hand. They join the list qualified, so Write openers drafts their first message. */
-function AddStudent({ unis, onClose }: { unis: University[] | undefined; onClose: () => void }) {
+function AddStudent({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const [handle, setHandle] = useState("");
-  const [uniId, setUniId] = useState("");
   const [why, setWhy] = useState("");
   // A handle, @handle or a profile link.
   const username = handle
@@ -212,7 +211,6 @@ function AddStudent({ unis, onClose }: { unis: University[] | undefined; onClose
       e.preventDefault();
       const { error } = await supabase.from("prospects").insert({
         ig_username: username,
-        university_id: uniId || null,
         fit: "good",
         fit_reason: why.trim() || "Added by the team.",
         stage: "qualified",
@@ -237,12 +235,8 @@ function AddStudent({ unis, onClose }: { unis: University[] | undefined; onClose
         <div className="text-[14px] font-medium text-ink">Add a student</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input className="input" placeholder="Instagram handle or profile link" autoComplete="off" autoCapitalize="none" spellCheck={false} value={handle} onChange={(e) => setHandle(e.target.value)} />
-          <select className="input" value={uniId} onChange={(e) => setUniId(e.target.value)}>
-            <option value="">University (optional)</option>
-            {unis?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-          </select>
+          <input className="input" placeholder="Why them (optional): runs the travel society, say" value={why} onChange={(e) => setWhy(e.target.value)} />
         </div>
-        <input className="input" placeholder="Why them (optional), for the opener: runs the travel society, say" value={why} onChange={(e) => setWhy(e.target.value)} />
         <div className="text-[12px] text-muted">The engine only ever messages students in this list, and only once you approve each message in the Queue. People staff message from the Instagram app, and everyone else in the inbox, are left alone.</div>
         <div className="flex items-center gap-2">
           <Btn type="submit" variant="primary" disabled={!valid || add.isPending}>Add</Btn>
