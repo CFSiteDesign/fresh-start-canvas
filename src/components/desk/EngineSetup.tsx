@@ -320,10 +320,13 @@ function ProxyOption({ status, ready, request, onSent }: { status: EngineStatus 
 
 function InstagramStep({ status, ready, blocked, done, request, onSent }: { status: EngineStatus | null; ready: boolean; blocked: boolean; done: boolean; request: SetupRequest | undefined; onSent: () => void }) {
   const [again, setAgain] = useState(false);
+  // "password": username, password and a two-factor code. "session": reuse a browser that's already signed in.
+  const [mode, setMode] = useState<"password" | "session">("password");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   // The account's own two-factor code (a backup code, set up in advance), sent with the login.
   const [twoFactor, setTwoFactor] = useState("");
+  const [session, setSession] = useState("");
   const [code, setCode] = useState("");
   const [sentId, setSentId] = useState<string | null>(null);
   const mine = following(request, sentId);
@@ -334,7 +337,11 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
     mutationFn: async (e: FormEvent) => {
       e.preventDefault();
       if (!status?.public_key) throw new Error("The engine hasn't checked in yet.");
-      const payload = await sealForEngine(status.public_key, { username: username.trim(), password, ...(twoFactor.trim() ? { code: twoFactor.trim() } : {}) });
+      const secret =
+        mode === "session"
+          ? { ...(username.trim() ? { username: username.trim() } : {}), session: session.trim() }
+          : { username: username.trim(), password, ...(twoFactor.trim() ? { code: twoFactor.trim() } : {}) };
+      const payload = await sealForEngine(status.public_key, secret);
       const { data, error } = await db.from("engine_requests").insert({ kind: "ig_login", payload }).select("id").single();
       if (error) throw error;
       return (data as { id: string }).id;
@@ -343,6 +350,7 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
       setSentId(id);
       setPassword("");
       setTwoFactor("");
+      setSession("");
       setAgain(false);
       onSent();
     },
@@ -386,7 +394,7 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
       state={done && !again ? "done" : ready ? "current" : "locked"}
       summary={done && !again ? <>Connected as @{status?.ig_username}.</> : blocked ? "After the engine update above." : "The Instagram account the outreach goes from. Staff can keep using it: the engine only follows the conversations it starts."}
     >
-      {showForm && (
+      {showForm && mode === "password" && (
         <form onSubmit={(e) => connect.mutate(e)} className="space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-[520px]">
             <input className="input" placeholder="Instagram username" autoComplete="off" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
@@ -399,6 +407,19 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
             {again && <Btn type="button" variant="ghost" onClick={() => setAgain(false)}>Cancel</Btn>}
           </div>
           <div className="text-[12px] text-muted">The password and code go to your Mac encrypted. The desk can't read them.</div>
+          <button type="button" onClick={() => setMode("session")} className="text-[12px] text-secondary hover:text-ink underline underline-offset-2">Instagram keeps asking for a code? Connect a signed-in browser instead</button>
+        </form>
+      )}
+      {showForm && mode === "session" && (
+        <form onSubmit={(e) => connect.mutate(e)} className="space-y-2">
+          <div className="text-[13px] text-ink max-w-[560px]">Reuse a computer that's already signed in to the account, so there's no password or code. On that computer, open Instagram in the browser, and from its developer tools copy the value of the <span className="mono">sessionid</span> cookie. Paste it here.</div>
+          <input className="input max-w-[560px]" placeholder="Instagram username (optional)" autoComplete="off" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
+          <textarea className="input mono text-[12px] max-w-[560px]" rows={3} placeholder="sessionid value" autoComplete="off" autoCapitalize="none" spellCheck={false} value={session} onChange={(e) => setSession(e.target.value)} />
+          <div className="flex items-center gap-2 flex-wrap">
+            <Btn type="submit" variant="primary" disabled={!session.trim() || connect.isPending}>Connect</Btn>
+            <Btn type="button" variant="ghost" onClick={() => setMode("password")}>Back to password</Btn>
+          </div>
+          <div className="text-[12px] text-muted max-w-[560px]">The value goes to your Mac encrypted. The desk can't read it. It signs the engine in as that account; the person on the other computer stays signed in.</div>
         </form>
       )}
       {needsCode && (

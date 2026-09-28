@@ -37,6 +37,9 @@ class Config:
     # The authenticator app's setup key, if that's the two-factor code typed on the Engine page: the engine
     # makes its own codes with it when Instagram asks it to log in again.
     ig_totp_key: str | None
+    # A signed-in browser session for the account (its Instagram sessionid), if that's how it was connected
+    # instead of a password. Reused to log in, so no password or code is needed.
+    ig_session: str | None
     ig_proxy: str | None
     supabase_url: str
     supabase_key: str
@@ -53,7 +56,8 @@ class Config:
 
     @property
     def ig_ready(self) -> bool:
-        return bool(self.ig_username and self.ig_password)
+        # Connected either with a password or by reusing a signed-in browser session.
+        return bool(self.ig_username and (self.ig_password or self.ig_session))
 
     @classmethod
     def load(cls) -> "Config":
@@ -72,6 +76,7 @@ class Config:
             ig_username=store.get("ig_username") or _env("IG_USERNAME"),
             ig_password=store.get("ig_password") or _env("IG_PASSWORD"),
             ig_totp_key=store.get("ig_totp_key") or _env("IG_TOTP_KEY") or None,
+            ig_session=store.get("ig_session") or _env("IG_SESSION") or None,
             ig_proxy=store.get("proxy") or _env("IG_PROXY") or None,
             supabase_url=url,
             supabase_key=key,

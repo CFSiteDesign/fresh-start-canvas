@@ -19,6 +19,7 @@ from . import keys, local
 from .config import Config
 from .db import DB, now_iso
 from .ig import IG, instagram_said
+from .ig import sessionid as ig_session_id
 
 log = logging.getLogger("uni.setup")
 
@@ -51,6 +52,14 @@ def where(proxy: str) -> dict:
         return {"ip": j.get("ip"), "place": place}
     except (requests.RequestException, ValueError) as e:
         raise Failed(f"Couldn't get through the proxy. Check the address and that the proxy is paid up. ({type(e).__name__})") from e
+
+
+def session_failure(e: Exception) -> str:
+    if isinstance(e, (ex.LoginRequired, ex.ChallengeRequired, ex.ChallengeError)):
+        return "That signed-in session didn't work. It may have been signed out. Open the account in a browser that's signed in right now and copy the value again."
+    if isinstance(e, (ex.ClientConnectionError, ex.ClientRequestTimeout, requests.RequestException)):
+        return "Couldn't reach Instagram. Check this Mac's internet connection, then try again."
+    return f"That signed-in session didn't work ({type(e).__name__}). Copy the value again from a browser that's signed in to the account."
 
 
 def login_failure(e: Exception, proxy: bool = False) -> str:
@@ -145,7 +154,10 @@ class Setup:
     def ig_login(self, rid: str, details: dict) -> None:
         username = str(details.get("username") or "").strip().lstrip("@").lower()
         password = str(details.get("password") or "")
+        session = str(details.get("session") or "").strip()
         code = str(details.get("code") or "").strip()
+        if session:
+            return self.ig_session_login(rid, username, session)
         if not username or not password:
             raise Failed("Type the Instagram username and password.")
         asked: dict = {}
@@ -190,6 +202,33 @@ class Setup:
         self.cfg = replace(trial, ig_totp_key=key)
         account = self.db.ensure_account(username)
         # A reconnect after Instagram pushed back: clear the old reason, but leave it paused for a person to start.
+        if account.get("status") == "paused" and account.get("status_reason") and not account["status_reason"].startswith("Connected"):
+            self.db.update_account(account["id"], status_reason="Reconnected. Press Start sending when you're ready.", cooldown_until=None)
+        self.db.engine_status(ig_username=username, ig_connected_at=now_iso())
+        self.db.update_setup_request(rid, status="done", result={"username": username}, message=f"Connected as @{username}")
+        self.on_change(self.cfg)
+
+    def ig_session_login(self, rid: str, username: str, session: str) -> None:
+        """Connect by reusing a browser that's already signed in to the account: no password, no code."""
+        try:
+            sid = ig_session_id(session)
+        except ValueError as e:
+            raise Failed(str(e)) from e
+        same = bool(username) and username == self.cfg.ig_username
+        trial = replace(self.cfg, ig_session=sid, ig_password="", ig_username=username or self.cfg.ig_username)
+        ig = IG(trial)
+        try:
+            who = ig.session_login(sid, same_account=same)
+        except Exception as e:  # noqa: BLE001
+            log.warning("instagram session login failed: %s: %s", type(e).__name__, e)
+            raise Failed(session_failure(e), result={"detail": f"{type(e).__name__}: {e}"[:400]}) from e
+        username = who or username
+        if not username:
+            raise Failed("Connected, but couldn't read which account it is. Try again.")
+        # A session replaces a password login for this account: drop the old password and authenticator key.
+        local.save(ig_username=username, ig_session=sid, ig_password=None, ig_totp_key=None)
+        self.cfg = replace(trial, ig_username=username)
+        account = self.db.ensure_account(username)
         if account.get("status") == "paused" and account.get("status_reason") and not account["status_reason"].startswith("Connected"):
             self.db.update_account(account["id"], status_reason="Reconnected. Press Start sending when you're ready.", cooldown_until=None)
         self.db.engine_status(ig_username=username, ig_connected_at=now_iso())

@@ -75,6 +75,18 @@ def two_factor_code(typed: str) -> tuple[str, str | None]:
     return s, None
 
 
+def sessionid(value: str) -> str:
+    """Pull the account's Instagram sessionid out of what was pasted: the value on its own, a whole cookie
+    string it sits in (sessionid=...; ...), or a JSON blob with a sessionid field. Kept only in memory."""
+    text = (value or "").strip().strip('"').strip("'")
+    m = re.search(r'sessionid["\s:=]+([^";,\s}]+)', text, re.I)
+    sid = m.group(1) if m else text
+    sid = sid.strip().strip('"').strip("'")
+    if not re.match(r"^\d{4,}", sid) or len(sid) < 30:
+        raise ValueError("That doesn't look like a signed-in session. Copy the whole value again from a browser signed in to the account.")
+    return sid
+
+
 def instagram_said(data: Any) -> str | None:
     """Instagram's own words about a code it turned down ("This code has already been used", say), if it gave any."""
     strings: list[str] = []
@@ -175,22 +187,31 @@ class IG:
         """A current two-factor code if the engine has the authenticator key, so it can log itself back in."""
         return Client.totp_generate_code(self.cfg.ig_totp_key) if self.cfg.ig_totp_key else ""
 
+    def _relogin(self) -> None:
+        """Log in for real: reuse the signed-in browser session if that's how it was connected, else the password."""
+        if self.cfg.ig_session and not self.cfg.ig_password:
+            self.cl.login_by_sessionid(sessionid(self.cfg.ig_session))
+        else:
+            self.cl.login(self.cfg.ig_username, self.cfg.ig_password, verification_code=self.code_now())
+
     def connect(self) -> None:
         """Reuse the saved session. Never logs in fresh on its own: that's the Engine page's Connect Instagram step."""
         if not self.session_path.exists():
             raise Paused("No Instagram session on this Mac yet. Connect Instagram on the Engine page in the desk.")
         self.cl.load_settings(self.session_path)
         try:
-            self.cl.login(self.cfg.ig_username, self.cfg.ig_password, verification_code=self.code_now())
-            self.cl.get_timeline_feed()
+            if self.cfg.ig_password:
+                self.cl.login(self.cfg.ig_username, self.cfg.ig_password, verification_code=self.code_now())
+            self.cl.get_timeline_feed()  # validates the saved session; raises LoginRequired if it's stale
         except ex.LoginRequired:
-            # Session expired. Keep the device uuids, log in again once.
+            # Session expired. Keep the device uuids, log in again once the same way it was first connected.
             log.warning("session expired, re-logging in with the same device")
             old = self.cl.get_settings()
             self.cl.set_settings({})
             self.cl.set_uuids(old.get("uuids", {}))
             try:
-                self.cl.login(self.cfg.ig_username, self.cfg.ig_password, verification_code=self.code_now())
+                self._relogin()
+                self.cl.get_timeline_feed()
             except Exception as e:  # noqa: BLE001
                 raise self._translate(e) from e
         except Exception as e:  # noqa: BLE001
@@ -198,6 +219,22 @@ class IG:
         self.cl.dump_settings(self.session_path)
         self.user_id = str(self.cl.user_id)
         log.info("connected as %s (%s)", self.cfg.ig_username, self.user_id)
+
+    def session_login(self, value: str, same_account: bool = False) -> str:
+        """Connect by reusing a browser that's already signed in to the account: no password, no code.
+
+        `value` is the account's Instagram sessionid, or a pasted cookie string it sits in. Reconnecting the
+        same account keeps the saved device. Returns the username Instagram reports for the session.
+        """
+        sid = sessionid(value)
+        if same_account and self.session_path.exists():
+            self.cl.load_settings(self.session_path)
+            self.cl.set_uuids(self.cl.get_settings().get("uuids", {}))
+        self.cl.login_by_sessionid(sid)
+        self.cl.get_timeline_feed()
+        self.cl.dump_settings(self.session_path)
+        self.user_id = str(self.cl.user_id)
+        return str(self.cl.username or "").lower()
 
     def desk_login(self, username: str, password: str, ask_code: Callable[..., str], same_account: bool, code: str = "") -> str | None:
         """The first login, from the Engine page. Returns the authenticator key to keep, if that's what was typed.
