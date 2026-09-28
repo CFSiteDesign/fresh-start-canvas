@@ -6,6 +6,8 @@ import logging
 import time
 from datetime import datetime, time as dtime, timedelta, timezone
 
+from instagrapi import exceptions as ex
+
 from . import agent, guards, local, update
 from .config import MODEL_DRAFT, Config
 from .db import DB, now_iso
@@ -17,6 +19,13 @@ log = logging.getLogger("uni.worker")
 
 # Setup steps from the Engine page are picked up this often, so the desk never waits long.
 SETUP_POLL_SECONDS = 4
+
+# The account is Mad Monkey's main Instagram, which staff use too (Charlie, 28 Sep 2026). The engine only follows
+# conversations with students it has messaged; the rest of the inbox (guests, partners, staff's own outreach) is
+# never read into the desk or answered.
+FOLLOWED_STAGES = ("sent", "replied", "interested", "applied", "onboarded", "active")
+ANSWERED = "Someone already replied in Instagram, so this wasn't sent."
+IN_TOUCH = "The account already has a conversation with them (staff may have messaged them), so this wasn't sent. Message them from Instagram if you want to."
 
 
 def _parse_time(value: str) -> dtime:
@@ -138,15 +147,37 @@ class Worker:
             log.exception("job failed")
             self.db.finish_job(job["id"], "failed", f"{type(e).__name__}: {e}")
 
+    def fill_in(self, p: dict) -> dict:
+        """A student added by hand arrives as just a handle: read their profile first, so the opener is about them."""
+        if p.get("source") != "manual" or p.get("ig_user_id") or self.ig is None or not self.ensure_connected():
+            return p
+        info = self.ig.profile(p["ig_username"])
+        fields = {
+            "ig_user_id": info["user_id"],
+            **{k: info.get(k) for k in ("full_name", "bio", "followers", "following", "posts", "external_url") if info.get(k) is not None},
+            "is_private": info["is_private"],
+            "is_verified": info["is_verified"],
+            "profile_pic_url": info["profile_pic_url"] or None,
+        }
+        self.db.upsert_prospect({"ig_username": p["ig_username"], **fields})
+        return {**p, **fields}
+
     def draft_openers(self, limit: int) -> str:
         rows = self.db.prospects_needing_openers(limit)
         done, failed = 0, 0
         for p in rows:
             try:
+                try:
+                    p = self.fill_in(p)
+                except (ex.UserNotFound, ex.ClientNotFoundError):
+                    self.db.set_stage(p["id"], "unreachable")
+                    raise ValueError(f"@{p['ig_username']} isn't on Instagram (check the handle)") from None
                 body = agent.draft_opener(self.claude, self.db, p)
                 self.db.queue_draft(p["id"], "opener", body, MODEL_DRAFT)
                 self.db.set_stage(p["id"], "queued")
                 done += 1
+            except Paused:
+                raise  # Instagram pushed back while looking someone up: stop, don't carry on to the next
             except Exception as e:  # noqa: BLE001
                 failed += 1
                 log.warning("opener for @%s failed: %s", p["ig_username"], e)
@@ -187,12 +218,18 @@ class Worker:
         self.db.mark_queue(item["id"], status="sending")
         try:
             if item["kind"] == "reply" and item.get("ig_thread_id"):
+                if self.ig.replied_since(item["ig_thread_id"], _parse_ts(item.get("created_at"))):
+                    self.db.mark_queue(item["id"], status="cancelled", error=ANSWERED)
+                    return
                 sent = self.ig.reply(item["ig_thread_id"], item["body"])
             else:
                 user_id = prospect.get("ig_user_id")
                 if not user_id:
                     user_id = self.ig.profile(prospect["ig_username"])["user_id"]
                     self.db.upsert_prospect({"ig_username": prospect["ig_username"], "ig_user_id": user_id})
+                if item["kind"] == "opener" and self.ig.in_touch(user_id):
+                    self.db.mark_queue(item["id"], status="cancelled", error=IN_TOUCH)
+                    return
                 sent = self.ig.send_dm(user_id, item["body"])
         except Paused as p:
             self.db.mark_queue(item["id"], status="approved", error=f"held: {p.reason}")
@@ -238,16 +275,15 @@ class Worker:
                 continue  # group threads are not ours
             other = others[0]
             prospect = self.db.prospect_by_user_id(other["user_id"]) or self.db.prospect_by_username(other["username"] or "")
-            if not prospect and not t["pending"]:
-                # Someone messaged first: create them as an inbound prospect so the desk sees them.
-                prospect = self.db.upsert_prospect({"ig_username": other["username"], "ig_user_id": other["user_id"], "full_name": other.get("full_name"), "source": "inbound", "stage": "replied"})
+            if not prospect or prospect.get("stage") not in FOLLOWED_STAGES:
+                continue  # not a student the programme messaged: the rest of the inbox isn't the engine's
             msgs = sorted((m for m in t["messages"] if m.get("timestamp")), key=lambda m: m["timestamp"])
             if not msgs:
                 continue
             latest = msgs[-1]
             convo = self.db.upsert_conversation({
                 "ig_thread_id": t["thread_id"],
-                "prospect_id": prospect["id"] if prospect else None,
+                "prospect_id": prospect["id"],
                 "ig_user_id": other["user_id"],
                 "ig_username": other.get("username"),
                 "last_message_at": latest["timestamp"],
@@ -265,7 +301,7 @@ class Worker:
             if not fresh_inbound:
                 continue
             new_in += len(fresh_inbound)
-            if prospect and prospect["stage"] in ("sent", "queued"):
+            if prospect["stage"] == "sent":
                 self.db.set_stage(prospect["id"], "replied")
             history = self.db.conversation_messages(convo["id"])
             newest = fresh_inbound[-1]
@@ -273,15 +309,17 @@ class Worker:
             intent = label["intent"]
             self.db.sb.table("messages").update({"intent": intent}).eq("id", newest["id"]).execute()
             updates = {"intent": intent, "unread": True, "needs_human": intent == "needs_human"}
-            if intent == "not_interested" and prospect:
+            if intent == "not_interested":
                 self.db.sb.table("prospects").update({"stage": "declined", "opt_out": True}).eq("id", prospect["id"]).execute()
-            if intent == "interested" and prospect:
+            if intent == "interested":
                 self.db.set_stage(prospect["id"], "interested")
             self.db.sb.table("conversations").update(updates).eq("id", convo["id"]).execute()
-            if intent in ("interested", "question", "other") and not self.db.pending_reply_exists(prospect["id"] if prospect else None, t["thread_id"]):
+            # Staff answered already (from the Instagram app): no draft on top of theirs.
+            answered = latest["user_id"] == me
+            if intent in ("interested", "question", "other") and not answered and not self.db.pending_reply_exists(prospect["id"], t["thread_id"]):
                 try:
                     body = agent.draft_reply(self.claude, self.db, history, prospect)
-                    self.db.queue_reply(prospect["id"] if prospect else None, t["thread_id"], body, MODEL_DRAFT, approved=auto and intent == "question")
+                    self.db.queue_reply(prospect["id"], t["thread_id"], body, MODEL_DRAFT, approved=auto and intent == "question")
                     drafted += 1
                 except Exception as e:  # noqa: BLE001
                     log.warning("reply draft failed for %s: %s", t["thread_id"], e)

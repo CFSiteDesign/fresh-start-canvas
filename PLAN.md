@@ -25,6 +25,8 @@ They share one Supabase database (Lovable Cloud). The desk reads and writes with
 
 Recommended: a **dedicated programme account** (for example @madmonkey.uni), warmed up properly, run from one fixed IP. Never the main brand account. If the dedicated account gets restricted, the brand loses nothing.
 
+**Decided 28 Sep 2026 (Charlie):** the engine runs on Mad Monkey's **main** Instagram account, which staff already use for outreach. No proxy; outreach held to 20 an hour. The engine is built to share it: it only follows conversations it started, and checks before sending that staff haven't already answered or messaged the person (engine/README.md, "Sharing the account with staff").
+
 Warm-up before any automated send: real profile, bio, link, 9+ posts, follow the target unis and societies, a week or two of normal manual use from the same phone or proxy.
 
 ## Guards (engine)

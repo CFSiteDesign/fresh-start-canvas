@@ -334,17 +334,19 @@ export function Icon({ name, className }: { name: string; className?: Maybe<stri
 /** iOS style segmented control. The thumb slides between options. */
 export function Segmented<T extends string>({ value, onChange, options, id }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; tip?: Maybe<string>; count?: Maybe<number> }[]; id: string }) {
   return (
-    <div className="seg" role="tablist">
-      {options.map((o) => {
-        const on = o.value === value;
-        const btn = (
-          <button key={o.value} type="button" role="tab" aria-selected={on} onClick={() => onChange(o.value)} className={cn(on && "on")}>
-            {on && <motion.span layoutId={`seg-${id}`} className="thumb" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
-            <span>{o.label}{o.count != null && o.count > 0 && <span className="ml-1.5 text-[11px] tabular-nums text-muted">{o.count}</span>}</span>
-          </button>
-        );
-        return o.tip ? <Tip key={o.value} text={o.tip}>{btn}</Tip> : btn;
-      })}
+    <div className="seg-scroll">
+      <div className="seg" role="tablist">
+        {options.map((o) => {
+          const on = o.value === value;
+          const btn = (
+            <button key={o.value} type="button" role="tab" aria-selected={on} onClick={() => onChange(o.value)} className={cn(on && "on")}>
+              {on && <motion.span layoutId={`seg-${id}`} className="thumb" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+              <span>{o.label}{o.count != null && o.count > 0 && <span className="ml-1.5 text-[11px] tabular-nums text-muted">{o.count}</span>}</span>
+            </button>
+          );
+          return o.tip ? <Tip key={o.value} text={o.tip} className="shrink-0">{btn}</Tip> : btn;
+        })}
+      </div>
     </div>
   );
 }

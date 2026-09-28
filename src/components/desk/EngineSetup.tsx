@@ -384,7 +384,7 @@ function InstagramStep({ status, ready, blocked, done, request, onSent }: { stat
       n={2}
       title="Connect Instagram"
       state={done && !again ? "done" : ready ? "current" : "locked"}
-      summary={done && !again ? <>Connected as @{status?.ig_username}.</> : blocked ? "After the engine update above." : "The programme's own Instagram account. Never Mad Monkey's main account."}
+      summary={done && !again ? <>Connected as @{status?.ig_username}.</> : blocked ? "After the engine update above." : "The Instagram account the outreach goes from. Staff can keep using it: the engine only follows the conversations it starts."}
     >
       {showForm && (
         <form onSubmit={(e) => connect.mutate(e)} className="space-y-2">

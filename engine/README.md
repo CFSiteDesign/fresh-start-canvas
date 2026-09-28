@@ -7,7 +7,7 @@ The Python worker that runs the programme's Instagram account. It is the only th
 Everything happens on the **Engine page** in the desk, in three steps:
 
 1. **Install on the Mac.** The page gives a one-line Terminal command with a one-time code (valid 30 minutes). It puts the engine and its own copy of Python in `~/Library/Application Support/UNI Advisors Engine`, links it to the desk, and starts it as a background service (it starts with the Mac, restarts if it stops, and keeps a plugged-in Mac awake).
-2. **Instagram.** Type the programme account's username and password in the desk. If the account has two-factor on, add one of its backup codes in the two-factor box (each works once): the engine uses it in the same login. If Instagram turns it down or sends a code of its own, a box appears in the desk for it, with Instagram's reason if it gave one. Pasting the authenticator app's setup key there instead lets the engine make its own codes and log itself back in when Instagram asks.
+2. **Instagram.** Type the account's username and password in the desk. If the account has two-factor on, add one of its backup codes in the two-factor box (each works once): the engine uses it in the same login. If Instagram turns it down or sends a code of its own, a box appears in the desk for it, with Instagram's reason if it gave one. Pasting the authenticator app's setup key there instead lets the engine make its own codes and log itself back in when Instagram asks.
 3. **Start sending.**
 
 A proxy is optional (Charlie's call, 28 Sep 2026: none for now, outreach is held to 20 an hour instead). If one is added under the steps, the engine tests it and shows the address and place Instagram will see.
@@ -25,6 +25,18 @@ rm -rf ~/Library/Application\ Support/UNI\ Advisors\ Engine
 ```
 
 Logs: `~/Library/Application Support/UNI Advisors Engine/data/engine.log`.
+
+## Sharing the account with staff
+
+The account is Mad Monkey's main Instagram, which staff also use for outreach from the app (Charlie's call, 28 Sep 2026). The desk's student list is the only list the engine can message: every queued message belongs to a prospect (`dm_queue.prospect_id` is required), and students get into the list only through Find students or Add a student on the Prospects page (`source = 'manual'`; the engine reads their profile before writing the opener). So the engine:
+
+- only follows conversations with students it has messaged (prospects at `sent` or later). Everything else in the inbox, including message requests, is never read into the desk, triaged or answered. It never adds anyone to the list from the inbox.
+- never drafts a reply when the last message in the conversation is already from the account (someone answered in the app).
+- checks the conversation just before sending an approved reply, and cancels it if someone has replied since it was drafted.
+- checks before a first message, and cancels it if the account already has a conversation with that person (staff may have messaged them).
+- never marks messages as seen, so staff still see new messages as unread.
+
+The hourly outreach limit counts only what the engine sends, not what staff send from the app.
 
 ## What it does, on a loop
 

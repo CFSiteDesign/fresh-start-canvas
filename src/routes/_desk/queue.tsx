@@ -20,6 +20,7 @@ const TABS = [
   ["approved", "Approved", "Going out one at a time in sending hours."],
   ["sent", "Sent", "Delivered to their inbox or requests folder."],
   ["failed", "Failed", "Instagram refused or the account was paused mid-send."],
+  ["cancelled", "Not sent", "Dropped, or held back because the account was already talking to them."],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -91,7 +92,7 @@ function Queue() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <Headline title="Queue" sub={<>Every message the engine wants to send. Nothing goes out without a yes. {account === undefined ? <SkeletonInline width="7.5rem" /> : `Today ${account?.sent_today ?? 0} sent, ${capLabel(account)}.`}</>} />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0 max-w-full">
           <Segmented id="queue" value={tab} onChange={setTab} options={TABS.map(([k, l, t]) => ({ value: k, label: l, tip: t, count: counts?.[k] }))} />
           {tab === "draft" && (
             <Btn onClick={approveAll} disabled={!rows?.length || patch.isPending} tip="Approve every draft. Sent one at a time." tipAlign="right">Approve all</Btn>
@@ -126,7 +127,8 @@ function Queue() {
                   ) : (
                     <p className="text-[14px] leading-[1.6] text-ink whitespace-pre-wrap">{row.body}</p>
                   )}
-                  {row.error && <div className="text-[12.5px] text-danger">{row.error}</div>}
+                  {row.error && <div className={cn("text-[12.5px]", tab === "cancelled" ? "text-secondary" : "text-danger")}>{row.error}</div>}
+                  {tab === "cancelled" && !row.error && <div className="text-[12.5px] text-secondary">Dropped.</div>}
                   <div className="flex items-center gap-2 flex-wrap">
                     {tab === "draft" && (
                       <>

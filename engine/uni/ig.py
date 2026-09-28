@@ -129,7 +129,7 @@ def _media_dict(m: Any) -> dict:
     taken = getattr(m, "taken_at", None)
     return {
         "code": getattr(m, "code", None),
-        "taken_at": taken.isoformat() if isinstance(taken, datetime) else None,
+        "taken_at": taken.astimezone(timezone.utc).isoformat() if isinstance(taken, datetime) else None,
         "caption": (getattr(m, "caption_text", "") or "")[:500],
         "likes": getattr(m, "like_count", None),
         "comments": getattr(m, "comment_count", None),
@@ -144,7 +144,8 @@ def _message_dict(msg: Any) -> dict:
         "user_id": str(getattr(msg, "user_id", "") or ""),
         "item_type": getattr(msg, "item_type", None),
         "text": getattr(msg, "text", None),
-        "timestamp": ts.isoformat() if isinstance(ts, datetime) else None,
+        # instagrapi gives the Mac's local time with no zone (Bali, on Ewan's Mac): store it as UTC.
+        "timestamp": ts.astimezone(timezone.utc).isoformat() if isinstance(ts, datetime) else None,
     }
 
 
@@ -251,7 +252,9 @@ class IG:
             return Paused(f"{type(e).__name__}: {e}")
         return Paused(f"Unexpected Instagram error {type(e).__name__}: {e}", cooldown_s=15 * 60)
 
-    def _call(self, fn: Callable, *args, **kwargs):
+    def _call(self, fn: Callable, *args, soft: bool = False, **kwargs):
+        """Paced and budgeted. Instagram's push-back becomes `Paused`; so does anything unexpected, unless `soft`,
+        when it's left for the caller. Not-found answers are never push-back."""
         now = time.time()
         if not self.budget.allow(now):
             raise Paused("Hourly read budget used up", cooldown_s=20 * 60)
@@ -259,9 +262,11 @@ class IG:
         self.budget.record(now)
         try:
             return fn(*args, **kwargs)
-        except (ex.UserNotFound, ex.NotFoundError, ex.PrivateAccount, ex.HashtagNotFound, ex.LocationNotFound, ex.DirectThreadNotFound):
+        except (ex.UserNotFound, ex.NotFoundError, ex.ClientNotFoundError, ex.PrivateAccount, ex.HashtagNotFound, ex.LocationNotFound, ex.DirectThreadNotFound):
             raise
         except Exception as e:  # noqa: BLE001
+            if soft and not isinstance(e, HARD_STOP) and not any(isinstance(e, cls) for cls, _ in COOLDOWN):
+                raise
             raise self._translate(e) from e
 
     # Reads -----------------------------------------------------------------
@@ -331,6 +336,42 @@ class IG:
 
     def thread(self, thread_id: str, amount: int = 40) -> dict:
         return _thread_dict(self._call(self.cl.direct_thread, int(thread_id), amount))
+
+    # A shared account ------------------------------------------------------
+    # Staff use the same account from the Instagram app, so before sending the engine checks it isn't
+    # doubling up. If it can't tell, it carries on as it would have.
+
+    def in_touch(self, user_id: str) -> bool:
+        """Whether the account already has a conversation with them (staff messaged them, or they wrote in)."""
+        try:
+            found = self._call(self.cl.direct_thread_by_participants, [int(user_id)], soft=True)
+            thread = found.get("thread") if isinstance(found.get("thread"), dict) else found
+            thread_id = thread.get("thread_v2_id") or thread.get("thread_id")
+            if not thread_id:
+                return False
+            items = thread.get("items")
+            if items is None:
+                items = self._call(self.cl.direct_thread, int(thread_id), 5, soft=True).messages
+            return bool(items)
+        except Paused:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.info("no conversation found with %s (%s)", user_id, type(e).__name__)
+            return False
+
+    def replied_since(self, thread_id: str, since: datetime | None) -> bool:
+        """Whether the account sent anything in the thread after `since`: someone answered from the app."""
+        if since is None:
+            return False
+        try:
+            messages = [_message_dict(m) for m in self._call(self.cl.direct_thread, int(thread_id), 5, soft=True).messages]
+        except Paused:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.info("couldn't read thread %s before replying (%s)", thread_id, type(e).__name__)
+            return False
+        me = str(self.cl.user_id)
+        return any(m["user_id"] == me and m["timestamp"] and datetime.fromisoformat(m["timestamp"]) > since for m in messages)
 
     def mark_seen(self, thread_id: str) -> None:
         try:

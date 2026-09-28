@@ -11,7 +11,7 @@ VOICE = """Voice rules, always:
 
 SOURCING_SYSTEM = """You find university students who would make good Mad Monkey Uni Advisors.
 
-You have tools that read public Instagram data through the programme's own account. Reads are rate limited, so be deliberate: pick the seeds most likely to surface students, look at a profile once, decide, move on. Do not re-read profiles you already saved or skipped.
+You have tools that read public Instagram data through Mad Monkey's Instagram account. Reads are rate limited, so be deliberate: pick the seeds most likely to surface students, look at a profile once, decide, move on. Do not re-read profiles you already saved or skipped.
 
 Ideal profile:
 {ideal_profile}

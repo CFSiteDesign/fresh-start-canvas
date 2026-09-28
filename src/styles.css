@@ -125,7 +125,10 @@ button:focus:not(:focus-visible) { outline: none; }
 
   /* Segmented control, iOS style */
   .seg { @apply inline-flex items-center rounded-full p-0.5 gap-0.5; background: oklch(0.2 0.012 300 / 0.06); }
-  .seg button { @apply relative h-7 px-3 rounded-full text-[12.5px] text-secondary; transition: color 150ms var(--ease-out-quart); }
+  /* On a narrow screen the tabs scroll sideways inside their own row; the page never does. */
+  .seg-scroll { max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .seg-scroll::-webkit-scrollbar { display: none; }
+  .seg button { @apply relative h-7 px-3 rounded-full text-[12.5px] text-secondary whitespace-nowrap shrink-0; transition: color 150ms var(--ease-out-quart); }
   .seg button.on { @apply text-ink font-medium; }
   .seg .thumb { position: absolute; inset: 0; border-radius: 9999px; background: oklch(1 0 0 / 0.95); box-shadow: 0 1px 2px oklch(0.2 0.02 300 / 0.12), 0 1px 0 oklch(1 0 0) inset; z-index: 0; }
   .seg button > span { position: relative; z-index: 1; }

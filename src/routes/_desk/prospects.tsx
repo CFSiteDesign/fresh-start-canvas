@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Btn, Empty, Field, Headline, Icon, Panel, PanelHeader, Pending, Segmented, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
@@ -29,6 +29,7 @@ function Prospects() {
   const [uni, setUni] = useState("");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   useLiveTables(["prospects"], [["prospects"]]);
 
@@ -80,11 +81,16 @@ function Prospects() {
   return (
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <Headline title="Prospects" sub="Students the engine found. Fit is a call in words, hover it for the reason." />
-        <Btn variant="primary" onClick={() => draftAll.mutate()} disabled={draftAll.isPending} tip="Drafts a first message for each qualified student." tipAlign="right">
-          <Icon name="spark" />Write openers
-        </Btn>
+        <Headline title="Prospects" sub="Students the engine found or the team added. Only they can be messaged. Fit is a call in words, hover it for the reason." />
+        <div className="flex items-center gap-2">
+          <Btn onClick={() => setAdding(!adding)} tip="A student you found yourself. Only students in this list can be messaged." tipAlign="right">Add a student</Btn>
+          <Btn variant="primary" onClick={() => draftAll.mutate()} disabled={draftAll.isPending} tip="Drafts a first message for each qualified student." tipAlign="right">
+            <Icon name="spark" />Write openers
+          </Btn>
+        </div>
       </div>
+
+      {adding && <AddStudent unis={unis} onClose={() => setAdding(false)} />}
 
       <div className="flex items-center gap-3 flex-wrap">
         <Segmented id="prospects" value={view} onChange={setView} options={VIEWS.map(([v, l, t]) => ({ value: v, label: l, tip: t }))} />
@@ -183,5 +189,67 @@ function Prospects() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** A student found by hand. They join the list qualified, so Write openers drafts their first message. */
+function AddStudent({ unis, onClose }: { unis: University[] | undefined; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [handle, setHandle] = useState("");
+  const [uniId, setUniId] = useState("");
+  const [why, setWhy] = useState("");
+  // A handle, @handle or a profile link.
+  const username = handle
+    .trim()
+    .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "")
+    .replace(/[/?#].*$/, "")
+    .replace(/^@/, "")
+    .toLowerCase();
+  const valid = /^[a-z0-9._]{1,30}$/.test(username);
+
+  const add = useMutation({
+    mutationFn: async (e: FormEvent) => {
+      e.preventDefault();
+      const { error } = await supabase.from("prospects").insert({
+        ig_username: username,
+        university_id: uniId || null,
+        fit: "good",
+        fit_reason: why.trim() || "Added by the team.",
+        stage: "qualified",
+        source: "manual",
+      });
+      if (error) throw new Error(error.code === "23505" ? `@${username} is already in the list. Search for them above.` : error.message);
+      return username;
+    },
+    onSuccess: (name) => {
+      toast.success(`Added @${name}. Press Write openers to draft their first message.`);
+      void queryClient.invalidateQueries({ queryKey: ["prospects"] });
+      setHandle("");
+      setWhy("");
+      onClose();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  return (
+    <Panel className="p-4">
+      <form onSubmit={(e) => add.mutate(e)} className="space-y-3">
+        <div className="text-[14px] font-medium text-ink">Add a student</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input className="input" placeholder="Instagram handle or profile link" autoComplete="off" autoCapitalize="none" spellCheck={false} value={handle} onChange={(e) => setHandle(e.target.value)} />
+          <select className="input" value={uniId} onChange={(e) => setUniId(e.target.value)}>
+            <option value="">University (optional)</option>
+            {unis?.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+        </div>
+        <input className="input" placeholder="Why them (optional), for the opener: runs the travel society, say" value={why} onChange={(e) => setWhy(e.target.value)} />
+        <div className="text-[12px] text-muted">The engine only ever messages students in this list, and only once you approve each message in the Queue. People staff message from the Instagram app, and everyone else in the inbox, are left alone.</div>
+        <div className="flex items-center gap-2">
+          <Btn type="submit" variant="primary" disabled={!valid || add.isPending}>Add</Btn>
+          <Btn type="button" variant="ghost" onClick={onClose}>Cancel</Btn>
+          {handle.trim() && !valid && <span className="text-[12px] text-danger">That doesn't look like an Instagram handle.</span>}
+        </div>
+      </form>
+    </Panel>
   );
 }
