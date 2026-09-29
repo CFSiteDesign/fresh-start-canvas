@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Btn, Empty, Headline, Icon, Labelled, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonText, Tag, Tip, toast } from "@/components/desk/kit";
-import { JOB_LABEL, queueJob, splitList, timeAgo, type Job, type University } from "@/lib/desk";
+import { JOB_LABEL, splitList, timeAgo, type Job, type University } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
 export const Route = createFileRoute("/_desk/universities")({
@@ -17,6 +17,8 @@ function Universities() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(EMPTY);
   const [open, setOpen] = useState(false);
+  // The university being searched right now (one at a time: each search runs web search and the follower scrapers).
+  const [running, setRunning] = useState<string | null>(null);
 
   useLiveTables(["universities", "prospects", "advisors", "jobs"], [["universities"], ["uni-coverage"], ["uni-jobs"]]);
 
@@ -86,10 +88,32 @@ function Universities() {
     onError: (e) => toast.error(e.message),
   });
 
+  // Web search for students on Instagram and TikTok, then their follower counts. No Instagram login.
   const find = useMutation({
-    mutationFn: (u: University) => queueJob("source", { university_id: u.id, target: 10 }),
-    onSuccess: (_d, u) => toast.success(`The engine will look for students at ${u.short_name || u.name}.`),
+    mutationFn: async (u: University) => {
+      setRunning(u.id);
+      const { data, error } = await supabase.functions.invoke("source-students", { body: { university_id: u.id } });
+      if (error) {
+        let message = error.message;
+        try {
+          const body = await (error as { context?: Response }).context?.json();
+          if (body?.error) message = body.error;
+        } catch {
+          // keep the generic message
+        }
+        throw new Error(message);
+      }
+      if (data?.error) throw new Error(data.error);
+      return data as { summary?: string };
+    },
+    onSuccess: (d, u) => {
+      toast.success(d?.summary || `Done for ${u.short_name || u.name}.`);
+      void queryClient.invalidateQueries({ queryKey: ["prospects"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni-coverage"] });
+      void queryClient.invalidateQueries({ queryKey: ["uni-jobs"] });
+    },
     onError: (e) => toast.error(e.message),
+    onSettled: () => setRunning(null),
   });
 
   const remove = useMutation({
@@ -107,12 +131,12 @@ function Universities() {
   return (
     <div className="space-y-10">
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <Headline title="Universities" sub="Where the programme wants advisors, and what the engine starts from to find them." />
+        <Headline title="Universities" sub="Where the programme wants advisors. Find students searches the web for them on Instagram and TikTok." />
         <Btn variant={open ? "outline" : "primary"} onClick={() => setOpen(!open)}><Icon name={open ? "stop" : "plus"} />{open ? "Close" : "Add a university"}</Btn>
       </div>
 
       {open && (
-        <Section title="New university" sub="Seeds are what the engine reads first. Society and student union accounts work far better than hashtags.">
+        <Section title="New university" sub="Seeds give the search a head start. Society and student union accounts work far better than hashtags.">
           <Panel>
             <form onSubmit={(e) => add.mutate(e)} className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
               <Labelled label="Name"><input required className="input" value={form.name} onChange={set("name")} placeholder="University of Queensland" /></Labelled>
@@ -159,7 +183,7 @@ function Universities() {
                       </div>
                     )}
                     <div className="flex gap-2">
-                      <Btn variant="primary" size="sm" onClick={() => find.mutate(u)} disabled={find.isPending || busy} tip="Finds students at this uni. They appear on Prospects."><Icon name="spark" className="w-3.5 h-3.5" />Find students</Btn>
+                      <Btn variant="primary" size="sm" onClick={() => find.mutate(u)} disabled={running !== null || busy} tip="Searches the web for students at this uni on Instagram and TikTok, with their follower counts. They land on Prospects to review. Takes a minute or two."><Icon name="spark" className="w-3.5 h-3.5" />{running === u.id ? "Searching..." : "Find students"}</Btn>
                       <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => confirm(`Remove ${u.name}? Prospects stay, they just lose the link.`) && remove.mutate(u.id)}>Remove</Btn>
                     </div>
                   </div>

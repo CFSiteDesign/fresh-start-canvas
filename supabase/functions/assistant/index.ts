@@ -25,8 +25,8 @@ type Json = Record<string, unknown>;
 
 const READ_TOOLS: Anthropic.Tool[] = [
   { name: "overview", description: "Counts for the whole programme: prospects by stage, drafts waiting, unread replies, engine state, sent today and cap.", input_schema: { type: "object", properties: {} } },
-  { name: "list_prospects", description: "Students in the CRM. Filter by stage, fit, university name or a search on handle or name. Returns up to 50.", input_schema: { type: "object", properties: { stage: { type: "string" }, fit: { type: "string", enum: ["strong", "good", "possible", "no"] }, university: { type: "string" }, search: { type: "string" }, limit: { type: "integer" } } } },
-  { name: "get_prospect", description: "Everything about one student by Instagram handle, including their conversation if any.", input_schema: { type: "object", properties: { handle: { type: "string" } }, required: ["handle"] } },
+  { name: "list_prospects", description: "Students in the CRM, on Instagram, TikTok or both. Filter by stage, fit, university name or a search on handle or name. Returns up to 50.", input_schema: { type: "object", properties: { stage: { type: "string" }, fit: { type: "string", enum: ["strong", "good", "possible", "no"] }, university: { type: "string" }, search: { type: "string" }, limit: { type: "integer" } } } },
+  { name: "get_prospect", description: "Everything about one student by Instagram or TikTok handle, including their conversation if any.", input_schema: { type: "object", properties: { handle: { type: "string" } }, required: ["handle"] } },
   { name: "list_universities", description: "Every university with seeds, target, and coverage counts.", input_schema: { type: "object", properties: {} } },
   { name: "queue", description: "Messages in the queue by status: draft (waiting for approval), approved, sent, failed.", input_schema: { type: "object", properties: { status: { type: "string", enum: ["draft", "approved", "sent", "failed"] }, limit: { type: "integer" } } } },
   { name: "list_conversations", description: "Recent conversations with intent, unread and needs-human flags.", input_schema: { type: "object", properties: { filter: { type: "string", enum: ["all", "unread", "interested", "human"] }, limit: { type: "integer" } } } },
@@ -60,11 +60,16 @@ const ACT_TOOLS: Anthropic.Tool[] = [
   { name: "flag_conversation", description: "Flag a conversation for a human, or hand it back to the engine.", input_schema: { type: "object", properties: { handle: { type: "string" }, needs_human: { type: "boolean" } }, required: ["handle", "needs_human"] } },
 ];
 
+// A student by Instagram or TikTok handle.
 async function prospectByHandle(handle: string) {
-  const h = handle.replace(/^@/, "").toLowerCase();
-  const { data } = await supabase.from("prospects").select("*, universities(name, short_name)").eq("ig_username", h).maybeSingle();
+  const h = handle.trim().replace(/^@/, "").toLowerCase();
+  if (!/^[a-z0-9._]{1,30}$/.test(h)) return null;
+  const { data } = await supabase.from("prospects").select("*, universities(name, short_name)").or(`ig_username.eq.${h},tiktok_username.eq.${h}`).limit(1).maybeSingle();
   return data;
 }
+
+// Commas and brackets would break a search filter, so they're read as spaces.
+const searchTerm = (v: unknown) => String(v ?? "").replace(/[,()*%\\]/g, " ").trim();
 
 async function count(table: string, apply: (q: any) => any) {
   const { count: n } = await apply(supabase.from(table).select("id", { count: "exact", head: true }));
@@ -90,10 +95,11 @@ async function runRead(name: string, input: Json): Promise<unknown> {
       };
     }
     case "list_prospects": {
-      let q = supabase.from("prospects").select("ig_username, full_name, fit, fit_reason, stage, followers, source, created_at, universities(short_name, name)").order("created_at", { ascending: false }).limit(Math.min(Number(input.limit) || 30, 50));
+      let q = supabase.from("prospects").select("platform, ig_username, tiktok_username, full_name, fit, fit_reason, stage, followers, tiktok_followers, source, created_at, universities(short_name, name)").order("created_at", { ascending: false }).limit(Math.min(Number(input.limit) || 30, 50));
       if (input.stage) q = q.eq("stage", String(input.stage));
       if (input.fit) q = q.eq("fit", String(input.fit));
-      if (input.search) q = q.or(`ig_username.ilike.%${input.search}%,full_name.ilike.%${input.search}%`);
+      const term = searchTerm(input.search);
+      if (term) q = q.or(`ig_username.ilike.%${term}%,tiktok_username.ilike.%${term}%,full_name.ilike.%${term}%`);
       if (input.university) {
         const { data: u } = await supabase.from("universities").select("id").or(`name.ilike.%${input.university}%,short_name.ilike.%${input.university}%`).limit(1);
         if (u?.[0]) q = q.eq("university_id", u[0].id);
@@ -119,7 +125,7 @@ async function runRead(name: string, input: Json): Promise<unknown> {
       });
     }
     case "queue": {
-      const { data } = await supabase.from("dm_queue").select("id, kind, status, body, created_at, sent_at, error, prospects(ig_username, full_name)").eq("status", String(input.status || "draft")).order("created_at").limit(Math.min(Number(input.limit) || 20, 50));
+      const { data } = await supabase.from("dm_queue").select("id, kind, status, body, created_at, sent_at, error, prospects(platform, ig_username, tiktok_username, full_name)").eq("status", String(input.status || "draft")).order("created_at").limit(Math.min(Number(input.limit) || 20, 50));
       return data;
     }
     case "list_conversations": {
@@ -149,7 +155,7 @@ async function runAct(name: string, input: Json, userId: string | null): Promise
       const p = await prospectByHandle(String(input.handle));
       if (!p) return { error: "No student with that handle." };
       const { error } = await supabase.from("prospects").update({ stage: String(input.stage) }).eq("id", p.id);
-      return error ? { error: error.message } : { ok: true, handle: p.ig_username, stage: input.stage };
+      return error ? { error: error.message } : { ok: true, handle: p.ig_username ?? p.tiktok_username, stage: input.stage };
     }
     case "opt_out": {
       const p = await prospectByHandle(String(input.handle));

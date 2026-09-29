@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Btn, Empty, Field, Headline, Icon, Panel, PanelHeader, Pending, Segmented, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
-import { FIT_LABEL, FIT_TONE, STAGES, STAGE_LABEL, STAGE_MEANING, STAGE_TONE, queueJob, timeAgo, type Fit, type Prospect, type Stage, type University } from "@/lib/desk";
+import { FIT_LABEL, FIT_TONE, STAGES, STAGE_LABEL, STAGE_MEANING, STAGE_TONE, handleOf, queueJob, timeAgo, type Fit, type Prospect, type Stage, type University } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
 export const Route = createFileRoute("/_desk/prospects")({
@@ -53,7 +53,7 @@ function Prospects() {
       if (view === "replied") q = q.in("stage", ["replied", "interested", "applied"]);
       else if (view !== "all") q = q.eq("stage", view as Stage);
       if (uni) q = q.eq("university_id", uni);
-      if (term) q = q.or(`ig_username.ilike.%${term}%,full_name.ilike.%${term}%`);
+      if (term) q = q.or(`ig_username.ilike.%${term}%,tiktok_username.ilike.%${term}%,full_name.ilike.%${term}%`);
       const { data, error } = await q;
       if (error) throw error;
       return data as Row[];
@@ -112,17 +112,20 @@ function Prospects() {
             <Empty text="No students here yet" hint="Add a university, give it a few seed accounts, and press Find students." />
           ) : (
             <div className={cn("transition-opacity duration-150", rowsQ.isPlaceholderData && "opacity-60")}>
-              {rows.map((r) => (
+              {rows.map((r) => {
+                const h = handleOf(r);
+                return (
                 <button key={r.id} type="button" onClick={() => setSelected(r.id)} className={cn("row", selected === r.id && "selected")}>
-                  <Avatar name={r.full_name || r.ig_username} src={r.profile_pic_url} />
+                  <Avatar name={r.full_name || h.handle} src={r.profile_pic_url} />
                   <div className="min-w-0 flex-1 py-2">
                     <div className="text-[13.5px] text-ink truncate">
-                      <span className="font-medium">@{r.ig_username}</span>
+                      <span className="font-medium">@{h.handle}</span>
+                      <span className="ml-1.5 text-[11px] text-muted">{h.label}</span>
                       {r.full_name && <span className="ml-2 text-secondary">{r.full_name}</span>}
                     </div>
                     <div className="text-[12px] text-muted truncate">
                       {r.universities?.short_name || r.universities?.name || "No university"}
-                      {r.followers != null && ` · ${r.followers.toLocaleString()} followers`}
+                      {h.followers != null && ` · ${h.followers.toLocaleString()} followers`}
                       {r.fit_reason && ` · ${r.fit_reason}`}
                     </div>
                   </div>
@@ -130,7 +133,8 @@ function Prospects() {
                   <Tag tone={STAGE_TONE[r.stage]} tip={STAGE_MEANING[r.stage]}>{STAGE_LABEL[r.stage]}</Tag>
                   <span className="text-[12px] text-muted tabular-nums w-14 text-right">{timeAgo(r.created_at)}</span>
                 </button>
-              ))}
+                );
+              })}
             </div>
           )}
         </Panel>
@@ -140,14 +144,15 @@ function Prospects() {
             <Empty text="Pick a student" hint="The full profile, the fit reason, and what to do next." />
           ) : (
             <>
-              <PanelHeader title={current.full_name || `@${current.ig_username}`} right={<a href={`https://instagram.com/${current.ig_username}`} target="_blank" rel="noreferrer" className="text-[12px] text-secondary hover:text-ink inline-flex items-center gap-1">Instagram <Icon name="external" className="w-3.5 h-3.5" /></a>} />
+              <PanelHeader title={current.full_name || `@${handleOf(current).handle}`} right={<ProfileLinks p={current} />} />
               <div className="p-4 space-y-4">
                 <div className="flex items-center gap-3">
-                  <Avatar name={current.full_name || current.ig_username} src={current.profile_pic_url} size={44} />
+                  <Avatar name={current.full_name || handleOf(current).handle} src={current.profile_pic_url} size={44} />
                   <div className="min-w-0">
-                    <div className="text-[13.5px] font-medium text-ink truncate">@{current.ig_username}</div>
+                    <div className="text-[13.5px] font-medium text-ink truncate">@{handleOf(current).handle} <span className="text-[11px] font-normal text-muted">{handleOf(current).label}</span></div>
                     <div className="text-[12px] text-muted">
-                      {current.followers != null && `${current.followers.toLocaleString()} followers · `}
+                      {current.followers != null && `${current.followers.toLocaleString()} on Instagram · `}
+                      {current.tiktok_followers != null && `${current.tiktok_followers.toLocaleString()} on TikTok · `}
                       {current.posts != null && `${current.posts} posts · `}
                       {current.is_private ? "private" : "public"}
                     </div>
@@ -192,37 +197,60 @@ function Prospects() {
   );
 }
 
-/** A student found by hand. They join the list qualified, so Write openers drafts their first message. */
-function AddStudent({ onClose }: { onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const [handle, setHandle] = useState("");
-  const [why, setWhy] = useState("");
-  // A handle, @handle or a profile link.
-  const username = handle
+/** Links to whichever profiles the student has. */
+function ProfileLinks({ p }: { p: Prospect }) {
+  const link = "text-[12px] text-secondary hover:text-ink inline-flex items-center gap-1";
+  return (
+    <span className="inline-flex items-center gap-3">
+      {p.ig_username && <a href={`https://instagram.com/${p.ig_username}`} target="_blank" rel="noreferrer" className={link}>Instagram <Icon name="external" className="w-3.5 h-3.5" /></a>}
+      {p.tiktok_username && <a href={`https://www.tiktok.com/@${p.tiktok_username}`} target="_blank" rel="noreferrer" className={link}>TikTok <Icon name="external" className="w-3.5 h-3.5" /></a>}
+    </span>
+  );
+}
+
+// A handle, @handle or a profile link, for either platform.
+const toHandle = (value: string, host: "instagram" | "tiktok") =>
+  value
     .trim()
-    .replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "")
+    .replace(host === "instagram" ? /^(https?:\/\/)?(www\.)?instagram\.com\//i : /^(https?:\/\/)?(www\.)?tiktok\.com\/@?/i, "")
     .replace(/[/?#].*$/, "")
     .replace(/^@/, "")
     .toLowerCase();
-  const valid = /^[a-z0-9._]{1,30}$/.test(username);
+const isHandle = (h: string) => /^[a-z0-9._]{1,30}$/.test(h);
+
+/** A student found by hand, on Instagram, TikTok or both. They join the list qualified, so Write openers drafts their first message. */
+function AddStudent({ onClose }: { onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [ig, setIg] = useState("");
+  const [tt, setTt] = useState("");
+  const [why, setWhy] = useState("");
+  const igHandle = toHandle(ig, "instagram");
+  const ttHandle = toHandle(tt, "tiktok");
+  const igOk = !ig.trim() || isHandle(igHandle);
+  const ttOk = !tt.trim() || isHandle(ttHandle);
+  const ready = (!!igHandle || !!ttHandle) && igOk && ttOk;
+  const shown = igHandle || ttHandle;
 
   const add = useMutation({
     mutationFn: async (e: FormEvent) => {
       e.preventDefault();
       const { error } = await supabase.from("prospects").insert({
-        ig_username: username,
+        platform: igHandle ? "instagram" : "tiktok",
+        ig_username: igHandle || null,
+        tiktok_username: ttHandle || null,
         fit: "good",
         fit_reason: why.trim() || "Added by the team.",
         stage: "qualified",
         source: "manual",
       });
-      if (error) throw new Error(error.code === "23505" ? `@${username} is already in the list. Search for them above.` : error.message);
-      return username;
+      if (error) throw new Error(error.code === "23505" ? `@${shown} is already in the list. Search for them above.` : error.message);
+      return shown;
     },
     onSuccess: (name) => {
       toast.success(`Added @${name}. Press Write openers to draft their first message.`);
       void queryClient.invalidateQueries({ queryKey: ["prospects"] });
-      setHandle("");
+      setIg("");
+      setTt("");
       setWhy("");
       onClose();
     },
@@ -234,14 +262,15 @@ function AddStudent({ onClose }: { onClose: () => void }) {
       <form onSubmit={(e) => add.mutate(e)} className="space-y-3">
         <div className="text-[14px] font-medium text-ink">Add a student</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input className="input" placeholder="Instagram handle or profile link" autoComplete="off" autoCapitalize="none" spellCheck={false} value={handle} onChange={(e) => setHandle(e.target.value)} />
-          <input className="input" placeholder="Why them (optional): runs the travel society, say" value={why} onChange={(e) => setWhy(e.target.value)} />
+          <input className="input" placeholder="Instagram handle or link" autoComplete="off" autoCapitalize="none" spellCheck={false} value={ig} onChange={(e) => setIg(e.target.value)} />
+          <input className="input" placeholder="TikTok handle or link" autoComplete="off" autoCapitalize="none" spellCheck={false} value={tt} onChange={(e) => setTt(e.target.value)} />
         </div>
-        <div className="text-[12px] text-muted">The engine only ever messages students in this list, and only once you approve each message in the Queue. People staff message from the Instagram app, and everyone else in the inbox, are left alone.</div>
-        <div className="flex items-center gap-2">
-          <Btn type="submit" variant="primary" disabled={!valid || add.isPending}>Add</Btn>
+        <input className="input" placeholder="Why them (optional): runs the travel society, say" value={why} onChange={(e) => setWhy(e.target.value)} />
+        <div className="text-[12px] text-muted">Either one, or both. Only students in this list are ever messaged, and every message is approved in the Queue first.</div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Btn type="submit" variant="primary" disabled={!ready || add.isPending}>Add</Btn>
           <Btn type="button" variant="ghost" onClick={onClose}>Cancel</Btn>
-          {handle.trim() && !valid && <span className="text-[12px] text-danger">That doesn't look like an Instagram handle.</span>}
+          {(!igOk || !ttOk) && <span className="text-[12px] text-danger">{!igOk ? "That doesn't look like an Instagram handle." : "That doesn't look like a TikTok handle."}</span>}
         </div>
       </form>
     </Panel>

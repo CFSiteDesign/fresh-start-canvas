@@ -5,7 +5,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "@/components/desk/shell";
 import { Avatar, Btn, Empty, Headline, Panel, Pending, Segmented, Skeleton, SkeletonInline, Tag, cn, toast } from "@/components/desk/kit";
-import { capLabel, shortDate, timeAgo, type Prospect, type QueueItem } from "@/lib/desk";
+import { capLabel, handleOf, shortDate, timeAgo, type Prospect, type QueueItem } from "@/lib/desk";
 import { useAuth } from "@/lib/auth";
 import { useLiveTables } from "@/lib/realtime";
 
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_desk/queue")({
   component: Queue,
 });
 
-type Row = QueueItem & { prospects: Pick<Prospect, "ig_username" | "full_name" | "profile_pic_url" | "fit_reason"> | null };
+type Row = QueueItem & { prospects: Pick<Prospect, "platform" | "ig_username" | "tiktok_username" | "followers" | "tiktok_followers" | "full_name" | "profile_pic_url" | "fit_reason"> | null };
 
 const TABS = [
   ["draft", "Waiting for you", "Drafts, not sent yet. Approve, edit or drop each one."],
@@ -38,7 +38,7 @@ function Queue() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("dm_queue")
-        .select("*, prospects(ig_username, full_name, profile_pic_url, fit_reason)")
+        .select("*, prospects(platform, ig_username, tiktok_username, followers, tiktok_followers, full_name, profile_pic_url, fit_reason)")
         .eq("status", tab)
         .order(tab === "sent" ? "sent_at" : "created_at", { ascending: tab !== "sent" })
         .limit(200);
@@ -112,9 +112,10 @@ function Queue() {
             return (
               <Panel key={row.id}>
                 <div className="flex items-center gap-3 px-4 h-12 border-b border-line">
-                  <Avatar name={row.prospects?.full_name || row.prospects?.ig_username} src={row.prospects?.profile_pic_url} size={28} />
+                  <Avatar name={row.prospects?.full_name || (row.prospects ? handleOf(row.prospects).handle : null)} src={row.prospects?.profile_pic_url} size={28} />
                   <div className="min-w-0 flex-1 text-[13.5px] truncate">
-                    <span className="font-medium text-ink">@{row.prospects?.ig_username ?? "unknown"}</span>
+                    <span className="font-medium text-ink">@{row.prospects ? handleOf(row.prospects).handle || "unknown" : "unknown"}</span>
+                    {row.prospects && <span className="ml-1.5 text-[11px] text-muted">on {handleOf(row.prospects).label}</span>}
                     {row.prospects?.full_name && <span className="ml-2 text-secondary">{row.prospects.full_name}</span>}
                   </div>
                   <Tag tone={row.kind === "reply" ? "magenta" : row.kind === "followup" ? "gold" : "violet"}>{row.kind === "opener" ? "First message" : row.kind === "followup" ? "Follow-up" : "Reply"}</Tag>

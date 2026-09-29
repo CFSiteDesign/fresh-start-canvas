@@ -114,6 +114,19 @@ export async function queueJob(kind: Job["kind"], params: Record<string, unknown
   if (error) throw error;
 }
 
+/** The handle to show and link for a prospect, whichever platform they're on (Instagram, TikTok or both). */
+export function handleOf(p: Pick<Prospect, "platform" | "ig_username" | "tiktok_username" | "followers" | "tiktok_followers">) {
+  const tiktok = p.platform === "tiktok" || (!p.ig_username && !!p.tiktok_username);
+  const handle = (tiktok ? p.tiktok_username : p.ig_username) ?? p.ig_username ?? p.tiktok_username ?? "";
+  return {
+    handle,
+    tiktok,
+    label: tiktok ? "TikTok" : "Instagram",
+    followers: tiktok ? p.tiktok_followers : p.followers,
+    url: tiktok ? `https://www.tiktok.com/@${handle}` : `https://instagram.com/${handle}`,
+  };
+}
+
 export function splitList(value: string): string[] {
   return value
     .split(/[,\n]/)
