@@ -149,8 +149,8 @@ class Worker:
 
     def fill_in(self, p: dict) -> dict:
         """A student added by hand arrives as just a handle: read their profile first, so the opener is about them."""
-        if p.get("source") != "manual" or p.get("ig_user_id") or self.ig is None or not self.ensure_connected():
-            return p
+        if p.get("source") != "manual" or not p.get("ig_username") or p.get("ig_user_id") or self.ig is None or not self.ensure_connected():
+            return p  # the look-up reads Instagram; a TikTok-only student is drafted from what's in the desk
         info = self.ig.profile(p["ig_username"])
         fields = {
             "ig_user_id": info["user_id"],

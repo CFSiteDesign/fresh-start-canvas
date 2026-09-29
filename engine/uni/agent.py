@@ -164,6 +164,14 @@ def run_sourcing(client: anthropic.Anthropic, ig: IG, db: DB, job: dict) -> str:
 
 # Opener --------------------------------------------------------------------
 
+def where_to_message(prospect: dict) -> tuple[str, str, int | None]:
+    """The platform, handle and follower count to write for: TikTok when that's the student's channel, else Instagram."""
+    tiktok = prospect.get("platform") == "tiktok" or (not prospect.get("ig_username") and bool(prospect.get("tiktok_username")))
+    if tiktok:
+        return "TikTok", prospect.get("tiktok_username") or "", prospect.get("tiktok_followers")
+    return "Instagram", prospect.get("ig_username") or "", prospect.get("followers")
+
+
 def draft_opener(client: anthropic.Anthropic, db: DB, prospect: dict) -> str:
     uni = prospect.get("universities") or {}
     system = prompts.OPENER_SYSTEM.format(
@@ -171,8 +179,10 @@ def draft_opener(client: anthropic.Anthropic, db: DB, prospect: dict) -> str:
         voice=prompts.VOICE,
         sender_name=db.setting("sender_name", "Kyle"),
     )
+    platform, handle, followers = where_to_message(prospect)
     user = (
-        f"Handle: @{prospect['ig_username']}\nName: {prospect.get('full_name') or ''}\n"
+        f"Platform: {platform}\nHandle: @{handle}\nName: {prospect.get('full_name') or ''}\n"
+        f"Followers on {platform}: {followers if followers is not None else 'unknown'}\n"
         f"University: {uni.get('name') or ''} {uni.get('city') or ''}\n"
         f"Bio: {prospect.get('bio') or ''}\nWhy they fit: {prospect.get('fit_reason') or ''}\n"
         f"Signals: {dumps(prospect.get('signals') or {})}\n"
@@ -184,7 +194,7 @@ def draft_opener(client: anthropic.Anthropic, db: DB, prospect: dict) -> str:
         if not problem:
             return body
         user += f"\n\nYour last draft was rejected: {problem}. Try again."
-    raise ValueError(f"could not write a valid opener for @{prospect['ig_username']}")
+    raise ValueError(f"could not write a valid opener for @{handle}")
 
 
 # Triage --------------------------------------------------------------------

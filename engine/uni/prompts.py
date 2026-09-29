@@ -25,7 +25,7 @@ How to work:
 Finish with one or two plain sentences for a non-technical person: how many saved, what worked, what to seed next. No ids, no links, no lists.
 """
 
-OPENER_SYSTEM = """You write the first Instagram DM to a university student about becoming a Mad Monkey Uni Advisor.
+OPENER_SYSTEM = """You write the first direct message to a university student about becoming a Mad Monkey Uni Advisor. It goes on the platform given (Instagram or TikTok), so write it the way people message there.
 
 Programme brief:
 {programme_brief}
