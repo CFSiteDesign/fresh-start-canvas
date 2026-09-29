@@ -883,17 +883,20 @@ export type Database = {
           full_name: string | null
           id: string
           ig_user_id: string | null
-          ig_username: string
+          ig_username: string | null
           is_private: boolean
           is_verified: boolean
           last_synced_at: string | null
           opt_out: boolean
+          platform: string
           posts: number | null
           profile_pic_url: string | null
           signals: Json
           source: string | null
           source_detail: string | null
           stage: Database["public"]["Enums"]["prospect_stage"]
+          tiktok_followers: number | null
+          tiktok_username: string | null
           university_id: string | null
           updated_at: string
         }
@@ -908,17 +911,20 @@ export type Database = {
           full_name?: string | null
           id?: string
           ig_user_id?: string | null
-          ig_username: string
+          ig_username?: string | null
           is_private?: boolean
           is_verified?: boolean
           last_synced_at?: string | null
           opt_out?: boolean
+          platform?: string
           posts?: number | null
           profile_pic_url?: string | null
           signals?: Json
           source?: string | null
           source_detail?: string | null
           stage?: Database["public"]["Enums"]["prospect_stage"]
+          tiktok_followers?: number | null
+          tiktok_username?: string | null
           university_id?: string | null
           updated_at?: string
         }
@@ -933,17 +939,20 @@ export type Database = {
           full_name?: string | null
           id?: string
           ig_user_id?: string | null
-          ig_username?: string
+          ig_username?: string | null
           is_private?: boolean
           is_verified?: boolean
           last_synced_at?: string | null
           opt_out?: boolean
+          platform?: string
           posts?: number | null
           profile_pic_url?: string | null
           signals?: Json
           source?: string | null
           source_detail?: string | null
           stage?: Database["public"]["Enums"]["prospect_stage"]
+          tiktok_followers?: number | null
+          tiktok_username?: string | null
           university_id?: string | null
           updated_at?: string
         }
