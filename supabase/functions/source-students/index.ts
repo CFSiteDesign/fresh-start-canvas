@@ -1,24 +1,32 @@
 // Find students for a university WITHOUT logging into Instagram.
 //
-// POST { university_id, platforms?: ("instagram"|"tiktok")[], target?: number }  (team login)
+// POST { university_id }  (team login)  -> { ok, job_id, started }
 //
-// Two steps, both from public data:
-//   1. Web search (Claude with the web_search server tool) finds candidate Instagram and TikTok accounts for
-//      the university: student-run society and committee accounts, and students with a following.
-//   2. The same Apify profile scrapers the influencer CRM uses (apify/instagram-profile-scraper,
-//      clockworks/tiktok-profile-scraper) read each handle's real follower count and name.
-// Confirmed accounts are saved as prospects at stage "sourced" for a person to review on the Prospects page.
-// Nothing here touches Instagram's own login: no account, no session, no ban risk.
+// Runs in the background and reports on the jobs row (kind "source"), which the Universities page shows live:
+//   1. Candidates, two ways at once:
+//      - web search (Claude with the web_search server tool) over public pages: student society, committee and
+//        student-creator accounts on TikTok and Instagram, TikTok first;
+//      - Instagram location tags (apify/instagram-scraper): recent posts tagged at the campus, and who posted them.
+//   2. Real follower counts from the same Apify profile scrapers the influencer CRM uses
+//      (apify/instagram-profile-scraper, clockworks/tiktok-profile-scraper), one batch run per platform.
+//   3. Only accounts with at least 5,000 followers are kept, aiming for 75% TikTok (settings min_followers and
+//      tiktok_share override), saved as prospects at stage "sourced" for a person to review.
+// Nothing here touches Instagram's own login: no account, no session.
 
 import Anthropic from "npm:@anthropic-ai/sdk@0.71.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-import { guessFit, parseCandidates, readProfile, type Candidate, type Platform } from "./parse.ts";
+import { cleanHandle, indexProfiles, isLocationUrl, ownersFromPosts, parseCandidates, pickLeads, placeUrls, valid, type Candidate, type Platform } from "./parse.ts";
 
 const MODEL = "claude-sonnet-5";
-const IG_ACTOR = "apify~instagram-profile-scraper";
-const TT_ACTOR = "clockworks~tiktok-profile-scraper";
-const MAX_CANDIDATES = 14; // keep the whole run inside the function's time budget
+const IG_PROFILE = "apify~instagram-profile-scraper";
+const TT_PROFILE = "clockworks~tiktok-profile-scraper";
+const IG_SCRAPER = "apify~instagram-scraper"; // location tags
+const LEADS_PER_RUN = 12;
+const WEB_CANDIDATES = 24; // checked against follower counts, most won't make 5,000
+const LOCATION_OWNERS = 20;
+const DEFAULT_MIN_FOLLOWERS = 5000;
+const DEFAULT_TIKTOK_SHARE = 0.75;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -28,56 +36,51 @@ const cors = {
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") });
 
+type Uni = Record<string, unknown> & { id: string; name: string };
+type Found = Candidate & { via: "web" | "location" };
+
 // Web search ----------------------------------------------------------------
 
-async function discover(uni: Record<string, unknown>, platforms: Platform[], target: number): Promise<Candidate[]> {
+async function discoverOnWeb(uni: Uni, minFollowers: number, tiktokShare: number): Promise<Found[]> {
   const place = [uni.city, uni.country].filter(Boolean).join(", ");
   const seeds = [
     ...((uni.ig_handles as string[]) ?? []).map((h) => `@${h}`),
     ...((uni.hashtags as string[]) ?? []).map((h) => `#${h}`),
   ].join(", ");
+  const tiktok = Math.round(WEB_CANDIDATES * tiktokShare);
   const system = `You find candidate social accounts to invite to Mad Monkey's university ambassador programme, using web search over PUBLIC pages only. You never log in to anything.
 
-Good candidates for ${uni.name}${place ? ` (${place})` : ""}:
-- Student-run society and club accounts (travel, snow, surf, outdoors, ski, backpacking, socials), student union and hall accounts. One committee member can bring a whole society.
-- Named students on committee or social-secretary pages, and student creators with a following who post about student life, travel or nightlife at this university.
-Skip official university/marketing accounts, businesses, private accounts you cannot see, and anyone who looks under 18 or already reps a hostel or travel brand.
+We only want accounts with a real following: ${minFollowers.toLocaleString()} followers or more. Good candidates for ${uni.name}${place ? ` (${place})` : ""}:
+- Students at this university who create content (student life, travel, nightlife, lifestyle) with a following, and student-run society accounts (travel, snow, surf, outdoors, socials) with a following.
+- Skip official university or marketing accounts, businesses, anyone who looks under 18, and anyone already repping a hostel or travel brand.
 
-Search ${platforms.join(" and ")}. Look at student union pages, society directories, linktrees, freshers pages and public listings, and pull the real handles off them. Prefer accounts you can point to a public source for.
+TikTok matters most: find about ${tiktok} TikTok accounts and about ${WEB_CANDIDATES - tiktok} Instagram accounts. Look at student union pages, society directories, linktrees, freshers pages, "best student creators at ..." lists and public listings, and pull the real handles off them.
 
-Return ONLY a JSON array (no prose, no code fence) of up to ${target} objects, most promising first:
-[{"platform":"instagram"|"tiktok","handle":"the_handle_without_@","name":"account or person name if known","reason":"one short line on why they fit","source_url":"the public page you found them on"}]
-Use only the platforms in this list: ${platforms.join(", ")}. If you find nothing solid, return [].`;
-
-  const user = `University: ${uni.name}${(uni.short_name as string) ? ` (${uni.short_name})` : ""}\nPlace: ${place || "unknown"}\nKnown seed accounts/hashtags: ${seeds || "none"}\n\nFind up to ${target} candidate ${platforms.join(" and ")} accounts.`;
+Return ONLY a JSON array (no prose, no code fence), most promising first:
+[{"platform":"tiktok"|"instagram","handle":"the_handle_without_@","name":"account or person name if known","reason":"one short line on why they fit","source_url":"the public page you found them on"}]
+If you find nothing solid, return [].`;
+  const user = `University: ${uni.name}${uni.short_name ? ` (${uni.short_name})` : ""}\nPlace: ${place || "unknown"}\nKnown seed accounts/hashtags: ${seeds || "none"}\n\nFind about ${tiktok} TikTok and ${WEB_CANDIDATES - tiktok} Instagram candidates.`;
 
   const tools = [{ type: "web_search_20260209", name: "web_search", max_uses: 8 }] as unknown as Anthropic.Tool[];
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: user }];
   let text = "";
   for (let turn = 0; turn < 6; turn++) {
-    const resp = await anthropic.messages.create({
-      model: MODEL,
-      max_tokens: 4000,
-      system,
-      tools,
-      thinking: { type: "disabled" },
-      messages,
-    } as Anthropic.MessageCreateParamsNonStreaming);
+    const resp = await anthropic.messages.create({ model: MODEL, max_tokens: 4000, system, tools, thinking: { type: "disabled" }, messages } as Anthropic.MessageCreateParamsNonStreaming);
     messages.push({ role: "assistant", content: resp.content });
     text = resp.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("");
-    if (resp.stop_reason === "pause_turn") continue; // server tool wants to keep going
+    if (resp.stop_reason === "pause_turn") continue; // the server tool wants to keep going
     break;
   }
-  return parseCandidates(text, platforms, MAX_CANDIDATES);
+  return parseCandidates(text, ["tiktok", "instagram"], WEB_CANDIDATES).map((c) => ({ ...c, via: "web" as const }));
 }
 
 // Apify ----------------------------------------------------------------------
 
-async function runApify(actor: string, token: string, input: unknown, timeoutMs = 100000): Promise<Record<string, unknown>[]> {
+async function runApify(actor: string, token: string, input: unknown, timeoutSecs = 100): Promise<Record<string, unknown>[]> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), (timeoutSecs + 15) * 1000);
   try {
-    const res = await fetch(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?token=${token}&timeout=90`, {
+    const res = await fetch(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?token=${token}&timeout=${timeoutSecs}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
@@ -90,23 +93,23 @@ async function runApify(actor: string, token: string, input: unknown, timeoutMs 
   }
 }
 
-async function enrich(c: Candidate, token: string): Promise<{ followers: number | null; name: string | null }> {
-  try {
-    const items =
-      c.platform === "instagram"
-        ? await runApify(IG_ACTOR, token, { usernames: [c.handle] })
-        : await runApify(TT_ACTOR, token, {
-            profiles: [c.handle],
-            resultsPerPage: 1,
-            shouldDownloadVideos: false,
-            shouldDownloadCovers: false,
-            shouldDownloadSubtitles: false,
-            shouldDownloadSlideshowImages: false,
-          });
-    return readProfile(c.platform, items?.[0]);
-  } catch (_e) {
-    return { followers: null, name: null };
+/** Who posted at the campus recently, from its Instagram location tag. */
+async function discoverAtLocation(uni: Uni, token: string): Promise<Found[]> {
+  const query = String(uni.location_query ?? "").trim();
+  const recent = { resultsType: "posts", resultsLimit: 60, onlyPostsNewerThan: "6 months" };
+  let items: Record<string, unknown>[];
+  if (isLocationUrl(query)) {
+    items = await runApify(IG_SCRAPER, token, { ...recent, directUrls: [query] });
+  } else {
+    const search = [query || uni.name, uni.city].filter(Boolean).join(" ");
+    items = await runApify(IG_SCRAPER, token, { ...recent, search, searchType: "place", searchLimit: 2 });
+    // Some runs return the places themselves; read their posts in a second pass.
+    if (!ownersFromPosts(items, 1).length) {
+      const urls = placeUrls(items, 2);
+      if (urls.length) items = await runApify(IG_SCRAPER, token, { ...recent, directUrls: urls });
+    }
   }
+  return ownersFromPosts(items, LOCATION_OWNERS).map((handle) => ({ platform: "instagram" as const, handle, reason: "Posts from campus (Instagram location tag)", via: "location" as const }));
 }
 
 // Handler --------------------------------------------------------------------
@@ -124,90 +127,130 @@ Deno.serve(async (req) => {
     const apify = Deno.env.get("APIFY_TOKEN");
     if (!apify) return json({ error: "The follower lookup isn't set up yet. Add APIFY_TOKEN in the project's secrets." }, 400);
 
-    const body = (await req.json().catch(() => ({}))) as { university_id?: string; platforms?: string[]; target?: number };
+    const body = (await req.json().catch(() => ({}))) as { university_id?: string };
     if (!body.university_id) return json({ error: "Which university?" }, 400);
-    const target = Math.min(Math.max(Number(body.target) || 12, 1), MAX_CANDIDATES);
-    const platforms: Platform[] = (Array.isArray(body.platforms) ? body.platforms : ["instagram", "tiktok"]).filter((p): p is Platform => p === "instagram" || p === "tiktok");
-    if (!platforms.length) platforms.push("instagram", "tiktok");
-
     const { data: uni } = await supabase.from("universities").select("*").eq("id", body.university_id).maybeSingle();
     if (!uni) return json({ error: "No university by that id." }, 404);
 
-    const { data: jobRow } = await supabase.from("jobs").insert({ kind: "source", status: "running", params: { university_id: uni.id, platforms }, requested_by: userId }).select("id").single();
-    const jobId = jobRow?.id as string | undefined;
-    const finish = async (status: string, summary: string) => {
-      if (jobId) await supabase.from("jobs").update({ status, summary, finished_at: new Date().toISOString() }).eq("id", jobId);
-    };
+    const { data: running } = await supabase.from("jobs").select("id, created_at").eq("kind", "source").eq("status", "running").contains("params", { university_id: uni.id }).gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString()).limit(1);
+    if (running?.length) return json({ error: `Already searching ${uni.short_name || uni.name}. It takes a few minutes.` }, 409);
 
-    let candidates: Candidate[];
-    try {
-      candidates = await discover(uni, platforms, target);
-    } catch (e) {
-      await finish("failed", `Couldn't search the web: ${String(e).slice(0, 200)}`);
-      return json({ error: "The web search failed. Try again." }, 500);
-    }
-    if (!candidates.length) {
-      await finish("done", "Found nothing this time. Add a seed account or two and try again.");
-      return json({ ok: true, found: 0, added: 0, skipped: 0, summary: "Found nothing this time." });
-    }
+    const { data: jobRow } = await supabase.from("jobs").insert({ kind: "source", status: "running", params: { university_id: uni.id }, requested_by: userId, started_at: new Date().toISOString() }).select("id").single();
+    const jobId = jobRow?.id as string;
 
-    // Skip anyone already in the CRM, on either handle.
-    const igHandles = candidates.filter((c) => c.platform === "instagram").map((c) => c.handle);
-    const ttHandles = candidates.filter((c) => c.platform === "tiktok").map((c) => c.handle);
-    const existing = new Set<string>();
-    if (igHandles.length) {
-      const { data } = await supabase.from("prospects").select("ig_username").in("ig_username", igHandles);
-      for (const r of data ?? []) if (r.ig_username) existing.add(`instagram:${r.ig_username}`);
-    }
-    if (ttHandles.length) {
-      const { data } = await supabase.from("prospects").select("tiktok_username").in("tiktok_username", ttHandles);
-      for (const r of data ?? []) if (r.tiktok_username) existing.add(`tiktok:${r.tiktok_username}`);
-    }
-    const fresh = candidates.filter((c) => !existing.has(`${c.platform}:${c.handle}`));
-
-    // Real follower counts from the same scrapers the influencer CRM uses, all at once.
-    const profiles = await Promise.all(fresh.map((c) => enrich(c, apify)));
-
-    const rows = fresh.map((c, i) => {
-      const p = profiles[i];
-      const followersLine = p.followers !== null ? `${p.followers.toLocaleString()} followers on ${c.platform === "instagram" ? "Instagram" : "TikTok"}` : `couldn't read the ${c.platform === "instagram" ? "Instagram" : "TikTok"} follower count`;
-      return {
-        platform: c.platform,
-        ig_username: c.platform === "instagram" ? c.handle : null,
-        tiktok_username: c.platform === "tiktok" ? c.handle : null,
-        full_name: p.name || c.name || null,
-        followers: c.platform === "instagram" ? p.followers : null,
-        tiktok_followers: c.platform === "tiktok" ? p.followers : null,
-        university_id: uni.id,
-        source: "web",
-        source_detail: c.source_url ?? null,
-        fit: guessFit(p.followers),
-        fit_reason: [c.reason, followersLine].filter(Boolean).join(". "),
-        stage: "sourced",
-        signals: { discovered_via: "web_search", source_url: c.source_url ?? null, reason: c.reason ?? null },
-      };
+    const work = findStudents(uni as Uni, apify, jobId).catch(async (e) => {
+      console.error(e);
+      await finish(jobId, "failed", `Something went wrong: ${String(e).slice(0, 200)}`);
     });
-
-    let added = 0;
-    if (rows.length) {
-      const { data, error } = await supabase.from("prospects").insert(rows).select("id");
-      if (error) {
-        await finish("failed", `Couldn't save the students: ${error.message.slice(0, 200)}`);
-        return json({ error: error.message }, 500);
-      }
-      added = data?.length ?? 0;
+    // Answer straight away and keep working; the Universities page follows the jobs row.
+    const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+    if (runtime?.waitUntil) {
+      runtime.waitUntil(work);
+      return json({ ok: true, job_id: jobId, started: true });
     }
-
-    const skipped = candidates.length - fresh.length;
-    const byPlatform = platforms.map((pl) => `${rows.filter((r) => r.platform === pl).length} on ${pl === "instagram" ? "Instagram" : "TikTok"}`).join(", ");
-    const summary = `Found ${added} to review (${byPlatform})${skipped ? `, ${skipped} already in the list` : ""}.`;
-    await finish("done", summary);
-    return json({ ok: true, found: candidates.length, added, skipped, summary });
+    await work;
+    return json({ ok: true, job_id: jobId, started: false });
   } catch (e) {
     console.error(e);
     return json({ error: String(e) }, 500);
   }
 });
+
+async function finish(jobId: string, status: string, summary: string) {
+  await supabase.from("jobs").update({ status, summary, finished_at: new Date().toISOString() }).eq("id", jobId);
+}
+
+async function setting<T>(key: string, fallback: T): Promise<T> {
+  const { data } = await supabase.from("settings").select("value").eq("key", key).maybeSingle();
+  return (data?.value ?? fallback) as T;
+}
+
+async function findStudents(uni: Uni, apify: string, jobId: string) {
+  const minFollowers = Number(await setting("min_followers", DEFAULT_MIN_FOLLOWERS)) || DEFAULT_MIN_FOLLOWERS;
+  const tiktokShare = Math.min(Math.max(Number(await setting("tiktok_share", DEFAULT_TIKTOK_SHARE)), 0), 1);
+
+  // 1. Candidates from the web and from the campus location tag, at the same time.
+  const [web, location] = await Promise.allSettled([discoverOnWeb(uni, minFollowers, tiktokShare), discoverAtLocation(uni, apify)]);
+  const found: Found[] = [];
+  const seen = new Set<string>();
+  for (const list of [web, location]) {
+    if (list.status !== "fulfilled") continue;
+    for (const c of list.value) {
+      const key = `${c.platform}:${c.handle}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      found.push(c);
+    }
+  }
+  const notes = [web.status === "rejected" ? "web search failed" : null, location.status === "rejected" ? "location tags couldn't be read" : null].filter(Boolean);
+  if (!found.length) {
+    await finish(jobId, notes.length ? "failed" : "done", notes.length ? `Found nothing: ${notes.join(", ")}.` : "Found nothing this time. Add a seed account or the campus location, then try again.");
+    return;
+  }
+
+  // 2. Skip anyone already in the list, on either handle.
+  const existing = new Set<string>();
+  const igAll = found.filter((c) => c.platform === "instagram").map((c) => c.handle);
+  const ttAll = found.filter((c) => c.platform === "tiktok").map((c) => c.handle);
+  if (igAll.length) for (const r of (await supabase.from("prospects").select("ig_username").in("ig_username", igAll)).data ?? []) if (r.ig_username) existing.add(`instagram:${r.ig_username}`);
+  if (ttAll.length) for (const r of (await supabase.from("prospects").select("tiktok_username").in("tiktok_username", ttAll)).data ?? []) if (r.tiktok_username) existing.add(`tiktok:${r.tiktok_username}`);
+  const fresh = found.filter((c) => !existing.has(`${c.platform}:${c.handle}`));
+
+  // 3. Real follower counts: one batch per platform, both at once.
+  const igHandles = fresh.filter((c) => c.platform === "instagram").map((c) => c.handle);
+  const ttHandles = fresh.filter((c) => c.platform === "tiktok").map((c) => c.handle);
+  const [igRun, ttRun] = await Promise.allSettled([
+    igHandles.length ? runApify(IG_PROFILE, apify, { usernames: igHandles }, 120) : Promise.resolve([]),
+    ttHandles.length ? runApify(TT_PROFILE, apify, { profiles: ttHandles, resultsPerPage: 1, shouldDownloadVideos: false, shouldDownloadCovers: false, shouldDownloadSubtitles: false, shouldDownloadSlideshowImages: false }, 120) : Promise.resolve([]),
+  ]);
+  const igIndex = indexProfiles("instagram", igRun.status === "fulfilled" ? igRun.value : []);
+  const ttIndex = indexProfiles("tiktok", ttRun.status === "fulfilled" ? ttRun.value : []);
+  const checked = fresh.map((c) => {
+    const p = (c.platform === "instagram" ? igIndex : ttIndex).get(cleanHandle(c.handle));
+    return { ...c, followers: p?.followers ?? null, name: p?.name || c.name || null };
+  });
+
+  // 4. Only real followings of 5,000+, aiming for 75% TikTok.
+  const leads = pickLeads(checked, LEADS_PER_RUN, minFollowers, tiktokShare);
+  const rows = leads.filter((l) => valid(l.handle)).map((l) => {
+    const where = l.platform === "instagram" ? "Instagram" : "TikTok";
+    return {
+      platform: l.platform,
+      ig_username: l.platform === "instagram" ? l.handle : null,
+      tiktok_username: l.platform === "tiktok" ? l.handle : null,
+      full_name: l.name,
+      followers: l.platform === "instagram" ? l.followers : null,
+      tiktok_followers: l.platform === "tiktok" ? l.followers : null,
+      university_id: uni.id,
+      source: l.via === "location" ? "location" : "web",
+      source_detail: l.via === "location" ? "Instagram location tag" : (l.source_url ?? null),
+      fit: (l.followers ?? 0) >= 20000 ? "strong" : "good",
+      fit_reason: [l.reason, `${(l.followers ?? 0).toLocaleString()} followers on ${where}`].filter(Boolean).join(". "),
+      stage: "sourced",
+      signals: { discovered_via: l.via === "location" ? "instagram_location_tag" : "web_search", source_url: l.source_url ?? null },
+    };
+  });
+  if (rows.length) {
+    const { error } = await supabase.from("prospects").insert(rows);
+    if (error) {
+      await finish(jobId, "failed", `Couldn't save the students: ${error.message.slice(0, 200)}`);
+      return;
+    }
+  }
+
+  const tt = rows.filter((r) => r.platform === "tiktok").length;
+  const ig = rows.length - tt;
+  const unread = checked.filter((c) => c.followers === null).length;
+  const small = checked.filter((c) => c.followers !== null && c.followers < minFollowers).length;
+  const parts = [
+    rows.length ? `Found ${rows.length} with ${minFollowers.toLocaleString()}+ followers (${tt} on TikTok, ${ig} on Instagram)` : `None of the ${checked.length} accounts checked had ${minFollowers.toLocaleString()}+ followers`,
+    small ? `${small} were under ${minFollowers.toLocaleString()}` : null,
+    unread ? `${unread} couldn't be read` : null,
+    fresh.length < found.length ? `${found.length - fresh.length} already in the list` : null,
+    notes.length ? notes.join(", ") : null,
+  ].filter(Boolean);
+  await finish(jobId, "done", `${parts.join(". ")}.`);
+}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...cors, "content-type": "application/json" } });
