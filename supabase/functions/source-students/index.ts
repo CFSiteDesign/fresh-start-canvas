@@ -17,7 +17,8 @@
 import Anthropic from "npm:@anthropic-ai/sdk@0.71.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-import { cleanHandle, indexProfiles, isLocationUrl, mentionedInPosts, ownersFromPosts, parseVerdicts, pickLeads, placeUrls, tiktokAccounts, uniSearch, valid, type Platform, type Profile } from "./parse.ts";
+import { EMPTY, runApify, secsUntil, shape, type Run } from "./apify.ts";
+import { countryCode, fromHashtag, indexProfiles, isLocationUrl, mentionedInPosts, ownersFromPosts, parseVerdicts, pickLeads, placeUrls, tiktokAccounts, uniSearch, valid, type Platform, type Profile } from "./parse.ts";
 
 const JUDGE_MODEL = "claude-haiku-4-5-20251001";
 const TT_SCRAPER = "clockworks~tiktok-scraper";
@@ -59,51 +60,30 @@ const VIA: Record<Via, { source: string; found: string }> = {
 
 // Apify ----------------------------------------------------------------------
 
-async function runApify(actor: string, token: string, input: unknown, timeoutSecs: number): Promise<Record<string, unknown>[]> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), (timeoutSecs + 10) * 1000);
-  try {
-    const res = await fetch(`https://api.apify.com/v2/acts/${actor}/run-sync-get-dataset-items?token=${token}&timeout=${timeoutSecs}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-      signal: controller.signal,
-    });
-    if (!res.ok) throw new Error(`${actor.split("~")[1]} HTTP ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}`);
-    const data = await res.json();
-    return Array.isArray(data) ? (data as Record<string, unknown>[]) : [];
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
-/** Seconds for an Apify run that has to be done by `until`, leaving a little room to read the result. */
-const secsUntil = (until: number, most: number) => Math.max(15, Math.min(most, Math.floor((until - Date.now()) / 1000) - 10));
-
-/** What a result set looks like, for the log: how many items, and the fields of the first one. */
-const shape = (items: Record<string, unknown>[]) => `${items.length} items${items[0] ? ` (fields: ${Object.keys(items[0]).slice(0, 12).join(", ")})` : ""}`;
 
 /** Who posted at the campus recently, from its Instagram location tag. Place results carry their posts inside. */
 async function postersAtCampus(uni: Uni, token: string, until: number, log: (line: string) => void): Promise<string[]> {
   const query = String(uni.location_query ?? "").trim();
-  const recent = { resultsType: "posts", resultsLimit: 60, onlyPostsNewerThan: "6 months" };
-  let items: Record<string, unknown>[];
+  const recent = { resultsType: "posts", resultsLimit: 40, onlyPostsNewerThan: "6 months" };
+  let run: Run;
   if (isLocationUrl(query)) {
-    items = await runApify(IG_SCRAPER, token, { ...recent, directUrls: [query] }, secsUntil(until, 60));
+    run = await runApify(IG_SCRAPER, token, { ...recent, directUrls: [query] }, secsUntil(until, 60));
+    log(`Instagram location page ${query}: ${shape(run)}`);
   } else {
     const search = [query || uni.name, uni.city].filter(Boolean).join(" ");
-    items = await runApify(IG_SCRAPER, token, { ...recent, search, searchType: "place", searchLimit: 2 }, secsUntil(until, 55));
-    log(`Instagram place search "${search}": ${shape(items)}`);
-    // Places that came back without their posts: read the location pages, if there's time.
-    if (!ownersFromPosts(items, 1).length) {
-      const urls = placeUrls(items, 2);
+    run = await runApify(IG_SCRAPER, token, { ...recent, search, searchType: "place", searchLimit: 1 }, secsUntil(until, 60));
+    log(`Instagram place search "${search}": ${shape(run)}`);
+    // A place that came back without its posts: read its location page, if there's time.
+    if (!ownersFromPosts(run.items, 1).length) {
+      const urls = placeUrls(run.items, 1);
       if (urls.length && until - Date.now() > 30_000) {
-        items = await runApify(IG_SCRAPER, token, { ...recent, directUrls: urls }, secsUntil(until, 50));
-        log(`Instagram location pages ${urls.join(" ")}: ${shape(items)}`);
+        run = await runApify(IG_SCRAPER, token, { ...recent, directUrls: urls }, secsUntil(until, 50));
+        log(`Instagram location page ${urls.join(" ")}: ${shape(run)}`);
       }
     }
   }
-  return ownersFromPosts(items, 30);
+  return ownersFromPosts(run.items, 30);
 }
 
 // Handler --------------------------------------------------------------------
@@ -195,11 +175,15 @@ async function findStudents(uni: Uni, apify: string, jobId: string) {
   // 1. Every search at once. Each one that fails is noted and the rest carry on.
   const until = started + FIND_MS;
   const igUrls = [...terms.tags.map((t) => `https://www.instagram.com/explore/tags/${t}/`), ...terms.seeds.map((h) => `https://www.instagram.com/${h}/`)];
+  // TikTok search ranks by country, so a UK uni searches from the UK.
+  const proxy = countryCode(uni.country);
+  const ttOptions = { ...TT_NO_DOWNLOADS, ...(proxy ? { proxyCountryCode: proxy } : {}) };
   const [ttSearch, ttTags, igPlace, igPosts] = await Promise.allSettled([
-    terms.queries.length ? runApify(TT_SCRAPER, apify, { searchQueries: terms.queries, searchSection: "Profile", maxProfilesPerQuery: 15, resultsPerPage: 1, ...TT_NO_DOWNLOADS }, secsUntil(until, 60)) : Promise.resolve([]),
-    terms.tags.length ? runApify(TT_SCRAPER, apify, { hashtags: terms.tags, resultsPerPage: 25, ...TT_NO_DOWNLOADS }, secsUntil(until, 60)) : Promise.resolve([]),
+    terms.queries.length ? runApify(TT_SCRAPER, apify, { searchQueries: terms.queries, searchSection: "/user", maxProfilesPerQuery: 15, resultsPerPage: 1, ...ttOptions }, secsUntil(until, 60)) : Promise.resolve(EMPTY),
+    terms.tags.length ? runApify(TT_SCRAPER, apify, { hashtags: terms.tags, resultsPerPage: 35, ...ttOptions }, secsUntil(until, 60)) : Promise.resolve(EMPTY),
     postersAtCampus(uni, apify, until, log),
-    igUrls.length ? runApify(IG_SCRAPER, apify, { directUrls: igUrls, resultsType: "posts", resultsLimit: 25, onlyPostsNewerThan: "6 months" }, secsUntil(until, 60)) : Promise.resolve([]),
+    // addParentData labels each post "hashtag" or "profile", so hashtag posts and seed-account posts can be told apart.
+    igUrls.length ? runApify(IG_SCRAPER, apify, { directUrls: igUrls, resultsType: "posts", resultsLimit: 25, onlyPostsNewerThan: "6 months", addParentData: true }, secsUntil(until, 60)) : Promise.resolve(EMPTY),
   ]);
   const failed = (r: PromiseSettledResult<unknown>) => (r.status === "rejected" ? String(r.reason).slice(0, 200) : null);
   const value = <T,>(r: PromiseSettledResult<T>, empty: T) => (r.status === "fulfilled" ? r.value : empty);
@@ -210,18 +194,18 @@ async function findStudents(uni: Uni, apify: string, jobId: string) {
     if (!candidates.has(key)) candidates.set(key, c);
   };
   for (const [run, via] of [[ttSearch, "tt_search"], [ttTags, "tt_tag"]] as const) {
-    const items = value(run, []);
-    const people = tiktokAccounts(items);
-    log(`TikTok ${via === "tt_search" ? "profile search" : "hashtags"}: ${failed(run) ?? `${shape(items)}, ${people.length} accounts`}`);
+    const got = value(run, EMPTY);
+    const people = tiktokAccounts(got.items);
+    log(`TikTok ${via === "tt_search" ? "profile search" : "hashtags"}: ${failed(run) ?? `${shape(got)}, ${people.length} accounts`}`);
     for (const p of people) add({ ...p, platform: "tiktok", via, detail: via === "tt_search" ? terms.queries.join(", ") : terms.tags.map((t) => `#${t}`).join(" ") });
   }
   const atCampus = value(igPlace, []);
   log(`Instagram location tag: ${failed(igPlace) ?? `${atCampus.length} people posting from campus`}`);
   for (const h of atCampus) add({ platform: "instagram", handle: h, via: "ig_place", detail: String(uni.location_query || uni.name), followers: null, name: null, bio: null, private: false, business: false, caption: null });
-  const posts = value(igPosts, []);
-  const tagPosts = posts.filter((p) => String(p.inputUrl ?? "").includes("/explore/tags/"));
-  const seedPosts = posts.filter((p) => !String(p.inputUrl ?? "").includes("/explore/tags/"));
-  const onTags = ownersFromPosts(tagPosts, 20);
+  const posts = value(igPosts, EMPTY);
+  const tagPosts = posts.items.filter(fromHashtag);
+  const seedPosts = posts.items.filter((p) => !fromHashtag(p));
+  const onTags = ownersFromPosts(tagPosts, 20).filter((h) => !terms.seeds.includes(h));
   const tagged = mentionedInPosts(seedPosts, 20, terms.seeds);
   log(`Instagram hashtags and seed accounts: ${failed(igPosts) ?? `${shape(posts)}, ${onTags.length} posting on the hashtags, ${tagged.length} tagged by the seed accounts`}`);
   for (const h of tagged) add({ platform: "instagram", handle: h, via: "ig_seed", detail: terms.seeds.map((s) => `@${s}`).join(" "), followers: null, name: null, bio: null, private: false, business: false, caption: null });
@@ -246,7 +230,7 @@ async function findStudents(uni: Uni, apify: string, jobId: string) {
   const igToCheck = [...candidates.values()].filter((c) => c.platform === "instagram").slice(0, IG_CHECK).map((c) => c.handle);
   if (igToCheck.length) {
     const runs = await Promise.allSettled(batches(igToCheck, BATCH).map((b) => runApify(IG_PROFILE, apify, { usernames: b }, secsUntil(started + COUNT_MS, 50))));
-    const items = runs.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+    const items = runs.flatMap((r) => (r.status === "fulfilled" ? r.value.items : []));
     const index = indexProfiles("instagram", items);
     for (const [handle, p] of index) {
       const c = candidates.get(`instagram:${handle}`);

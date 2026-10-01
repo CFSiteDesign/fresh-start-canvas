@@ -220,6 +220,24 @@ export function uniSearch(uni: { name: string; short_name?: string | null; city?
   return { core, short, queries, tags, seeds: splitWords(uni.ig_handles).slice(0, 6) };
 }
 
+/** Whether an Instagram Scraper result came from a hashtag page (a hashtag summary with its posts inside, or a
+ *  post labelled by addParentData), rather than from a seed account's profile. */
+export function fromHashtag(item: Item): boolean {
+  if (item?.dataSource === "hashtag") return true;
+  if (item?.dataSource === "profile") return false;
+  if (/\/explore\/tags\//.test(str(item?.inputUrl) || str(item?.url))) return true;
+  return typeof item?.postsCount === "number" && Array.isArray(item?.posts) && !item?.ownerUsername;
+}
+
+const COUNTRY: Record<string, string> = {
+  "united kingdom": "GB", uk: "GB", "great britain": "GB", britain: "GB", england: "GB", scotland: "GB", wales: "GB", "northern ireland": "GB",
+  ireland: "IE", australia: "AU", "new zealand": "NZ", "united states": "US", usa: "US", us: "US", canada: "CA",
+  netherlands: "NL", germany: "DE", france: "FR", spain: "ES", italy: "IT", singapore: "SG", vietnam: "VN", thailand: "TH",
+};
+
+/** The TikTok Scraper's proxy country for a university's country (so TikTok search ranks for that country), if known. */
+export const countryCode = (country: unknown): string | null => COUNTRY[String(country ?? "").trim().toLowerCase()] ?? null;
+
 // Claude's read on each account ----------------------------------------------
 
 export type Verdict = { keep: boolean; reason: string };
