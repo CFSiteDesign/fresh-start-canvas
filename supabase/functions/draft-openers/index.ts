@@ -108,7 +108,8 @@ async function draft(system: string, p: Prospect, deadline: number): Promise<str
     let resp: Anthropic.Message;
     try {
       resp = await anthropic.messages.create(
-        { model: MODEL, max_tokens: 400, system, thinking: { type: "disabled" }, messages: [{ role: "user", content: user }] } as Anthropic.MessageCreateParamsNonStreaming,
+        // Opus 5.5 always thinks ("disabled" is a 400); low effort keeps it quick, and max_tokens covers the thinking too.
+        { model: MODEL, max_tokens: 4000, system, output_config: { effort: "low" }, messages: [{ role: "user", content: user }] } as Anthropic.MessageCreateParamsNonStreaming,
         { timeout: Math.min(45_000, remaining), maxRetries: 0 },
       );
     } catch (e) {

@@ -225,11 +225,13 @@ async function converse(system: string, history: Anthropic.MessageParam[], ctx: 
   for (let step = 0; step < 14; step++) {
     const resp = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 1800,
+      // Opus 5.5 always thinks (thinking can't be disabled, a 400 since 1 Oct 2026); low effort keeps replies quick.
+      // The allowance covers the thinking as well as the reply.
+      max_tokens: 8000,
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       tools: TOOLS,
       messages: convo,
-      thinking: { type: "disabled" },
+      output_config: { effort: "low" },
     } as unknown as Anthropic.MessageCreateParamsNonStreaming);
     convo.push({ role: "assistant", content: resp.content });
 

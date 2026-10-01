@@ -232,7 +232,8 @@ ${mode === "talk"
 async function loop(model: string, system: string, messages: Anthropic.MessageParam[], tools: Anthropic.Tool[], dispatch: (n: string, i: Json) => Promise<unknown>, onPlan?: (p: { summary: string; steps: unknown[] }) => Promise<void>) {
   const convo = [...messages];
   for (let turn = 0; turn < 12; turn++) {
-    const resp = await anthropic.messages.create({ model, max_tokens: 2000, system, tools, messages: convo, ...(model === MODEL_TALK ? { thinking: { type: "disabled" } } : {}) } as Anthropic.MessageCreateParamsNonStreaming);
+    // Sonnet 5 (talk) can still run without thinking. Opus 5.5 (act) always thinks, so its allowance covers that too.
+    const resp = await anthropic.messages.create({ model, max_tokens: model === MODEL_TALK ? 2000 : 8000, system, tools, messages: convo, ...(model === MODEL_TALK ? { thinking: { type: "disabled" } } : {}) } as Anthropic.MessageCreateParamsNonStreaming);
     convo.push({ role: "assistant", content: resp.content });
     if (resp.stop_reason !== "tool_use") {
       return resp.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("").trim();
