@@ -110,7 +110,7 @@ function Queue() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <Headline title="Queue" sub={`First messages, written for you. Copy one, send it from TikTok or Instagram, then mark it sent.${counts ? ` ${counts.today} sent today.` : ""}`} />
-        <Segmented id="queue" value={tab} onChange={setTab} options={TABS.map(([k, l, t]) => ({ value: k, label: l, tip: t, count: counts?.tabs[k] }))} />
+        <Segmented id="queue" tour="queue-tabs" value={tab} onChange={setTab} options={TABS.map(([k, l, t]) => ({ value: k, label: l, tip: t, count: counts?.tabs[k] }))} />
       </div>
 
       {!rows ? (
@@ -146,7 +146,7 @@ function Queue() {
                   )}
                   {row.error && <div className={cn("text-[12.5px]", tab === "dropped" ? "text-secondary" : "text-danger")}>{row.error}</div>}
                   {tab === "dropped" && !row.error && <div className="text-[12.5px] text-secondary">Dropped.</div>}
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap" data-tour={tab === "to_send" && !blocked ? "send-actions" : undefined}>
                     {tab === "to_send" && !blocked && (
                       <>
                         <Btn onClick={() => copy(row)} disabled={over} tip="Copies the message, with your edits."><Icon name="copy" />Copy</Btn>

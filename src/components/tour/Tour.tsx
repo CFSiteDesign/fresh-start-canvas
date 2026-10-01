@@ -5,9 +5,14 @@ import { createPortal } from "react-dom";
 import { Btn, cn } from "@/components/desk/kit";
 import { useModal } from "@/components/tour/useModal";
 
+/** Desk pages a step can open. */
+export type TourRoute = "/" | "/universities" | "/prospects" | "/queue";
+
 export type TourStep = {
   /** Selector(s) for the thing to spotlight, tried in order. None, or none on screen: the card sits in the middle. */
   target?: string | readonly string[];
+  /** A page to open first (the host navigates there). The target is looked for again while the page fills in. */
+  route?: TourRoute;
   title: string;
   body: ReactNode;
   placement?: "right" | "left" | "top" | "bottom";
@@ -66,7 +71,7 @@ function place(rect: DOMRect | null, cardH: number, pref: TourStep["placement"])
 }
 
 /** Spotlight walkthrough. Esc skips; arrow keys, or Enter on the card, move; the rest of the page is inert while it's open. */
-export function Tour({ steps, label, onEnd, startAt = 0 }: { steps: TourStep[]; label: string; onEnd: (e: TourEnd) => void; startAt?: number }) {
+export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep[]; label: string; onEnd: (e: TourEnd) => void; startAt?: number; go?: ((route: TourRoute) => void) | undefined }) {
   const [i, setI] = useState(startAt);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [cardH, setCardH] = useState(200);
@@ -80,6 +85,7 @@ export function Tour({ steps, label, onEnd, startAt = 0 }: { steps: TourStep[]; 
   useModal(rootRef);
 
   // Scroll only when a step opens. Scrolling from the scroll listener can loop on a sticky rail.
+  // Returns whether the target was found.
   const measure = useCallback(
     (scroll: boolean) => {
       const el = findTarget(step?.target);
@@ -88,19 +94,32 @@ export function Tour({ steps, label, onEnd, startAt = 0 }: { steps: TourStep[]; 
       // A target that's still off screen is treated as no target: better a centred card than a spotlight on nothing.
       setRect(r && onScreen(r) ? r : null);
       if (cardRef.current) setCardH(cardRef.current.offsetHeight);
+      return !!el;
     },
     [step],
   );
 
-  useLayoutEffect(() => measure(true), [measure]);
+  // A step on another page opens that page first.
   useEffect(() => {
-    // Layout can still be settling (fonts, data, a route change) when a step opens.
-    const t = window.setTimeout(() => measure(true), 320);
+    const route = steps[i]?.route;
+    if (route && go) go(route);
+    // Only when the step changes: go can be a new function on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i]);
+
+  useLayoutEffect(() => {
+    measure(true);
+  }, [measure]);
+  useEffect(() => {
+    // Layout can still be settling (fonts, a route change) when a step opens, and a page's buttons arrive with
+    // its data, so look again a few times. It scrolls to the target until it has found it once, then follows it.
+    let found = false;
+    const timers = [120, 320, 700, 1200, 2000, 3000].map((t) => window.setTimeout(() => { found = measure(!found) || found; }, t));
     const on = () => measure(false);
     window.addEventListener("resize", on);
     window.addEventListener("scroll", on, true);
     return () => {
-      window.clearTimeout(t);
+      timers.forEach((t) => window.clearTimeout(t));
       window.removeEventListener("resize", on);
       window.removeEventListener("scroll", on, true);
     };

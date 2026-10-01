@@ -126,8 +126,8 @@ function Prospects() {
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <Headline title="Prospects" sub="Students Find students turned up or the team added. Only they get messages. Fit is a call in words, hover it for the reason." />
         <div className="flex items-center gap-2">
-          <Btn onClick={() => setAdding(!adding)} tip="A student you found yourself. Only students in this list can be messaged." tipAlign="right">Add a student</Btn>
-          <Btn variant="primary" onClick={() => draftAll.mutate()} disabled={draftAll.isPending || writing} tip="Writes a first message for each qualified student, for you to send from the app. Takes a minute or two." tipAlign="right">
+          <Btn data-tour="add-student" onClick={() => setAdding(!adding)} tip="A student you found yourself. Only students in this list can be messaged." tipAlign="right">Add a student</Btn>
+          <Btn variant="primary" data-tour="write-openers" onClick={() => draftAll.mutate()} disabled={draftAll.isPending || writing} tip="Writes a first message for each qualified student, for you to send from the app. Takes a minute or two." tipAlign="right">
             <Icon name="spark" />{draftAll.isPending || writing ? "Writing..." : "Write openers"}
           </Btn>
         </div>
@@ -136,7 +136,7 @@ function Prospects() {
       {adding && <AddStudent onClose={() => setAdding(false)} />}
 
       <div className="flex items-center gap-3 flex-wrap">
-        <Segmented id="prospects" value={view} onChange={setView} options={VIEWS.map(([v, l, t]) => ({ value: v, label: l, tip: t }))} />
+        <Segmented id="prospects" tour="prospect-views" value={view} onChange={setView} options={VIEWS.map(([v, l, t]) => ({ value: v, label: l, tip: t }))} />
         <select className="input w-auto" value={uni} onChange={(e) => setUni(e.target.value)}>
           <option value="">Every university</option>
           {unis?.map((u) => <option key={u.id} value={u.id}>{u.short_name || u.name}</option>)}
@@ -217,7 +217,7 @@ function Prospects() {
                   <Field label="Found via" value={current.source ? `${current.source}${current.source_detail ? ` (${current.source_detail})` : ""}` : null} />
                   <Field label="Added" value={timeAgo(current.created_at)} />
                 </div>
-                <label className="block">
+                <label className="block" data-tour="stage">
                   <span className="text-[12px] text-muted">Stage</span>
                   <select className="input mt-1" value={current.stage} onChange={(e) => { const stage = e.target.value as Stage; update.mutate({ id: current.id, patch: stage === "opted_out" ? { stage, opt_out: true } : { stage }, dropUnsent: stage === "opted_out" ? "Marked never contact." : stage === "declined" ? "Marked not a fit." : undefined }); }}>
                     {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}

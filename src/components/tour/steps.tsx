@@ -1,22 +1,30 @@
 import type { TourStep } from "@/components/tour/Tour";
 
-// Targets are selectors on things that are on screen almost everywhere (nav links, the assistant button). Where one can be missing, the step lists a fallback; if nothing is on
-// screen the card simply sits in the middle.
+// The desk walkthrough follows the work in order, on the real pages: Universities, Prospects, the Queue,
+// then the rest of the desk. A step with a route opens that page first. Targets are tried in order and fall
+// back to the rail link when the page has nothing to point at yet (no university, nothing to send); if
+// nothing is on screen the card simply sits in the middle.
 const nav = (path: string) => `aside nav a[href="${path}"]`;
+const at = (name: string) => `[data-tour="${name}"]`;
 
 export const DESK_STEPS: TourStep[] = [
-  { target: nav("/"), title: "Your desk", body: "Where everything stands today, and what needs you." },
+  { title: "How it works", body: "Find students on TikTok and Instagram, write their first message here, then send it yourself from the app. Nothing here logs into Instagram or TikTok, and nothing sends on its own." },
+  { route: "/universities", target: [at("add-uni"), nav("/universities")], placement: "bottom", title: "1. Add a university", body: "Its name, the city, and the campus as it's tagged on Instagram. Seed accounts like the student union and societies help too." },
+  { route: "/universities", target: [at("find-students"), nav("/universities")], title: "2. Find students", body: "Press Find students and give it a few minutes. It searches the web and posts tagged at the campus, checks real follower counts, and keeps students with 5,000+ followers, mostly on TikTok." },
+  { route: "/prospects", target: [at("prospect-views"), nav("/prospects")], placement: "bottom", title: "3. Review who it found", body: "New finds wait in To review. Open one, look at their profile, then Qualify them or mark them Not a fit. Only students on this list ever get a message." },
+  { route: "/prospects", target: [at("add-student"), nav("/prospects")], placement: "bottom", title: "Found someone yourself?", body: "Add a student with their TikTok or Instagram link. They go straight in as qualified." },
+  { route: "/prospects", target: [at("write-openers"), nav("/prospects")], placement: "bottom", title: "4. Write openers", body: "Writes a short first message for every qualified student, for the app they're on, signed by you. They land in the Queue in a minute or two." },
+  { route: "/queue", target: [at("send-actions"), at("queue-tabs"), nav("/queue")], title: "5. Send them yourself", body: "Edit it if you like, then Copy. Open TikTok or Instagram, paste it into a message from the Mad Monkey account and send. Then press Mark as sent." },
+  { route: "/prospects", target: [at("stage"), at("prospect-views"), nav("/prospects")], title: "6. Replies happen in the app", body: "Answer them there. When someone replies or says they're keen, change their stage here (Replied, then Interested) so everyone can see where they're at." },
+  { route: "/", target: [at("needs"), nav("/")], title: "Your desk", body: "Start here each day: what's left to send, who's waiting for a review, and who replied." },
+  { target: nav("/ambassadors"), title: "Ambassadors", body: "When a student's in, add them here. Their login and booking code are made for you." },
+  { target: nav("/demo"), title: "Ambassador view", body: "See the portal exactly as an ambassador does." },
   { target: nav("/concierge"), title: "Concierge", body: "Paste a traveller's DM and get a read plus a draft reply, with live prices and dates. It never makes a figure up." },
   { target: nav("/leads"), title: "Leads", body: "Every student an ambassador hands you, and any question the Concierge couldn't answer." },
   { target: nav("/facts"), title: "Facts", body: "What the Concierge is allowed to say. Prices and dates come live from the site, so you never type them." },
-  { target: nav("/ambassadors"), title: "Ambassadors", body: "Add someone and their booking code is made for you. Give them a login, then see who's active and read their chats." },
-  { target: nav("/demo"), title: "Ambassador view", body: "See the portal exactly as an ambassador does." },
-  { target: nav("/universities"), title: "Recruiting", body: "Add a uni and press Find students. It looks for students on TikTok and Instagram with 5,000+ followers." },
-  { target: nav("/prospects"), title: "Prospects", body: "Everyone it found, each with a fit call. Qualify the good ones, then press Write openers." },
-  { target: nav("/queue"), title: "Queue", body: "Their first messages, written for you. Copy one, send it from TikTok or Instagram, then mark it sent." },
-  { target: ['button[aria-label="Open AI Assistant"]', nav("/assistant")], placement: "left", title: "AI Assistant", body: "Ask anything about the data, or tell it what to do. It shows you a plan before it acts." },
-  { target: nav("/settings"), title: "Settings", body: "The recruiting pitch, who Find students keeps, and team logins." },
-  { target: '[data-tour="replay"]', title: "That's the lot", body: "Replay this any time from here." },
+  { target: ['button[aria-label="Open AI Assistant"]', nav("/assistant")], placement: "left", title: "AI Assistant", body: "Ask it anything, or tell it what to do: find students at a uni, write openers, mark someone as sent. It shows you a plan before it acts." },
+  { target: nav("/settings"), title: "Settings", body: "The programme in a paragraph, who to look for, the 5,000 follower minimum and TikTok share, and team logins." },
+  { target: at("replay"), title: "That's the lot", body: "Replay this any time from here." },
 ];
 
 /** `base` is where the portal lives: /portal for real, /demo for the example ambassador. */

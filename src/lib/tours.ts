@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 
-export type TourKey = "desk" | "portal";
+// "desk-flow" is the desk walkthrough since the engine went (1 Oct 2026); a new name so everyone sees it once.
+export type TourKey = "desk-flow" | "portal";
 
 // Replay buttons anywhere in the app fire this; the tour hosts listen for it.
 export const TOUR_EVENT = "uni:tour";

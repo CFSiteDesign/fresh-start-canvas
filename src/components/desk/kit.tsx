@@ -58,8 +58,9 @@ export function Section({ title, sub, right, children, className }: { title: str
   );
 }
 
-export function Panel({ children, className }: { children: ReactNode; className?: Maybe<string> }) {
-  return <div className={cn("panel", className)}>{children}</div>;
+/** `tour` names it for the walkthrough to point at (data-tour). */
+export function Panel({ children, className, tour }: { children: ReactNode; className?: Maybe<string>; tour?: Maybe<string> }) {
+  return <div className={cn("panel", className)} data-tour={tour ?? undefined}>{children}</div>;
 }
 
 export function PanelHeader({ title, right, tip }: { title: string; right?: ReactNode; tip?: Maybe<string> }) {
@@ -333,9 +334,9 @@ export function Icon({ name, className }: { name: string; className?: Maybe<stri
 }
 
 /** iOS style segmented control. The thumb slides between options. */
-export function Segmented<T extends string>({ value, onChange, options, id }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; tip?: Maybe<string>; count?: Maybe<number> }[]; id: string }) {
+export function Segmented<T extends string>({ value, onChange, options, id, tour }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; tip?: Maybe<string>; count?: Maybe<number> }[]; id: string; tour?: Maybe<string> }) {
   return (
-    <div className="seg-scroll">
+    <div className="seg-scroll" data-tour={tour ?? undefined}>
       <div className="seg" role="tablist">
         {options.map((o) => {
           const on = o.value === value;

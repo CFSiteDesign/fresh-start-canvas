@@ -134,7 +134,7 @@ function Universities() {
     <div className="space-y-10">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <Headline title="Universities" sub="Where the programme wants advisors. Find students searches the web for them on Instagram and TikTok." />
-        <Btn variant={open ? "outline" : "primary"} onClick={() => setOpen(!open)}><Icon name={open ? "stop" : "plus"} />{open ? "Close" : "Add a university"}</Btn>
+        <Btn variant={open ? "outline" : "primary"} onClick={() => setOpen(!open)} data-tour="add-uni"><Icon name={open ? "stop" : "plus"} />{open ? "Close" : "Add a university"}</Btn>
       </div>
 
       {open && (
@@ -187,7 +187,7 @@ function Universities() {
                       </div>
                     )}
                     <div className="flex gap-2">
-                      <Btn variant="primary" size="sm" onClick={() => find.mutate(u)} disabled={starting !== null || busy} tip="Finds students at this uni with 5,000+ followers, mostly on TikTok: from public web pages and posts tagged at the campus. They land on Prospects to review. Takes a few minutes."><Icon name="spark" className="w-3.5 h-3.5" />{starting === u.id || busy ? "Searching..." : "Find students"}</Btn>
+                      <Btn variant="primary" size="sm" data-tour="find-students" onClick={() => find.mutate(u)} disabled={starting !== null || busy} tip="Finds students at this uni with 5,000+ followers, mostly on TikTok: from public web pages and posts tagged at the campus. They land on Prospects to review. Takes a few minutes."><Icon name="spark" className="w-3.5 h-3.5" />{starting === u.id || busy ? "Searching..." : "Find students"}</Btn>
                       <Btn variant="ghost" size="sm" className="ml-auto" onClick={() => confirm(`Remove ${u.name}? Prospects stay, they just lose the link.`) && remove.mutate(u.id)}>Remove</Btn>
                     </div>
                   </div>

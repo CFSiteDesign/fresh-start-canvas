@@ -49,7 +49,8 @@ function useTourState(key: TourKey, eligible: boolean) {
 /** The desk. Ewan (and the admin test login, which greets as Ewan) gets the welcome act first; any other team login gets a plain welcome. */
 export function DeskTour() {
   const { session, role } = useAuth();
-  const { open, close, userId } = useTourState("desk", role === "team");
+  const { open, close, userId } = useTourState("desk-flow", role === "team");
+  const navigate = useNavigate();
   const [phase, setPhase] = useState<"intro" | "tour">("intro");
   const name = greetingName(session);
   const isEwan = name.toLowerCase() === "ewan";
@@ -69,7 +70,7 @@ export function DeskTour() {
       <EwanIntro
         name={name}
         onStart={(dontShow) => {
-          if (dontShow && userId) void markTourSeen("desk", userId);
+          if (dontShow && userId) void markTourSeen("desk-flow", userId);
           setPhase("tour");
         }}
         onSkip={(dontShow) => end({ finished: false, dontShow })}
@@ -77,7 +78,7 @@ export function DeskTour() {
     );
   }
   const steps = isEwan ? DESK_STEPS : [{ title: `Welcome, ${name}`, body: "A quick look round the desk." }, ...DESK_STEPS];
-  return <Tour steps={steps} label="Desk tour" onEnd={end} />;
+  return <Tour steps={steps} label="Desk tour" onEnd={end} go={(to) => void navigate({ to })} />;
 }
 
 /** The ambassador portal: a friendly, straight walkthrough. Team members viewing the portal get a preview of it.

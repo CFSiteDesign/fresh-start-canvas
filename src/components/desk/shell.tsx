@@ -90,7 +90,7 @@ export function Shell({ children, ready = true }: { children: ReactNode; ready?:
           </nav>
           <div className="shrink-0 px-2 lg:px-5 py-4 space-y-2">
             <Tip text="Take the tour" align="left" block>
-              <button type="button" data-tour="replay" onClick={() => startTour("desk")} aria-label="Take the tour" className="text-[12px] text-secondary hover:text-ink w-full flex items-center justify-center lg:justify-start gap-2"><Icon name="help" className="w-4 h-4 lg:hidden" /><span className="hidden lg:inline">Take the tour</span></button>
+              <button type="button" data-tour="replay" onClick={() => startTour("desk-flow")} aria-label="Take the tour" className="text-[12px] text-secondary hover:text-ink w-full flex items-center justify-center lg:justify-start gap-2"><Icon name="help" className="w-4 h-4 lg:hidden" /><span className="hidden lg:inline">Take the tour</span></button>
             </Tip>
             <Tip text="Sign out" align="left" block>
               <button type="button" onClick={signOut} aria-label="Sign out" className="text-[12px] text-muted hover:text-ink w-full flex items-center justify-center lg:justify-start"><Icon name="signout" className="w-4 h-4 lg:hidden" /><span className="hidden lg:inline">Sign out</span></button>

@@ -75,7 +75,7 @@ function Desk() {
       </Section>
 
       <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-6 items-start">
-        <Panel>
+        <Panel tour="needs">
           <PanelHeader title="Needs a person" tip="Sending and replying happen in the TikTok and Instagram apps, by a person." />
           {!data ? (
             <Pending query={overviewQ}><SkeletonLines rows={5} /></Pending>
