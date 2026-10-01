@@ -158,24 +158,32 @@ function Prospects() {
               {rows.map((r) => {
                 const h = handleOf(r);
                 return (
-                <button key={r.id} type="button" onClick={() => setSelected(r.id)} className={cn("row", selected === r.id && "selected")}>
+                // The handle is the row's button and its ::after covers the whole row, so a click anywhere picks the
+                // student; the account links and the tags sit above it (a link can't go inside a button).
+                <div key={r.id} className={cn("row relative", selected === r.id && "selected")}>
                   <Avatar name={r.full_name || h.handle} src={r.profile_pic_url} />
                   <div className="min-w-0 flex-1 py-2">
-                    <div className="text-[13.5px] text-ink truncate">
-                      <span className="font-medium">@{h.handle}</span>
-                      <span className="ml-1.5 text-[11px] text-muted">{h.label}</span>
-                      {r.full_name && <span className="ml-2 text-secondary">{r.full_name}</span>}
+                    {/* Handle and name; the name gives way first, the handle only if it's longer than the row. */}
+                    <div className="flex items-center min-w-0 text-[13.5px] text-ink">
+                      <button type="button" onClick={() => setSelected(r.id)} aria-pressed={selected === r.id} className="max-w-full shrink-0 truncate font-medium text-left after:absolute after:inset-0 after:content-['']">@{h.handle}</button>
+                      {r.full_name && <span className="ml-2 min-w-0 truncate text-secondary">{r.full_name}</span>}
                     </div>
-                    <div className="text-[12px] text-muted truncate">
-                      {r.universities?.short_name || r.universities?.name || "No university"}
-                      {h.followers != null && ` · ${h.followers.toLocaleString()} followers`}
-                      {r.fit_reason && ` · ${r.fit_reason}`}
+                    {/* Their accounts first, never cut off, then the details. */}
+                    <div className="flex items-center gap-2 min-w-0 text-[12px] text-muted">
+                      <AccountLinks p={r} />
+                      <span className="min-w-0 truncate">
+                        {r.universities?.short_name || r.universities?.name || "No university"}
+                        {h.followers != null && ` · ${h.followers.toLocaleString()} followers`}
+                        {r.fit_reason && ` · ${r.fit_reason}`}
+                      </span>
                     </div>
                   </div>
-                  {r.fit && <Tag tone={FIT_TONE[r.fit]} tip={r.fit_reason ?? undefined}>{FIT_LABEL[r.fit]}</Tag>}
-                  <Tag tone={STAGE_TONE[r.stage]} tip={STAGE_MEANING[r.stage]}>{STAGE_LABEL[r.stage]}</Tag>
-                  <span className="text-[12px] text-muted tabular-nums w-14 text-right">{timeAgo(r.created_at)}</span>
-                </button>
+                  <span className="relative z-[1] flex items-center gap-2 shrink-0" onClick={() => setSelected(r.id)}>
+                    {r.fit && <span className="hidden sm:contents"><Tag tone={FIT_TONE[r.fit]} tip={r.fit_reason ?? undefined}>{FIT_LABEL[r.fit]}</Tag></span>}
+                    <Tag tone={STAGE_TONE[r.stage]} tip={STAGE_MEANING[r.stage]}>{STAGE_LABEL[r.stage]}</Tag>
+                  </span>
+                  <span className="hidden sm:block text-[12px] text-muted tabular-nums w-14 text-right">{timeAgo(r.created_at)}</span>
+                </div>
                 );
               })}
             </div>
@@ -241,6 +249,24 @@ function Prospects() {
 }
 
 /** Links to whichever profiles the student has. */
+/** Their accounts, one click from the list: TikTok and/or Instagram (their main one first), opening in a new
+ *  tab. Sits above the row's button, so a click on it opens the account rather than picking the row. */
+function AccountLinks({ p }: { p: Prospect }) {
+  const tiktok = p.tiktok_username ? { label: "TikTok", handle: p.tiktok_username, url: `https://www.tiktok.com/@${p.tiktok_username}` } : null;
+  const instagram = p.ig_username ? { label: "Instagram", handle: p.ig_username, url: `https://instagram.com/${p.ig_username}` } : null;
+  const links = (handleOf(p).tiktok ? [tiktok, instagram] : [instagram, tiktok]).filter((l) => l !== null);
+  return (
+    <>
+      {links.map((l) => (
+        <a key={l.label} href={l.url} target="_blank" rel="noreferrer" title={`Open @${l.handle} on ${l.label}`} aria-label={`Open @${l.handle} on ${l.label}`} className="relative z-[1] shrink-0 inline-flex items-center gap-0.5 font-medium text-secondary hover:text-ink hover:underline underline-offset-2">
+          {l.label}
+          <Icon name="external" className="w-3 h-3" />
+        </a>
+      ))}
+    </>
+  );
+}
+
 function ProfileLinks({ p }: { p: Prospect }) {
   const link = "text-[12px] text-secondary hover:text-ink inline-flex items-center gap-1";
   return (
