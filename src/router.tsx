@@ -13,6 +13,8 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // Load a page's code as soon as a link to it is hovered or touched, so the click doesn't wait for it.
+    defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
   });
 

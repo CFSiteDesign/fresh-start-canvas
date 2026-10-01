@@ -82,18 +82,52 @@ export function pickLeads<T extends Account>(accounts: T[], target: number, minF
 
 export const isLocationUrl = (s: string): boolean => /instagram\.com\/explore\/locations\/\d+/i.test(String(s || ""));
 
-/** Accounts that posted at the place, most posts first. The university's own page is filtered out later by review. */
-export function ownersFromPosts(items: Record<string, unknown>[] | null | undefined, max: number): string[] {
-  const counts = new Map<string, number>();
+type Item = Record<string, unknown>;
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const obj = (v: unknown) => (v && typeof v === "object" ? (v as Item) : {});
+
+/** Every post in a scraper result: flat post items, and posts nested inside place results (`posts`). */
+export function postsIn(items: Item[] | null | undefined): Item[] {
+  const out: Item[] = [];
   for (const it of items ?? []) {
-    const owner = cleanHandle(String(it?.ownerUsername ?? ""));
+    if (!it || typeof it !== "object") continue;
+    if (Array.isArray(it.posts)) for (const p of it.posts) if (p && typeof p === "object") out.push(p as Item);
+    if (it.ownerUsername || it.shortCode || it.code) out.push(it);
+  }
+  return out;
+}
+
+/** Who wrote a post, whichever shape it came in: `ownerUsername` (post results) or `username` (posts nested in a place). */
+const authorOf = (p: Item) => cleanHandle(str(p.ownerUsername) || str(p.username) || str(obj(p.owner).username) || str(obj(p.user).username));
+
+/** Accounts that posted, most posts first. Works on flat posts and on place results with their posts nested inside. */
+export function ownersFromPosts(items: Item[] | null | undefined, max: number): string[] {
+  const counts = new Map<string, number>();
+  for (const p of postsIn(items)) {
+    const owner = authorOf(p);
     if (!valid(owner)) continue;
     counts.set(owner, (counts.get(owner) ?? 0) + 1);
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, max).map(([h]) => h);
 }
 
-/** Location pages from a place search, when the scraper returned places rather than their posts. */
+/** Who the posts tag or mention (a society's posts name its committee and members), most often first. */
+export function mentionedInPosts(items: Item[] | null | undefined, max: number, skip: string[] = []): string[] {
+  const not = new Set(skip.map(cleanHandle));
+  const counts = new Map<string, number>();
+  const add = (h: string) => {
+    const handle = cleanHandle(h);
+    if (!valid(handle) || not.has(handle)) return;
+    counts.set(handle, (counts.get(handle) ?? 0) + 1);
+  };
+  for (const p of postsIn(items)) {
+    if (Array.isArray(p.mentions)) for (const m of p.mentions) add(str(m));
+    if (Array.isArray(p.taggedUsers)) for (const t of p.taggedUsers) add(str(obj(t).username));
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, max).map(([h]) => h);
+}
+
+/** Location pages from a place search, when the scraper returned places without their posts. */
 export function placeUrls(items: Record<string, unknown>[] | null | undefined, max: number): string[] {
   const out: string[] = [];
   for (const it of items ?? []) {
@@ -105,14 +139,109 @@ export function placeUrls(items: Record<string, unknown>[] | null | undefined, m
   return out;
 }
 
-/** Follower counts from one batch run of a profile scraper, keyed by lower-case handle. */
-export function indexProfiles(platform: Platform, items: Record<string, unknown>[] | null | undefined): Map<string, { followers: number | null; name: string | null }> {
-  const out = new Map<string, { followers: number | null; name: string | null }>();
+export type Profile = { followers: number | null; name: string | null; bio: string | null; private: boolean; business: boolean };
+
+/** Follower counts and bios from a profile-scraper run, keyed by lower-case handle. */
+export function indexProfiles(platform: Platform, items: Record<string, unknown>[] | null | undefined): Map<string, Profile> {
+  const out = new Map<string, Profile>();
   for (const it of items ?? []) {
     const handle = platform === "instagram" ? String(it?.username ?? "") : String((it?.authorMeta as Record<string, unknown>)?.name ?? "");
     const key = cleanHandle(handle);
     if (!key || out.has(key)) continue;
-    out.set(key, readProfile(platform, it));
+    const meta = platform === "instagram" ? (it ?? {}) : obj(it?.authorMeta);
+    out.set(key, {
+      ...readProfile(platform, it),
+      bio: (platform === "instagram" ? str(meta.biography) : str(meta.signature)) || null,
+      private: platform === "instagram" ? meta.private === true : meta.privateAccount === true,
+      business: meta.isBusinessAccount === true,
+    });
+  }
+  return out;
+}
+
+export type TikTokAccount = Profile & { handle: string; caption: string | null };
+
+/** TikTok accounts out of TikTok Scraper results (profile search or videos): one per handle, with what the
+ *  results say about it. Video results add a caption, which helps tell a student from a stranger. */
+export function tiktokAccounts(items: Item[] | null | undefined): TikTokAccount[] {
+  const out = new Map<string, TikTokAccount>();
+  for (const it of items ?? []) {
+    const meta = obj(it?.authorMeta);
+    const handle = cleanHandle(str(meta.name));
+    if (!valid(handle)) continue;
+    const followers = typeof meta.fans === "number" ? meta.fans : null;
+    const had = out.get(handle);
+    const caption = str(it.text).slice(0, 200) || null;
+    if (had) {
+      if (followers !== null && (had.followers ?? -1) < followers) had.followers = followers;
+      had.caption ??= caption;
+      continue;
+    }
+    out.set(handle, { handle, followers, name: str(meta.nickName) || null, bio: str(meta.signature) || null, private: meta.privateAccount === true, business: false, caption });
+  }
+  return [...out.values()];
+}
+
+// Search terms for a university -----------------------------------------------
+
+/** "University of Oxford Brookes" -> "Oxford Brookes"; "Oxford Brookes University" -> "Oxford Brookes". */
+export function coreName(name: string): string {
+  const core = String(name || "")
+    .replace(/^\s*(the\s+)?university\s+of\s+/i, "")
+    .replace(/\s+university\s*$/i, "")
+    .trim();
+  return core || String(name || "").trim();
+}
+
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** Seed entries split into handles or tags, whether they were typed with commas or spaces. */
+export function splitWords(list: unknown): string[] {
+  const out: string[] = [];
+  for (const entry of Array.isArray(list) ? list : []) {
+    for (const word of String(entry ?? "").split(/[\s,]+/)) {
+      const h = cleanHandle(word.replace(/^#/, ""));
+      if (valid(h) && !out.includes(h)) out.push(h);
+    }
+  }
+  return out;
+}
+
+/** What to search for at a university: profile searches (its name), hashtags that are really about it
+ *  (made from its name, plus any seed hashtag that names it or its city), and the seed accounts. */
+export function uniSearch(uni: { name: string; short_name?: string | null; city?: string | null; hashtags?: unknown; ig_handles?: unknown }) {
+  const core = coreName(uni.name);
+  const short = String(uni.short_name || "").trim() || core;
+  const queries = [...new Set([core, `${short} uni`, `${short} student`].map((q) => q.trim()).filter(Boolean))].slice(0, 3);
+  const names = [squash(core), squash(short), squash(String(uni.city || ""))].filter((k) => k.length >= 3);
+  const made = [squash(core), `${squash(short)}uni`, `${squash(core)}uni`].filter((t) => t.length >= 4);
+  const seeded = splitWords(uni.hashtags).map(squash).filter((t) => names.some((k) => t.includes(k)));
+  const tags = [...new Set([...made, ...seeded])].filter((t) => /^[a-z0-9_]{2,40}$/.test(t)).slice(0, 4);
+  return { core, short, queries, tags, seeds: splitWords(uni.ig_handles).slice(0, 6) };
+}
+
+// Claude's read on each account ----------------------------------------------
+
+export type Verdict = { keep: boolean; reason: string };
+
+/** Claude's verdicts, keyed "platform:handle". Anything it didn't answer for is simply missing. */
+export function parseVerdicts(text: string): Map<string, Verdict> {
+  const out = new Map<string, Verdict>();
+  const start = text.indexOf("[");
+  const end = text.lastIndexOf("]");
+  if (start === -1 || end <= start) return out;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return out;
+  }
+  if (!Array.isArray(raw)) return out;
+  for (const r of raw as Item[]) {
+    const platform = r?.platform === "tiktok" ? "tiktok" : r?.platform === "instagram" ? "instagram" : null;
+    const handle = cleanHandle(str(r?.handle));
+    if (!platform || !valid(handle)) continue;
+    out.set(`${platform}:${handle}`, { keep: r.keep === true, reason: str(r.reason).slice(0, 200) });
   }
   return out;
 }

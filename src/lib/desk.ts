@@ -125,9 +125,10 @@ export function handleOf(p: Pick<Prospect, "platform" | "ig_username" | "tiktok_
   };
 }
 
+/** Seed accounts or hashtags as typed: commas, new lines or spaces all separate (handles never contain spaces). */
 export function splitList(value: string): string[] {
   return value
-    .split(/[,\n]/)
+    .split(/[\s,]+/)
     .map((s) => s.trim().replace(/^[@#]/, ""))
     .filter(Boolean);
 }

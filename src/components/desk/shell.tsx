@@ -46,7 +46,9 @@ function useBadges(enabled: boolean) {
 export function Shell({ children, ready = true }: { children: ReactNode; ready?: boolean | undefined }) {
   const navigate = useNavigate();
   const { data: badges } = useBadges(ready);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // The page on screen, not the one on its way: a click changes the address at once while the new page's code
+  // can still be loading, and keying the fade on the address faded the old page in again first (a flash).
+  const pathname = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
   const route = pathname.split("/")[1] || "desk";
   const firstRoute = useRef(route);
   const reduce = useReducedMotion();
