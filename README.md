@@ -2,14 +2,16 @@
 
 Outreach desk for the Mad Monkey **Uni Advisors programme**: students who rep Mad Monkey at their university, get free stays and perks, and keep the commission.
 
-Two parts live in this repo:
+The desk (`src/`, Lovable TanStack Start + Supabase) is the whole thing. Nothing logs into Instagram or TikTok:
 
-| Part | Where | What it does |
+| Step | Where | What happens |
 | --- | --- | --- |
-| **Desk** (this app) | `src/` | The CRM the team uses: prospects, send queue, inbox, universities, settings. Lovable TanStack Start + Supabase. |
-| **Engine** | `engine/` | Python worker that runs the Instagram account: sources students, sends approved DMs at human pace, syncs the inbox, drafts replies with Claude. |
+| **Find students** | Universities, `supabase/functions/source-students` | Web search plus the campus Instagram location tag find student accounts on TikTok and Instagram; Apify reads their real follower counts. Keeps 5,000+ followers, about 75% TikTok (both in Settings). |
+| **Review** | Prospects | A person qualifies the good ones, or adds a student by hand. Only students in this list get messages. |
+| **Write openers** | Prospects, `supabase/functions/draft-openers` | Claude writes a first message for each qualified student, for the platform they're on. |
+| **Send** | Queue | A person copies each message, sends it from the TikTok or Instagram app, and marks it sent. Replies carry on in the app. |
 
-Read [PLAN.md](PLAN.md) first. The engine has its own [README](engine/README.md).
+The Python engine that ran the Instagram account was retired on 1 Oct 2026 (Instagram's new-device approval blocks automated logins). Read [PLAN.md](PLAN.md) for the history.
 
 ## Development
 
@@ -18,13 +20,7 @@ npm i
 npm run dev
 ```
 
-Engine:
-
-```sh
-cd engine
-.venv/bin/python login.py    # once per machine, saves the Instagram session
-.venv/bin/python run.py      # the worker
-```
+Edge functions are deployed through the Lovable agent, not from here. They need `ANTHROPIC_API_KEY` and, for Find students, `APIFY_TOKEN` in the project's secrets.
 
 <!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]

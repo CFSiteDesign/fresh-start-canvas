@@ -1,24 +1,21 @@
 import type { TourStep } from "@/components/tour/Tour";
 
-// Targets are selectors on things that are on screen almost everywhere (nav links, the engine pill,
-// the assistant button). Where one can be missing, the step lists a fallback; if nothing is on
+// Targets are selectors on things that are on screen almost everywhere (nav links, the assistant button). Where one can be missing, the step lists a fallback; if nothing is on
 // screen the card simply sits in the middle.
 const nav = (path: string) => `aside nav a[href="${path}"]`;
 
 export const DESK_STEPS: TourStep[] = [
   { target: nav("/"), title: "Your desk", body: "Where everything stands today, and what needs you." },
-  { target: ".island", placement: "bottom", title: "The engine", body: "The worker that runs the Instagram account. Green means it's on: it checks replies all day and sends in your sending hours." },
   { target: nav("/concierge"), title: "Concierge", body: "Paste a traveller's DM and get a read plus a draft reply, with live prices and dates. It never makes a figure up." },
   { target: nav("/leads"), title: "Leads", body: "Every student an ambassador hands you, and any question the Concierge couldn't answer." },
   { target: nav("/facts"), title: "Facts", body: "What the Concierge is allowed to say. Prices and dates come live from the site, so you never type them." },
   { target: nav("/ambassadors"), title: "Ambassadors", body: "Add someone and their booking code is made for you. Give them a login, then see who's active and read their chats." },
   { target: nav("/demo"), title: "Ambassador view", body: "See the portal exactly as an ambassador does." },
-  { target: nav("/universities"), title: "Recruiting", body: "Add a uni and press Find students. The engine looks for good fits." },
-  { target: nav("/prospects"), title: "Prospects", body: "Students it found, each with a fit call. Press Write openers to draft their first messages." },
-  { target: nav("/queue"), title: "Queue", body: "Nothing goes out without your yes. Read, tweak, approve." },
-  { target: nav("/inbox"), title: "Inbox", body: "Instagram replies, sorted, with a drafted answer when there is one." },
+  { target: nav("/universities"), title: "Recruiting", body: "Add a uni and press Find students. It looks for students on TikTok and Instagram with 5,000+ followers." },
+  { target: nav("/prospects"), title: "Prospects", body: "Everyone it found, each with a fit call. Qualify the good ones, then press Write openers." },
+  { target: nav("/queue"), title: "Queue", body: "Their first messages, written for you. Copy one, send it from TikTok or Instagram, then mark it sent." },
   { target: ['button[aria-label="Open AI Assistant"]', nav("/assistant")], placement: "left", title: "AI Assistant", body: "Ask anything about the data, or tell it what to do. It shows you a plan before it acts." },
-  { target: nav("/settings"), title: "Settings", body: "The recruiting pitch, sending hours, and team logins." },
+  { target: nav("/settings"), title: "Settings", body: "The recruiting pitch, who Find students keeps, and team logins." },
   { target: '[data-tour="replay"]', title: "That's the lot", body: "Replay this any time from here." },
 ];
 

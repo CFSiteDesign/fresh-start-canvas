@@ -2,9 +2,8 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
-import { useAccount } from "@/components/desk/shell";
-import { Headline, Icon, Panel, PanelHeader, Pending, Ring, Section, Skeleton, SkeletonInline, SkeletonLines, SkeletonText, Tag, cn } from "@/components/desk/kit";
-import { capFor, engineAlive } from "@/lib/desk";
+import { Headline, Icon, Panel, PanelHeader, Pending, Ring, Section, Skeleton, SkeletonLines, SkeletonText, cn } from "@/components/desk/kit";
+import { TO_SEND } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
 export const Route = createFileRoute("/_desk/")({
@@ -13,102 +12,94 @@ export const Route = createFileRoute("/_desk/")({
 
 type Filter = (q: ReturnType<ReturnType<typeof supabase.from>["select"]>) => unknown;
 
-async function count(table: "prospects" | "dm_queue" | "conversations" | "universities", filter: Filter) {
+async function count(table: "prospects" | "dm_queue" | "universities", filter: Filter) {
   const { count: n, error } = (await filter(supabase.from(table).select("id", { count: "exact", head: true }))) as { count: number | null; error: Error | null };
   if (error) throw error;
   return n ?? 0;
 }
 
+const REPLIED = ["replied", "interested", "applied", "onboarded", "active"] as const;
+
 function Desk() {
-  const accountQ = useAccount();
-  const account = accountQ.data;
-  useLiveTables(["prospects", "dm_queue", "conversations"], [["overview"]]);
+  useLiveTables(["prospects", "dm_queue", "universities"], [["overview"]]);
   const overviewQ = useQuery({
     queryKey: ["overview"],
     queryFn: async () => {
-      const [qualified, drafts, approved, sent, replied, interested, unread, human, unis] = await Promise.all([
+      const midnight = new Date();
+      midnight.setHours(0, 0, 0, 0);
+      const weekAgo = new Date(Date.now() - 7 * 86400e3).toISOString();
+      const [toSend, sentToday, sentWeek, sourced, qualified, queued, messaged, replied, waiting, interested, unis] = await Promise.all([
+        count("dm_queue", (q) => q.in("status", TO_SEND)),
+        count("dm_queue", (q) => q.eq("status", "sent").gte("sent_at", midnight.toISOString())),
+        count("dm_queue", (q) => q.eq("status", "sent").gte("sent_at", weekAgo)),
+        count("prospects", (q) => q.eq("stage", "sourced")),
         count("prospects", (q) => q.eq("stage", "qualified")),
-        count("dm_queue", (q) => q.eq("status", "draft")),
-        count("dm_queue", (q) => q.eq("status", "approved")),
+        count("prospects", (q) => q.eq("stage", "queued")),
         count("prospects", (q) => q.eq("stage", "sent")),
-        count("prospects", (q) => q.in("stage", ["replied", "interested", "applied", "onboarded", "active"])),
+        count("prospects", (q) => q.in("stage", [...REPLIED])),
+        count("prospects", (q) => q.eq("stage", "replied")),
         count("prospects", (q) => q.eq("stage", "interested")),
-        count("conversations", (q) => q.eq("unread", true)),
-        count("conversations", (q) => q.eq("needs_human", true)),
         count("universities", (q) => q),
       ]);
-      return { qualified, drafts, approved, sent, replied, interested, unread, human, unis };
+      return { toSend, sentToday, sentWeek, sourced, qualified, queued, messaged, replied, waiting, interested, unis };
     },
   });
   const data = overviewQ.data;
-  // Everything on this page needs both, so it all waits for both: no zeros or "not set up" first.
-  const ready = data !== undefined && account !== undefined;
-
-  const cap = capFor(account);
-  const sent = account?.sent_today ?? 0;
-  const alive = engineAlive(account);
-  const engineWord = !account ? "Not set up" : !alive ? "Offline" : account.status === "active" ? "Running" : account.status === "cooldown" ? "Cooling down" : "Paused";
 
   return (
     <div className="space-y-10">
-      <div className="flex items-end justify-between gap-6 flex-wrap">
-        <Headline title="Desk" sub={account === undefined ? (accountQ.isError ? "Couldn't read the Instagram account just now. It retries by itself." : <SkeletonInline width="min(26rem, 70vw)" />) : account ? `Messaging as @${account.username}. Nothing leaves without an approval.` : "Instagram isn't connected yet. Set the engine up on the Engine page."} />
-        <div className="flex items-center gap-2">
-          {account && account.status === "paused" && <Tag tone="danger" tip={account.status_reason ?? undefined}>Paused</Tag>}
-          {account && account.status === "cooldown" && <Tag tone="gold" tip={account.status_reason ?? undefined}>Cooling down</Tag>}
-        </div>
-      </div>
+      <Headline title="Desk" sub="Find students on TikTok and Instagram, write their first message here, then send it from the app. Nothing here logs into either." />
 
       <Section title="Today" sub="Where the programme stands right now.">
-        {!ready ? (
-          <Pending query={[overviewQ, accountQ]} boxed><TodaySkeleton /></Pending>
+        {!data ? (
+          <Pending query={overviewQ} boxed><TodaySkeleton /></Pending>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="widget col-span-2 row-span-2 flex items-center gap-6">
-              <Ring value={sent} max={cap ?? 0} size={120} stroke={11} tone="gold">
-                <span className="text-[26px] font-semibold tabular-nums leading-none text-ink">{sent}</span>
-                <span className="text-[11.5px] text-muted mt-1">{cap === null ? "no limit" : `of ${cap}`}</span>
+            <Link to="/queue" className="widget col-span-2 row-span-2 flex items-center gap-6">
+              <Ring value={data.sentToday} max={data.sentToday + data.toSend} size={120} stroke={11} tone="gold">
+                <span className="text-[26px] font-semibold tabular-nums leading-none text-ink">{data.sentToday}</span>
+                <span className="text-[11.5px] text-muted mt-1">sent today</span>
               </Ring>
               <div className="min-w-0">
                 <div className="widget-label">Sent today</div>
-                <div className="mt-1 text-[15px] font-medium text-ink">{cap === null ? "No daily limit" : `Cap of ${cap} a day`}</div>
-                <div className="mt-1 text-[12.5px] text-secondary">Sends are spaced by the gap in Settings. {data.approved > 0 ? `${data.approved} approved and waiting for a slot.` : "Nothing approved is waiting."}</div>
+                <div className="mt-1 text-[15px] font-medium text-ink">{data.toSend ? `${data.toSend} still to send` : "Nothing waiting to send"}</div>
+                <div className="mt-1 text-[12.5px] text-secondary">{data.sentWeek} this week. Copy each message from the Queue, send it in the app, then mark it sent.</div>
               </div>
-            </div>
-            <Widget label="Waiting for you" value={data.drafts} sub="first messages to approve" to="/queue" tone={data.drafts > 0 ? "gold" : undefined} />
-            <Widget label="Replied" value={data.replied} sub={`${data.interested} interested`} to="/inbox" tone={data.interested > 0 ? "success" : undefined} />
-            <Widget label="Qualified" value={data.qualified} sub="students with no opener yet" to="/prospects" />
-            <Widget label="Engine" value={engineWord} sub={account?.status_reason ?? (alive ? "heartbeat fine" : "no heartbeat")} to="/engine" tone={!account || !alive ? "danger" : account.status === "active" ? "success" : "gold"} small />
+            </Link>
+            <Widget label="To send" value={data.toSend} sub="first messages written" to="/queue" tone={data.toSend > 0 ? "gold" : undefined} />
+            <Widget label="To review" value={data.sourced} sub="found, waiting for a yes or no" to="/prospects" />
+            <Widget label="Qualified" value={data.qualified} sub="no first message yet" to="/prospects" />
+            <Widget label="Replied" value={data.replied} sub={`${data.interested} interested`} to="/prospects" tone={data.interested > 0 ? "success" : undefined} />
           </div>
         )}
       </Section>
 
       <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-6 items-start">
         <Panel>
-          <PanelHeader title="Needs a person" tip="Things the engine will not do on its own." />
-          {!ready ? (
-            <Pending query={[overviewQ, accountQ]}><SkeletonLines rows={4} /></Pending>
+          <PanelHeader title="Needs a person" tip="Sending and replying happen in the TikTok and Instagram apps, by a person." />
+          {!data ? (
+            <Pending query={overviewQ}><SkeletonLines rows={5} /></Pending>
           ) : (
             <div>
-              <NeedRow n={data.drafts} label="first messages to approve" to="/queue" />
-              <NeedRow n={data.human} label="conversations flagged for a human" to="/inbox" />
-              <NeedRow n={data.unread} label="unread replies" to="/inbox" />
+              <NeedRow n={data.toSend} label="first messages to send" to="/queue" />
+              <NeedRow n={data.sourced} label="found students to review" to="/prospects" />
               <NeedRow n={data.qualified} label="qualified students, press Write openers" to="/prospects" />
-              {account && !alive && <NeedRow n={1} label="the engine is offline" to="/engine" danger />}
-              {account && alive && account.status !== "active" && <NeedRow n={1} label={`the engine is ${account.status}`} to="/engine" danger />}
+              <NeedRow n={data.waiting} label="replied, answer them in the app" to="/prospects" />
+              <NeedRow n={data.interested} label="interested, send the application link" to="/prospects" />
             </div>
           )}
         </Panel>
         <Panel>
           <PanelHeader title="Pipeline" tip="Students by stage, from found to advisor." />
           {!data ? (
-            <Pending query={overviewQ}><SkeletonLines rows={5} /></Pending>
+            <Pending query={overviewQ}><SkeletonLines rows={6} /></Pending>
           ) : (
             <div>
+              <NeedRow n={data.sourced} label="found, to review" to="/prospects" />
               <NeedRow n={data.qualified} label="qualified" to="/prospects" />
-              <NeedRow n={data.sent} label="messaged, waiting on a reply" to="/prospects" />
-              <NeedRow n={data.replied} label="replied" to="/inbox" />
-              <NeedRow n={data.interested} label="interested" to="/prospects" />
+              <NeedRow n={data.queued} label="first message written" to="/queue" />
+              <NeedRow n={data.messaged} label="messaged, waiting on a reply" to="/prospects" />
+              <NeedRow n={data.replied} label="replied" to="/prospects" />
               <NeedRow n={data.unis} label="universities on the list" to="/universities" />
             </div>
           )}
@@ -141,7 +132,7 @@ function TodaySkeleton() {
   );
 }
 
-function Widget({ label, value, sub, to, tone, small }: { label: string; value: number | string; sub: string; to: "/queue" | "/inbox" | "/prospects" | "/engine"; tone?: "gold" | "success" | "danger" | undefined; small?: boolean | undefined }) {
+function Widget({ label, value, sub, to, tone, small }: { label: string; value: number | string; sub: string; to: "/queue" | "/prospects"; tone?: "gold" | "success" | "danger" | undefined; small?: boolean | undefined }) {
   const color = tone === "gold" ? "text-gold-ink" : tone === "success" ? "text-success" : tone === "danger" ? "text-danger" : "text-ink";
   return (
     <Link to={to} className="widget block">
@@ -152,7 +143,7 @@ function Widget({ label, value, sub, to, tone, small }: { label: string; value: 
   );
 }
 
-function NeedRow({ n, label, to, danger }: { n: number; label: string; to: "/queue" | "/inbox" | "/prospects" | "/universities" | "/engine"; danger?: boolean | undefined }) {
+function NeedRow({ n, label, to, danger }: { n: number; label: string; to: "/queue" | "/prospects" | "/universities"; danger?: boolean | undefined }) {
   return (
     <Link to={to} className={cn("row", n === 0 && "opacity-60")}>
       <span className={cn("w-8 text-right font-semibold tabular-nums text-[14px]", danger ? "text-danger" : "text-ink")}>{danger ? "!" : n}</span>

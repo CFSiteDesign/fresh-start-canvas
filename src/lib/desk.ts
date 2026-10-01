@@ -8,7 +8,6 @@ export type QueueItem = Tables<"dm_queue">;
 export type Conversation = Tables<"conversations">;
 export type Message = Tables<"messages">;
 export type Job = Tables<"jobs">;
-export type Account = Tables<"ig_accounts">;
 export type Advisor = Tables<"advisors">;
 
 export type Stage = Prospect["stage"];
@@ -47,9 +46,9 @@ export const STAGE_TONE: Record<Stage, Tone> = {
 export const STAGE_MEANING: Record<Stage, string> = {
   sourced: "Found, not yet judged a good fit. A person can qualify them.",
   qualified: "Strong or good fit. Waiting for an opener to be written.",
-  queued: "An opener is drafted, waiting for approval in the Queue.",
+  queued: "An opener is written, waiting in the Queue to be sent.",
   sent: "First message sent, waiting on a reply.",
-  replied: "They wrote back. See the Inbox.",
+  replied: "They wrote back. Carry on in the app they replied in.",
   interested: "They want in. Send the application link.",
   applied: "Application received.",
   onboarded: "Approved and set up.",
@@ -93,25 +92,24 @@ export function shortDate(iso: string | null | undefined): string {
   return new Date(iso).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-// Mirrors engine/uni/guards.py: no warm-up, a cap only if the desk set one. 0 = no limit.
-export function capFor(account: Account | null | undefined): number | null {
-  const cap = account?.daily_cap ?? 0;
-  return cap > 0 ? cap : null;
-}
+/** Queue statuses that still need a person to send them (approved and sending are from before the engine went). */
+export const TO_SEND: QueueItem["status"][] = ["draft", "approved", "sending"];
 
-export function capLabel(account: Account | null | undefined): string {
-  const cap = capFor(account);
-  return cap === null ? "no limit" : `of ${cap}`;
-}
-
-export function engineAlive(account: Account | null | undefined): boolean {
-  if (!account?.last_seen_at) return false;
-  return Date.now() - new Date(account.last_seen_at).getTime() < 120000;
-}
-
-export async function queueJob(kind: Job["kind"], params: Record<string, unknown> = {}) {
-  const { error } = await supabase.from("jobs").insert({ kind, params: params as never });
-  if (error) throw error;
+/** Calls one of the desk's edge functions and surfaces its own error text, not just "non-2xx status". */
+export async function callFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) {
+    let message = error.message;
+    try {
+      const got = await (error as { context?: Response }).context?.json();
+      if (got?.error) message = got.error;
+    } catch {
+      // keep the generic message
+    }
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(String(data.error));
+  return data as T;
 }
 
 /** The handle to show and link for a prospect, whichever platform they're on (Instagram, TikTok or both). */

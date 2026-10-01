@@ -1,5 +1,8 @@
 # UNI Advisors: build plan
 
+> **Current state (1 Oct 2026): the engine is retired.** On 29 Sep 2026 a live login showed the main account is protected by Instagram's tap-to-approve new-device check, which no automated login can complete, so Charlie re-scoped UNI Advisors to prospecting plus a central list, with people sending by hand. Find students (`source-students`: web search, the campus Instagram location tag, Apify follower counts, 5,000+ followers, about 75% TikTok) and Write openers (`draft-openers`, Claude on the desk) replaced the engine's sourcing and drafting. The Queue is a to-send list (Copy, Open, Mark as sent). The Engine page, the Inbox, the sending settings, `engine/` and the engine-install, engine-pair and engine-claude functions are gone; their tables stay in the database. Everything below about the engine, guards, sending and the inbox is history.
+
+
 Started 25 September 2026. Client: Mad Monkey Hostels. Built by TheoroX.
 
 ## The programme

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Btn, Empty, Headline, Icon, Labelled, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonText, Tag, Tip, toast } from "@/components/desk/kit";
-import { JOB_LABEL, splitList, timeAgo, type Job, type University } from "@/lib/desk";
+import { JOB_LABEL, callFunction, splitList, timeAgo, type Job, type University } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
 export const Route = createFileRoute("/_desk/universities")({
@@ -95,19 +95,7 @@ function Universities() {
   const find = useMutation({
     mutationFn: async (u: University) => {
       setStarting(u.id);
-      const { data, error } = await supabase.functions.invoke("source-students", { body: { university_id: u.id } });
-      if (error) {
-        let message = error.message;
-        try {
-          const body = await (error as { context?: Response }).context?.json();
-          if (body?.error) message = body.error;
-        } catch {
-          // keep the generic message
-        }
-        throw new Error(message);
-      }
-      if (data?.error) throw new Error(data.error);
-      return data as { job_id?: string };
+      return callFunction<{ job_id?: string }>("source-students", { university_id: u.id });
     },
     onSuccess: (d, u) => {
       if (d?.job_id) started.current.add(d.job_id);

@@ -3,8 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 
-// Re-run the given queries whenever any of the tables change. The engine
-// writes constantly (heartbeat, sends, inbox), so the desk stays live.
+// Re-run the given queries whenever any of the tables change, so a search or a run of openers finishing
+// in the background (or a teammate's change) shows up without a reload.
 // Off until there's a session, so nothing subscribes as a signed-out visitor.
 export function useLiveTables(tables: string[], queryKeys: string[][], enabled = true) {
   const queryClient = useQueryClient();

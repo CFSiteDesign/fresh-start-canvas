@@ -3,36 +3,31 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { useAccount } from "@/components/desk/shell";
-import { Btn, Field, Headline, Labelled, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonFields, SkeletonRows, Tag, Tip, Toggle, toast } from "@/components/desk/kit";
-import type { Account } from "@/lib/desk";
+import { Btn, Headline, Labelled, Panel, Pending, Section, Skeleton, SkeletonFields, SkeletonRows, toast } from "@/components/desk/kit";
 
 export const Route = createFileRoute("/_desk/settings")({
   component: Settings,
 });
 
+// min_followers and tiktok_share are read by Find students (source-students); tiktok_share is stored as a
+// fraction (0.75) and shown as a percent.
 type Values = {
   sender_name: string;
   programme_brief: string;
   programme_faq: string;
   ideal_profile: string;
-  auto_reply_safe: boolean;
-  followup_after_days: number;
-  send_gap_min_seconds: number;
-  send_gap_max_seconds: number;
-  outreach_per_hour: number;
+  min_followers: number;
+  tiktok_share: number;
 };
 
-const DEFAULTS: Values = { sender_name: "", programme_brief: "", programme_faq: "", ideal_profile: "", auto_reply_safe: false, followup_after_days: 5, send_gap_min_seconds: 30, send_gap_max_seconds: 90, outreach_per_hour: 20 };
+const DEFAULTS: Values = { sender_name: "", programme_brief: "", programme_faq: "", ideal_profile: "", min_followers: 5000, tiktok_share: 0.75 };
+const KEYS = Object.keys(DEFAULTS) as (keyof Values)[];
 
 function Settings() {
   const queryClient = useQueryClient();
-  const accountQ = useAccount();
-  const account = accountQ.data;
   // Null until the saved settings are in. The form only renders from real values, so it never shows
   // defaults first, and Save can't write the defaults over what's saved.
   const [values, setValues] = useState<Values | null>(null);
-  const [acct, setAcct] = useState<Partial<Account>>({});
   const [saved, setSaved] = useState(false);
 
   const settingsQ = useQuery({
@@ -48,33 +43,26 @@ function Settings() {
 
   const data = settingsQ.data;
   useEffect(() => {
-    if (data) setValues({ ...DEFAULTS, ...(data as Partial<Values>) });
+    if (!data) return;
+    const next = { ...DEFAULTS };
+    for (const k of KEYS) if (data[k] !== undefined && data[k] !== null) (next as Record<string, unknown>)[k] = data[k];
+    setValues(next);
   }, [data]);
-
-  // Only when these fields change on the server. The engine's heartbeat rewrites the account row every
-  // minute, and re-seeding on that would wipe whatever is being typed here.
-  useEffect(() => {
-    if (account) setAcct({ daily_cap: account.daily_cap, send_window_start: account.send_window_start, send_window_end: account.send_window_end, timezone: account.timezone });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [account?.id, account?.daily_cap, account?.send_window_start, account?.send_window_end, account?.timezone]);
 
   const save = useMutation({
     mutationFn: async () => {
       if (!values) throw new Error("Settings haven't loaded yet.");
-      const rows = Object.entries(values).map(([key, value]) => ({ key, value: value as never, updated_at: new Date().toISOString() }));
+      if (!(values.min_followers >= 0)) throw new Error("Fewest followers has to be a number.");
+      if (!(values.tiktok_share >= 0 && values.tiktok_share <= 1)) throw new Error("The TikTok share is a percent from 0 to 100.");
+      const rows = KEYS.map((key) => ({ key, value: values[key] as never, updated_at: new Date().toISOString() }));
       const { error } = await supabase.from("settings").upsert(rows);
       if (error) throw error;
-      if (account) {
-        const { error: e2 } = await supabase.from("ig_accounts").update(acct).eq("id", account.id);
-        if (e2) throw e2;
-      }
     },
     onSuccess: () => {
-      toast.success("Saved. The engine picks it up on its next pass.");
+      toast.success("Saved. The next Find students and Write openers use it.");
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
-      queryClient.invalidateQueries({ queryKey: ["settings"] });
-      queryClient.invalidateQueries({ queryKey: ["account"] });
+      void queryClient.invalidateQueries({ queryKey: ["settings"] });
     },
     onError: (e) => toast.error(e.message),
   });
@@ -86,29 +74,27 @@ function Settings() {
     </div>
   );
 
-  if (!values || account === undefined) {
-    const failed = (!values && settingsQ.isError) || (account === undefined && accountQ.isError);
+  const PROGRAMME_SUB = "What every first message is built from. If it isn't here, the message won't say it.";
+  const LOOKING_SUB = "Read by Find students before every search. Plain words work best.";
+  const FINDING_SUB = "Who Find students keeps. Follower counts are checked on the account itself.";
+
+  if (!values) {
     return (
       <div className="space-y-10">
-        <Headline title="Settings" sub="What the engine is allowed to say, and how hard it is allowed to work." />
-        {failed ? (
-          <Pending query={[settingsQ, accountQ]} boxed>{null}</Pending>
+        <Headline title="Settings" sub="What first messages say, and who Find students looks for." />
+        {settingsQ.isError ? (
+          <Pending query={settingsQ} boxed>{null}</Pending>
         ) : (
           <>
-            <Section title="The programme" sub="The only facts the engine may use in a message. If it is not here, the engine says it will check.">
+            <Section title="The programme" sub={PROGRAMME_SUB}>
               <Panel><SkeletonFields n={3} tall={{ 1: 110, 2: 250 }} /></Panel>
             </Section>
-            <Section title="Who we are looking for" sub="Read by the sourcing agent before every search. Plain words work best.">
+            <Section title="Who we are looking for" sub={LOOKING_SUB}>
               <Panel><div className="p-5"><Skeleton className="h-[134px] w-full rounded-md" /></div></Panel>
             </Section>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              <Section title="Replies" sub="Every reply starts as a draft for you. Switch on auto-reply once you trust it.">
-                <Panel><SkeletonFields n={2} /></Panel>
-              </Section>
-              <Section title="Pace and limits" sub="No warm-up ramp. Sends are spaced by this gap, with at most this many outreach messages an hour.">
-                <Panel><SkeletonFields n={3} cols={2} /></Panel>
-              </Section>
-            </div>
+            <Section title="Finding students" sub={FINDING_SUB}>
+              <Panel><SkeletonFields n={2} cols={2} /></Panel>
+            </Section>
           </>
         )}
         <Section title="Team logins" sub="Who can sign in to this desk at /admin. Ambassadors get their logins on the Ambassadors page and sign in at /login.">
@@ -120,9 +106,9 @@ function Settings() {
 
   return (
     <div className="space-y-10">
-      <Headline title="Settings" sub="What the engine is allowed to say, and how hard it is allowed to work." />
+      <Headline title="Settings" sub="What first messages say, and who Find students looks for." />
 
-      <Section title="The programme" sub="The only facts the engine may use in a message. If it is not here, the engine says it will check.">
+      <Section title="The programme" sub={PROGRAMME_SUB}>
         <Panel>
           <div className="p-5 space-y-4">
             <Labelled label="Messages are signed by" hint="First name only. Students reply to a person, not a brand.">
@@ -131,7 +117,7 @@ function Settings() {
             <Labelled label="The programme in one paragraph" hint="Used in every first message. Keep it to what is true today.">
               <textarea className="input text-[14px]" rows={4} value={values.programme_brief} onChange={(e) => setValues({ ...values, programme_brief: e.target.value })} />
             </Labelled>
-            <Labelled label="FAQ" hint="Q and A pairs, one per line. Replies only ever answer from here.">
+            <Labelled label="FAQ" hint="Q and A pairs, one per line. The AI Assistant answers programme questions from here.">
               <textarea className="input text-[14px]" rows={10} value={values.programme_faq} onChange={(e) => setValues({ ...values, programme_faq: e.target.value })} />
             </Labelled>
           </div>
@@ -139,7 +125,7 @@ function Settings() {
         </Panel>
       </Section>
 
-      <Section title="Who we are looking for" sub="Read by the sourcing agent before every search. Plain words work best.">
+      <Section title="Who we are looking for" sub={LOOKING_SUB}>
         <Panel>
           <div className="p-5">
             <textarea className="input text-[14px]" rows={5} value={values.ideal_profile} onChange={(e) => setValues({ ...values, ideal_profile: e.target.value })} />
@@ -148,55 +134,19 @@ function Settings() {
         </Panel>
       </Section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <Section title="Replies" sub="Every reply starts as a draft for you. Switch on auto-reply once you trust it.">
-          <Panel>
-            <div className="p-5 space-y-5">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <div className="text-[13.5px] text-ink">Send FAQ answers without approval</div>
-                  <div className="text-[12px] text-muted">Only plain questions. Interested and unusual replies always wait for a person.</div>
-                </div>
-                <Toggle checked={values.auto_reply_safe} onChange={(v) => setValues({ ...values, auto_reply_safe: v })} label="Auto-reply to FAQ questions" />
-              </div>
-              <Labelled label="Follow up after (days)" hint="One follow-up at most, only if they never replied.">
-                <input type="number" min={2} max={30} className="input w-24" value={values.followup_after_days} onChange={(e) => setValues({ ...values, followup_after_days: Number(e.target.value) })} />
-              </Labelled>
-            </div>
-            <SaveBar />
-          </Panel>
-        </Section>
-
-        <Section title="Pace and limits" sub="No warm-up ramp. Sends are spaced by this gap, with at most this many outreach messages an hour.">
-          <Panel>
-            <div className="p-5 grid grid-cols-2 gap-4">
-              <Labelled label="Most outreach messages an hour" hint="First messages and follow-ups. Replies to people who wrote back aren't counted. 0 means no limit."><input type="number" min={0} className="input w-28 font-mono" value={values.outreach_per_hour} onChange={(e) => setValues({ ...values, outreach_per_hour: Number(e.target.value) })} /></Labelled>
-              <div />
-              <Labelled label="Shortest gap between sends" hint="Seconds. 0 sends back to back."><input type="number" min={0} className="input w-28 font-mono" value={values.send_gap_min_seconds} onChange={(e) => setValues({ ...values, send_gap_min_seconds: Number(e.target.value) })} /></Labelled>
-              <Labelled label="Longest gap" hint="Seconds. The engine picks a random gap between the two."><input type="number" min={0} className="input w-28 font-mono" value={values.send_gap_max_seconds} onChange={(e) => setValues({ ...values, send_gap_max_seconds: Number(e.target.value) })} /></Labelled>
-            </div>
-            {account ? (
-              <>
-                <PanelHeader title={`@${account.username}`} right={<Tag tone={account.status === "active" ? "success" : account.status === "cooldown" ? "gold" : "danger"}>{account.status}</Tag>} />
-                <div className="p-5 grid grid-cols-2 gap-4">
-                  <Labelled label="Most messages a day" hint="0 means no limit."><input type="number" min={0} className="input w-24 font-mono" value={acct.daily_cap ?? ""} onChange={(e) => setAcct({ ...acct, daily_cap: Number(e.target.value) })} /></Labelled>
-                  <Labelled label="Timezone" hint="The sending hours are read in this zone."><input className="input" value={acct.timezone ?? ""} onChange={(e) => setAcct({ ...acct, timezone: e.target.value })} /></Labelled>
-                  <Labelled label="Sending starts"><input type="time" className="input" value={(acct.send_window_start ?? "").slice(0, 5)} onChange={(e) => setAcct({ ...acct, send_window_start: e.target.value })} /></Labelled>
-                  <Labelled label="Sending stops"><input type="time" className="input" value={(acct.send_window_end ?? "").slice(0, 5)} onChange={(e) => setAcct({ ...acct, send_window_end: e.target.value })} /></Labelled>
-                </div>
-                <SaveBar />
-              </>
-            ) : (
-              <>
-                <div className="border-t border-line p-5">
-                  <Field label="Instagram account" value={<Tip text="Appears once the engine first checks in." align="left"><span className="text-muted cursor-help">Not connected yet</span></Tip>} />
-                </div>
-                <SaveBar />
-              </>
-            )}
-          </Panel>
-        </Section>
-      </div>
+      <Section title="Finding students" sub={FINDING_SUB}>
+        <Panel>
+          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Labelled label="Fewest followers" hint="Accounts with fewer followers than this are left out.">
+              <input type="number" min={0} step={500} className="input w-32 font-mono" value={values.min_followers} onChange={(e) => setValues({ ...values, min_followers: Number(e.target.value) })} />
+            </Labelled>
+            <Labelled label="Share on TikTok (%)" hint="Roughly how many of each search's finds are TikTok accounts. The rest are Instagram.">
+              <input type="number" min={0} max={100} step={5} className="input w-24 font-mono" value={Math.round(values.tiktok_share * 100)} onChange={(e) => setValues({ ...values, tiktok_share: Number(e.target.value) / 100 })} />
+            </Labelled>
+          </div>
+          <SaveBar />
+        </Panel>
+      </Section>
 
       <Section title="Team logins" sub="Who can sign in to this desk at /admin. Ambassadors get their logins on the Ambassadors page and sign in at /login.">
         <TeamLogins />
@@ -237,10 +187,11 @@ function TeamLogins() {
       ) : (
         <div>
           {data.members.map((m) => m.username === "engine" ? (
-            // The engine's own login, made by its installer. Removing it would disconnect the engine.
+            // The retired engine's own login (made by its installer on Ewan's Mac). Nothing uses it now.
             <div key={m.user_id} className="row">
-              <span className="mono text-ink flex-1">engine<span className="ml-2 text-muted font-sans text-[12px]">the engine's own login, set up by its installer</span></span>
+              <span className="mono text-ink flex-1">engine<span className="ml-2 text-muted font-sans text-[12px]">the old engine's login, no longer used. Remove it.</span></span>
               <span className="text-[12px] text-muted">{m.last_sign_in_at ? `Signed in ${new Date(m.last_sign_in_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "Never signed in"}</span>
+              <Btn variant="danger" size="sm" onClick={() => confirm("Remove the old engine's login?") && act.mutate({ action: "remove", user_id: m.user_id })} disabled={act.isPending}>Remove</Btn>
             </div>
           ) : (
             <div key={m.user_id} className="row">

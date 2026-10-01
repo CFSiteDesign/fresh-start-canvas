@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, Btn, Empty, Field, Headline, Icon, Panel, PanelHeader, Pending, Segmented, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
-import { FIT_LABEL, FIT_TONE, STAGES, STAGE_LABEL, STAGE_MEANING, STAGE_TONE, handleOf, queueJob, timeAgo, type Fit, type Prospect, type Stage, type University } from "@/lib/desk";
+import { FIT_LABEL, FIT_TONE, STAGES, STAGE_LABEL, STAGE_MEANING, STAGE_TONE, TO_SEND, callFunction, handleOf, timeAgo, type Fit, type Job, type Prospect, type Stage, type University } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
 export const Route = createFileRoute("/_desk/prospects")({
@@ -14,11 +14,11 @@ export const Route = createFileRoute("/_desk/prospects")({
 type Row = Prospect & { universities: Pick<University, "name" | "short_name"> | null };
 
 const VIEWS = [
-  ["all", "Everyone", "Every student the engine has saved."],
+  ["all", "Everyone", "Every student found or added."],
   ["qualified", "Qualified", "Strong or good fits, no opener written yet."],
   ["sourced", "To review", "Possible fits. Qualify them or mark not a fit."],
   ["sent", "Messaged", "First message sent, waiting on a reply."],
-  ["replied", "Replied", "Wrote back. The conversation is in the Inbox."],
+  ["replied", "Replied", "Wrote back. Carry on in the app they replied in."],
   ["interested", "Interested", "Said yes. Send the application link."],
 ] as const;
 type View = (typeof VIEWS)[number][0];
@@ -30,8 +30,10 @@ function Prospects() {
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // Write openers runs started from this page, so their result can be announced when they finish.
+  const started = useRef(new Set<string>());
 
-  useLiveTables(["prospects"], [["prospects"]]);
+  useLiveTables(["prospects", "jobs"], [["prospects"], ["opener-jobs"]]);
 
   const { data: unis } = useQuery({
     queryKey: ["universities"],
@@ -62,30 +64,71 @@ function Prospects() {
   const rows = rowsQ.data;
 
   const update = useMutation({
-    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Prospect> }) => {
+    mutationFn: async ({ id, patch, dropUnsent }: { id: string; patch: Partial<Prospect>; dropUnsent?: string | undefined }) => {
       const { error } = await supabase.from("prospects").update(patch).eq("id", id);
       if (error) throw error;
+      // Their message waiting in the Queue must not go out now.
+      if (dropUnsent) {
+        const { error: e2 } = await supabase.from("dm_queue").update({ status: "cancelled", error: dropUnsent }).eq("prospect_id", id).in("status", TO_SEND);
+        if (e2) throw e2;
+      }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["prospects"] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["prospects"] });
+      void queryClient.invalidateQueries({ queryKey: ["queue"] });
+    },
     onError: (e) => toast.error(e.message),
   });
 
+  // Write openers runs on the desk (draft-openers) in the background; the button follows its jobs row.
+  const jobsQ = useQuery({
+    queryKey: ["opener-jobs"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("jobs").select("*").eq("kind", "draft_openers").order("created_at", { ascending: false }).limit(5);
+      if (error) throw error;
+      return data as Job[];
+    },
+  });
+  const lastRun = jobsQ.data?.[0];
+  // A run older than 10 minutes that never reported back didn't finish; it no longer blocks another.
+  const writing = !!lastRun && (lastRun.status === "running" || lastRun.status === "queued") && Date.now() - Date.parse(lastRun.created_at) < 10 * 60_000;
+
   const draftAll = useMutation({
-    mutationFn: () => queueJob("draft_openers", { limit: 30 }),
-    onSuccess: () => toast.success("The engine will write an opener for every qualified student."),
+    mutationFn: () => callFunction<{ job_id?: string | null; count?: number }>("draft-openers", { limit: 30 }),
+    onSuccess: (d) => {
+      if (!d.count) {
+        toast("Nobody to write for. Qualify a student first, then press Write openers.");
+        return;
+      }
+      if (d.job_id) started.current.add(d.job_id);
+      toast.success(`Writing ${d.count === 1 ? "1 opener" : `${d.count} openers`}. They land in the Queue in a minute or two.`);
+      void queryClient.invalidateQueries({ queryKey: ["opener-jobs"] });
+    },
     onError: (e) => toast.error(e.message),
   });
+
+  // Announce a run this page started once it finishes.
+  useEffect(() => {
+    for (const j of jobsQ.data ?? []) {
+      if (!started.current.has(j.id) || j.status === "running" || j.status === "queued") continue;
+      started.current.delete(j.id);
+      if (j.status === "done") toast.success(j.summary || "Openers written. They're in the Queue.");
+      else toast.error(j.summary || "Writing openers didn't finish.");
+      void queryClient.invalidateQueries({ queryKey: ["prospects"] });
+      void queryClient.invalidateQueries({ queryKey: ["queue"] });
+    }
+  }, [jobsQ.data, queryClient]);
 
   const current = rows?.find((r) => r.id === selected) ?? null;
 
   return (
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <Headline title="Prospects" sub="Students the engine found or the team added. Only they can be messaged. Fit is a call in words, hover it for the reason." />
+        <Headline title="Prospects" sub="Students Find students turned up or the team added. Only they get messages. Fit is a call in words, hover it for the reason." />
         <div className="flex items-center gap-2">
           <Btn onClick={() => setAdding(!adding)} tip="A student you found yourself. Only students in this list can be messaged." tipAlign="right">Add a student</Btn>
-          <Btn variant="primary" onClick={() => draftAll.mutate()} disabled={draftAll.isPending} tip="Drafts a first message for each qualified student." tipAlign="right">
-            <Icon name="spark" />Write openers
+          <Btn variant="primary" onClick={() => draftAll.mutate()} disabled={draftAll.isPending || writing} tip="Writes a first message for each qualified student, for you to send from the app. Takes a minute or two." tipAlign="right">
+            <Icon name="spark" />{draftAll.isPending || writing ? "Writing..." : "Write openers"}
           </Btn>
         </div>
       </div>
@@ -176,7 +219,7 @@ function Prospects() {
                 </div>
                 <label className="block">
                   <span className="text-[12px] text-muted">Stage</span>
-                  <select className="input mt-1" value={current.stage} onChange={(e) => update.mutate({ id: current.id, patch: { stage: e.target.value as Stage } })}>
+                  <select className="input mt-1" value={current.stage} onChange={(e) => { const stage = e.target.value as Stage; update.mutate({ id: current.id, patch: stage === "opted_out" ? { stage, opt_out: true } : { stage }, dropUnsent: stage === "opted_out" ? "Marked never contact." : stage === "declined" ? "Marked not a fit." : undefined }); }}>
                     {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
                   </select>
                 </label>
@@ -184,10 +227,10 @@ function Prospects() {
                   {current.stage === "sourced" && (
                     <Btn variant="primary" size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "qualified", fit: current.fit === "no" || !current.fit ? "good" : current.fit } })} tip="Adds them to the next Write openers pass.">Qualify</Btn>
                   )}
-                  <Btn size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "declined" } })} tip="Not for the programme. The engine won't re-read them.">Not a fit</Btn>
-                  <Btn variant="danger" size="sm" onClick={() => update.mutate({ id: current.id, patch: { opt_out: true, stage: "opted_out" } })} tip="Blocks every future message to this person, for good.">Never contact</Btn>
+                  <Btn size="sm" onClick={() => update.mutate({ id: current.id, patch: { stage: "declined" }, dropUnsent: "Marked not a fit." })} tip="Not for the programme. Drops any message waiting for them.">Not a fit</Btn>
+                  <Btn variant="danger" size="sm" onClick={() => update.mutate({ id: current.id, patch: { opt_out: true, stage: "opted_out" }, dropUnsent: "Marked never contact." })} tip="Blocks every future message to this person, for good.">Never contact</Btn>
                 </div>
-                {current.opt_out && <Tip text="Opted out. The engine will never message this person." align="left"><Tag tone="danger">Never contact</Tag></Tip>}
+                {current.opt_out && <Tip text="Opted out. Never message this person." align="left"><Tag tone="danger">Never contact</Tag></Tip>}
               </div>
             </>
           )}

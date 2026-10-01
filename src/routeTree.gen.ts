@@ -18,9 +18,7 @@ import { Route as DeskIndexRouteImport } from './routes/_desk/index'
 import { Route as DeskAmbassadorsRouteImport } from './routes/_desk/ambassadors'
 import { Route as DeskAssistantRouteImport } from './routes/_desk/assistant'
 import { Route as DeskConciergeRouteImport } from './routes/_desk/concierge'
-import { Route as DeskEngineRouteImport } from './routes/_desk/engine'
 import { Route as DeskFactsRouteImport } from './routes/_desk/facts'
-import { Route as DeskInboxRouteImport } from './routes/_desk/inbox'
 import { Route as DeskLeadsRouteImport } from './routes/_desk/leads'
 import { Route as DeskProspectsRouteImport } from './routes/_desk/prospects'
 import { Route as DeskQueueRouteImport } from './routes/_desk/queue'
@@ -78,19 +76,9 @@ const DeskConciergeRoute = DeskConciergeRouteImport.update({
   path: '/concierge',
   getParentRoute: () => DeskRoute,
 } as any)
-const DeskEngineRoute = DeskEngineRouteImport.update({
-  id: '/engine',
-  path: '/engine',
-  getParentRoute: () => DeskRoute,
-} as any)
 const DeskFactsRoute = DeskFactsRouteImport.update({
   id: '/facts',
   path: '/facts',
-  getParentRoute: () => DeskRoute,
-} as any)
-const DeskInboxRoute = DeskInboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
   getParentRoute: () => DeskRoute,
 } as any)
 const DeskLeadsRoute = DeskLeadsRouteImport.update({
@@ -163,9 +151,7 @@ export interface FileRoutesByFullPath {
   '/ambassadors': typeof DeskAmbassadorsRoute
   '/assistant': typeof DeskAssistantRoute
   '/concierge': typeof DeskConciergeRoute
-  '/engine': typeof DeskEngineRoute
   '/facts': typeof DeskFactsRoute
-  '/inbox': typeof DeskInboxRoute
   '/leads': typeof DeskLeadsRoute
   '/prospects': typeof DeskProspectsRoute
   '/queue': typeof DeskQueueRoute
@@ -185,9 +171,7 @@ export interface FileRoutesByTo {
   '/ambassadors': typeof DeskAmbassadorsRoute
   '/assistant': typeof DeskAssistantRoute
   '/concierge': typeof DeskConciergeRoute
-  '/engine': typeof DeskEngineRoute
   '/facts': typeof DeskFactsRoute
-  '/inbox': typeof DeskInboxRoute
   '/leads': typeof DeskLeadsRoute
   '/prospects': typeof DeskProspectsRoute
   '/queue': typeof DeskQueueRoute
@@ -212,9 +196,7 @@ export interface FileRoutesById {
   '/_desk/ambassadors': typeof DeskAmbassadorsRoute
   '/_desk/assistant': typeof DeskAssistantRoute
   '/_desk/concierge': typeof DeskConciergeRoute
-  '/_desk/engine': typeof DeskEngineRoute
   '/_desk/facts': typeof DeskFactsRoute
-  '/_desk/inbox': typeof DeskInboxRoute
   '/_desk/leads': typeof DeskLeadsRoute
   '/_desk/prospects': typeof DeskProspectsRoute
   '/_desk/queue': typeof DeskQueueRoute
@@ -240,9 +222,7 @@ export interface FileRouteTypes {
     | '/ambassadors'
     | '/assistant'
     | '/concierge'
-    | '/engine'
     | '/facts'
-    | '/inbox'
     | '/leads'
     | '/prospects'
     | '/queue'
@@ -262,9 +242,7 @@ export interface FileRouteTypes {
     | '/ambassadors'
     | '/assistant'
     | '/concierge'
-    | '/engine'
     | '/facts'
-    | '/inbox'
     | '/leads'
     | '/prospects'
     | '/queue'
@@ -288,9 +266,7 @@ export interface FileRouteTypes {
     | '/_desk/ambassadors'
     | '/_desk/assistant'
     | '/_desk/concierge'
-    | '/_desk/engine'
     | '/_desk/facts'
-    | '/_desk/inbox'
     | '/_desk/leads'
     | '/_desk/prospects'
     | '/_desk/queue'
@@ -379,25 +355,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskConciergeRouteImport
       parentRoute: typeof DeskRoute
     }
-    '/_desk/engine': {
-      id: '/_desk/engine'
-      path: '/engine'
-      fullPath: '/engine'
-      preLoaderRoute: typeof DeskEngineRouteImport
-      parentRoute: typeof DeskRoute
-    }
     '/_desk/facts': {
       id: '/_desk/facts'
       path: '/facts'
       fullPath: '/facts'
       preLoaderRoute: typeof DeskFactsRouteImport
-      parentRoute: typeof DeskRoute
-    }
-    '/_desk/inbox': {
-      id: '/_desk/inbox'
-      path: '/inbox'
-      fullPath: '/inbox'
-      preLoaderRoute: typeof DeskInboxRouteImport
       parentRoute: typeof DeskRoute
     }
     '/_desk/leads': {
@@ -491,9 +453,7 @@ interface DeskRouteChildren {
   DeskAmbassadorsRoute: typeof DeskAmbassadorsRoute
   DeskAssistantRoute: typeof DeskAssistantRoute
   DeskConciergeRoute: typeof DeskConciergeRoute
-  DeskEngineRoute: typeof DeskEngineRoute
   DeskFactsRoute: typeof DeskFactsRoute
-  DeskInboxRoute: typeof DeskInboxRoute
   DeskLeadsRoute: typeof DeskLeadsRoute
   DeskProspectsRoute: typeof DeskProspectsRoute
   DeskQueueRoute: typeof DeskQueueRoute
@@ -507,9 +467,7 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskAmbassadorsRoute: DeskAmbassadorsRoute,
   DeskAssistantRoute: DeskAssistantRoute,
   DeskConciergeRoute: DeskConciergeRoute,
-  DeskEngineRoute: DeskEngineRoute,
   DeskFactsRoute: DeskFactsRoute,
-  DeskInboxRoute: DeskInboxRoute,
   DeskLeadsRoute: DeskLeadsRoute,
   DeskProspectsRoute: DeskProspectsRoute,
   DeskQueueRoute: DeskQueueRoute,

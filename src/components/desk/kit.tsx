@@ -321,6 +321,7 @@ export function Icon({ name, className }: { name: string; className?: Maybe<stri
     spark: <><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></>,
     arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
     external: <><path d="M14 4h6v6" /><path d="M20 4l-9 9" /><path d="M19 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h5" /></>,
+    copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1" /></>,
     stop: <><rect x="6" y="6" width="12" height="12" rx="2" /></>,
     plus: <><path d="M12 5v14M5 12h14" /></>,
     chat: <><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" /></>,

@@ -16,10 +16,10 @@ type Plan = { id: string; summary: string; steps: { tool: string; args: Record<s
 const raw = supabase as unknown as SupabaseClient;
 
 const QUICK = [
-  ["What needs me today?", "Drafts waiting, replies unread, anything flagged."],
+  ["What needs me today?", "Messages to send, students to review, replies to follow up."],
   ["How is each uni going?", "Found, messaged, replied and advisors per university."],
-  ["Who replied this week?", "Everyone who wrote back, with what they said."],
-  ["Approve all the drafts", "A plan to approve everything waiting. You still confirm."],
+  ["Who replied this week?", "Everyone who wrote back, and where they're at."],
+  ["Write openers for everyone qualified", "A plan to write their first messages. You still confirm."],
 ] as const;
 
 const THREAD = "main";

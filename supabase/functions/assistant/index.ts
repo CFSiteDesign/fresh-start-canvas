@@ -24,17 +24,16 @@ type Json = Record<string, unknown>;
 // Tools ---------------------------------------------------------------------
 
 const READ_TOOLS: Anthropic.Tool[] = [
-  { name: "overview", description: "Counts for the whole programme: prospects by stage, drafts waiting, unread replies, engine state, sent today and cap.", input_schema: { type: "object", properties: {} } },
+  { name: "overview", description: "Counts for the whole programme: students by stage, first messages waiting to be sent, sent in the last day and week, universities, advisors, and the latest runs.", input_schema: { type: "object", properties: {} } },
   { name: "list_prospects", description: "Students in the CRM, on Instagram, TikTok or both. Filter by stage, fit, university name or a search on handle or name. Returns up to 50.", input_schema: { type: "object", properties: { stage: { type: "string" }, fit: { type: "string", enum: ["strong", "good", "possible", "no"] }, university: { type: "string" }, search: { type: "string" }, limit: { type: "integer" } } } },
-  { name: "get_prospect", description: "Everything about one student by Instagram or TikTok handle, including their conversation if any.", input_schema: { type: "object", properties: { handle: { type: "string" } }, required: ["handle"] } },
+  { name: "get_prospect", description: "Everything about one student by Instagram or TikTok handle, including their messages in the queue.", input_schema: { type: "object", properties: { handle: { type: "string" } }, required: ["handle"] } },
   { name: "list_universities", description: "Every university with seeds, target, and coverage counts.", input_schema: { type: "object", properties: {} } },
-  { name: "queue", description: "Messages in the queue by status: draft (waiting for approval), approved, sent, failed.", input_schema: { type: "object", properties: { status: { type: "string", enum: ["draft", "approved", "sent", "failed"] }, limit: { type: "integer" } } } },
-  { name: "list_conversations", description: "Recent conversations with intent, unread and needs-human flags.", input_schema: { type: "object", properties: { filter: { type: "string", enum: ["all", "unread", "interested", "human"] }, limit: { type: "integer" } } } },
-  { name: "engine", description: "The engine's account row and its last ten runs.", input_schema: { type: "object", properties: {} } },
-  { name: "settings", description: "The programme brief, FAQ, ideal profile, sender name and reply settings.", input_schema: { type: "object", properties: {} } },
+  { name: "queue", description: "First messages in the queue: to_send (written, waiting for a person to send from the app), sent, or not_sent (dropped).", input_schema: { type: "object", properties: { status: { type: "string", enum: ["to_send", "sent", "not_sent"] }, limit: { type: "integer" } } } },
+  { name: "recent_runs", description: "The last ten Find students and Write openers runs: when, how they went, and what they found or wrote.", input_schema: { type: "object", properties: {} } },
+  { name: "settings", description: "The programme brief, FAQ, ideal profile, sender name, and Find students' follower rules (min_followers, tiktok_share as a fraction).", input_schema: { type: "object", properties: {} } },
   {
     name: "propose_plan",
-    description: "Propose changes for the person to confirm. Use this for ANY action: approving drafts, changing a stage, opting someone out, adding a university, starting a run, pausing or resuming, editing a setting, sending a reply. Do not describe the plan in prose as well; the desk shows the card.",
+    description: "Propose changes for the person to confirm. Use this for ANY action: finding students, writing openers, marking a message sent, dropping one, changing a stage, opting someone out, adding a university, editing a setting. Do not describe the plan in prose as well; the desk shows the card.",
     input_schema: {
       type: "object",
       properties: {
@@ -49,16 +48,27 @@ const READ_TOOLS: Anthropic.Tool[] = [
 const ACT_TOOLS: Anthropic.Tool[] = [
   { name: "set_stage", description: "Move a student to a stage.", input_schema: { type: "object", properties: { handle: { type: "string" }, stage: { type: "string" } }, required: ["handle", "stage"] } },
   { name: "opt_out", description: "Block every future message to a student, for good.", input_schema: { type: "object", properties: { handle: { type: "string" } }, required: ["handle"] } },
-  { name: "approve_drafts", description: "Approve queue drafts. Pass ids, or all=true for every draft, or handle for one student's draft.", input_schema: { type: "object", properties: { ids: { type: "array", items: { type: "string" } }, all: { type: "boolean" }, handle: { type: "string" } } } },
-  { name: "drop_draft", description: "Cancel a queue draft by id or by the student's handle.", input_schema: { type: "object", properties: { id: { type: "string" }, handle: { type: "string" } } } },
-  { name: "queue_job", description: "Ask the engine to do something: source (needs university name and optional target), draft_openers (optional limit), sync.", input_schema: { type: "object", properties: { kind: { type: "string", enum: ["source", "draft_openers", "sync"] }, university: { type: "string" }, target: { type: "integer" }, limit: { type: "integer" } }, required: ["kind"] } },
+  { name: "mark_sent", description: "Record that a person sent a student's first message from the TikTok or Instagram app. Only when they say they sent it.", input_schema: { type: "object", properties: { handle: { type: "string" } }, required: ["handle"] } },
+  { name: "drop_draft", description: "Drop a message waiting to be sent, by id or by the student's handle.", input_schema: { type: "object", properties: { id: { type: "string" }, handle: { type: "string" } } } },
+  { name: "find_students", description: "Start Find students for a university: web search and its Instagram location tag, keeping accounts with enough followers, mostly TikTok. Runs a few minutes in the background; results land on Prospects.", input_schema: { type: "object", properties: { university: { type: "string" } }, required: ["university"] } },
+  { name: "write_openers", description: "Start Write openers: a first message for each qualified student, into the Queue for a person to send. Runs a minute or two in the background.", input_schema: { type: "object", properties: { limit: { type: "integer" } } } },
   { name: "add_university", description: "Add a university with seeds.", input_schema: { type: "object", properties: { name: { type: "string" }, short_name: { type: "string" }, country: { type: "string" }, city: { type: "string" }, ig_handles: { type: "array", items: { type: "string" } }, hashtags: { type: "array", items: { type: "string" } }, location_query: { type: "string" }, target_advisors: { type: "integer" } }, required: ["name", "country"] } },
-  { name: "update_setting", description: "Change one setting: sender_name, programme_brief, programme_faq, ideal_profile, auto_reply_safe, followup_after_days, send_gap_min_seconds, send_gap_max_seconds.", input_schema: { type: "object", properties: { key: { type: "string" }, value: {} }, required: ["key", "value"] } },
-  { name: "set_daily_cap", description: "Set the most messages a day. 0 means no limit.", input_schema: { type: "object", properties: { cap: { type: "integer" } }, required: ["cap"] } },
-  { name: "set_sending", description: "Pause or resume the engine's sending.", input_schema: { type: "object", properties: { active: { type: "boolean" }, reason: { type: "string" } }, required: ["active"] } },
-  { name: "queue_reply", description: "Queue an approved reply to a student's conversation. The engine sends it in the next slot.", input_schema: { type: "object", properties: { handle: { type: "string" }, body: { type: "string" } }, required: ["handle", "body"] } },
-  { name: "flag_conversation", description: "Flag a conversation for a human, or hand it back to the engine.", input_schema: { type: "object", properties: { handle: { type: "string" }, needs_human: { type: "boolean" } }, required: ["handle", "needs_human"] } },
+  { name: "update_setting", description: "Change one setting: sender_name, programme_brief, programme_faq, ideal_profile, min_followers (a whole number), tiktok_share (a fraction from 0 to 1, e.g. 0.75).", input_schema: { type: "object", properties: { key: { type: "string" }, value: {} }, required: ["key", "value"] } },
 ];
+
+const QUEUE_STATUS: Record<string, string[]> = { to_send: ["draft", "approved", "sending"], sent: ["sent"], not_sent: ["cancelled", "failed"] };
+
+// Find students and Write openers run as their own functions; call them as the signed-in person.
+async function callDesk(fn: string, body: Json, token: string): Promise<unknown> {
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/${fn}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json", ...(anon ? { apikey: anon } : {}) },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as Json;
+  return res.ok ? data : { error: data.error ?? `HTTP ${res.status}` };
+}
 
 // A student by Instagram or TikTok handle.
 async function prospectByHandle(handle: string) {
@@ -82,16 +92,15 @@ async function runRead(name: string, input: Json): Promise<unknown> {
       const stages = ["sourced", "qualified", "queued", "sent", "replied", "interested", "applied", "onboarded", "active", "declined", "opted_out"];
       const by_stage: Json = {};
       for (const s of stages) by_stage[s] = await count("prospects", (q) => q.eq("stage", s));
-      const { data: acc } = await supabase.from("ig_accounts").select("*").limit(1);
+      const { data: runs } = await supabase.from("jobs").select("kind, status, summary, created_at").order("created_at", { ascending: false }).limit(3);
       return {
         by_stage,
-        drafts_waiting: await count("dm_queue", (q) => q.eq("status", "draft")),
-        approved_waiting: await count("dm_queue", (q) => q.eq("status", "approved")),
-        unread_replies: await count("conversations", (q) => q.eq("unread", true)),
-        needs_human: await count("conversations", (q) => q.eq("needs_human", true)),
+        to_send: await count("dm_queue", (q) => q.in("status", QUEUE_STATUS.to_send)),
+        sent_last_24h: await count("dm_queue", (q) => q.eq("status", "sent").gte("sent_at", new Date(Date.now() - 86400e3).toISOString())),
+        sent_last_7_days: await count("dm_queue", (q) => q.eq("status", "sent").gte("sent_at", new Date(Date.now() - 7 * 86400e3).toISOString())),
         universities: await count("universities", (q) => q),
         advisors: await count("advisors", (q) => q.neq("status", "ended")),
-        engine: acc?.[0] ?? null,
+        latest_runs: runs,
       };
     }
     case "list_prospects": {
@@ -110,10 +119,8 @@ async function runRead(name: string, input: Json): Promise<unknown> {
     case "get_prospect": {
       const p = await prospectByHandle(String(input.handle));
       if (!p) return { error: "No student with that handle." };
-      const { data: convo } = await supabase.from("conversations").select("*").eq("prospect_id", p.id).maybeSingle();
-      const messages = convo ? (await supabase.from("messages").select("direction, body, sent_at, intent").eq("conversation_id", convo.id).order("sent_at").limit(30)).data : [];
       const { data: queue } = await supabase.from("dm_queue").select("id, kind, status, body, created_at, sent_at").eq("prospect_id", p.id).order("created_at");
-      return { ...p, conversation: convo, messages, queue };
+      return { ...p, queue };
     }
     case "list_universities": {
       const { data: unis } = await supabase.from("universities").select("*").order("name");
@@ -125,21 +132,13 @@ async function runRead(name: string, input: Json): Promise<unknown> {
       });
     }
     case "queue": {
-      const { data } = await supabase.from("dm_queue").select("id, kind, status, body, created_at, sent_at, error, prospects(platform, ig_username, tiktok_username, full_name)").eq("status", String(input.status || "draft")).order("created_at").limit(Math.min(Number(input.limit) || 20, 50));
+      const statuses = QUEUE_STATUS[String(input.status || "to_send")] ?? QUEUE_STATUS.to_send!;
+      const { data } = await supabase.from("dm_queue").select("id, kind, status, body, created_at, sent_at, error, prospects(platform, ig_username, tiktok_username, full_name)").in("status", statuses).order("created_at").limit(Math.min(Number(input.limit) || 20, 50));
       return data;
     }
-    case "list_conversations": {
-      let q = supabase.from("conversations").select("ig_username, intent, unread, needs_human, last_direction, last_message_at, prospects(full_name, stage)").eq("archived", false).order("last_message_at", { ascending: false }).limit(Math.min(Number(input.limit) || 20, 50));
-      if (input.filter === "unread") q = q.eq("unread", true);
-      if (input.filter === "human") q = q.eq("needs_human", true);
-      if (input.filter === "interested") q = q.eq("intent", "interested");
-      const { data } = await q;
-      return data;
-    }
-    case "engine": {
-      const { data: acc } = await supabase.from("ig_accounts").select("*").limit(1);
-      const { data: runs } = await supabase.from("jobs").select("kind, status, summary, params, created_at, finished_at").order("created_at", { ascending: false }).limit(10);
-      return { account: acc?.[0] ?? null, runs };
+    case "recent_runs": {
+      const { data: runs } = await supabase.from("jobs").select("kind, status, summary, params, created_at, finished_at").in("kind", ["source", "draft_openers"]).order("created_at", { ascending: false }).limit(10);
+      return runs;
     }
     case "settings": {
       const { data } = await supabase.from("settings").select("key, value");
@@ -149,34 +148,37 @@ async function runRead(name: string, input: Json): Promise<unknown> {
   return { error: `unknown read tool ${name}` };
 }
 
-async function runAct(name: string, input: Json, userId: string | null): Promise<unknown> {
+async function runAct(name: string, input: Json, userId: string | null, token: string): Promise<unknown> {
   switch (name) {
     case "set_stage": {
       const p = await prospectByHandle(String(input.handle));
       if (!p) return { error: "No student with that handle." };
-      const { error } = await supabase.from("prospects").update({ stage: String(input.stage) }).eq("id", p.id);
-      return error ? { error: error.message } : { ok: true, handle: p.ig_username ?? p.tiktok_username, stage: input.stage };
+      const stage = String(input.stage);
+      const { error } = await supabase.from("prospects").update(stage === "opted_out" ? { stage, opt_out: true } : { stage }).eq("id", p.id);
+      if (error) return { error: error.message };
+      // Out of the programme: whatever was waiting to be sent to them must not go out.
+      if (stage === "opted_out" || stage === "declined") await supabase.from("dm_queue").update({ status: "cancelled", error: stage === "opted_out" ? "Marked never contact." : "Marked not a fit." }).eq("prospect_id", p.id).in("status", QUEUE_STATUS.to_send!);
+      return { ok: true, handle: p.ig_username ?? p.tiktok_username, stage };
     }
     case "opt_out": {
       const p = await prospectByHandle(String(input.handle));
       if (!p) return { error: "No student with that handle." };
       await supabase.from("prospects").update({ opt_out: true, stage: "opted_out" }).eq("id", p.id);
-      await supabase.from("dm_queue").update({ status: "cancelled" }).eq("prospect_id", p.id).in("status", ["draft", "approved"]);
+      await supabase.from("dm_queue").update({ status: "cancelled", error: "Marked never contact." }).eq("prospect_id", p.id).in("status", QUEUE_STATUS.to_send!);
       return { ok: true };
     }
-    case "approve_drafts": {
-      let q = supabase.from("dm_queue").update({ status: "approved", approved_at: new Date().toISOString(), approved_by: userId }).eq("status", "draft");
-      if (Array.isArray(input.ids) && input.ids.length) q = q.in("id", input.ids as string[]);
-      else if (input.handle) {
-        const p = await prospectByHandle(String(input.handle));
-        if (!p) return { error: "No student with that handle." };
-        q = q.eq("prospect_id", p.id);
-      } else if (!input.all) return { error: "Say which drafts: ids, a handle, or all." };
-      const { data, error } = await q.select("id");
-      return error ? { error: error.message } : { ok: true, approved: data?.length ?? 0 };
+    case "mark_sent": {
+      const p = await prospectByHandle(String(input.handle));
+      if (!p) return { error: "No student with that handle." };
+      const now = new Date().toISOString();
+      const { data, error } = await supabase.from("dm_queue").update({ status: "sent", sent_at: now, approved_at: now, approved_by: userId }).eq("prospect_id", p.id).in("status", QUEUE_STATUS.to_send!).select("id");
+      if (error) return { error: error.message };
+      if (!data?.length) return { error: "Nothing was waiting to be sent for that student." };
+      await supabase.from("prospects").update({ stage: "sent" }).eq("id", p.id).in("stage", ["sourced", "qualified", "queued"]);
+      return { ok: true, marked: data.length };
     }
     case "drop_draft": {
-      let q = supabase.from("dm_queue").update({ status: "cancelled" }).eq("status", "draft");
+      let q = supabase.from("dm_queue").update({ status: "cancelled" }).in("status", QUEUE_STATUS.to_send!);
       if (input.id) q = q.eq("id", String(input.id));
       else if (input.handle) {
         const p = await prospectByHandle(String(input.handle));
@@ -186,53 +188,25 @@ async function runAct(name: string, input: Json, userId: string | null): Promise
       const { data, error } = await q.select("id");
       return error ? { error: error.message } : { ok: true, dropped: data?.length ?? 0 };
     }
-    case "queue_job": {
-      const params: Json = {};
-      if (input.kind === "source") {
-        const { data: u } = await supabase.from("universities").select("id, name").or(`name.ilike.%${input.university ?? ""}%,short_name.ilike.%${input.university ?? ""}%`).limit(1);
-        if (!u?.[0]) return { error: "No university by that name. Add it first." };
-        params.university_id = u[0].id;
-        params.target = Number(input.target) || 10;
-      }
-      if (input.kind === "draft_openers") params.limit = Number(input.limit) || 30;
-      const { error } = await supabase.from("jobs").insert({ kind: String(input.kind), params, requested_by: userId });
-      return error ? { error: error.message } : { ok: true, queued: input.kind };
+    case "find_students": {
+      const term = searchTerm(input.university);
+      if (!term) return { error: "Which university?" };
+      const { data: u } = await supabase.from("universities").select("id, name").or(`name.ilike.%${term}%,short_name.ilike.%${term}%`).limit(1);
+      if (!u?.[0]) return { error: "No university by that name. Add it first." };
+      return { university: u[0].name, ...((await callDesk("source-students", { university_id: u[0].id }, token)) as Json) };
     }
+    case "write_openers":
+      return callDesk("draft-openers", { limit: Number(input.limit) || 30 }, token);
     case "add_university": {
       const { error } = await supabase.from("universities").insert({ name: input.name, short_name: input.short_name ?? null, country: input.country, city: input.city ?? null, ig_handles: input.ig_handles ?? [], hashtags: input.hashtags ?? [], location_query: input.location_query ?? null, target_advisors: Number(input.target_advisors) || 2 });
       return error ? { error: error.message } : { ok: true };
     }
     case "update_setting": {
-      const allowed = ["sender_name", "programme_brief", "programme_faq", "ideal_profile", "auto_reply_safe", "followup_after_days", "send_gap_min_seconds", "send_gap_max_seconds"];
+      const allowed = ["sender_name", "programme_brief", "programme_faq", "ideal_profile", "min_followers", "tiktok_share"];
       if (!allowed.includes(String(input.key))) return { error: "That setting cannot be changed from here." };
+      if (input.key === "min_followers" && !(Number(input.value) >= 0)) return { error: "min_followers is a whole number, like 5000." };
+      if (input.key === "tiktok_share" && !(Number(input.value) >= 0 && Number(input.value) <= 1)) return { error: "tiktok_share is a fraction from 0 to 1, like 0.75." };
       const { error } = await supabase.from("settings").upsert({ key: String(input.key), value: input.value, updated_at: new Date().toISOString() });
-      return error ? { error: error.message } : { ok: true };
-    }
-    case "set_daily_cap": {
-      const { data: acc } = await supabase.from("ig_accounts").select("id").limit(1);
-      if (!acc?.[0]) return { error: "No engine account yet." };
-      const { error } = await supabase.from("ig_accounts").update({ daily_cap: Math.max(0, Number(input.cap) || 0) }).eq("id", acc[0].id);
-      return error ? { error: error.message } : { ok: true, cap: Number(input.cap) || 0 };
-    }
-    case "set_sending": {
-      const { data: acc } = await supabase.from("ig_accounts").select("id").limit(1);
-      if (!acc?.[0]) return { error: "No engine account yet." };
-      const { error } = await supabase.from("ig_accounts").update({ status: input.active ? "active" : "paused", status_reason: input.active ? null : `Paused by the assistant${input.reason ? `: ${input.reason}` : ""}`, cooldown_until: null }).eq("id", acc[0].id);
-      return error ? { error: error.message } : { ok: true };
-    }
-    case "queue_reply": {
-      const p = await prospectByHandle(String(input.handle));
-      if (!p) return { error: "No student with that handle." };
-      const { data: convo } = await supabase.from("conversations").select("id, ig_thread_id").eq("prospect_id", p.id).maybeSingle();
-      if (!convo) return { error: "No conversation with that student yet." };
-      const { error } = await supabase.from("dm_queue").insert({ prospect_id: p.id, kind: "reply", body: String(input.body), status: "approved", approved_at: new Date().toISOString(), approved_by: userId, ig_thread_id: convo.ig_thread_id, model: "assistant" });
-      if (!error) await supabase.from("conversations").update({ needs_human: false }).eq("id", convo.id);
-      return error ? { error: error.message } : { ok: true };
-    }
-    case "flag_conversation": {
-      const p = await prospectByHandle(String(input.handle));
-      if (!p) return { error: "No student with that handle." };
-      const { error } = await supabase.from("conversations").update({ needs_human: Boolean(input.needs_human) }).eq("prospect_id", p.id);
       return error ? { error: error.message } : { ok: true };
     }
   }
@@ -242,7 +216,7 @@ async function runAct(name: string, input: Json, userId: string | null): Promise
 // Prompts -------------------------------------------------------------------
 
 function systemPrompt(mode: "talk" | "act") {
-  return `You are the AI Assistant inside the UNI Advisors desk at Mad Monkey Hostels. The desk runs a programme where university students rep Mad Monkey, get free stays and perks, and keep the commission. An engine finds students on Instagram, writes first messages, and holds conversations. People approve what goes out.
+  return `You are the AI Assistant inside the UNI Advisors desk at Mad Monkey Hostels. The desk runs a programme where university students rep Mad Monkey, get free stays and perks, and keep the commission. Find students searches the public web and Instagram location tags for students on TikTok and Instagram with a real following (5,000+ followers by default, mostly TikTok). Write openers drafts their first messages. A person sends each one by hand from the TikTok or Instagram app and marks it sent, and carries on any conversation in the app. Nothing on the desk logs into Instagram or TikTok or sends anything.
 
 You talk to the team member running the programme. They are not technical.
 
@@ -251,7 +225,7 @@ Rules:
 - Plain English, short. No em dashes. No ids or database words in what you say; use handles, names, universities and counts.
 - Numbers first, then the one thing worth noticing.
 ${mode === "talk"
-    ? `- You are in talk mode. You can read anything. For ANY change (approving, moving a stage, opting out, adding a university, starting a run, pausing, editing settings, sending a reply) call propose_plan once with concrete steps and stop. Do not also narrate the plan; the desk shows it as a card with a Confirm button. Read what you need first so the steps use real handles and names.`
+    ? `- You are in talk mode. You can read anything. For ANY change (finding students, writing openers, marking a message sent, dropping one, moving a stage, opting out, adding a university, editing settings) call propose_plan once with concrete steps and stop. Do not also narrate the plan; the desk shows it as a card with a Confirm button. Read what you need first so the steps use real handles and names.`
     : `- You are in act mode, executing a plan the person has confirmed. Run each step with the matching tool, in order. If a step fails, say which one and stop. Finish with one or two sentences on what changed.`}`;
 }
 
@@ -290,6 +264,9 @@ Deno.serve(async (req) => {
     const { data: userData } = await supabase.auth.getUser(token);
     const userId = userData?.user?.id ?? null;
     if (!userId) return json({ error: "Sign in first." }, 401);
+    // The desk's assistant reads and changes everything with the service role, so team logins only (not ambassadors).
+    const { data: profile } = await supabase.from("profiles").select("role").eq("user_id", userId).maybeSingle();
+    if (profile?.role !== "team") return json({ error: "Team logins only." }, 403);
 
     const body = await req.json();
     const thread = String(body.thread_id || "main");
@@ -306,7 +283,7 @@ Deno.serve(async (req) => {
       let result: string;
       let ok = true;
       try {
-        result = await loop(MODEL_ACT, systemPrompt("act"), msgs, [...ACT_TOOLS, ...READ_TOOLS.filter((t) => t.name !== "propose_plan")], (n, i) => runAct(n, i, userId));
+        result = await loop(MODEL_ACT, systemPrompt("act"), msgs, [...ACT_TOOLS, ...READ_TOOLS.filter((t) => t.name !== "propose_plan")], (n, i) => runAct(n, i, userId, token));
       } catch (e) {
         ok = false;
         result = `Something went wrong while running the plan: ${String(e)}`;

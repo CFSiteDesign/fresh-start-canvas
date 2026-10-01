@@ -31,9 +31,4 @@ dist-ssr
 *.sln
 *.sw?
 
-# UNI Advisors engine
-engine/.venv
-engine/data
-engine/.env
-engine/**/__pycache__
 package-lock.json

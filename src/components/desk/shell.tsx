@@ -7,11 +7,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
 import { DeskTour } from "@/components/tour/Hosts";
 import { startTour } from "@/lib/tours";
-import { Icon, Tip, Toaster, cn } from "@/components/desk/kit";
-import { engineAlive, timeAgo, type Account } from "@/lib/desk";
+import { Icon, Tip, Toaster } from "@/components/desk/kit";
+import { TO_SEND } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
-type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/inbox" | "/engine" | "/settings" | "/demo";
+type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/settings" | "/demo";
 
 const NAV: readonly [string, NavTo, string, string, string][] = [
   ["Work", "/", "Desk", "desk", "Today's status and what needs a person."],
@@ -21,40 +21,21 @@ const NAV: readonly [string, NavTo, string, string, string][] = [
   ["Concierge", "/facts", "Facts", "book", "What the Concierge is allowed to say."],
   ["Ambassadors", "/ambassadors", "Ambassadors", "star", "Who's active, their leads and chats."],
   ["Ambassadors", "/demo", "Ambassador view", "external", "The portal as an ambassador sees it."],
-  ["Recruiting", "/universities", "Universities", "cap", "Target unis and the seeds the engine uses."],
-  ["Recruiting", "/prospects", "Prospects", "users", "Students the engine found, with a fit call."],
-  ["Recruiting", "/queue", "Queue", "approvals", "First messages waiting for your approval."],
-  ["Recruiting", "/inbox", "Inbox", "inbox", "Instagram replies, with a read and a draft."],
-  ["System", "/engine", "Engine", "runs", "The worker running the Instagram account."],
-  ["System", "/settings", "Settings", "settings", "The brief, FAQ, sign-off, caps and hours."],
+  ["Recruiting", "/universities", "Universities", "cap", "Target unis. Find students searches each one."],
+  ["Recruiting", "/prospects", "Prospects", "users", "Students found or added, with a fit call."],
+  ["Recruiting", "/queue", "Queue", "approvals", "First messages to copy and send from the app."],
+  ["System", "/settings", "Settings", "settings", "The brief, the sign-off, follower rules, team logins."],
 ];
 const GROUPS = ["Work", "Concierge", "Ambassadors", "Recruiting", "System"] as const;
 
-export function useAccount(enabled = true) {
-  useLiveTables(["ig_accounts"], [["account"]], enabled);
-  return useQuery({
-    queryKey: ["account"],
-    enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("ig_accounts").select("*").order("created_at").limit(1);
-      if (error) throw error;
-      return (data?.[0] as Account | undefined) ?? null;
-    },
-    refetchInterval: 60000,
-  });
-}
-
 function useBadges(enabled: boolean) {
-  useLiveTables(["dm_queue", "conversations"], [["badges"]], enabled);
+  useLiveTables(["dm_queue"], [["badges"]], enabled);
   return useQuery({
     queryKey: ["badges"],
     enabled,
     queryFn: async () => {
-      const [{ count: drafts }, { count: unread }] = await Promise.all([
-        supabase.from("dm_queue").select("id", { count: "exact", head: true }).eq("status", "draft"),
-        supabase.from("conversations").select("id", { count: "exact", head: true }).eq("unread", true),
-      ]);
-      return { "/queue": drafts ?? 0, "/inbox": unread ?? 0 } as Partial<Record<NavTo, number>>;
+      const { count: toSend } = await supabase.from("dm_queue").select("id", { count: "exact", head: true }).in("status", TO_SEND);
+      return { "/queue": toSend ?? 0 } as Partial<Record<NavTo, number>>;
     },
     refetchInterval: 30000,
   });
@@ -64,8 +45,6 @@ function useBadges(enabled: boolean) {
  *  page shows its skeleton, so nothing jumps when the session arrives. */
 export function Shell({ children, ready = true }: { children: ReactNode; ready?: boolean | undefined }) {
   const navigate = useNavigate();
-  const accountQ = useAccount(ready);
-  const account = accountQ.data;
   const { data: badges } = useBadges(ready);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const route = pathname.split("/")[1] || "desk";
@@ -81,7 +60,6 @@ export function Shell({ children, ready = true }: { children: ReactNode; ready?:
   return (
     <div className="min-h-screen flex relative">
       <div className="atmosphere" aria-hidden><span className="a1" /><span className="a2" /><span className="a3" /></div>
-      <Island account={account} failed={accountQ.isError} />
       <aside className="w-[72px] lg:w-[236px] shrink-0 sticky top-0 h-screen p-3 pr-0 z-10">
         <div className="glass rounded-[22px] h-full flex flex-col">
           <div className="min-h-14 shrink-0 px-2 lg:px-5 pt-3 pb-2 flex items-center justify-center lg:justify-start">
@@ -111,7 +89,6 @@ export function Shell({ children, ready = true }: { children: ReactNode; ready?:
             ))}
           </nav>
           <div className="shrink-0 px-2 lg:px-5 py-4 space-y-2">
-            {account && <div className="hidden lg:block text-[12px] text-muted truncate">@{account.username}</div>}
             <Tip text="Take the tour" align="left" block>
               <button type="button" data-tour="replay" onClick={() => startTour("desk")} aria-label="Take the tour" className="text-[12px] text-secondary hover:text-ink w-full flex items-center justify-center lg:justify-start gap-2"><Icon name="help" className="w-4 h-4 lg:hidden" /><span className="hidden lg:inline">Take the tour</span></button>
             </Tip>
@@ -130,48 +107,5 @@ export function Shell({ children, ready = true }: { children: ReactNode; ready?:
       {ready && <DeskTour />}
       <Toaster />
     </div>
-  );
-}
-
-/** The engine's state, floating top centre. Click goes to the Engine page. Undefined account = still loading. */
-function Island({ account, failed }: { account: Account | null | undefined; failed: boolean }) {
-  const reduce = useReducedMotion();
-  if (account === undefined && failed) {
-    return (
-      <motion.div layout className="island" transition={{ type: "spring", stiffness: 400, damping: 36 }}>
-        <Tip text="Couldn't read the engine's status. It retries by itself." align="center">
-          <Link to="/engine" className="flex items-center gap-2.5"><span className="h-2 w-2 rounded-full bg-white/35" /><span className="whitespace-nowrap">Engine status unavailable</span></Link>
-        </Tip>
-      </motion.div>
-    );
-  }
-  if (account === undefined) {
-    return (
-      <motion.div layout className="island" transition={{ type: "spring", stiffness: 400, damping: 36 }} role="status" aria-label="Checking the engine">
-        <span className="h-2 w-2 rounded-full bg-white/25" />
-        <span className="h-2.5 w-28 rounded-full bg-white/15 animate-pulse" />
-      </motion.div>
-    );
-  }
-  const alive = engineAlive(account);
-  const state = !account ? "setup" : !alive ? "offline" : account.status === "active" ? "running" : account.status === "cooldown" ? "cooldown" : "paused";
-  const label = { setup: "Engine not set up", offline: `Engine offline, seen ${timeAgo(account?.last_seen_at)}`, running: "Engine running", cooldown: "Engine cooling down", paused: "Engine paused" }[state];
-  const dot = { setup: "bg-white/35", offline: "bg-white/35", running: "bg-success", cooldown: "bg-gold", paused: "bg-danger" }[state];
-  const tip = {
-    setup: "Set it up on the Engine page.",
-    offline: "No heartbeat in two minutes. Worker not running.",
-    running: "Sends approved messages in sending hours, checks the inbox.",
-    cooldown: account?.status_reason ?? "Instagram asked for a short wait. It resumes by itself.",
-    paused: account?.status_reason ?? "Paused. Nothing touches Instagram until Resume.",
-  }[state];
-  return (
-    <motion.div layout className="island" transition={{ type: "spring", stiffness: 400, damping: 36 }}>
-      <Tip text={tip} align="center">
-        <Link to="/engine" className="flex items-center gap-2.5">
-          <span className={cn("h-2 w-2 rounded-full", dot)} style={state === "running" && !reduce ? { animation: "breathe 1.6s ease-in-out infinite" } : undefined} />
-          <span className="whitespace-nowrap">{label}</span>
-        </Link>
-      </Tip>
-    </motion.div>
   );
 }

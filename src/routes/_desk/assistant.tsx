@@ -11,7 +11,7 @@ function AssistantPage() {
   const name = ASSISTANT;
   return (
     <div className="space-y-6">
-      <Headline title={name} sub="Ask anything about the students, the queue, the replies or the engine. Tell it what to do and it proposes a plan you confirm." />
+      <Headline title={name} sub="Ask anything about the students, the universities or the queue. Tell it what to do and it proposes a plan you confirm." />
       <Panel className="overflow-hidden">
         <AssistantChat />
       </Panel>
