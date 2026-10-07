@@ -3,7 +3,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 
 import { EwanIntro } from "@/components/tour/EwanIntro";
-import { DESK_STEPS, portalSteps } from "@/components/tour/steps";
+import { DESK_STEPS, portalSteps, studentSteps } from "@/components/tour/steps";
 import { Tour, type TourEnd } from "@/components/tour/Tour";
 import type { PortalBase } from "@/components/portal/Frame";
 import { greetingName, useAuth } from "@/lib/auth";
@@ -79,6 +79,20 @@ export function DeskTour() {
   }
   const steps = isEwan ? DESK_STEPS : [{ title: `Welcome, ${name}`, body: "A quick look round the desk." }, ...DESK_STEPS];
   return <Tour steps={steps} label="Desk tour" onEnd={end} go={(to) => void navigate({ to })} />;
+}
+
+/** The giveaway and the uni trip pages. Opens once, the first time someone on the team visits either page,
+ *  and only after the main desk tour is out of the way so the two never open together. */
+export function StudentsTour() {
+  const { session, role, toursSeen } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const userId = session?.user.id;
+  const onPage = pathname.startsWith("/giveaway") || pathname.startsWith("/trips");
+  const deskDone = !!userId && toursSeen !== null && !shouldAutoShow("desk-flow", userId, toursSeen);
+  const { open, close } = useTourState("students", role === "team" && onPage && deskDone);
+  const navigate = useNavigate();
+  if (!open) return null;
+  return <Tour steps={studentSteps(greetingName(session))} label="Giveaway and uni trip tour" onEnd={close} go={(to) => void navigate({ to })} />;
 }
 
 /** The ambassador portal: a friendly, straight walkthrough. Team members viewing the portal get a preview of it.

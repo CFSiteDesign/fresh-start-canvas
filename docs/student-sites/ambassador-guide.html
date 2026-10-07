@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mad Monkey · Ambassador guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Montserrat:wght@500;600;700;800;900&display=swap">
+<style>
+  /* Mad Monkey core brand tokens, as on design.madmonkeyhostels.com and the student sites. */
+  :root {
+    --ink: #0a0a0a; --bone: #f5efe2; --paper: #ffffff; --lime: #ccff01; --orange: #ff6600;
+    --yellow: #ffc000; --pink: #ff01aa; --cyan: #00fef3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--ink); color: var(--bone); font-family: "Montserrat", system-ui, sans-serif; -webkit-font-smoothing: antialiased; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { max-width: 430px; margin: 0 auto; overflow: hidden; }
+  .wrap { padding: 0 20px; }
+  .display { font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; line-height: 0.92; }
+  .eyebrow { font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
+  .rays { background-color: var(--ink); background-image: repeating-conic-gradient(from 0deg at 50% 115%, #0a0a0a 0deg 7deg, #161616 7deg 14deg); }
+  .bone { background-color: var(--bone); color: var(--ink); background-image: radial-gradient(rgba(10,10,10,0.13) 1.3px, transparent 1.4px); background-size: 18px 18px; }
+  section { padding: 48px 0; }
+  h2.display { font-size: 40px; }
+  p.lead { margin-top: 10px; font-weight: 600; font-size: 17px; line-height: 1.4; }
+  .bubble { display: inline-block; border: 3px solid var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13px; color: var(--ink); transform: rotate(-3deg); }
+  .tile { border: 3px solid var(--ink); box-shadow: 8px 8px 0 0 var(--ink); padding: 18px; color: var(--ink); }
+  .card { background: var(--bone); color: var(--ink); border: 3px solid var(--ink); box-shadow: 8px 8px 0 0 var(--lime); padding: 18px; }
+  .sticker { font-family: "Bungee", "Montserrat", sans-serif; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  header .eyebrow { color: var(--lime); text-align: right; }
+  .hero { padding-bottom: 56px; }
+  .hero h1 { font-size: 56px; margin-top: 18px; }
+  .hl { background: var(--lime); color: var(--ink); padding: 0 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .polaroid { position: relative; width: 88%; margin: 46px auto 0; background: var(--paper); padding: 8px 8px 30px; box-shadow: 0 14px 30px rgba(0,0,0,0.45); transform: rotate(3deg); }
+  .polaroid img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .polaroid figcaption { margin-top: 8px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink); }
+  .burst { position: absolute; top: -44px; left: -22px; width: 128px; height: 128px; display: grid; place-content: center; text-align: center; color: var(--ink); font-weight: 900; line-height: 1; transform: rotate(-10deg);
+    clip-path: polygon(50.0% 0.0%,57.2% 13.7%,69.1% 3.8%,70.6% 19.2%,85.4% 14.6%,80.8% 29.4%,96.2% 30.9%,86.3% 42.8%,100.0% 50.0%,86.3% 57.2%,96.2% 69.1%,80.8% 70.6%,85.4% 85.4%,70.6% 80.8%,69.1% 96.2%,57.2% 86.3%,50.0% 100.0%,42.8% 86.3%,30.9% 96.2%,29.4% 80.8%,14.6% 85.4%,19.2% 70.6%,3.8% 69.1%,13.7% 57.2%,0.0% 50.0%,13.7% 42.8%,3.8% 30.9%,19.2% 29.4%,14.6% 14.6%,29.4% 19.2%,30.9% 3.8%,42.8% 13.7%); }
+  .burst .sticker { font-size: 26px; }
+  .burst small { display: block; margin-top: 4px; font-size: 11px; font-weight: 900; text-transform: lowercase; line-height: 1.1; }
+
+  .ticker { position: relative; z-index: 2; margin: -12px -10px; transform: rotate(-2deg); background: var(--lime); color: var(--ink); border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); padding: 12px 0; white-space: nowrap; overflow: hidden; }
+  .ticker span { font-weight: 900; text-transform: uppercase; font-size: 22px; letter-spacing: -0.02em; margin: 0 8px; }
+  .ticker i { font-style: normal; color: var(--pink); }
+
+  .two { display: grid; gap: 22px; margin-top: 24px; }
+  .two .tag { display: inline-block; margin-top: 14px; background: var(--ink); padding: 6px 12px; font-size: 13px; font-weight: 900; text-transform: uppercase; }
+  .two h3 { font-size: 34px; margin-top: 8px; }
+  .two p { margin-top: 8px; font-weight: 600; line-height: 1.4; }
+
+  .link { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; border: 3px solid var(--bone); padding: 14px; }
+  .link b { font-size: 18px; font-weight: 900; }
+  .link .eyebrow { color: var(--lime); }
+
+  ol.steps { list-style: none; margin-top: 22px; display: grid; gap: 14px; }
+  ol.steps li { display: flex; gap: 14px; background: var(--paper); }
+  .num { display: grid; place-content: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 999px; border: 3px solid var(--ink); font-weight: 900; font-size: 20px; }
+  ol.steps strong { display: block; font-weight: 900; text-transform: uppercase; }
+  ol.steps span.t { display: block; font-weight: 600; line-height: 1.4; margin-top: 2px; }
+
+  .stack { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+  .stack div { border: 3px solid var(--ink); padding: 14px; color: var(--ink); box-shadow: 6px 6px 0 0 var(--bone); }
+  .stack .n { font-size: 46px; }
+  .stack strong { display: block; margin-top: 6px; font-weight: 900; text-transform: uppercase; line-height: 1.1; }
+  .stack span { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+
+  .facts { margin-top: 20px; display: grid; gap: 10px; }
+  .facts div { display: flex; gap: 10px; font-weight: 600; line-height: 1.4; }
+  .facts b { font-weight: 900; }
+  .ladder { list-style: none; margin-top: 18px; display: grid; gap: 10px; }
+  .ladder li { display: flex; align-items: center; gap: 12px; border: 3px solid rgba(245,239,226,0.4); padding: 12px; }
+  .ladder .num { background: var(--bone); color: var(--ink); border: none; }
+  .ladder strong { display: block; font-weight: 900; text-transform: uppercase; line-height: 1.15; }
+  .ladder small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: rgba(245,239,226,0.7); }
+  .free { margin-top: 18px; background: var(--lime); color: var(--ink); padding: 16px; }
+  .free p { margin-top: 4px; font-weight: 600; }
+  .free .display, .two .eyebrow { font-weight: 900; }
+  .two .eyebrow { font-weight: 700; margin-top: 0; }
+
+  .earn { text-align: center; }
+  .earn .big { font-size: 96px; color: var(--ink); }
+  .earn .big small { font-size: 22px; letter-spacing: 0; }
+
+  .tool { display: grid; gap: 12px; margin-top: 20px; }
+  .tool div { border-left: 6px solid var(--lime); padding: 4px 0 4px 14px; }
+  .tool strong { font-weight: 900; text-transform: uppercase; }
+  .tool p { margin-top: 2px; font-weight: 600; line-height: 1.4; color: rgba(245,239,226,0.85); }
+
+  .faq { margin-top: 20px; display: grid; gap: 16px; }
+  .faq dt { font-weight: 900; text-transform: uppercase; }
+  .faq dd { margin-top: 3px; font-weight: 600; line-height: 1.4; }
+
+  .rules { list-style: none; margin-top: 18px; display: grid; gap: 10px; }
+  .rules li { display: flex; gap: 10px; font-weight: 700; line-height: 1.35; }
+  .rules li::before { content: "\2715"; font-weight: 900; color: var(--orange); }
+
+  footer { border-top: 3px solid var(--bone); margin-top: 8px; padding: 26px 0 40px; font-size: 12px; line-height: 1.6; color: rgba(245,239,226,0.7); }
+  footer .display { font-size: 28px; color: var(--bone); margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <section class="rays hero" style="padding-top:0">
+    <div class="wrap">
+      <header>
+        <img src="https://design.madmonkeyhostels.com/logo/mad-monkey-white.png" alt="Mad Monkey" width="112" style="width:112px;height:auto">
+        <span class="eyebrow">Ambassador guide</span>
+      </header>
+      <figure class="polaroid">
+        <img src="https://design.madmonkeyhostels.com/img/sunset-volleyball-nacpan.jpg" alt="Sunset volleyball with Mad Monkey guests">
+        <figcaption>This could be your uni</figcaption>
+        <div class="burst" style="background:var(--pink)"><span class="sticker">$50</span><small>every<br>booking</small></div>
+      </figure>
+      <h1 class="display">Your uni. Your <span class="hl">giveaway</span>. Your trip.</h1>
+      <p class="lead">Everything you need to get your uni in. Two minutes, promise.</p>
+    </div>
+  </section>
+
+  <div class="ticker"><span>Free to enter</span><i>●</i><span>7 free nights every month</span><i>●</i><span>A free trip every term</span><i>●</i><span>All in</span></div>
+
+  <section class="bone">
+    <div class="wrap">
+      <h2 class="display">Two things to push.</h2>
+      <span class="bubble" style="background:var(--lime);margin-top:12px">same students, same links</span>
+      <div class="two">
+        <div class="tile" style="background:var(--pink)">
+          <p class="eyebrow">The giveaway</p>
+          <h3 class="display">Win a free trip.</h3>
+          <p>Free to enter. Students pop in their first name and WhatsApp on your uni's page. One entry, two draws: 7 free nights every month, and a free trip every term.</p>
+          <span class="tag" style="color:var(--pink)">Free · no catch</span>
+        </div>
+        <div class="tile" style="background:var(--cyan)">
+          <p class="eyebrow">The uni trip</p>
+          <h3 class="display">Your uni's end-of-year trip.</h3>
+          <p>£50 holds a spot, the rest goes weekly. Limited spots, so the earlier they book the better.</p>
+          <span class="tag" style="color:var(--cyan)">£50 holds a spot</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rays">
+    <div class="wrap">
+      <h2 class="display">Your links.</h2>
+      <p class="lead">Ewan sends you the full links for your uni. They look like this:</p>
+      <div class="link"><div><p class="eyebrow">Giveaway</p><b>…/win/your-uni</b></div><span class="bubble" style="background:var(--lime)">bio + stories</span></div>
+      <div class="link"><div><p class="eyebrow">Uni trip</p><b>…/trip/your-uni</b></div><span class="bubble" style="background:var(--cyan)">when they're keen</span></div>
+      <p class="lead" style="font-size:15px;color:rgba(245,239,226,0.8)">Put the giveaway link in your bio. That's the one that does the heavy lifting.</p>
+    </div>
+  </section>
+
+  <section class="bone">
+    <div class="wrap">
+      <h2 class="display">Spread it.</h2>
+      <p class="lead">Four things. Do them every week.</p>
+      <ol class="steps">
+        <li class="tile" style="padding:14px"><span class="num" style="background:var(--lime)">1</span><span><strong>Story it</strong><span class="t">Share your giveaway link with a link sticker. Again whenever a draw's coming up.</span></span></li>
+        <li class="tile" style="padding:14px"><span class="num" style="background:var(--pink)">2</span><span><strong>Poster it</strong><span class="t">Ewan sends QR posters for the library, the SU, halls and the gym. Every scan counts, and we can see which spots work.</span></span></li>
+        <li class="tile" style="padding:14px"><span class="num" style="background:var(--cyan)">3</span><span><strong>Post of the week</strong><span class="t">Post a Reel or a post every week. Students share it to their story, tag @madmonkeyhostels and get +3 entries.</span></span></li>
+        <li class="tile" style="padding:14px"><span class="num" style="background:var(--yellow)">4</span><span><strong>Talk about it</strong><span class="t">Group chats, societies, flatmates, the pub. Word of mouth wins.</span></span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="rays">
+    <div class="wrap">
+      <h2 class="display">How students stack entries.</h2>
+      <p class="lead">More entries, more chances. Every one counts in both draws.</p>
+      <div class="stack">
+        <div style="background:var(--lime)"><p class="display n">+1</p><strong>Get in</strong><span>First name and WhatsApp. That's it.</span></div>
+        <div style="background:var(--pink)"><p class="display n">+5</p><strong>Every mate</strong><span>Who gets in on their link. No limit.</span></div>
+        <div style="background:var(--cyan)"><p class="display n">+1</p><strong>Follow us</strong><span>Add their Instagram after. We check the winner.</span></div>
+        <div style="background:var(--lime)"><p class="display n">+3</p><strong>Every week</strong><span>Share your post to their story.</span></div>
+      </div>
+      <p class="lead" style="font-size:15px;color:rgba(245,239,226,0.8)">Their share link has their name on it, so every mate who gets in on it counts for them. Tell them to send it round.</p>
+    </div>
+  </section>
+
+  <section class="bone">
+    <div class="wrap">
+      <h2 class="display">The trip in 20 seconds.</h2>
+      <div class="facts">
+        <div><span>✓</span><span><b>£50 holds a spot.</b> The rest goes weekly or monthly, all done 30 days before they fly.</span></div>
+        <div><span>✓</span><span><b>Everything on the ground is in:</b> beds, transfers, the parties and the activities. Flights aren't.</span></div>
+        <div><span>✓</span><span><b>Spots are limited.</b> A spot's gone the moment a deposit clears.</span></div>
+        <div><span>✓</span><span><b>Every mate who books on someone's link gets £15 off,</b> and the person who sent them climbs the ladder.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="rays">
+    <div class="wrap">
+      <h2 class="display">The mates ladder.</h2>
+      <p class="lead">For the student who brings their mates. They keep every perk on the way up.</p>
+      <ol class="ladder">
+        <li><span class="num">1</span><span><strong>Free-flow drinks voucher on arrival night</strong><small>1 mate books</small></span></li>
+        <li><span class="num">2</span><span><strong>10% off food and drink all trip</strong><small>2 mates book</small></span></li>
+        <li><span class="num">3</span><span><strong>£30 off their trip</strong><small>3 mates book</small></span></li>
+        <li><span class="num">4</span><span><strong>£60 off their trip</strong><small>4 mates book</small></span></li>
+      </ol>
+      <div class="free"><p class="display" style="font-size:28px">Most mates goes free.</p><p>Whoever brings the most mates at your uni gets their trip free.</p></div>
+    </div>
+  </section>
+
+  <section class="bone earn">
+    <div class="wrap">
+      <p class="eyebrow">What you get</p>
+      <p class="display big">$50<small> a booking</small></p>
+      <p class="lead">For every booking on your uni's trip.</p>
+      <p style="margin-top:10px;font-weight:600;line-height:1.4">It counts once their deposit clears, and drops if they're refunded. Paid the same way as your ALL IN commission.</p>
+      <span class="bubble" style="background:var(--lime);margin-top:18px">you fill the spots, you get paid</span>
+    </div>
+  </section>
+
+  <section class="rays">
+    <div class="wrap">
+      <h2 class="display">Your toolkit.</h2>
+      <p class="lead">Log in with the username and password Ewan sends you.</p>
+      <div class="tool">
+        <div><strong>Concierge</strong><p>A student asks you something? Paste their message in and get a reply to send as yourself. Prices and dates are checked live.</p></div>
+        <div><strong>Booking link</strong><p>For ALL IN trips: pick a trip, a date and how many, and send the link. Your code is already on it.</p></div>
+        <div><strong>My leads</strong><p>Everyone you've handed to Ewan, and where they're at.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bone">
+    <div class="wrap">
+      <h2 class="display">Quick answers.</h2>
+      <dl class="faq">
+        <div><dt>Is it really free?</dt><dd>Yes. No purchase, no catch.</dd></div>
+        <div><dt>Who can enter?</dt><dd>Students at your uni, 18 or over, living in the UK. One entry each.</dd></div>
+        <div><dt>When are the draws?</dt><dd>The 7 free nights on the last day of every month. The free trip on the last day of term.</dd></div>
+        <div><dt>How do winners find out?</dt><dd>Ewan WhatsApps them. They reply, we check, then it's announced.</dd></div>
+        <div><dt>Who picks the winner?</dt><dd>Nobody. It's random, weighted by entries, and every draw is saved so it can be checked.</dd></div>
+        <div><dt>Something you can't answer?</dt><dd>Try the Concierge, or send them to Ewan.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="rays">
+    <div class="wrap">
+      <h2 class="display">Keep it clean.</h2>
+      <ul class="rules">
+        <li>Don't promise anything that isn't on the page.</li>
+        <li>No fake entries. Winners get checked, and fakes get voided.</li>
+        <li>Never share anyone's "my entries" link. It's private to them.</li>
+      </ul>
+      <footer>
+        <p class="display">All in.</p>
+        <p>Questions? Message Ewan.</p>
+        <p style="margin-top:8px">18+ students at participating unis, UK residents. Free to enter, no purchase necessary. Prize draw and booking terms on the site. This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.</p>
+      </footer>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

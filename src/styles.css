@@ -146,3 +146,97 @@ button:focus:not(:focus-visible) { outline: none; }
   .bubble.in { @apply self-start bg-surface-2 text-ink; }
   .bubble.out { @apply self-end bg-ink text-white; }
 }
+
+/* ---------------------------------------------------------------------------
+   Student pages (/win, /trip, /terms): Mad Monkey's own poster look, from
+   design.madmonkeyhostels.com and Ewan's demo. Everything is prefixed mm- and
+   sits under .mm, so the desk and the portal keep their look. */
+@theme {
+  --color-mm-ink: #0a0a0a;
+  --color-mm-bone: #f5efe2;
+  --color-mm-paper: #ffffff;
+  --color-mm-lime: #ccff01;
+  --color-mm-orange: #ff6600;
+  --color-mm-green: #03ff01;
+  --color-mm-yellow: #ffc000;
+  --color-mm-pink: #ff01aa;
+  --color-mm-cyan: #00fef3;
+  --color-mm-purple: #ab00ff;
+  --color-mm-blue: #0081f7;
+  --font-mm: "Montserrat", system-ui, sans-serif;
+  --font-mm-sticker: "Bungee", "Montserrat", sans-serif;
+}
+
+html:has(.mm) { background: var(--color-mm-ink); color-scheme: dark; }
+
+@layer components {
+  .mm { min-height: 100dvh; background: var(--color-mm-ink); color: var(--color-mm-bone); font-family: var(--font-mm); -webkit-font-smoothing: antialiased; }
+  .mm-display { font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; line-height: 0.92; }
+  /* Headline size that never runs off a 375px phone. */
+  .mm-hero { font-size: clamp(2.25rem, 13vw, 3.6rem); }
+  .mm-eyebrow { font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
+
+  /* Buttons: sharp or pill, never in between. Hard shadow, no blur. */
+  .mm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.01em; border: 3px solid var(--color-mm-ink); padding: 0.95rem 1.25rem; transition: transform 80ms, box-shadow 80ms; cursor: pointer; }
+  .mm-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+  .mm-btn-lime { background: var(--color-mm-lime); color: var(--color-mm-ink); box-shadow: 6px 6px 0 0 var(--color-mm-orange); }
+  .mm-btn-lime:not(:disabled):hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 0 var(--color-mm-orange); }
+  .mm-btn-lime:not(:disabled):active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 0 var(--color-mm-orange); }
+  .mm-btn-outline { background: transparent; color: var(--color-mm-bone); border-color: var(--color-mm-bone); }
+  .mm-btn-outline:hover { background: var(--color-mm-bone); color: var(--color-mm-ink); }
+  .mm-btn-sm { padding: 0.55rem 0.9rem; font-size: 0.8rem; }
+  .mm-btn:focus-visible { outline: 3px solid var(--color-mm-pink); outline-offset: 3px; }
+
+  .mm-card { background: var(--color-mm-bone); color: var(--color-mm-ink); border: 3px solid var(--color-mm-ink); box-shadow: 8px 8px 0 0 var(--color-mm-lime); }
+
+  .mm-field { width: 100%; background: var(--color-mm-ink); color: var(--color-mm-bone); border: 3px solid var(--color-mm-bone); border-radius: 0; padding: 0.8rem 0.9rem; font-size: 16px; font-weight: 500; }
+  .mm-field:focus { outline: none; border-color: var(--color-mm-lime); box-shadow: 4px 4px 0 0 var(--color-mm-lime); }
+  .mm-field::placeholder { color: #8a857b; }
+  .mm-field[aria-invalid="true"] { border-color: var(--color-mm-orange); }
+  .mm-card .mm-field, .mm-on-bone .mm-field { background: var(--color-mm-paper); color: var(--color-mm-ink); border-color: var(--color-mm-ink); }
+  .mm-on-bone .mm-field:focus { border-color: var(--color-mm-ink); box-shadow: 5px 5px 0 0 var(--color-mm-pink); }
+
+  .mm-check { appearance: none; width: 26px; height: 26px; flex-shrink: 0; border: 3px solid var(--color-mm-bone); display: grid; place-content: center; cursor: pointer; }
+  .mm-check:checked { background: var(--color-mm-lime); border-color: var(--color-mm-lime); }
+  .mm-check:checked::after { content: ""; width: 12px; height: 7px; border-left: 3px solid var(--color-mm-ink); border-bottom: 3px solid var(--color-mm-ink); transform: rotate(-45deg) translate(1px, -1px); }
+  .mm-check:focus-visible { outline: 3px solid var(--color-mm-lime); outline-offset: 2px; }
+
+  /* Bone sections: the warm canvas, with the design system's dot grid. */
+  .mm-on-bone { background-color: var(--color-mm-bone); color: var(--color-mm-ink); }
+  .mm-dots { background-image: radial-gradient(rgba(10, 10, 10, 0.13) 1.3px, transparent 1.4px); background-size: 18px 18px; }
+  /* Sunburst rays behind the hero, as on the design system's own cover. */
+  .mm-rays { background-color: var(--color-mm-ink); background-image: repeating-conic-gradient(from 0deg at 50% 115%, #0a0a0a 0deg 7deg, #161616 7deg 14deg); }
+
+  /* Speech-bubble pill: friendly micro-copy, 3px outline, no shadow. */
+  .mm-bubble { display: inline-block; border: 3px solid var(--color-mm-ink); border-radius: 9999px; padding: 0.45rem 1rem; font-weight: 800; color: var(--color-mm-ink); transform: rotate(-3deg); }
+  /* Hard-shadow card on a light canvas. */
+  .mm-tile { border: 3px solid var(--color-mm-ink); box-shadow: 8px 8px 0 0 var(--color-mm-ink); }
+  /* Polaroid photo: the only place a soft shadow is allowed. */
+  .mm-polaroid { background: var(--color-mm-paper); padding: 8px 8px 30px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); }
+  /* The ALL IN sticker: slab on Mad Black, hard paper shadow, rotated -4deg. */
+  .mm-sticker { display: inline-block; background: var(--color-mm-ink); color: var(--color-mm-paper); font-weight: 900; text-transform: uppercase; padding: 0.3rem 0.75rem; border: 3px solid var(--color-mm-paper); box-shadow: 5px 5px 0 0 var(--color-mm-paper); transform: rotate(-4deg); }
+
+  .mm-marquee { display: flex; width: max-content; animation: mm-marquee 22s linear infinite; }
+  .mm-wobble { animation: mm-wobble 2.6s ease-in-out infinite; }
+  .mm-no-scrollbar { scrollbar-width: none; }
+  .mm-no-scrollbar::-webkit-scrollbar { display: none; }
+  .mm-skeleton { background: rgba(245, 239, 226, 0.14); }
+
+  /* Split-flap digit on the spots board. Remounts on change, so it flips. */
+  .mm-flap { position: relative; display: inline-grid; place-content: center; width: 0.74em; height: 1.04em; background: var(--color-mm-ink); color: var(--color-mm-lime); font-weight: 900; line-height: 1; transform-origin: 50% 0; animation: mm-flap-in 150ms ease-out; }
+  .mm-flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: var(--color-mm-bone); }
+  /* One square per spot. Gone ones are crossed off. */
+  .mm-spot { position: relative; aspect-ratio: 1; border: 2px solid var(--color-mm-ink); transition: background-color 160ms; }
+  .mm-spot-off { animation: mm-stamp 220ms ease-out; }
+  .mm-spot-off::before, .mm-spot-off::after { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; height: 2px; margin-top: -1px; background: var(--color-mm-ink); transform: rotate(45deg); }
+  .mm-spot-off::after { transform: rotate(-45deg); }
+  .mm-confetti { animation: mm-confetti-fall 2.8s cubic-bezier(0.25, 0.6, 0.5, 1) forwards; opacity: 0; }
+  .mm-on-bone .mm-skeleton, .mm-card .mm-skeleton { background: rgba(10, 10, 10, 0.12); }
+}
+
+@keyframes mm-marquee { to { transform: translateX(-50%); } }
+@keyframes mm-wobble { 0%, 100% { transform: rotate(-10deg) scale(1); } 50% { transform: rotate(-4deg) scale(1.06); } }
+@keyframes mm-flap-in { from { transform: perspective(300px) rotateX(-85deg); } to { transform: none; } }
+@keyframes mm-stamp { from { transform: scale(1.4); } to { transform: none; } }
+@keyframes mm-confetti-fall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(105vh) rotate(720deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mm-confetti { display: none; } }

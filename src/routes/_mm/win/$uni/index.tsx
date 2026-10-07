@@ -1,0 +1,181 @@
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
+
+import { Footer, Header, Skel } from "@/components/mm/Chrome";
+import { HeroPhoto, PrizeDuo, StackEntries, Ticker, TripCarousel } from "@/components/mm/Giveaway";
+import { studentApi } from "@/lib/student/api";
+import { firstTouch, myToken, rememberMe, rememberTouch } from "@/lib/student/local";
+
+type Search = { r?: string | undefined; src?: string | undefined };
+
+/** The giveaway sign-up. Ambassador story links and campus QR codes land here, uni pre-filled. */
+export const Route = createFileRoute("/_mm/win/$uni/")({
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    r: typeof s["r"] === "string" ? s["r"] : undefined,
+    src: typeof s["src"] === "string" ? s["src"] : undefined,
+  }),
+  component: GiveawaySignup,
+});
+
+function GiveawaySignup() {
+  const { uni: slug } = Route.useParams();
+  const { r, src } = Route.useSearch();
+  // The mate's link and the poster are remembered for 30 days, first touch wins. Read once in the browser.
+  const [touch, setTouch] = useState<{ ref: string | null; src: string | null; me: string | null } | null>(null);
+  useEffect(() => {
+    rememberTouch(r, src);
+    setTouch({ ...firstTouch(), me: myToken() });
+  }, [r, src]);
+  const ref = r ?? touch?.ref ?? null;
+
+  const uniQ = useQuery({ queryKey: ["mm-uni", slug, ref, touch?.me], queryFn: () => studentApi.uni(slug, ref, touch?.me ?? null), enabled: touch !== null });
+  const data = uniQ.data;
+
+  if (data && !data.uni) return <NotLive />;
+  const name = data?.uni?.short;
+
+  return (
+    <main className="overflow-x-clip">
+      {/* Hero: the hook, a real Mad Monkey photo, one starburst. */}
+      <section className="mm-rays pb-14">
+        <div className="mx-auto max-w-md px-4">
+          <Header eyebrow={name ? `${name} × Mad Monkey` : <Skel w="9rem" />} />
+          {data?.referrer && !data.alreadyIn && <p className="mm-bubble mt-2 bg-mm-lime text-sm">{data.referrer.name} sent you. Get in and they get +5.</p>}
+          {data?.alreadyIn && (
+            <p className="mt-2">
+              <Link to="/win/$uni/me" params={{ uni: slug }} search={{}} className="mm-bubble bg-mm-cyan text-sm">You&apos;re already in. See my entries →</Link>
+            </p>
+          )}
+          <div className="mt-12">
+            <HeroPhoto />
+          </div>
+          <h1 className="mm-display mm-hero mt-12">
+            Want to win a <span className="bg-mm-lime px-1.5 text-mm-ink [box-decoration-break:clone]">free trip</span> to SE Asia?
+          </h1>
+          <p className="mt-5 text-lg font-medium leading-snug">
+            {name ? `${name}, swap the library for a beach.` : <Skel w="14rem" />} A free trip every term, 7 free nights every month.
+          </p>
+        </div>
+      </section>
+
+      {/* The form comes straight after the hook: no extra button to tap. */}
+      <section id="enter" className="mm-on-bone scroll-mt-4 py-14">
+        <div className="mx-auto max-w-md px-4">
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="mm-display text-[2.6rem]">Get in.</h2>
+            <span className="mm-bubble mb-2 shrink-0 bg-mm-pink text-sm">free, no catch</span>
+          </div>
+          <p className="mt-2 font-medium">Your first name and your WhatsApp. {name ? `${name} students only, one entry per person.` : "One entry per person."}</p>
+          <SignupForm slug={slug} refCode={ref} src={src ?? touch?.src ?? null} ready={!!data?.uni} />
+        </div>
+      </section>
+
+      <Ticker items={[...(name ? [`${name} × Mad Monkey`] : []), "7 free nights every month", "A free trip every term", "Free to enter", "All in"]} />
+
+      <section className="mm-on-bone mm-dots pt-16 pb-14">
+        <div className="mx-auto max-w-md px-4">
+          <PrizeDuo />
+        </div>
+      </section>
+      <section className="py-14">
+        <div className="mx-auto max-w-md px-4">
+          <TripCarousel />
+        </div>
+      </section>
+      <section className="mm-rays py-14">
+        <div className="mx-auto max-w-md px-4">
+          <StackEntries />
+        </div>
+      </section>
+      <div className="mx-auto max-w-md px-4">
+        <Footer />
+      </div>
+    </main>
+  );
+}
+
+/** Two boxes: first name and WhatsApp. That's the whole form. */
+function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: string | null; src: string | null; ready: boolean }) {
+  const navigate = useNavigate();
+  const [firstName, setFirstName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [state, setState] = useState<{ error?: string; field?: "first_name" | "whatsapp"; notice?: string }>({});
+  const [pending, setPending] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setPending(true);
+    setState({});
+    try {
+      const result = await studentApi.enter({ slug, first_name: firstName, whatsapp, ref: refCode, src, token: myToken() });
+      if (result.ok && result.token) {
+        rememberMe(result.token);
+        await navigate({ to: "/win/$uni/me", params: { uni: result.slug }, search: {} });
+        return;
+      }
+      // On the list already from a trip booking made on another phone: they're in, the link stays private.
+      if (result.ok) setState({ notice: "You're in! Your link is on the phone you booked the trip on, and we'll WhatsApp it to you too." });
+      else if ("already" in result) setState({ notice: "You're already in! Your link is on the phone you entered on, and we'll WhatsApp it to you too." });
+      else setState({ error: result.error, ...(result.field ? { field: result.field } : {}) });
+    } catch (err) {
+      setState({ error: err instanceof Error ? err.message : "That didn't go through. Try again." });
+    }
+    setPending(false);
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+      <label className="block">
+        <span className="mm-eyebrow">Your first name</span>
+        <input
+          name="first_name"
+          autoComplete="given-name"
+          autoCapitalize="words"
+          placeholder="Jack"
+          value={firstName}
+          onChange={(e) => setFirstName(e.target.value)}
+          aria-invalid={state.field === "first_name"}
+          className="mm-field mt-1.5 text-xl font-bold"
+        />
+      </label>
+      <label className="block">
+        <span className="mm-eyebrow">Your WhatsApp</span>
+        <input
+          name="whatsapp"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="07700 900123"
+          value={whatsapp}
+          onChange={(e) => setWhatsapp(e.target.value)}
+          aria-invalid={state.field === "whatsapp"}
+          className="mm-field mt-1.5 text-xl font-bold"
+        />
+      </label>
+      {state.error && <p role="alert" className="inline-block bg-mm-orange px-2 py-1 text-sm font-bold text-mm-ink">{state.error}</p>}
+      {state.notice && <p role="status" className="border-3 border-mm-ink bg-mm-lime p-3 font-bold text-mm-ink">{state.notice}</p>}
+
+      <button type="submit" disabled={pending || !ready} className="mm-btn mm-btn-lime mt-1 w-full text-lg">
+        {pending ? "Entering…" : "Enter →"}
+      </button>
+      <p className="text-xs font-medium text-mm-ink/70">
+        By entering you confirm you&apos;re 18+ and agree to the{" "}
+        <Link to="/terms" target="_blank" className="font-bold underline underline-offset-2">T&amp;Cs</Link>, including WhatsApp messages from Mad Monkey. Reply STOP any time.
+      </p>
+    </form>
+  );
+}
+
+function NotLive() {
+  return (
+    <main className="mm-rays min-h-dvh pb-16">
+      <div className="mx-auto max-w-md px-4">
+        <Header />
+        <h1 className="mm-display mm-hero mt-10">Not live yet.</h1>
+        <p className="mt-4 text-lg font-medium">This uni&apos;s giveaway hasn&apos;t opened. Check the unis that are in.</p>
+        <Link to="/win" search={{}} className="mm-btn mm-btn-lime mt-8 w-full text-lg">See the giveaway →</Link>
+      </div>
+    </main>
+  );
+}

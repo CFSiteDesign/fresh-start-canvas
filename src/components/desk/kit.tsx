@@ -329,6 +329,9 @@ export function Icon({ name, className }: { name: string; className?: Maybe<stri
     book: <><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5v14z" /><path d="M8 7h8M8 11h6" /></>,
     help: <><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.1-2.4 3.6" /><path d="M12 17.2v.1" /></>,
     signout: <><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3" /><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /></>,
+    gift: <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8a1 1 0 001 1h12a1 1 0 001-1v-8M12 8v13" /><path d="M12 8S10.5 3 8 3a2.5 2.5 0 000 5h4zM12 8s1.5-5 4-5a2.5 2.5 0 010 5h-4z" /></>,
+    plane: <><path d="M10.5 13.5L3 11l1.5-1.5 8 1 4-4.5a1.8 1.8 0 012.5 2.5l-4.5 4 1 8L14 22l-2.5-7.5" /></>,
+    qr: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" /></>,
   };
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>{p[name]}</svg>;
 }
@@ -341,7 +344,7 @@ export function Segmented<T extends string>({ value, onChange, options, id, tour
         {options.map((o) => {
           const on = o.value === value;
           const btn = (
-            <button key={o.value} type="button" role="tab" aria-selected={on} onClick={() => onChange(o.value)} className={cn(on && "on")}>
+            <button key={o.value} type="button" role="tab" aria-selected={on} data-tab={o.value} onClick={() => onChange(o.value)} className={cn(on && "on")}>
               {on && <motion.span layoutId={`seg-${id}`} className="thumb" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
               <span>{o.label}{o.count != null && o.count > 0 && <span className="ml-1.5 text-[11px] tabular-nums text-muted">{o.count}</span>}</span>
             </button>

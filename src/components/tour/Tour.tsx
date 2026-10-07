@@ -6,7 +6,7 @@ import { Btn, cn } from "@/components/desk/kit";
 import { useModal } from "@/components/tour/useModal";
 
 /** Desk pages a step can open. */
-export type TourRoute = "/" | "/universities" | "/prospects" | "/queue";
+export type TourRoute = "/" | "/universities" | "/prospects" | "/queue" | "/giveaway" | "/trips";
 
 export type TourStep = {
   /** Selector(s) for the thing to spotlight, tried in order. None, or none on screen: the card sits in the middle. */

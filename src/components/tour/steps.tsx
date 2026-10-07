@@ -23,9 +23,34 @@ export const DESK_STEPS: TourStep[] = [
   { target: nav("/leads"), title: "Leads", body: "Every student an ambassador hands you, and any question the Concierge couldn't answer." },
   { target: nav("/facts"), title: "Facts", body: "What the Concierge is allowed to say. Prices and dates come live from the site, so you never type them." },
   { target: ['button[aria-label="Open AI Assistant"]', nav("/assistant")], placement: "left", title: "AI Assistant", body: "Ask it anything, or tell it what to do: find students at a uni, write openers, mark someone as sent. It shows you a plan before it acts." },
+  { target: nav("/giveaway"), title: "Giveaway", body: "Students enter at /win/<uni>. Message new entrants on WhatsApp, run the draws, print poster codes." },
+  { target: nav("/trips"), title: "Uni trips", body: "Each uni's end-of-year trip at /trip/<uni>: settings, bookings, ladders and commission." },
   { target: nav("/settings"), title: "Settings", body: "The programme in a paragraph, who to look for, the 5,000 follower minimum and TikTok share, and team logins." },
   { target: at("replay"), title: "That's the lot", body: "Replay this any time from here." },
 ];
+
+const gw = (tab: string) => `[data-tour="gw-tabs"] [data-tab="${tab}"]`;
+const tr = (tab: string) => `[data-tour="tr-tabs"] [data-tab="${tab}"]`;
+
+/** The giveaway and the uni trip, in the order Ewan does the work: open a uni, posters, message, draw, then the trip. */
+export function studentSteps(name: string): TourStep[] {
+  return [
+    { title: name ? `Two new things, ${name} \u{1F412}` : "Two new things \u{1F412}", body: "Students now enter the giveaway at /win/<uni> and book their uni's trip at /trip/<uni>. Both run from these two pages. Two minutes." },
+    { route: "/giveaway", target: [gw("unis"), nav("/giveaway")], placement: "bottom", title: "1. Open each uni", body: "On Unis, give each one its link name (exeter) and switch it on. That's its giveaway live at /win/exeter." },
+    { route: "/giveaway", target: [gw("posters"), nav("/giveaway")], placement: "bottom", title: "2. Poster codes", body: "One QR code per campus spot: library, SU, halls. Everyone who scans is tagged with the spot, so you can see which ones work." },
+    { route: "/giveaway", target: [gw("message"), nav("/giveaway")], placement: "bottom", title: "3. Message new entrants", body: "Everyone who enters lands in To message. Open WhatsApp has your welcome ready, with their own links. Send it, then Mark as sent." },
+    { route: "/giveaway", target: [gw("everyone"), nav("/giveaway")], placement: "bottom", title: "Everyone", body: "Search anyone by name, number or code. See their entries and the mates on their link, and void anything that wasn't real." },
+    { route: "/giveaway", target: [gw("draws"), nav("/giveaway")], placement: "bottom", title: "4. Run the draws", body: "7 free nights on the last day of each month, the free trip on the last day of term. More entries, more chances. Every draw is saved, so Prove it can re-run it." },
+    { route: "/giveaway", target: [gw("draws"), nav("/giveaway")], placement: "bottom", title: "Check the winner first", body: "WhatsApp them before announcing. They reply, they follow @madmonkeyhostels, their story shares are real: They check out. If not: Redraw." },
+    { route: "/trips", target: [at("trip-form"), tr("trips"), nav("/trips")], title: "5. Set up each trip", body: "Destination, dates, price, caps and the uni's ambassador. Save, then flip the switch and it's live at /trip/<uni>." },
+    { route: "/trips", target: [at("release-spots"), tr("trips"), nav("/trips")], title: "Extra spots", body: "When the first spots fill, release the extra ones here and get the ambassador to announce it." },
+    { route: "/trips", target: [tr("bookings"), nav("/trips")], placement: "bottom", title: "6. Bookings", body: "£50 holds a spot. The rest comes off their card weekly or monthly on its own. If a card fails they show as Behind and get a pay link." },
+    { route: "/trips", target: [tr("bookings"), nav("/trips")], placement: "bottom", title: "Refunds", body: "Mark it refunded here to free the spot, then refund the money in Stripe." },
+    { route: "/trips", target: [tr("ladders"), nav("/trips")], placement: "bottom", title: "Ladders", body: "Every mate who books on someone's link gets £15 off, and the booker climbs. Most mates at each uni goes free." },
+    { route: "/trips", target: [tr("commission"), nav("/trips")], placement: "bottom", title: "Commission", body: "$50 to the uni's ambassador for every booking at their uni, once the deposit clears. Dropped if it's refunded." },
+    { target: [at("students-replay")], placement: "bottom", title: "That's it", body: "Replay this from the Tour button on either page." },
+  ];
+}
 
 /** `base` is where the portal lives: /portal for real, /demo for the example ambassador. */
 export function portalSteps({ firstName, code, preview, base = "/portal" }: { firstName: string; code: string | null; preview: boolean; base?: string }): TourStep[] {

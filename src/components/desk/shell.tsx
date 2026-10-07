@@ -5,13 +5,13 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
-import { DeskTour } from "@/components/tour/Hosts";
+import { DeskTour, StudentsTour } from "@/components/tour/Hosts";
 import { startTour } from "@/lib/tours";
 import { Icon, Tip, Toaster } from "@/components/desk/kit";
 import { TO_SEND } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
-type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/settings" | "/demo";
+type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/giveaway" | "/trips" | "/settings" | "/demo";
 
 const NAV: readonly [string, NavTo, string, string, string][] = [
   ["Work", "/", "Desk", "desk", "Today's status and what needs a person."],
@@ -24,9 +24,11 @@ const NAV: readonly [string, NavTo, string, string, string][] = [
   ["Recruiting", "/universities", "Universities", "cap", "Target unis. Find students searches each one."],
   ["Recruiting", "/prospects", "Prospects", "users", "Students found or added, with a fit call."],
   ["Recruiting", "/queue", "Queue", "approvals", "First messages to copy and send from the app."],
+  ["Students", "/giveaway", "Giveaway", "gift", "Entrants to WhatsApp, the draws, poster codes."],
+  ["Students", "/trips", "Uni trips", "plane", "Each uni's trip, bookings, ladders, commission."],
   ["System", "/settings", "Settings", "settings", "The brief, the sign-off, follower rules, team logins."],
 ];
-const GROUPS = ["Work", "Concierge", "Ambassadors", "Recruiting", "System"] as const;
+const GROUPS = ["Work", "Concierge", "Ambassadors", "Recruiting", "Students", "System"] as const;
 
 function useBadges(enabled: boolean) {
   useLiveTables(["dm_queue"], [["badges"]], enabled);
@@ -107,6 +109,7 @@ export function Shell({ children, ready = true }: { children: ReactNode; ready?:
       </main>
       {ready && <AssistantWidget />}
       {ready && <DeskTour />}
+      {ready && <StudentsTour />}
       <Toaster />
     </div>
   );

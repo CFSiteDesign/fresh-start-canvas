@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as DeskRouteImport } from './routes/_desk'
+import { Route as MmRouteImport } from './routes/_mm'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as LoginRouteImport } from './routes/login'
@@ -19,11 +20,14 @@ import { Route as DeskAmbassadorsRouteImport } from './routes/_desk/ambassadors'
 import { Route as DeskAssistantRouteImport } from './routes/_desk/assistant'
 import { Route as DeskConciergeRouteImport } from './routes/_desk/concierge'
 import { Route as DeskFactsRouteImport } from './routes/_desk/facts'
+import { Route as DeskGiveawayRouteImport } from './routes/_desk/giveaway'
 import { Route as DeskLeadsRouteImport } from './routes/_desk/leads'
 import { Route as DeskProspectsRouteImport } from './routes/_desk/prospects'
 import { Route as DeskQueueRouteImport } from './routes/_desk/queue'
 import { Route as DeskSettingsRouteImport } from './routes/_desk/settings'
+import { Route as DeskTripsRouteImport } from './routes/_desk/trips'
 import { Route as DeskUniversitiesRouteImport } from './routes/_desk/universities'
+import { Route as MmTermsRouteImport } from './routes/_mm/terms'
 import { Route as DemoIndexRouteImport } from './routes/demo/index'
 import { Route as DemoLeadsRouteImport } from './routes/demo/leads'
 import { Route as DemoLinkRouteImport } from './routes/demo/link'
@@ -31,9 +35,20 @@ import { Route as PortalIndexRouteImport } from './routes/portal/index'
 import { Route as PortalLeadsRouteImport } from './routes/portal/leads'
 import { Route as PortalLinkRouteImport } from './routes/portal/link'
 import { Route as DeskTranscriptsThreadIdRouteImport } from './routes/_desk/transcripts.$threadId'
+import { Route as MmTripIndexRouteImport } from './routes/_mm/trip/index'
+import { Route as MmWinIndexRouteImport } from './routes/_mm/win/index'
+import { Route as MmTripUniIndexRouteImport } from './routes/_mm/trip/$uni/index'
+import { Route as MmTripUniBookedRouteImport } from './routes/_mm/trip/$uni/booked'
+import { Route as MmTripUniCheckoutRouteImport } from './routes/_mm/trip/$uni/checkout'
+import { Route as MmWinUniIndexRouteImport } from './routes/_mm/win/$uni/index'
+import { Route as MmWinUniMeRouteImport } from './routes/_mm/win/$uni/me'
 
 const DeskRoute = DeskRouteImport.update({
   id: '/_desk',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MmRoute = MmRouteImport.update({
+  id: '/_mm',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -81,6 +96,11 @@ const DeskFactsRoute = DeskFactsRouteImport.update({
   path: '/facts',
   getParentRoute: () => DeskRoute,
 } as any)
+const DeskGiveawayRoute = DeskGiveawayRouteImport.update({
+  id: '/giveaway',
+  path: '/giveaway',
+  getParentRoute: () => DeskRoute,
+} as any)
 const DeskLeadsRoute = DeskLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
@@ -101,10 +121,20 @@ const DeskSettingsRoute = DeskSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => DeskRoute,
 } as any)
+const DeskTripsRoute = DeskTripsRouteImport.update({
+  id: '/trips',
+  path: '/trips',
+  getParentRoute: () => DeskRoute,
+} as any)
 const DeskUniversitiesRoute = DeskUniversitiesRouteImport.update({
   id: '/universities',
   path: '/universities',
   getParentRoute: () => DeskRoute,
+} as any)
+const MmTermsRoute = MmTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => MmRoute,
 } as any)
 const DemoIndexRoute = DemoIndexRouteImport.update({
   id: '/',
@@ -141,6 +171,41 @@ const DeskTranscriptsThreadIdRoute = DeskTranscriptsThreadIdRouteImport.update({
   path: '/transcripts/$threadId',
   getParentRoute: () => DeskRoute,
 } as any)
+const MmTripIndexRoute = MmTripIndexRouteImport.update({
+  id: '/trip/',
+  path: '/trip/',
+  getParentRoute: () => MmRoute,
+} as any)
+const MmWinIndexRoute = MmWinIndexRouteImport.update({
+  id: '/win/',
+  path: '/win/',
+  getParentRoute: () => MmRoute,
+} as any)
+const MmTripUniIndexRoute = MmTripUniIndexRouteImport.update({
+  id: '/trip/$uni/',
+  path: '/trip/$uni/',
+  getParentRoute: () => MmRoute,
+} as any)
+const MmTripUniBookedRoute = MmTripUniBookedRouteImport.update({
+  id: '/trip/$uni/booked',
+  path: '/trip/$uni/booked',
+  getParentRoute: () => MmRoute,
+} as any)
+const MmTripUniCheckoutRoute = MmTripUniCheckoutRouteImport.update({
+  id: '/trip/$uni/checkout',
+  path: '/trip/$uni/checkout',
+  getParentRoute: () => MmRoute,
+} as any)
+const MmWinUniIndexRoute = MmWinUniIndexRouteImport.update({
+  id: '/win/$uni/',
+  path: '/win/$uni/',
+  getParentRoute: () => MmRoute,
+} as any)
+const MmWinUniMeRoute = MmWinUniMeRouteImport.update({
+  id: '/win/$uni/me',
+  path: '/win/$uni/me',
+  getParentRoute: () => MmRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof DeskIndexRoute
@@ -152,11 +217,14 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof DeskAssistantRoute
   '/concierge': typeof DeskConciergeRoute
   '/facts': typeof DeskFactsRoute
+  '/giveaway': typeof DeskGiveawayRoute
   '/leads': typeof DeskLeadsRoute
   '/prospects': typeof DeskProspectsRoute
   '/queue': typeof DeskQueueRoute
   '/settings': typeof DeskSettingsRoute
+  '/trips': typeof DeskTripsRoute
   '/universities': typeof DeskUniversitiesRoute
+  '/terms': typeof MmTermsRoute
   '/demo/leads': typeof DemoLeadsRoute
   '/demo/link': typeof DemoLinkRoute
   '/portal/leads': typeof PortalLeadsRoute
@@ -164,31 +232,49 @@ export interface FileRoutesByFullPath {
   '/demo/': typeof DemoIndexRoute
   '/portal/': typeof PortalIndexRoute
   '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
+  '/trip/': typeof MmTripIndexRoute
+  '/win/': typeof MmWinIndexRoute
+  '/trip/$uni/booked': typeof MmTripUniBookedRoute
+  '/trip/$uni/checkout': typeof MmTripUniCheckoutRoute
+  '/win/$uni/me': typeof MmWinUniMeRoute
+  '/trip/$uni/': typeof MmTripUniIndexRoute
+  '/win/$uni/': typeof MmWinUniIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof DeskIndexRoute
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/ambassadors': typeof DeskAmbassadorsRoute
   '/assistant': typeof DeskAssistantRoute
   '/concierge': typeof DeskConciergeRoute
   '/facts': typeof DeskFactsRoute
+  '/giveaway': typeof DeskGiveawayRoute
   '/leads': typeof DeskLeadsRoute
   '/prospects': typeof DeskProspectsRoute
   '/queue': typeof DeskQueueRoute
   '/settings': typeof DeskSettingsRoute
+  '/trips': typeof DeskTripsRoute
   '/universities': typeof DeskUniversitiesRoute
+  '/terms': typeof MmTermsRoute
   '/demo/leads': typeof DemoLeadsRoute
   '/demo/link': typeof DemoLinkRoute
   '/portal/leads': typeof PortalLeadsRoute
   '/portal/link': typeof PortalLinkRoute
-  '/': typeof DeskIndexRoute
   '/demo': typeof DemoIndexRoute
   '/portal': typeof PortalIndexRoute
   '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
+  '/trip': typeof MmTripIndexRoute
+  '/win': typeof MmWinIndexRoute
+  '/trip/$uni/booked': typeof MmTripUniBookedRoute
+  '/trip/$uni/checkout': typeof MmTripUniCheckoutRoute
+  '/win/$uni/me': typeof MmWinUniMeRoute
+  '/trip/$uni': typeof MmTripUniIndexRoute
+  '/win/$uni': typeof MmWinUniIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_desk': typeof DeskRouteWithChildren
+  '/_mm': typeof MmRouteWithChildren
   '/admin': typeof AdminRoute
   '/demo': typeof DemoRouteWithChildren
   '/login': typeof LoginRoute
@@ -197,11 +283,14 @@ export interface FileRoutesById {
   '/_desk/assistant': typeof DeskAssistantRoute
   '/_desk/concierge': typeof DeskConciergeRoute
   '/_desk/facts': typeof DeskFactsRoute
+  '/_desk/giveaway': typeof DeskGiveawayRoute
   '/_desk/leads': typeof DeskLeadsRoute
   '/_desk/prospects': typeof DeskProspectsRoute
   '/_desk/queue': typeof DeskQueueRoute
   '/_desk/settings': typeof DeskSettingsRoute
+  '/_desk/trips': typeof DeskTripsRoute
   '/_desk/universities': typeof DeskUniversitiesRoute
+  '/_mm/terms': typeof MmTermsRoute
   '/demo/leads': typeof DemoLeadsRoute
   '/demo/link': typeof DemoLinkRoute
   '/portal/leads': typeof PortalLeadsRoute
@@ -210,6 +299,13 @@ export interface FileRoutesById {
   '/demo/': typeof DemoIndexRoute
   '/portal/': typeof PortalIndexRoute
   '/_desk/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
+  '/_mm/trip/': typeof MmTripIndexRoute
+  '/_mm/win/': typeof MmWinIndexRoute
+  '/_mm/trip/$uni/booked': typeof MmTripUniBookedRoute
+  '/_mm/trip/$uni/checkout': typeof MmTripUniCheckoutRoute
+  '/_mm/win/$uni/me': typeof MmWinUniMeRoute
+  '/_mm/trip/$uni/': typeof MmTripUniIndexRoute
+  '/_mm/win/$uni/': typeof MmWinUniIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -223,11 +319,14 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/concierge'
     | '/facts'
+    | '/giveaway'
     | '/leads'
     | '/prospects'
     | '/queue'
     | '/settings'
+    | '/trips'
     | '/universities'
+    | '/terms'
     | '/demo/leads'
     | '/demo/link'
     | '/portal/leads'
@@ -235,30 +334,48 @@ export interface FileRouteTypes {
     | '/demo/'
     | '/portal/'
     | '/transcripts/$threadId'
+    | '/trip/'
+    | '/win/'
+    | '/trip/$uni/booked'
+    | '/trip/$uni/checkout'
+    | '/win/$uni/me'
+    | '/trip/$uni/'
+    | '/win/$uni/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/admin'
     | '/login'
     | '/ambassadors'
     | '/assistant'
     | '/concierge'
     | '/facts'
+    | '/giveaway'
     | '/leads'
     | '/prospects'
     | '/queue'
     | '/settings'
+    | '/trips'
     | '/universities'
+    | '/terms'
     | '/demo/leads'
     | '/demo/link'
     | '/portal/leads'
     | '/portal/link'
-    | '/'
     | '/demo'
     | '/portal'
     | '/transcripts/$threadId'
+    | '/trip'
+    | '/win'
+    | '/trip/$uni/booked'
+    | '/trip/$uni/checkout'
+    | '/win/$uni/me'
+    | '/trip/$uni'
+    | '/win/$uni'
   id:
     | '__root__'
     | '/_desk'
+    | '/_mm'
     | '/admin'
     | '/demo'
     | '/login'
@@ -267,11 +384,14 @@ export interface FileRouteTypes {
     | '/_desk/assistant'
     | '/_desk/concierge'
     | '/_desk/facts'
+    | '/_desk/giveaway'
     | '/_desk/leads'
     | '/_desk/prospects'
     | '/_desk/queue'
     | '/_desk/settings'
+    | '/_desk/trips'
     | '/_desk/universities'
+    | '/_mm/terms'
     | '/demo/leads'
     | '/demo/link'
     | '/portal/leads'
@@ -280,10 +400,18 @@ export interface FileRouteTypes {
     | '/demo/'
     | '/portal/'
     | '/_desk/transcripts/$threadId'
+    | '/_mm/trip/'
+    | '/_mm/win/'
+    | '/_mm/trip/$uni/booked'
+    | '/_mm/trip/$uni/checkout'
+    | '/_mm/win/$uni/me'
+    | '/_mm/trip/$uni/'
+    | '/_mm/win/$uni/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   DeskRoute: typeof DeskRouteWithChildren
+  MmRoute: typeof MmRouteWithChildren
   AdminRoute: typeof AdminRoute
   DemoRoute: typeof DemoRouteWithChildren
   LoginRoute: typeof LoginRoute
@@ -297,6 +425,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof DeskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_mm': {
+      id: '/_mm'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof MmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -362,6 +497,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskFactsRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/_desk/giveaway': {
+      id: '/_desk/giveaway'
+      path: '/giveaway'
+      fullPath: '/giveaway'
+      preLoaderRoute: typeof DeskGiveawayRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/_desk/leads': {
       id: '/_desk/leads'
       path: '/leads'
@@ -390,12 +532,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskSettingsRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/_desk/trips': {
+      id: '/_desk/trips'
+      path: '/trips'
+      fullPath: '/trips'
+      preLoaderRoute: typeof DeskTripsRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/_desk/universities': {
       id: '/_desk/universities'
       path: '/universities'
       fullPath: '/universities'
       preLoaderRoute: typeof DeskUniversitiesRouteImport
       parentRoute: typeof DeskRoute
+    }
+    '/_mm/terms': {
+      id: '/_mm/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof MmTermsRouteImport
+      parentRoute: typeof MmRoute
     }
     '/demo/': {
       id: '/demo/'
@@ -446,6 +602,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskTranscriptsThreadIdRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/_mm/trip/': {
+      id: '/_mm/trip/'
+      path: '/trip'
+      fullPath: '/trip/'
+      preLoaderRoute: typeof MmTripIndexRouteImport
+      parentRoute: typeof MmRoute
+    }
+    '/_mm/win/': {
+      id: '/_mm/win/'
+      path: '/win'
+      fullPath: '/win/'
+      preLoaderRoute: typeof MmWinIndexRouteImport
+      parentRoute: typeof MmRoute
+    }
+    '/_mm/trip/$uni/': {
+      id: '/_mm/trip/$uni/'
+      path: '/trip/$uni'
+      fullPath: '/trip/$uni/'
+      preLoaderRoute: typeof MmTripUniIndexRouteImport
+      parentRoute: typeof MmRoute
+    }
+    '/_mm/trip/$uni/booked': {
+      id: '/_mm/trip/$uni/booked'
+      path: '/trip/$uni/booked'
+      fullPath: '/trip/$uni/booked'
+      preLoaderRoute: typeof MmTripUniBookedRouteImport
+      parentRoute: typeof MmRoute
+    }
+    '/_mm/trip/$uni/checkout': {
+      id: '/_mm/trip/$uni/checkout'
+      path: '/trip/$uni/checkout'
+      fullPath: '/trip/$uni/checkout'
+      preLoaderRoute: typeof MmTripUniCheckoutRouteImport
+      parentRoute: typeof MmRoute
+    }
+    '/_mm/win/$uni/': {
+      id: '/_mm/win/$uni/'
+      path: '/win/$uni'
+      fullPath: '/win/$uni/'
+      preLoaderRoute: typeof MmWinUniIndexRouteImport
+      parentRoute: typeof MmRoute
+    }
+    '/_mm/win/$uni/me': {
+      id: '/_mm/win/$uni/me'
+      path: '/win/$uni/me'
+      fullPath: '/win/$uni/me'
+      preLoaderRoute: typeof MmWinUniMeRouteImport
+      parentRoute: typeof MmRoute
+    }
   }
 }
 
@@ -454,10 +659,12 @@ interface DeskRouteChildren {
   DeskAssistantRoute: typeof DeskAssistantRoute
   DeskConciergeRoute: typeof DeskConciergeRoute
   DeskFactsRoute: typeof DeskFactsRoute
+  DeskGiveawayRoute: typeof DeskGiveawayRoute
   DeskLeadsRoute: typeof DeskLeadsRoute
   DeskProspectsRoute: typeof DeskProspectsRoute
   DeskQueueRoute: typeof DeskQueueRoute
   DeskSettingsRoute: typeof DeskSettingsRoute
+  DeskTripsRoute: typeof DeskTripsRoute
   DeskUniversitiesRoute: typeof DeskUniversitiesRoute
   DeskIndexRoute: typeof DeskIndexRoute
   DeskTranscriptsThreadIdRoute: typeof DeskTranscriptsThreadIdRoute
@@ -468,16 +675,42 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskAssistantRoute: DeskAssistantRoute,
   DeskConciergeRoute: DeskConciergeRoute,
   DeskFactsRoute: DeskFactsRoute,
+  DeskGiveawayRoute: DeskGiveawayRoute,
   DeskLeadsRoute: DeskLeadsRoute,
   DeskProspectsRoute: DeskProspectsRoute,
   DeskQueueRoute: DeskQueueRoute,
   DeskSettingsRoute: DeskSettingsRoute,
+  DeskTripsRoute: DeskTripsRoute,
   DeskUniversitiesRoute: DeskUniversitiesRoute,
   DeskIndexRoute: DeskIndexRoute,
   DeskTranscriptsThreadIdRoute: DeskTranscriptsThreadIdRoute,
 }
 
 const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)
+
+interface MmRouteChildren {
+  MmTermsRoute: typeof MmTermsRoute
+  MmTripIndexRoute: typeof MmTripIndexRoute
+  MmWinIndexRoute: typeof MmWinIndexRoute
+  MmTripUniBookedRoute: typeof MmTripUniBookedRoute
+  MmTripUniCheckoutRoute: typeof MmTripUniCheckoutRoute
+  MmWinUniMeRoute: typeof MmWinUniMeRoute
+  MmTripUniIndexRoute: typeof MmTripUniIndexRoute
+  MmWinUniIndexRoute: typeof MmWinUniIndexRoute
+}
+
+const MmRouteChildren: MmRouteChildren = {
+  MmTermsRoute: MmTermsRoute,
+  MmTripIndexRoute: MmTripIndexRoute,
+  MmWinIndexRoute: MmWinIndexRoute,
+  MmTripUniBookedRoute: MmTripUniBookedRoute,
+  MmTripUniCheckoutRoute: MmTripUniCheckoutRoute,
+  MmWinUniMeRoute: MmWinUniMeRoute,
+  MmTripUniIndexRoute: MmTripUniIndexRoute,
+  MmWinUniIndexRoute: MmWinUniIndexRoute,
+}
+
+const MmRouteWithChildren = MmRoute._addFileChildren(MmRouteChildren)
 
 interface DemoRouteChildren {
   DemoLeadsRoute: typeof DemoLeadsRoute
@@ -510,6 +743,7 @@ const PortalRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   DeskRoute: DeskRouteWithChildren,
+  MmRoute: MmRouteWithChildren,
   AdminRoute: AdminRoute,
   DemoRoute: DemoRouteWithChildren,
   LoginRoute: LoginRoute,

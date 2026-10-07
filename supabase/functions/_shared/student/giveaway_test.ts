@@ -1,0 +1,175 @@
+// deno test supabase/functions/_shared/student/
+import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
+
+import { cleanShareCode, shareCode, SHARE_CODE_PATTERN } from "./codes.ts";
+import { drawMonth, endOfMonth, termFor, weekStart } from "./dates.ts";
+import { pickWinner } from "./draw.ts";
+import { addInstagram, claimStory, enter, entriesInDraw, mePage, proveDraw, redraw, runDraw, tally, ukMobile, type Entry } from "./giveaway.ts";
+import { deskEntrant, voidEntry, welcomeMessage } from "./desk.ts";
+import { MemoryStore, blankTrip, emptyData } from "./memory.ts";
+import { seedDemo } from "./seed.ts";
+
+function freshStore() {
+  const data = emptyData();
+  data.unis.push({ id: "u1", name: "University of Exeter", short_name: "Exeter", slug: "exeter", giveaway_live: true, ...blankTrip() });
+  data.unis.push({ id: "u2", name: "University of Bristol", short_name: null, slug: "bristol", giveaway_live: false, ...blankTrip() });
+  return new MemoryStore(data);
+}
+
+Deno.test("months and weeks run on the UK clock", () => {
+  // 00:30 on 1 October in British Summer Time is still 30 September in UTC.
+  assertEquals(drawMonth(new Date("2026-09-30T23:30:00Z")), "2026-10");
+  assertEquals(drawMonth(new Date("2026-12-31T23:30:00Z")), "2026-12");
+  assertEquals(endOfMonth("2026-10").toISOString(), "2026-10-31T23:59:59.999Z"); // clocks went back on 25 Oct
+  assertEquals(endOfMonth("2026-09").toISOString(), "2026-09-30T22:59:59.999Z"); // still BST
+  // Wednesday 7 Oct 2026: the week started Monday 5 Oct, 00:00 UK (23:00 UTC on the 4th).
+  assertEquals(weekStart(new Date("2026-10-07T12:00:00Z")).toISOString(), "2026-10-04T23:00:00.000Z");
+  assertEquals(termFor(new Date("2026-12-11T20:00:00Z")).key, "2026-autumn");
+  assertEquals(termFor(new Date("2026-12-12T09:00:00Z")).key, "2027-spring");
+});
+
+Deno.test("share codes are pegged to the name", () => {
+  const code = shareCode("Jack");
+  assert(code.startsWith("JACK") && code.length === 7, code);
+  assert(SHARE_CODE_PATTERN.test(code));
+  assert(shareCode("Zoë-Ann").startsWith("ZOEANN"));
+  assert(shareCode("李").startsWith("MATE"));
+  assertEquals(cleanShareCode(code.toLowerCase()), code);
+  assertEquals(cleanShareCode("nope!"), null);
+});
+
+Deno.test("UK mobiles in any common shape", () => {
+  assertEquals(ukMobile("07700 900123"), "+447700900123");
+  assertEquals(ukMobile("+44 7700-900-123"), "+447700900123");
+  assertEquals(ukMobile("447700900123"), "+447700900123");
+  assertEquals(ukMobile("020 7946 0000"), null);
+});
+
+Deno.test("entering counts straight away, and the mate's link pays +5", async () => {
+  const store = freshStore();
+  const jack = await enter(store, { slug: "exeter", first_name: "jack", whatsapp: "07700 900001" }, { ip: "1.1.1.1" });
+  assert(jack.ok);
+  const jackRow = (await store.entrantBy("token", jack.token!))!;
+  assertEquals(jackRow.first_name, "Jack");
+  assert(jackRow.referral_code?.startsWith("JACK"));
+
+  const mia = await enter(store, { slug: "exeter", first_name: "Mia", whatsapp: "07700900002", ref: jackRow.referral_code!.toLowerCase(), src: "Library!" }, { ip: "2.2.2.2" });
+  assert(mia.ok);
+  const miaRow = (await store.entrantBy("token", mia.token!))!;
+  assertEquals(miaRow.referred_by, jackRow.id);
+  assertEquals(miaRow.source, "library");
+
+  const t = tally(await store.liveEntries(jackRow.id));
+  assertEquals(t.standing, 1);
+  assertEquals(t.month.referral, 5);
+  assertEquals(t.month.total, 6);
+  assertEquals(t.term.total, 6);
+
+  const page = await mePage(store, mia.token!);
+  assertEquals(page.me?.firstName, "Mia");
+  assertEquals(page.tally?.month.total, 1);
+  const board = (await mePage(store, jack.token!)).board!;
+  assertEquals(board[0], { name: "Jack", mates: 1, isMe: true });
+});
+
+Deno.test("one entry per number, nobody refers themselves, and bad input is caught", async () => {
+  const store = freshStore();
+  const a = await enter(store, { slug: "exeter", first_name: "Ava", whatsapp: "07700900010" });
+  assert(a.ok);
+  const again = await enter(store, { slug: "exeter", first_name: "Ava", whatsapp: "+447700900010" });
+  assertEquals(again, { ok: false, already: true, slug: "exeter" });
+
+  const code = (await store.entrantBy("token", a.token!))!.referral_code!;
+  // A second number on your own link still works, but the same number never pays you.
+  const self = await enter(store, { slug: "exeter", first_name: "Ava", whatsapp: "07700900010", ref: code });
+  assert(!self.ok);
+
+  assertEquals((await enter(store, { slug: "exeter", first_name: "", whatsapp: "07700900011" })).ok, false);
+  const badNumber = await enter(store, { slug: "exeter", first_name: "Leo", whatsapp: "12345" });
+  assert(!badNumber.ok && "field" in badNumber && badNumber.field === "whatsapp");
+  assertEquals((await enter(store, { slug: "bristol", first_name: "Leo", whatsapp: "07700900012" })).ok, false);
+});
+
+Deno.test("five entries an hour per connection, localhost exempt", async () => {
+  const store = freshStore();
+  for (let i = 0; i < 5; i++) assert((await enter(store, { slug: "exeter", first_name: "Sam", whatsapp: `0770090010${i}` }, { ip: "9.9.9.9" })).ok);
+  const sixth = await enter(store, { slug: "exeter", first_name: "Sam", whatsapp: "07700900109" }, { ip: "9.9.9.9" });
+  assert(!sixth.ok);
+  assert((await enter(store, { slug: "exeter", first_name: "Sam", whatsapp: "07700900108" }, { ip: "127.0.0.1" })).ok);
+});
+
+Deno.test("standing entries count everywhere, earned ones only in their period", () => {
+  const e = (source: Entry["source"], count: number, draw_month: string, term: string): Entry => ({
+    id: crypto.randomUUID(), entrant_id: "x", source, count, draw_month, term, referral_id: null, voided_at: null, created_at: "2026-10-01T00:00:00Z",
+  });
+  const rows = [e("entered", 1, "2026-09", "2026-autumn"), e("follow", 1, "2026-09", "2026-autumn"), e("referral", 5, "2026-09", "2026-autumn"), e("story", 3, "2026-10", "2026-autumn"), e("referral", 5, "2026-12", "2027-spring")];
+  assertEquals(entriesInDraw(rows, "monthly", "2026-10"), 5);
+  assertEquals(entriesInDraw(rows, "monthly", "2026-09"), 7);
+  assertEquals(entriesInDraw(rows, "termly", "2026-autumn"), 10);
+  assertEquals(entriesInDraw(rows, "termly", "2027-spring"), 7);
+  rows[2]!.voided_at = "2026-10-02T00:00:00Z";
+  assertEquals(entriesInDraw(rows, "termly", "2026-autumn"), 5);
+});
+
+Deno.test("Instagram: follow once, story once a week", async () => {
+  const store = freshStore();
+  const a = await enter(store, { slug: "exeter", first_name: "Isla", whatsapp: "07700900020" });
+  const b = await enter(store, { slug: "exeter", first_name: "Finn", whatsapp: "07700900021" });
+  assert(a.ok && b.ok);
+  assertEquals(await claimStory(store, a.token!), { ok: false, error: "Add your Instagram first, so we can match your story." });
+  assert((await addInstagram(store, a.token!, "@Isla.Rose", true)).ok);
+  assert((await addInstagram(store, a.token!, "isla.rose", true)).ok);
+  assertEquals((await addInstagram(store, b.token!, "isla.rose", false)).ok, false);
+  const monday = new Date("2026-10-05T09:00:00Z");
+  assertEquals(await claimStory(store, a.token!, monday), { ok: true, result: "added" });
+  assertEquals(await claimStory(store, a.token!, new Date("2026-10-09T09:00:00Z")), { ok: true, result: "already" });
+  assertEquals(await claimStory(store, a.token!, new Date("2026-10-12T09:00:00Z")), { ok: true, result: "added" });
+  const id = (await store.entrantBy("token", a.token!))!.id;
+  const live = await store.liveEntries(id);
+  assertEquals(live.filter((x) => x.source === "follow").length, 1);
+  assertEquals(live.filter((x) => x.source === "story").length, 2);
+});
+
+Deno.test("the draw is weighted, provable and redrawable", async () => {
+  const snapshot = [{ id: "a", name: "A", entries: 1 }, { id: "b", name: "B", entries: 99 }];
+  let bWins = 0;
+  for (let i = 0; i < 200; i++) if ((await pickWinner(snapshot, `seed-${i}`))?.id === "b") bWins++;
+  assert(bWins > 180, `B should win almost always, won ${bWins}/200`);
+  assertEquals((await pickWinner(snapshot, "fixed"))?.id, (await pickWinner(snapshot, "fixed"))?.id);
+
+  const store = new MemoryStore(await seedDemo(new Date("2026-10-07T12:00:00Z")));
+  const month = "2026-10";
+  const first = await runDraw(store, "monthly", month, "uni-exeter");
+  assert(first.ok);
+  assert(await proveDraw(first.draw));
+  assert(first.draw.snapshot.every((r) => r.entries > 0));
+  assertEquals((await runDraw(store, "monthly", month, "uni-exeter")).ok, false);
+
+  const second = await redraw(store, first.draw.id, "No reply on WhatsApp");
+  assert(second.ok);
+  assertNotEquals(second.draw.winner_id, first.draw.winner_id);
+  assert(!second.draw.snapshot.some((r) => r.id === first.draw.winner_id));
+  assertEquals((await store.drawById(first.draw.id))?.status, "voided");
+});
+
+Deno.test("voiding a mate takes the +5 with it", async () => {
+  const store = freshStore();
+  const jack = await enter(store, { slug: "exeter", first_name: "Jack", whatsapp: "07700900030" });
+  assert(jack.ok);
+  const code = (await store.entrantBy("token", jack.token!))!.referral_code!;
+  assert((await enter(store, { slug: "exeter", first_name: "Max", whatsapp: "07700900031", ref: code })).ok);
+  const jackId = (await store.entrantBy("token", jack.token!))!.id;
+  const detail = await deskEntrant(store, jackId);
+  assertEquals(detail.mates?.length, 1);
+  const referralEntry = detail.ledger!.find((x) => x.source === "referral")!;
+  assert((await voidEntry(store, referralEntry.id)).ok);
+  assertEquals(tally(await store.liveEntries(jackId)).month.total, 1);
+  assertEquals((await store.referralById(detail.mates![0]!.referralId))?.status, "voided");
+});
+
+Deno.test("the welcome WhatsApp carries both links", () => {
+  const msg = welcomeMessage({ firstName: "Jack" }, { me: "https://x/win/exeter/me?t=abc", share: "https://x/win/exeter?r=JACK7F2" });
+  assert(msg.startsWith("Hi Jack!"));
+  assert(msg.includes("https://x/win/exeter/me?t=abc") && msg.includes("?r=JACK7F2"));
+  assert(!msg.includes("—"));
+});
