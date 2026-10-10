@@ -29,11 +29,21 @@ import { Route as DeskTripsRouteImport } from './routes/_desk/trips'
 import { Route as DeskUniversitiesRouteImport } from './routes/_desk/universities'
 import { Route as MmTermsRouteImport } from './routes/_mm/terms'
 import { Route as DemoIndexRouteImport } from './routes/demo/index'
+import { Route as DemoGiveawayRouteImport } from './routes/demo/giveaway'
+import { Route as DemoIdeasRouteImport } from './routes/demo/ideas'
 import { Route as DemoLeadsRouteImport } from './routes/demo/leads'
 import { Route as DemoLinkRouteImport } from './routes/demo/link'
+import { Route as DemoMarketingRouteImport } from './routes/demo/marketing'
+import { Route as DemoSellRouteImport } from './routes/demo/sell'
+import { Route as DemoTripRouteImport } from './routes/demo/trip'
 import { Route as PortalIndexRouteImport } from './routes/portal/index'
+import { Route as PortalGiveawayRouteImport } from './routes/portal/giveaway'
+import { Route as PortalIdeasRouteImport } from './routes/portal/ideas'
 import { Route as PortalLeadsRouteImport } from './routes/portal/leads'
 import { Route as PortalLinkRouteImport } from './routes/portal/link'
+import { Route as PortalMarketingRouteImport } from './routes/portal/marketing'
+import { Route as PortalSellRouteImport } from './routes/portal/sell'
+import { Route as PortalTripRouteImport } from './routes/portal/trip'
 import { Route as DeskTranscriptsThreadIdRouteImport } from './routes/_desk/transcripts.$threadId'
 import { Route as MmTripIndexRouteImport } from './routes/_mm/trip/index'
 import { Route as MmWinIndexRouteImport } from './routes/_mm/win/index'
@@ -141,6 +151,16 @@ const DemoIndexRoute = DemoIndexRouteImport.update({
   path: '/',
   getParentRoute: () => DemoRoute,
 } as any)
+const DemoGiveawayRoute = DemoGiveawayRouteImport.update({
+  id: '/giveaway',
+  path: '/giveaway',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoIdeasRoute = DemoIdeasRouteImport.update({
+  id: '/ideas',
+  path: '/ideas',
+  getParentRoute: () => DemoRoute,
+} as any)
 const DemoLeadsRoute = DemoLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
@@ -151,9 +171,34 @@ const DemoLinkRoute = DemoLinkRouteImport.update({
   path: '/link',
   getParentRoute: () => DemoRoute,
 } as any)
+const DemoMarketingRoute = DemoMarketingRouteImport.update({
+  id: '/marketing',
+  path: '/marketing',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoSellRoute = DemoSellRouteImport.update({
+  id: '/sell',
+  path: '/sell',
+  getParentRoute: () => DemoRoute,
+} as any)
+const DemoTripRoute = DemoTripRouteImport.update({
+  id: '/trip',
+  path: '/trip',
+  getParentRoute: () => DemoRoute,
+} as any)
 const PortalIndexRoute = PortalIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalGiveawayRoute = PortalGiveawayRouteImport.update({
+  id: '/giveaway',
+  path: '/giveaway',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalIdeasRoute = PortalIdeasRouteImport.update({
+  id: '/ideas',
+  path: '/ideas',
   getParentRoute: () => PortalRoute,
 } as any)
 const PortalLeadsRoute = PortalLeadsRouteImport.update({
@@ -164,6 +209,21 @@ const PortalLeadsRoute = PortalLeadsRouteImport.update({
 const PortalLinkRoute = PortalLinkRouteImport.update({
   id: '/link',
   path: '/link',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalMarketingRoute = PortalMarketingRouteImport.update({
+  id: '/marketing',
+  path: '/marketing',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalSellRoute = PortalSellRouteImport.update({
+  id: '/sell',
+  path: '/sell',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalTripRoute = PortalTripRouteImport.update({
+  id: '/trip',
+  path: '/trip',
   getParentRoute: () => PortalRoute,
 } as any)
 const DeskTranscriptsThreadIdRoute = DeskTranscriptsThreadIdRouteImport.update({
@@ -225,10 +285,20 @@ export interface FileRoutesByFullPath {
   '/trips': typeof DeskTripsRoute
   '/universities': typeof DeskUniversitiesRoute
   '/terms': typeof MmTermsRoute
+  '/demo/giveaway': typeof DemoGiveawayRoute
+  '/demo/ideas': typeof DemoIdeasRoute
   '/demo/leads': typeof DemoLeadsRoute
   '/demo/link': typeof DemoLinkRoute
+  '/demo/marketing': typeof DemoMarketingRoute
+  '/demo/sell': typeof DemoSellRoute
+  '/demo/trip': typeof DemoTripRoute
+  '/portal/giveaway': typeof PortalGiveawayRoute
+  '/portal/ideas': typeof PortalIdeasRoute
   '/portal/leads': typeof PortalLeadsRoute
   '/portal/link': typeof PortalLinkRoute
+  '/portal/marketing': typeof PortalMarketingRoute
+  '/portal/sell': typeof PortalSellRoute
+  '/portal/trip': typeof PortalTripRoute
   '/demo/': typeof DemoIndexRoute
   '/portal/': typeof PortalIndexRoute
   '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
@@ -256,10 +326,20 @@ export interface FileRoutesByTo {
   '/trips': typeof DeskTripsRoute
   '/universities': typeof DeskUniversitiesRoute
   '/terms': typeof MmTermsRoute
+  '/demo/giveaway': typeof DemoGiveawayRoute
+  '/demo/ideas': typeof DemoIdeasRoute
   '/demo/leads': typeof DemoLeadsRoute
   '/demo/link': typeof DemoLinkRoute
+  '/demo/marketing': typeof DemoMarketingRoute
+  '/demo/sell': typeof DemoSellRoute
+  '/demo/trip': typeof DemoTripRoute
+  '/portal/giveaway': typeof PortalGiveawayRoute
+  '/portal/ideas': typeof PortalIdeasRoute
   '/portal/leads': typeof PortalLeadsRoute
   '/portal/link': typeof PortalLinkRoute
+  '/portal/marketing': typeof PortalMarketingRoute
+  '/portal/sell': typeof PortalSellRoute
+  '/portal/trip': typeof PortalTripRoute
   '/demo': typeof DemoIndexRoute
   '/portal': typeof PortalIndexRoute
   '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
@@ -291,10 +371,20 @@ export interface FileRoutesById {
   '/_desk/trips': typeof DeskTripsRoute
   '/_desk/universities': typeof DeskUniversitiesRoute
   '/_mm/terms': typeof MmTermsRoute
+  '/demo/giveaway': typeof DemoGiveawayRoute
+  '/demo/ideas': typeof DemoIdeasRoute
   '/demo/leads': typeof DemoLeadsRoute
   '/demo/link': typeof DemoLinkRoute
+  '/demo/marketing': typeof DemoMarketingRoute
+  '/demo/sell': typeof DemoSellRoute
+  '/demo/trip': typeof DemoTripRoute
+  '/portal/giveaway': typeof PortalGiveawayRoute
+  '/portal/ideas': typeof PortalIdeasRoute
   '/portal/leads': typeof PortalLeadsRoute
   '/portal/link': typeof PortalLinkRoute
+  '/portal/marketing': typeof PortalMarketingRoute
+  '/portal/sell': typeof PortalSellRoute
+  '/portal/trip': typeof PortalTripRoute
   '/_desk/': typeof DeskIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/portal/': typeof PortalIndexRoute
@@ -327,10 +417,20 @@ export interface FileRouteTypes {
     | '/trips'
     | '/universities'
     | '/terms'
+    | '/demo/giveaway'
+    | '/demo/ideas'
     | '/demo/leads'
     | '/demo/link'
+    | '/demo/marketing'
+    | '/demo/sell'
+    | '/demo/trip'
+    | '/portal/giveaway'
+    | '/portal/ideas'
     | '/portal/leads'
     | '/portal/link'
+    | '/portal/marketing'
+    | '/portal/sell'
+    | '/portal/trip'
     | '/demo/'
     | '/portal/'
     | '/transcripts/$threadId'
@@ -358,10 +458,20 @@ export interface FileRouteTypes {
     | '/trips'
     | '/universities'
     | '/terms'
+    | '/demo/giveaway'
+    | '/demo/ideas'
     | '/demo/leads'
     | '/demo/link'
+    | '/demo/marketing'
+    | '/demo/sell'
+    | '/demo/trip'
+    | '/portal/giveaway'
+    | '/portal/ideas'
     | '/portal/leads'
     | '/portal/link'
+    | '/portal/marketing'
+    | '/portal/sell'
+    | '/portal/trip'
     | '/demo'
     | '/portal'
     | '/transcripts/$threadId'
@@ -392,10 +502,20 @@ export interface FileRouteTypes {
     | '/_desk/trips'
     | '/_desk/universities'
     | '/_mm/terms'
+    | '/demo/giveaway'
+    | '/demo/ideas'
     | '/demo/leads'
     | '/demo/link'
+    | '/demo/marketing'
+    | '/demo/sell'
+    | '/demo/trip'
+    | '/portal/giveaway'
+    | '/portal/ideas'
     | '/portal/leads'
     | '/portal/link'
+    | '/portal/marketing'
+    | '/portal/sell'
+    | '/portal/trip'
     | '/_desk/'
     | '/demo/'
     | '/portal/'
@@ -560,6 +680,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoIndexRouteImport
       parentRoute: typeof DemoRoute
     }
+    '/demo/giveaway': {
+      id: '/demo/giveaway'
+      path: '/giveaway'
+      fullPath: '/demo/giveaway'
+      preLoaderRoute: typeof DemoGiveawayRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/ideas': {
+      id: '/demo/ideas'
+      path: '/ideas'
+      fullPath: '/demo/ideas'
+      preLoaderRoute: typeof DemoIdeasRouteImport
+      parentRoute: typeof DemoRoute
+    }
     '/demo/leads': {
       id: '/demo/leads'
       path: '/leads'
@@ -574,11 +708,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoLinkRouteImport
       parentRoute: typeof DemoRoute
     }
+    '/demo/marketing': {
+      id: '/demo/marketing'
+      path: '/marketing'
+      fullPath: '/demo/marketing'
+      preLoaderRoute: typeof DemoMarketingRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/sell': {
+      id: '/demo/sell'
+      path: '/sell'
+      fullPath: '/demo/sell'
+      preLoaderRoute: typeof DemoSellRouteImport
+      parentRoute: typeof DemoRoute
+    }
+    '/demo/trip': {
+      id: '/demo/trip'
+      path: '/trip'
+      fullPath: '/demo/trip'
+      preLoaderRoute: typeof DemoTripRouteImport
+      parentRoute: typeof DemoRoute
+    }
     '/portal/': {
       id: '/portal/'
       path: '/'
       fullPath: '/portal/'
       preLoaderRoute: typeof PortalIndexRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/portal/giveaway': {
+      id: '/portal/giveaway'
+      path: '/giveaway'
+      fullPath: '/portal/giveaway'
+      preLoaderRoute: typeof PortalGiveawayRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/portal/ideas': {
+      id: '/portal/ideas'
+      path: '/ideas'
+      fullPath: '/portal/ideas'
+      preLoaderRoute: typeof PortalIdeasRouteImport
       parentRoute: typeof PortalRoute
     }
     '/portal/leads': {
@@ -593,6 +762,27 @@ declare module '@tanstack/react-router' {
       path: '/link'
       fullPath: '/portal/link'
       preLoaderRoute: typeof PortalLinkRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/portal/marketing': {
+      id: '/portal/marketing'
+      path: '/marketing'
+      fullPath: '/portal/marketing'
+      preLoaderRoute: typeof PortalMarketingRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/portal/sell': {
+      id: '/portal/sell'
+      path: '/sell'
+      fullPath: '/portal/sell'
+      preLoaderRoute: typeof PortalSellRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/portal/trip': {
+      id: '/portal/trip'
+      path: '/trip'
+      fullPath: '/portal/trip'
+      preLoaderRoute: typeof PortalTripRouteImport
       parentRoute: typeof PortalRoute
     }
     '/_desk/transcripts/$threadId': {
@@ -713,28 +903,48 @@ const MmRouteChildren: MmRouteChildren = {
 const MmRouteWithChildren = MmRoute._addFileChildren(MmRouteChildren)
 
 interface DemoRouteChildren {
+  DemoGiveawayRoute: typeof DemoGiveawayRoute
+  DemoIdeasRoute: typeof DemoIdeasRoute
   DemoLeadsRoute: typeof DemoLeadsRoute
   DemoLinkRoute: typeof DemoLinkRoute
+  DemoMarketingRoute: typeof DemoMarketingRoute
+  DemoSellRoute: typeof DemoSellRoute
+  DemoTripRoute: typeof DemoTripRoute
   DemoIndexRoute: typeof DemoIndexRoute
 }
 
 const DemoRouteChildren: DemoRouteChildren = {
+  DemoGiveawayRoute: DemoGiveawayRoute,
+  DemoIdeasRoute: DemoIdeasRoute,
   DemoLeadsRoute: DemoLeadsRoute,
   DemoLinkRoute: DemoLinkRoute,
+  DemoMarketingRoute: DemoMarketingRoute,
+  DemoSellRoute: DemoSellRoute,
+  DemoTripRoute: DemoTripRoute,
   DemoIndexRoute: DemoIndexRoute,
 }
 
 const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
 
 interface PortalRouteChildren {
+  PortalGiveawayRoute: typeof PortalGiveawayRoute
+  PortalIdeasRoute: typeof PortalIdeasRoute
   PortalLeadsRoute: typeof PortalLeadsRoute
   PortalLinkRoute: typeof PortalLinkRoute
+  PortalMarketingRoute: typeof PortalMarketingRoute
+  PortalSellRoute: typeof PortalSellRoute
+  PortalTripRoute: typeof PortalTripRoute
   PortalIndexRoute: typeof PortalIndexRoute
 }
 
 const PortalRouteChildren: PortalRouteChildren = {
+  PortalGiveawayRoute: PortalGiveawayRoute,
+  PortalIdeasRoute: PortalIdeasRoute,
   PortalLeadsRoute: PortalLeadsRoute,
   PortalLinkRoute: PortalLinkRoute,
+  PortalMarketingRoute: PortalMarketingRoute,
+  PortalSellRoute: PortalSellRoute,
+  PortalTripRoute: PortalTripRoute,
   PortalIndexRoute: PortalIndexRoute,
 }
 

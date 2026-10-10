@@ -1,0 +1,46 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { DEMO_AMBASSADOR } from "@/components/portal/demo";
+import { useAuth } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+export type MyUni = {
+  id: string;
+  name: string;
+  short_name: string | null;
+  slug?: string | null;
+  giveaway_live?: boolean | null;
+  trip_ambassador_id?: string | null;
+};
+
+/** The signed-in ambassador's uni, or the demo ambassador's. `undefined` while loading, `null` when there isn't one.
+ *  Every column, not a list: a database without the giveaway and trip columns yet still finds the uni. */
+export function useMyUni(demo?: boolean) {
+  const { advisorId } = useAuth();
+  const q = useQuery({
+    queryKey: ["my-uni", demo ? "demo" : advisorId],
+    enabled: !!demo || !!advisorId,
+    queryFn: async (): Promise<MyUni | null> => {
+      if (demo) {
+        const { data } = await db
+          .from("universities")
+          .select("*")
+          .eq("name", DEMO_AMBASSADOR.uni)
+          .maybeSingle();
+        return data as MyUni | null;
+      }
+      const { data } = await db
+        .from("advisors")
+        .select("universities(*)")
+        .eq("id", advisorId!)
+        .maybeSingle();
+      return (data as { universities: MyUni | null } | null)?.universities ?? null;
+    },
+  });
+  return { q, uni: q.data, advisorId, signedIn: !!demo || !!advisorId };
+}
+
+/** "Exeter" from "University of Exeter" when there's no short name. */
+export function uniShort(u: Pick<MyUni, "name" | "short_name">) {
+  return u.short_name || u.name.replace(/^University of /i, "").replace(/ University$/i, "");
+}

@@ -1,0 +1,295 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { CopyBtn, LinkCard } from "@/components/concierge/Reply";
+import {
+  Empty,
+  Field,
+  Headline,
+  Panel,
+  PanelHeader,
+  Pending,
+  SkeletonLines,
+  SkeletonStats,
+  Stat,
+  Tag,
+} from "@/components/desk/kit";
+import { useMyUni } from "@/components/portal/useMyUni";
+import { db } from "@/lib/db";
+import { tripApi } from "@/lib/student/api";
+import {
+  COMMISSION_USD,
+  DEPOSIT_PENCE,
+  FRIEND_DISCOUNT_PENCE,
+  buildSchedule,
+  daysUntil,
+  gbp,
+  itineraryFor,
+  longDate,
+} from "@/lib/student/shared";
+
+/** The ambassador's own uni trip: what it is, how full it is, and the link to sell it.
+ *  `demo`: shown as the example ambassador's uni, with commission worked out as if she runs the trip. */
+export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
+  const { q: uniQ, uni, advisorId } = useMyUni(demo);
+
+  const pageQ = useQuery({
+    queryKey: ["my-trip-page", uni?.slug],
+    enabled: !!uni?.slug,
+    queryFn: () => tripApi.page(uni!.slug!, null, null),
+  });
+
+  const isTripAmbassador = !demo && !!advisorId && uni?.trip_ambassador_id === advisorId;
+  const commissionQ = useQuery({
+    queryKey: ["my-trip-commission", advisorId],
+    enabled: isTripAmbassador,
+    queryFn: async () => {
+      const { data } = await db
+        .from("trip_commissions")
+        .select("amount_usd, status")
+        .eq("advisor_id", advisorId!);
+      const rows = ((data ?? []) as { amount_usd: number; status: string }[]).filter(
+        (r) => r.status !== "voided",
+      );
+      return { usd: rows.reduce((s, r) => s + r.amount_usd, 0), count: rows.length };
+    },
+  });
+
+  const header = (
+    <Headline
+      title="My trip"
+      sub="Your uni's end-of-year trip. Everything students ask about, how many spots are left, and the link that books them."
+    />
+  );
+
+  if (!demo && !advisorId) {
+    return (
+      <div className="space-y-5">
+        {header}
+        <Panel>
+          <Empty
+            text="No ambassador signed in"
+            hint="Sign in as an ambassador to see their uni's trip, or open the demo."
+          />
+        </Panel>
+      </div>
+    );
+  }
+  if (uni === undefined || (uni?.slug && !pageQ.data)) {
+    return (
+      <div className="space-y-5">
+        {header}
+        <Pending query={[uniQ, pageQ]}>
+          <Panel>
+            <SkeletonStats n={4} />
+          </Panel>
+          <Panel className="mt-5">
+            <div className="p-4">
+              <SkeletonLines rows={5} />
+            </div>
+          </Panel>
+        </Pending>
+      </div>
+    );
+  }
+
+  const data = pageQ.data;
+  if (!uni || !data?.trip || !data.spots || !data.weekly) {
+    return (
+      <div className="space-y-5">
+        {header}
+        <Panel>
+          <Empty
+            text={
+              uni
+                ? `${uni.short_name ?? uni.name}'s trip isn't on sale yet`
+                : "You're not linked to a uni yet"
+            }
+            hint="Ewan will let you know the moment it's live. Until then, point anyone who asks to the Concierge."
+          />
+        </Panel>
+      </div>
+    );
+  }
+
+  const trip = data.trip;
+  const spots = data.spots;
+  const weekly = data.weekly;
+  const it = itineraryFor({ destination: trip.destination, itinerary_key: trip.itinerary_key });
+  const departs = new Date(`${trip.departs}T00:00:00Z`);
+  const finalDate = new Date(trip.finalDate);
+  const balance = trip.price_pence - DEPOSIT_PENCE;
+  const monthly = buildSchedule(balance, "monthly", new Date(), finalDate);
+  const url = `${typeof window === "undefined" ? "" : window.location.origin}/trip/${trip.slug}`;
+  const pitch = `${trip.short}'s end-of-year trip is on sale: ${trip.days} days in ${trip.destination} (${trip.route.join(" → ")}), from ${longDate(departs)}. ${gbp(DEPOSIT_PENCE)} holds your spot and the rest is ${weekly.hook}. Only ${spots.remaining} spots left: ${url}`;
+
+  const commission = demo
+    ? { usd: spots.booked * COMMISSION_USD, count: spots.booked }
+    : isTripAmbassador
+      ? commissionQ.data
+      : null;
+
+  return (
+    <div className="space-y-5">
+      {header}
+
+      <Panel>
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-line">
+          <Stat
+            label="Spots left"
+            value={spots.remaining}
+            suffix={`of ${spots.tiles}`}
+            tone={spots.tone === "orange" ? "danger" : spots.tone === "yellow" ? "gold" : "success"}
+            tip={
+              spots.released
+                ? "The extra spots are open. Tell everyone."
+                : "A spot is gone the moment a £50 deposit clears."
+            }
+          />
+          <Stat
+            label="Booked"
+            value={spots.booked}
+            tone="violet"
+            tip="Deposits that have cleared."
+          />
+          <Stat
+            label="Departs in"
+            value={daysUntil(departs)}
+            suffix="days"
+            hint={longDate(departs)}
+          />
+          {commission !== null ? (
+            <Stat
+              label="You've earned"
+              value={commission ? `$${commission.usd}` : "…"}
+              tone="success"
+              hint={
+                commission
+                  ? `${commission.count} booking${commission.count === 1 ? "" : "s"} × $${COMMISSION_USD}`
+                  : undefined
+              }
+              tip={`$${COMMISSION_USD} on every booking at your uni.`}
+            />
+          ) : (
+            <Stat
+              label="Per booking"
+              value={`$${COMMISSION_USD}`}
+              tone="success"
+              hint="To your uni's trip ambassador"
+            />
+          )}
+        </div>
+      </Panel>
+
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-5 items-start">
+        <div className="space-y-5">
+          <Panel>
+            <PanelHeader
+              title="The trip"
+              right={
+                spots.released ? (
+                  <Tag tone="magenta">Extra spots open</Tag>
+                ) : (
+                  <Tag tone="success">On sale</Tag>
+                )
+              }
+            />
+            <div className="p-4 grid grid-cols-2 gap-x-4 gap-y-3">
+              <Field label="Where" value={trip.destination} />
+              <Field label="How long" value={`${trip.days} days`} />
+              <Field label="Departs" value={longDate(departs)} />
+              <Field label="Route" value={trip.route.join(" → ")} />
+              <Field label="Price" value={gbp(trip.price_pence)} />
+              <Field label="Flights" value={trip.flights_included ? "Included" : "Not included"} />
+            </div>
+            {it && (
+              <p className="px-4 pb-4 text-[13.5px] leading-[1.6] text-secondary">{it.pitch}</p>
+            )}
+          </Panel>
+
+          <Panel>
+            <PanelHeader
+              title="How students pay"
+              tip="Same numbers as the trip page, worked out from today."
+            />
+            <div className="p-4 space-y-2.5 text-[13.5px]">
+              <Row label={`${gbp(DEPOSIT_PENCE)} deposit`} value="Holds their spot today" />
+              <Row label="Weekly" value={`${weekly.label} a week · ${weekly.weeks} payments`} />
+              <Row
+                label="Monthly"
+                value={`${gbp(Math.max(...monthly.map((p) => p.amountPence)), { exact: true })} a month · ${monthly.length} payment${monthly.length === 1 ? "" : "s"}`}
+              />
+              <Row label="In full" value={gbp(trip.price_pence)} />
+              <p className="pt-1 text-[12.5px] text-muted">
+                Everything is paid off by {longDate(finalDate)}. Anyone who books on a mate's link
+                gets {gbp(FRIEND_DISCOUNT_PENCE)} off.
+              </p>
+            </div>
+          </Panel>
+        </div>
+
+        <div className="space-y-5">
+          <LinkCard
+            label="Trip link"
+            url={url}
+            caption={
+              <span className="text-[12px] text-muted">
+                Students pick a plan and pay the deposit here
+              </span>
+            }
+          />
+
+          <Panel>
+            <PanelHeader title="Ready to send" right={<CopyBtn text={pitch} />} />
+            <p className="p-4 text-[14px] leading-[1.6] text-ink">{pitch}</p>
+          </Panel>
+
+          {it && (
+            <Panel>
+              <PanelHeader title="What's in it" />
+              <div className="p-4 space-y-4 text-[13.5px]">
+                <div>
+                  <div className="text-[12px] text-muted mb-1.5">Stops</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {it.stops.map((s) => (
+                      <span
+                        key={s.name}
+                        className="rounded-full bg-surface-2 px-2.5 h-7 inline-flex items-center text-secondary"
+                      >
+                        {s.name} · {s.nights} night{s.nights === 1 ? "" : "s"}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <List title="Included" items={it.included} />
+                <List title="Not included" items={it.notIncluded} />
+              </div>
+            </Panel>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="text-secondary">{label}</span>
+      <span className="text-ink tabular-nums text-right">{value}</span>
+    </div>
+  );
+}
+
+function List({ title, items }: { title: string; items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <div>
+      <div className="text-[12px] text-muted mb-1.5">{title}</div>
+      <ul className="list-disc pl-5 space-y-1 text-secondary">
+        {items.map((i) => (
+          <li key={i}>{i}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}

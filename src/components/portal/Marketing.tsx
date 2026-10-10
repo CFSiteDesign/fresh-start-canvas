@@ -1,0 +1,209 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { CopyBtn } from "@/components/concierge/Reply";
+import {
+  Empty,
+  Headline,
+  Icon,
+  Panel,
+  PanelHeader,
+  Pending,
+  SkeletonLines,
+  Tag,
+} from "@/components/desk/kit";
+import { uniShort, useMyUni } from "@/components/portal/useMyUni";
+import { tripApi } from "@/lib/student/api";
+import {
+  DEPOSIT_PENCE,
+  FRIEND_DISCOUNT_PENCE,
+  LADDER,
+  gbp,
+  longDate,
+  nextDraws,
+} from "@/lib/student/shared";
+
+export const GUIDE_PDF = "/ambassador/Mad-Monkey-Ambassador-Guide.pdf";
+const NOT_INSTAGRAM =
+  "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.";
+
+type Post = { title: string; where: string; text: string };
+
+/** Ready-to-post copy for the giveaway and the uni trip, filled in with their uni's links and numbers, plus the guide. */
+export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
+  const { q: uniQ, uni, signedIn } = useMyUni(demo);
+  const tripQ = useQuery({
+    queryKey: ["my-trip-page", uni?.slug],
+    enabled: !!uni?.slug,
+    queryFn: () => tripApi.page(uni!.slug!, null, null),
+  });
+
+  const header = (
+    <Headline
+      title="Marketing"
+      sub="Posts, stories and messages ready to go, with your links already in. Copy, paste, post."
+    />
+  );
+  if (!signedIn)
+    return (
+      <div className="space-y-5">
+        {header}
+        <Panel>
+          <Empty
+            text="No ambassador signed in"
+            hint="Sign in as an ambassador, or open the demo."
+          />
+        </Panel>
+      </div>
+    );
+  if (uni === undefined || (uni?.slug && tripQ.isPending))
+    return (
+      <div className="space-y-5">
+        {header}
+        <Pending query={[uniQ, tripQ]}>
+          <Panel>
+            <div className="p-4">
+              <SkeletonLines rows={6} />
+            </div>
+          </Panel>
+        </Pending>
+      </div>
+    );
+
+  const origin = window.location.origin;
+  const short = uni ? uniShort(uni) : "your uni";
+  const win = uni?.slug && uni.giveaway_live ? `${origin}/win/${uni.slug}` : null;
+  const data = tripQ.data;
+  const trip =
+    data?.trip && data.spots && data.weekly
+      ? {
+          ...data.trip,
+          spots: data.spots,
+          weekly: data.weekly,
+          url: `${origin}/trip/${data.trip.slug}`,
+        }
+      : null;
+  const draws = nextDraws();
+
+  const giveaway: Post[] = win
+    ? [
+        {
+          title: "Bio link",
+          where: "Instagram and TikTok bio",
+          text: `Win a free trip to Southeast Asia 🌴 Free to enter ↓\n${win}`,
+        },
+        {
+          title: "Story with a link sticker",
+          where: "Instagram story",
+          text: `${short} students: Mad Monkey are giving away a free trip every term and 7 free nights every month 🌴 Free to enter, takes 10 seconds. Link below 👇\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+        },
+        {
+          title: "Post of the week",
+          where: "Instagram post or TikTok caption",
+          text: `Free trip to Southeast Asia for ${short} students?? 🤯 Mad Monkey are giving one away every term, plus 7 free nights every month. Free to enter: link in bio. Share this to your story for +3 entries 🔁\n#ad #madmonkey #${short.toLowerCase().replace(/\s+/g, "")}\n${NOT_INSTAGRAM}`,
+        },
+        {
+          title: "Draw reminder",
+          where: "Story, the week of a draw",
+          text: `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+        },
+        {
+          title: "Group chat",
+          where: "WhatsApp, society and flat chats",
+          text: `Not a scam I promise 😂 Mad Monkey are giving ${short} students a free trip to SE Asia every term + 7 free nights every month. Takes 10 seconds, just your first name and WhatsApp: ${win}\nEvery mate who gets in on your link gets you +5 entries.`,
+        },
+      ]
+    : [];
+
+  const tripPosts: Post[] = trip
+    ? [
+        {
+          title: "Trip launch",
+          where: "Instagram post or TikTok caption",
+          text: `${short}'s end-of-year trip is HERE 🔥 ${trip.days} days in ${trip.destination}: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Link in bio.\n#ad Mad Monkey ambassador`,
+        },
+        {
+          title: "Spots going",
+          where: "Story with a link sticker",
+          text: `${trip.spots.remaining} spots left on the ${short} ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
+        },
+        {
+          title: "Bring your mates",
+          where: "Story or post",
+          text: `Booking ${short}'s ${trip.destination} trip with mates? Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${LADDER.map((r) => `${r.mates} mate${r.mates === 1 ? "" : "s"} = ${r.you.toLowerCase()}`).join(", ")}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
+        },
+        {
+          title: "Group chat",
+          where: "WhatsApp, society and flat chats",
+          text: `Who's coming to ${trip.destination} 🌴 ${short}'s end-of-year trip: ${trip.days} days, ${trip.route.join(" → ")}. Beds, transfers, parties and activities all in, flights not. ${gbp(DEPOSIT_PENCE)} to hold a spot then ${trip.weekly.hook}. ${trip.url}`,
+        },
+      ]
+    : [];
+
+  return (
+    <div className="space-y-5">
+      {header}
+
+      <Panel>
+        <div className="p-4 flex items-center gap-4 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <div className="text-[14px] font-semibold text-ink">The ambassador guide</div>
+            <div className="text-[13px] text-secondary">
+              The giveaway, the trip, the mates ladder and your four things every week, on one page.
+            </div>
+          </div>
+          <a
+            href={GUIDE_PDF}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-base h-9 px-4 rounded-full bg-ink text-white text-[13px] hover:opacity-90"
+          >
+            Open the PDF <Icon name="external" className="w-3.5 h-3.5" />
+          </a>
+        </div>
+      </Panel>
+
+      <p className="text-[12.5px] text-muted">
+        Keep the &quot;#ad&quot; on anything you post: it&apos;s the law for paid promotion.
+        Giveaway posts also need the Instagram line.
+      </p>
+
+      <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-5 items-start">
+        <Section
+          title="Giveaway"
+          posts={giveaway}
+          empty={`${short}'s giveaway isn't live yet. Posts appear here when it is.`}
+        />
+        <Section
+          title="Uni trip"
+          posts={tripPosts}
+          empty={`${short}'s trip isn't on sale yet. Posts appear here when it is.`}
+        />
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, posts, empty }: { title: string; posts: Post[]; empty: string }) {
+  return (
+    <div className="space-y-3">
+      <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+      {!posts.length ? (
+        <Panel>
+          <Empty text="Nothing yet" hint={empty} />
+        </Panel>
+      ) : (
+        posts.map((p) => (
+          <Panel key={p.title}>
+            <PanelHeader title={p.title} right={<CopyBtn text={p.text} />} />
+            <div className="p-4 space-y-2">
+              <Tag tone="muted" dot={false}>
+                {p.where}
+              </Tag>
+              <p className="text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap">{p.text}</p>
+            </div>
+          </Panel>
+        ))
+      )}
+    </div>
+  );
+}

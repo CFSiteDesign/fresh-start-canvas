@@ -2,16 +2,27 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { PageSkeleton, SkeletonText, Toaster } from "@/components/desk/kit";
+import { AskEwan } from "@/components/portal/AskEwan";
 import { startTour } from "@/lib/tours";
 
 const TABS = {
   "/portal": [
     { to: "/portal", label: "Concierge", exact: true },
+    { to: "/portal/trip", label: "My trip", exact: false },
+    { to: "/portal/giveaway", label: "Giveaway", exact: false },
+    { to: "/portal/marketing", label: "Marketing", exact: false },
+    { to: "/portal/ideas", label: "Content ideas", exact: false },
+    { to: "/portal/sell", label: "Sell", exact: false },
     { to: "/portal/link", label: "Booking link", exact: false },
     { to: "/portal/leads", label: "My leads", exact: false },
   ],
   "/demo": [
     { to: "/demo", label: "Concierge", exact: true },
+    { to: "/demo/trip", label: "My trip", exact: false },
+    { to: "/demo/giveaway", label: "Giveaway", exact: false },
+    { to: "/demo/marketing", label: "Marketing", exact: false },
+    { to: "/demo/ideas", label: "Content ideas", exact: false },
+    { to: "/demo/sell", label: "Sell", exact: false },
     { to: "/demo/link", label: "Booking link", exact: false },
     { to: "/demo/leads", label: "My leads", exact: false },
   ],
@@ -37,7 +48,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** The ambassador side: phone-first, three things only. /portal is the real thing; /demo is the same frame as an example ambassador. */
+/** The ambassador side: phone-first. /portal is the real thing; /demo is the same frame as an example ambassador. */
 export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra, banner, overlay, children }: Props) {
   return (
     <div className="min-h-screen relative">
@@ -69,6 +80,7 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
           </nav>
           <div className="ml-auto flex items-center gap-3">
             {extra}
+            {!naming && <AskEwan name={name} uni={uni} />}
             <button type="button" data-tour="replay" onClick={() => startTour("portal")} className="text-[12px] text-secondary hover:text-ink">Tour</button>
             <button type="button" onClick={onSignOut} className="text-[12px] text-muted hover:text-ink">Sign out</button>
           </div>

@@ -15,7 +15,7 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-function CopyBtn({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyBtn({ text, label = "Copy" }: { text: string; label?: string }) {
   return (
     <Btn size="sm" onClick={async () => { await copy(plain(text)); toast.success("Copied."); }} tip="Copies plain text to paste anywhere.">
       {label}
@@ -33,11 +33,11 @@ function ShareBtn({ url, text }: { url: string; text?: string }) {
   );
 }
 
-export function LinkCard({ url, caption }: { url: string; caption?: ReactNode }) {
+export function LinkCard({ url, caption, label = "Booking link" }: { url: string; caption?: ReactNode; label?: string }) {
   return (
     <div className="rounded-xl sq border border-line bg-surface p-3.5 space-y-2">
       <div className="flex items-center gap-2">
-        <Tag tone="success">Booking link</Tag>
+        <Tag tone="success">{label}</Tag>
         {caption}
       </div>
       <div className="mono text-secondary break-all">{url}</div>
