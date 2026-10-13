@@ -4,11 +4,15 @@
 // it isn't confirmed, it goes to Ewan. Prices aren't written here because
 // they change: the Concierge and My trip show the live ones.
 
+import type { Region } from "./region";
+
 export type Playbook = {
   id: string;
   title: string;
   sub: string;
   group: "Basics" | "Trips" | "Conversations";
+  /** Who sees it. Left out: everyone. */
+  regions?: Region[];
   sections: { heading: string; points: string[]; say?: string }[];
 };
 
@@ -52,6 +56,7 @@ export const PLAYBOOKS: Playbook[] = [
     title: "Selling your uni trip",
     sub: "Your uni's own end-of-year trip: what to lead with and what to say.",
     group: "Trips",
+    regions: ["UK"],
     sections: [
       {
         heading: "Lead with",
@@ -178,6 +183,7 @@ export const PLAYBOOKS: Playbook[] = [
     title: 'Handling "yeah but…"',
     sub: "The things students say, and what to say back.",
     group: "Conversations",
+    regions: ["UK"],
     sections: [
       {
         heading: '"It\'s too expensive"',
@@ -231,6 +237,7 @@ export const PLAYBOOKS: Playbook[] = [
     title: "How to close the deal",
     sub: 'From "sounds sick" to a paid deposit.',
     group: "Conversations",
+    regions: ["UK"],
     sections: [
       {
         heading: "Do",
@@ -291,6 +298,135 @@ export const PLAYBOOKS: Playbook[] = [
           "Only pass on a student's number or email if they've said they're happy to be contacted.",
           "Never post anyone's name, number or DMs.",
           "Your commission is between you and Mad Monkey: don't put it in messages to students.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "us-students",
+    title: "Selling to US students",
+    sub: "What's different in the US, and what to lead with.",
+    group: "Basics",
+    regions: ["US"],
+    sections: [
+      {
+        heading: "Lead with",
+        points: [
+          "Winter break. It's Southeast Asia's dry season, and it's the one long gap in the college year.",
+          "Adventure first: the Ha Giang Loop by motorbike, island hopping in Indonesia, sunrise at Angkor Wat.",
+          "Zero planning: transfers, beds, activities and a 24/7 local crew are sorted, so the only thing they book is the flight.",
+          "A crew of about 20, so they won't be on their own even if their friends bail.",
+        ],
+        say: "Instead of going home for winter break, a crew of us are doing Southeast Asia: motorbikes on the Ha Giang Loop, island hopping, the lot. Everything's planned for you, you just get the flight. Want the details?",
+      },
+      {
+        heading: "Be straight about",
+        points: [
+          "Flights aren't included, and from the US they're the biggest cost. Say so up front: it builds trust.",
+          "Prices are 'from' prices in US dollars. Get the live one from the Concierge.",
+          "Never give a departure date from memory. Check the Booking link tab for real winter departures.",
+        ],
+      },
+      {
+        heading: "Keep it campus-friendly",
+        points: [
+          "Lots of college students are under 21. Talk about the places and the people, not the drinking.",
+          "Don't put up posters or run anything on campus without checking your college's rules.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "competition",
+    title: "Use the competition",
+    sub: "Groups, rivalries and leaderboards sell trips.",
+    group: "Basics",
+    regions: ["US"],
+    sections: [
+      {
+        heading: "Why it works",
+        points: [
+          "Nobody books a trip alone. A group challenge gets a whole chapter, team or club deciding together.",
+          "Rivalry is free marketing: 'which school travels hardest?' gets shared by both sides.",
+          "The Squad Leader deal is the prize that already exists: rally 3 mates and the leader gets 50% off, rally 6 and they travel free.",
+        ],
+      },
+      {
+        heading: "How to run one",
+        points: [
+          "Pick groups that already compete: fraternities and sororities, sports clubs, dorm floors.",
+          "Make the leader of each group your Squad Leader, and send them your booking link.",
+          "Post the race: which group gets to 6 first. Update it on your story.",
+          "Only offer prizes Ewan has confirmed in writing. Any giveaway or prize draw needs his OK first, because US contest rules are strict.",
+        ],
+        say: "Quick one: whoever gets 6 of their chapter booked on the winter trip goes free. Want to be your chapter's Squad Leader?",
+      },
+    ],
+  },
+  {
+    id: "us-objections",
+    title: 'Handling "yeah but…" (US)',
+    sub: "What US students say, and what to say back.",
+    group: "Conversations",
+    regions: ["US"],
+    sections: [
+      {
+        heading: '"The flight is so expensive"',
+        points: [
+          "Agree, then reframe: once they land, beds, transfers, boats, activities and meals as per the itinerary are covered, and Southeast Asia is cheap to spend in.",
+          "West Coast airports usually have the best routes to Asia.",
+          "Book flights early, and use the deposit and payment plans for the trip itself.",
+          "Squad Leader: rally 3 mates for 50% off, 6 to travel free.",
+        ],
+        say: "Yeah, the flight's the big one. But once you land it's basically all covered: beds, transfers, boats, the activities. And if you get 3 friends on it you get 50% off the trip.",
+      },
+      {
+        heading: '"My parents won\'t let me"',
+        points: [
+          "There's a 24/7 local crew, and they stay in Mad Monkey hostels every night. Mad Monkey has been running since 2011 and is rated 4.9/5 by 53,000+ travellers.",
+          "For visas, vaccinations and safety, point them to travel.state.gov and their doctor. Don't advise beyond that.",
+        ],
+      },
+      {
+        heading: '"What if I can\'t go?"',
+        points: [
+          "The deposit isn't refundable, but the whole spot can be transferred to someone else for free up to the day before.",
+          "Anything else about refunds or changes goes to Ewan.",
+        ],
+      },
+      {
+        heading: '"I don\'t know anyone going"',
+        points: [
+          "It's built for that: a crew of about 20 from day one.",
+          "Or make it a group challenge: see 'Use the competition'.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "us-close",
+    title: "How to close the deal (US)",
+    sub: 'From "that looks sick" to a deposit.',
+    group: "Conversations",
+    regions: ["US"],
+    sections: [
+      {
+        heading: "Do",
+        points: [
+          "One next step: 'what dates over winter break?' or 'want the link?'",
+          "Make the link on the Booking link tab while they're keen. It carries your code, so the booking counts for you.",
+          "Ask who they'd go with, and make the organiser the Squad Leader.",
+          "Follow up once, a couple of days later, with something new.",
+        ],
+        say: "Want me to send you the link for the winter dates? The deposit holds your spot and you can sort the rest on a payment plan.",
+      },
+      {
+        heading: "Hand it to Ewan when",
+        points: [
+          "They're a group of 10 or more.",
+          "They want a price that isn't a listed 'from' price, or a discount that isn't written down.",
+          "It's about refunds, changes, visas, vaccinations, insurance or licences.",
+          "The Concierge does this for you: paste their message in.",
         ],
       },
     ],

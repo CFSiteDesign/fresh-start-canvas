@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 
 import { CopyBtn } from "@/components/concierge/Reply";
 import { Btn, Headline, Panel, PanelHeader, Segmented, Tag, cn } from "@/components/desk/kit";
-import { CONTENT_IDEAS, type ContentIdea, type IdeaFor } from "@/lib/content-ideas";
+import { RegionSwitch } from "@/components/portal/RegionSwitch";
+import { useRegion } from "@/components/portal/useMyUni";
+import { CONTENT_IDEAS as ALL, type ContentIdea, type IdeaFor } from "@/lib/content-ideas";
+import { forRegion } from "@/lib/region";
 
 // Saved and posted live in this browser only, like a bookmark. Wrapped: storage can be blocked.
 const KEY = "mm-ideas";
@@ -24,16 +27,21 @@ function save(m: Marks) {
 }
 
 type Filter = "all" | IdeaFor | "saved";
-const FILTERS: { value: Filter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "Giveaway", label: "Giveaway" },
-  { value: "Uni trip", label: "Uni trip" },
-  { value: "Any trip", label: "Any trip" },
-  { value: "saved", label: "Saved" },
-];
+const KINDS: IdeaFor[] = ["Giveaway", "Uni trip", "Competition", "Any trip"];
 
 /** TikTok and Reels ideas in Early's card format: the hook, why it works, how to make it, and a caption to copy. */
-export function IdeasTab() {
+export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
+  const { region, setRegion, canSwitch } = useRegion(demo);
+  const CONTENT_IDEAS = forRegion(ALL, region);
+  // Only the kinds this region's ideas actually have.
+  const FILTERS: { value: Filter; label: string }[] = [
+    { value: "all", label: "All" },
+    ...KINDS.filter((k) => CONTENT_IDEAS.some((i) => i.for.includes(k))).map((k) => ({
+      value: k as Filter,
+      label: k,
+    })),
+    { value: "saved", label: "Saved" },
+  ];
   const [marks, setMarks] = useState<Marks>({ saved: [], posted: [] });
   useEffect(() => setMarks(load()), []);
   const [filter, setFilter] = useState<Filter>("all");
@@ -66,7 +74,19 @@ export function IdeasTab() {
           title="Content ideas"
           sub="TikToks and Reels that work for students, written for Mad Monkey. Pick one, make it today."
         />
-        <Segmented id="ideas" value={filter} onChange={setFilter} options={FILTERS} />
+        <div className="flex items-center gap-2 flex-wrap">
+          {canSwitch && (
+            <RegionSwitch
+              id="ideas"
+              region={region}
+              onChange={(r) => {
+                setRegion(r);
+                setFilter("all");
+              }}
+            />
+          )}
+          <Segmented id="ideas" value={filter} onChange={setFilter} options={FILTERS} />
+        </div>
       </div>
       <p className="text-[13px] text-muted">
         The first second decides everything, so each idea has three hooks to try. You don&apos;t

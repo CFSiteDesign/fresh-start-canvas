@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { DEMO_AMBASSADOR } from "@/components/portal/demo";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { regionOf, type Region } from "@/lib/region";
 
 export type MyUni = {
   id: string;
@@ -43,4 +45,14 @@ export function useMyUni(demo?: boolean) {
 /** "Exeter" from "University of Exeter" when there's no short name. */
 export function uniShort(u: Pick<MyUni, "name" | "short_name">) {
   return u.short_name || u.name.replace(/^University of /i, "").replace(/ University$/i, "");
+}
+
+/** UK or US, from the ambassador's uni. The team can flip it to preview the other version. */
+export function useRegion(demo?: boolean) {
+  const { role } = useAuth();
+  const { uni } = useMyUni(demo);
+  const [picked, setPicked] = useState<Region | null>(null);
+  const region =
+    picked ?? regionOf((uni as { country?: string | null } | null | undefined)?.country);
+  return { region, setRegion: setPicked, canSwitch: role === "team" };
 }

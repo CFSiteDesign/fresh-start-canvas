@@ -209,14 +209,17 @@ export function splitWords(list: unknown): string[] {
 
 /** What to search for at a university: profile searches (its name), hashtags that are really about it
  *  (made from its name, plus any seed hashtag that names it or its city), and the seed accounts. */
-export function uniSearch(uni: { name: string; short_name?: string | null; city?: string | null; hashtags?: unknown; ig_handles?: unknown }) {
+export function uniSearch(uni: { name: string; short_name?: string | null; city?: string | null; country?: string | null; hashtags?: unknown; ig_handles?: unknown }) {
   const core = coreName(uni.name);
   const short = String(uni.short_name || "").trim() || core;
-  const queries = [...new Set([core, `${short} uni`, `${short} student`].map((q) => q.trim()).filter(Boolean))].slice(0, 3);
+  // Americans say college, not uni.
+  const word = countryCode(uni.country) === "US" ? "college" : "uni";
+  const queries = [...new Set([core, `${short} ${word}`, `${short} student`].map((q) => q.trim()).filter(Boolean))].slice(0, 3);
   const names = [squash(core), squash(short), squash(String(uni.city || ""))].filter((k) => k.length >= 3);
-  const made = [squash(core), `${squash(short)}uni`, `${squash(core)}uni`].filter((t) => t.length >= 4);
+  const made = [squash(core), `${squash(short)}${word}`, `${squash(core)}${word}`].filter((t) => t.length >= 4);
   const seeded = splitWords(uni.hashtags).map(squash).filter((t) => names.some((k) => t.includes(k)));
-  const tags = [...new Set([...made, ...seeded])].filter((t) => /^[a-z0-9_]{2,40}$/.test(t)).slice(0, 4);
+  // The team's own hashtags first: they know what students there actually use.
+  const tags = [...new Set([...seeded, ...made])].filter((t) => /^[a-z0-9_]{2,40}$/.test(t)).slice(0, 4);
   return { core, short, queries, tags, seeds: splitWords(uni.ig_handles).slice(0, 6) };
 }
 

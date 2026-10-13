@@ -1,10 +1,13 @@
 // Content ideas for ambassadors, in Early's trend-card shape (Early: Ewan's
 // TikTok trends app). These are formats that keep working on student TikTok
 // and Reels, written for Mad Monkey. They are not live trend data: no growth
-// figures, no sounds that may have died. Edit or add to them here.
+// figures, no sounds that may have died. Edit or add to them here. `regions`
+// limits an idea to UK or US ambassadors; left out, everyone sees it.
+
+import type { Region } from "./region";
 
 export type Effort = "No face" | "No talking" | "Under 2 min" | "Needs editing";
-export type IdeaFor = "Giveaway" | "Uni trip" | "Any trip";
+export type IdeaFor = "Giveaway" | "Uni trip" | "Any trip" | "Competition";
 
 export type ContentIdea = {
   id: string;
@@ -19,6 +22,7 @@ export type ContentIdea = {
   caption: string;
   hashtags: string;
   effort_tags: Effort[];
+  regions?: Region[];
   /** The one to make first. */
   is_pick?: boolean;
 };
@@ -40,7 +44,7 @@ export const CONTENT_IDEAS: ContentIdea[] = [
     steps: [
       "Screen-record a scroll through a group chat full of 'we should go travelling' messages (yours or mocked up, no real names or numbers).",
       "Cut to the trip page on your phone, or Mad Monkey photos of the destination.",
-      "Text on screen: the hook, then the route, then '£50 holds a spot'.",
+      "Text on screen: the hook, then the route, then how little planning it takes.",
       "End on 'link in bio' with the trip page open.",
       "Post, then send it straight into your actual group chats.",
     ],
@@ -87,6 +91,7 @@ export const CONTENT_IDEAS: ContentIdea[] = [
       "did the maths so you don't have to 🧮 flights not included, everything on the ground is. #ad Mad Monkey ambassador",
     hashtags: "#madmonkey #studentbudget #unitrip #travelonabudget #studenttravel",
     effort_tags: ["No face", "Under 2 min"],
+    regions: ["UK"],
   },
   {
     id: "campus-interview",
@@ -116,6 +121,7 @@ export const CONTENT_IDEAS: ContentIdea[] = [
       "the answers 😭 it's actually free to enter: link in bio. #ad Mad Monkey ambassador. This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.",
     hashtags: "#madmonkey #giveaway #campus #streetinterview #unilife",
     effort_tags: ["Needs editing"],
+    regions: ["UK"],
   },
   {
     id: "ranking",
@@ -158,10 +164,10 @@ export const CONTENT_IDEAS: ContentIdea[] = [
       "I wish someone had told me this before my first big trip",
     ],
     steps: [
-      "List 4–5 honest tips: get insurance, check gov.uk travel advice, pack light, bring a spare card.",
+      "List 4–5 honest tips: get insurance, check your government's travel advice (gov.uk in the UK, travel.state.gov in the US), pack light, bring a spare card.",
       "Make the last tip: 'go with a crew so you're never on your own'. Mad Monkey trips are about 20 people.",
       "Text on screen over travel photos, or talk to camera.",
-      "Don't give visa or medical advice: point to gov.uk and a GP.",
+      "Don't give visa or medical advice: point to that travel advice and a doctor.",
       "End with your trip link.",
     ],
     angles: [
@@ -200,6 +206,7 @@ export const CONTENT_IDEAS: ContentIdea[] = [
     caption: "day 4 though 😮‍💨 #ad Mad Monkey ambassador",
     hashtags: "#madmonkey #unitrip #greenscreen #travel #studenttravel",
     effort_tags: ["Under 2 min"],
+    regions: ["UK"],
   },
   {
     id: "draw-countdown",
@@ -229,6 +236,7 @@ export const CONTENT_IDEAS: ContentIdea[] = [
       "day 3 🔔 free to enter: link in bio. #ad Mad Monkey ambassador. This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.",
     hashtags: "#giveaway #madmonkey #freetrip #unilife",
     effort_tags: ["No face", "Under 2 min"],
+    regions: ["UK"],
   },
   {
     id: "ambassador-life",
@@ -245,7 +253,7 @@ export const CONTENT_IDEAS: ContentIdea[] = [
     steps: [
       "Film small moments: putting a poster up, answering a DM, a lecture, the library.",
       "Keep each clip 1–2 seconds.",
-      "Text on screen explains what you do: the giveaway and your uni's trip.",
+      "Text on screen explains what you do: getting your college or uni onto Mad Monkey trips.",
       "Don't show students' names, numbers or DMs.",
       "End with 'ask me anything about it' to get comments.",
     ],
@@ -278,7 +286,7 @@ export const CONTENT_IDEAS: ContentIdea[] = [
       "Reply to comments with the trip that fits them.",
     ],
     angles: [
-      { niche: "Giveaway", how: "Use the two prizes as the two options." },
+      { niche: "Prizes", how: "If Ewan has a prize running, make it one of the options." },
       { niche: "Trip vs trip", how: "Vietnam vs Indonesia." },
       { niche: "Uni rivalry", how: "'Your uni's trip or ours?'" },
     ],
@@ -313,5 +321,155 @@ export const CONTENT_IDEAS: ContentIdea[] = [
     caption: "you know exactly who 😂 #ad Mad Monkey ambassador",
     hashtags: "#tagafriend #madmonkey #unitrip #grouptrip",
     effort_tags: ["No face", "No talking", "Under 2 min"],
+    regions: ["UK"],
+  },
+  {
+    id: "winter-break",
+    name: "Winter break: going home vs. Southeast Asia",
+    kind: "Format",
+    for: ["Any trip"],
+    regions: ["US"],
+    is_pick: true,
+    why_it_works:
+      "Everyone's deciding what to do with winter break right now. A split screen of 'my hometown in December' against a beach in Indonesia makes the choice for them.",
+    hooks: [
+      "Winter break plans: option A vs option B",
+      "My mom thinks I'm coming home for winter break",
+      "Spending winter break in 80° instead of 30°",
+    ],
+    steps: [
+      "Left side: a grey, cold clip from home (or your dorm window). Right side: Mad Monkey clips of the trip you're selling.",
+      "Text on screen: 'Winter break: A or B?'",
+      "Second beat: the route, one line ('Hanoi → Ha Giang Loop → Hoi An').",
+      "End on 'link in bio' with your booking link.",
+      "Reply to every 'B' comment with the link.",
+    ],
+    angles: [
+      {
+        niche: "Cold-weather schools",
+        how: "The colder your campus, the harder this hits: go big on the snow.",
+      },
+      { niche: "Groups", how: "'Our whole floor chose B.'" },
+      { niche: "Parents", how: "A fake text from mom asking when you're home, then the beach." },
+    ],
+    caption: "easiest decision of my life 🌴 link in bio #ad Mad Monkey ambassador",
+    hashtags: "#winterbreak #collegelife #southeastasia #madmonkey #studytravel",
+    effort_tags: ["No talking", "Under 2 min"],
+  },
+  {
+    id: "college-rivalry",
+    name: "Which college travels hardest?",
+    kind: "Hook",
+    for: ["Competition"],
+    regions: ["US"],
+    why_it_works:
+      "Rivalries get shared by both schools. Calling out your rival in the hook gets their students in your comments, and that pushes the video further.",
+    hooks: [
+      "[Your school] vs [rival]: who's actually going to Southeast Asia this winter?",
+      "Calling out [rival]: we're booking first",
+      "Ranking colleges by how hard they travel",
+    ],
+    steps: [
+      "Pick your real rival school and name them in the first second.",
+      "Show your school's spirit (colors, campus, the crowd) then cut to trip clips.",
+      "Throw the challenge: 'first school to fill a crew wins bragging rights'. Only promise prizes Ewan has confirmed.",
+      "Tag the rival school's student accounts, not the official ones.",
+      "Post again whenever someone from your school books.",
+    ],
+    angles: [
+      { niche: "Sports rivals", how: "Time it with the big game." },
+      { niche: "Same city", how: "UCLA vs USC, crosstown energy." },
+      { niche: "Conference", how: "Whole-conference leaderboard energy." },
+    ],
+    caption: "your move 👀 #ad Mad Monkey ambassador",
+    hashtags: "#collegerivalry #collegelife #madmonkey #winterbreak #travel",
+    effort_tags: ["Under 2 min"],
+  },
+  {
+    id: "chapter-challenge",
+    name: "The chapter challenge",
+    kind: "Series",
+    for: ["Competition"],
+    regions: ["US"],
+    why_it_works:
+      "Fraternities, sororities and sports clubs already compete at everything. Turn the Squad Leader deal into a race: first group to rally 6 sends its leader free.",
+    hooks: [
+      "Which chapter is getting their president to Asia for free?",
+      "Day 1 of the chapter challenge",
+      "We're 2 away from a free trip",
+    ],
+    steps: [
+      "Get the leaders of 3–4 groups to sign up as Squad Leaders (rally 3 for 50% off, 6 to travel free).",
+      "Post the race: a simple leaderboard on screen with each group's count.",
+      "Update it on your story every time someone books.",
+      "Film the moment a group hits 6.",
+      "Only add extra prizes Ewan has confirmed in writing.",
+    ],
+    angles: [
+      { niche: "Greek life", how: "Chapter vs chapter." },
+      { niche: "Club sports", how: "Team vs team: winner's captain goes free." },
+      { niche: "Dorms", how: "Floor vs floor." },
+    ],
+    caption: "the race is on 🏁 #ad Mad Monkey ambassador",
+    hashtags: "#greeklife #collegelife #madmonkey #squadgoals #travel",
+    effort_tags: ["No face", "Under 2 min"],
+  },
+  {
+    id: "flight-worth-it",
+    name: "Yes the flight is long. Here's why it's worth it",
+    kind: "Format",
+    for: ["Any trip"],
+    regions: ["US"],
+    why_it_works:
+      "The flight is every US student's first objection. Saying it before they do builds trust, and the payoff clips do the selling.",
+    hooks: [
+      "Yes, the flight to Asia is long. Watch this",
+      "Things worth a long flight:",
+      "POV: you land in Bali after a 20-hour travel day",
+    ],
+    steps: [
+      "Open with something relatable: an airport, a boarding pass, a tired face.",
+      "Cut fast through 5 payoff clips: the bay cruise, the Ha Giang Loop, Gili T, Angkor Wat.",
+      "Text: 'once you land, it's all planned'.",
+      "Don't quote flight prices: they change daily.",
+      "Link in bio.",
+    ],
+    angles: [
+      { niche: "West Coast", how: "'LAX to Asia is easier than you think.'" },
+      { niche: "First-timers", how: "'My first time leaving the country.'" },
+      { niche: "Value", how: "'The flight's the only thing I had to plan.'" },
+    ],
+    caption: "worth every hour ✈️ #ad Mad Monkey ambassador",
+    hashtags: "#travel #southeastasia #madmonkey #collegetravel #backpacking",
+    effort_tags: ["No talking", "Needs editing"],
+  },
+  {
+    id: "study-abroad",
+    name: "Study abroad energy without the semester",
+    kind: "Hook",
+    for: ["Any trip"],
+    regions: ["US"],
+    why_it_works:
+      "Lots of students wanted to study abroad and couldn't make it work. Two weeks over winter break gets them the same feeling.",
+    hooks: [
+      "Couldn't study abroad? Do this instead",
+      "The study abroad experience in 14 days",
+      "My friends abroad vs me over winter break",
+    ],
+    steps: [
+      "Hook to camera or text on screen.",
+      "List what they'd get: new friends from day one, 4–5 places, no planning.",
+      "Show the route on a map.",
+      "End with the booking link.",
+      "Pin a comment answering 'how much?' with 'DM me, prices change'.",
+    ],
+    angles: [
+      { niche: "Busy majors", how: "'For pre-meds and engineers who can't do a semester away.'" },
+      { niche: "Budget", how: "'Way cheaper than a semester abroad.'" },
+      { niche: "Seniors", how: "'Last winter break before real life.'" },
+    ],
+    caption: "the 2-week version 🌏 #ad Mad Monkey ambassador",
+    hashtags: "#studyabroad #collegelife #madmonkey #winterbreak #travel",
+    effort_tags: ["Under 2 min"],
   },
 ];

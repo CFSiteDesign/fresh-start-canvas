@@ -2,21 +2,29 @@ import { useState } from "react";
 
 import { CopyBtn } from "@/components/concierge/Reply";
 import { Headline, Panel, cn } from "@/components/desk/kit";
-import { PLAYBOOKS, type Playbook } from "@/lib/sales";
+import { RegionSwitch } from "@/components/portal/RegionSwitch";
+import { useRegion } from "@/components/portal/useMyUni";
+import { forRegion } from "@/lib/region";
+import { PLAYBOOKS as ALL, type Playbook } from "@/lib/sales";
 
 const GROUPS: Playbook["group"][] = ["Basics", "Trips", "Conversations"];
 
 /** Sales training: short playbooks with lines to say, all from confirmed facts. */
-export function SellTab() {
+export function SellTab({ demo }: { demo?: boolean | undefined }) {
+  const { region, setRegion, canSwitch } = useRegion(demo);
+  const PLAYBOOKS = forRegion(ALL, region);
   const [open, setOpen] = useState<string>(PLAYBOOKS[0]!.id);
   const book = PLAYBOOKS.find((p) => p.id === open) ?? PLAYBOOKS[0]!;
 
   return (
     <div className="space-y-5">
-      <Headline
-        title="Sell"
-        sub="How to talk about Mad Monkey, how to sell each trip, and how to close. Lines you can say as they are."
-      />
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <Headline
+          title="Sell"
+          sub="How to talk about Mad Monkey, how to sell each trip, and how to close. Lines you can say as they are."
+        />
+        {canSwitch && <RegionSwitch id="sell" region={region} onChange={setRegion} />}
+      </div>
       <div className="grid grid-cols-1 min-[900px]:grid-cols-[260px_1fr] gap-5 items-start">
         <nav className="space-y-4 min-[900px]:sticky min-[900px]:top-28">
           {GROUPS.map((g) => (
