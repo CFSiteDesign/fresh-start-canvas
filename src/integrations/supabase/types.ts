@@ -483,6 +483,72 @@ export type Database = {
           },
         ]
       }
+      draws: {
+        Row: {
+          confirmed_at: string | null
+          created_at: string
+          drawn_by: string | null
+          id: string
+          kind: string
+          note: string | null
+          period: string
+          prize: string
+          seed: string
+          snapshot: Json
+          status: string
+          total_entries: number
+          university_id: string | null
+          winner_id: string
+        }
+        Insert: {
+          confirmed_at?: string | null
+          created_at?: string
+          drawn_by?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          period: string
+          prize: string
+          seed: string
+          snapshot: Json
+          status?: string
+          total_entries: number
+          university_id?: string | null
+          winner_id: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          created_at?: string
+          drawn_by?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          period?: string
+          prize?: string
+          seed?: string
+          snapshot?: Json
+          status?: string
+          total_entries?: number
+          university_id?: string | null
+          winner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "draws_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "draws_winner_id_fkey"
+            columns: ["winner_id"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       engine_pairings: {
         Row: {
           code_hash: string
@@ -596,6 +662,138 @@ export type Database = {
           version?: string | null
         }
         Relationships: []
+      }
+      entrants: {
+        Row: {
+          created_at: string
+          declared_follow: boolean
+          entered_at: string | null
+          first_name: string | null
+          follow_verified: boolean
+          id: string
+          instagram_handle: string | null
+          ip: string | null
+          last_name: string | null
+          messaged_at: string | null
+          over18: boolean
+          referral_code: string | null
+          referred_by: string | null
+          source: string | null
+          token: string
+          university_id: string
+          user_agent: string | null
+          whatsapp: string | null
+          whatsapp_consent: boolean
+        }
+        Insert: {
+          created_at?: string
+          declared_follow?: boolean
+          entered_at?: string | null
+          first_name?: string | null
+          follow_verified?: boolean
+          id?: string
+          instagram_handle?: string | null
+          ip?: string | null
+          last_name?: string | null
+          messaged_at?: string | null
+          over18?: boolean
+          referral_code?: string | null
+          referred_by?: string | null
+          source?: string | null
+          token: string
+          university_id: string
+          user_agent?: string | null
+          whatsapp?: string | null
+          whatsapp_consent?: boolean
+        }
+        Update: {
+          created_at?: string
+          declared_follow?: boolean
+          entered_at?: string | null
+          first_name?: string | null
+          follow_verified?: boolean
+          id?: string
+          instagram_handle?: string | null
+          ip?: string | null
+          last_name?: string | null
+          messaged_at?: string | null
+          over18?: boolean
+          referral_code?: string | null
+          referred_by?: string | null
+          source?: string | null
+          token?: string
+          university_id?: string
+          user_agent?: string | null
+          whatsapp?: string | null
+          whatsapp_consent?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entrants_referred_by_fkey"
+            columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entrants_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entries: {
+        Row: {
+          count: number
+          created_at: string
+          draw_month: string
+          entrant_id: string
+          id: string
+          referral_id: string | null
+          source: string
+          term: string
+          voided_at: string | null
+        }
+        Insert: {
+          count: number
+          created_at?: string
+          draw_month: string
+          entrant_id: string
+          id?: string
+          referral_id?: string | null
+          source: string
+          term: string
+          voided_at?: string | null
+        }
+        Update: {
+          count?: number
+          created_at?: string
+          draw_month?: string
+          entrant_id?: string
+          id?: string
+          referral_id?: string | null
+          source?: string
+          term?: string
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entries_entrant_id_fkey"
+            columns: ["entrant_id"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entries_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "referrals"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ig_accounts: {
         Row: {
@@ -966,6 +1164,51 @@ export type Database = {
           },
         ]
       }
+      referrals: {
+        Row: {
+          confirmed_at: string | null
+          created_at: string
+          id: string
+          kind: string
+          referee_id: string
+          referrer_id: string
+          status: string
+        }
+        Insert: {
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          referee_id: string
+          referrer_id: string
+          status?: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          referee_id?: string
+          referrer_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referee_id_fkey"
+            columns: ["referee_id"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       settings: {
         Row: {
           key: string
@@ -989,6 +1232,7 @@ export type Database = {
           city: string | null
           country: string
           created_at: string
+          giveaway_live: boolean
           hashtags: string[]
           id: string
           ig_handles: string[]
@@ -996,6 +1240,7 @@ export type Database = {
           name: string
           notes: string | null
           short_name: string | null
+          slug: string | null
           society_directory_url: string | null
           target_advisors: number
         }
@@ -1003,6 +1248,7 @@ export type Database = {
           city?: string | null
           country: string
           created_at?: string
+          giveaway_live?: boolean
           hashtags?: string[]
           id?: string
           ig_handles?: string[]
@@ -1010,6 +1256,7 @@ export type Database = {
           name: string
           notes?: string | null
           short_name?: string | null
+          slug?: string | null
           society_directory_url?: string | null
           target_advisors?: number
         }
@@ -1017,6 +1264,7 @@ export type Database = {
           city?: string | null
           country?: string
           created_at?: string
+          giveaway_live?: boolean
           hashtags?: string[]
           id?: string
           ig_handles?: string[]
@@ -1024,6 +1272,7 @@ export type Database = {
           name?: string
           notes?: string | null
           short_name?: string | null
+          slug?: string | null
           society_directory_url?: string | null
           target_advisors?: number
         }
@@ -1034,6 +1283,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      giveaway_leaders: {
+        Args: { lim?: number; term_key: string; uni: string }
+        Returns: {
+          entrant_id: string
+          mates: number
+        }[]
+      }
+      giveaway_source_counts: {
+        Args: { uni?: string }
+        Returns: {
+          entrants: number
+          source: string
+        }[]
+      }
+      giveaway_uni_counts: {
+        Args: { since: string }
+        Returns: {
+          entrants: number
+          this_week: number
+          to_message: number
+          university_id: string
+        }[]
+      }
       is_team: { Args: never; Returns: boolean }
       mark_tour_seen: {
         Args: { seen?: boolean; tour: string }

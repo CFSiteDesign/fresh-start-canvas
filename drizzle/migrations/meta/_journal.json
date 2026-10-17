@@ -78,6 +78,13 @@
       "when": 1790670402353,
       "tag": "0010_prospects_tiktok_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792212333128,
+      "tag": "0011_giveaway",
+      "breakpoints": true
     }
   ]
 }
