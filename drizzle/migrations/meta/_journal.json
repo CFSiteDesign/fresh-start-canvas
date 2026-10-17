@@ -99,6 +99,13 @@
       "when": 1792212358915,
       "tag": "0013_ambassador_reads_own_uni",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792212373491,
+      "tag": "0014_ambassador_giveaway",
+      "breakpoints": true
     }
   ]
 }

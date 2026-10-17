@@ -1517,6 +1517,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ambassador_giveaway: { Args: { uni: string }; Returns: Json }
       giveaway_leaders: {
         Args: { lim?: number; term_key: string; uni: string }
         Returns: {
