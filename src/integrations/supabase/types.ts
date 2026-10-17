@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -483,6 +483,72 @@ export type Database = {
           },
         ]
       }
+      draws: {
+        Row: {
+          confirmed_at: string | null
+          created_at: string
+          drawn_by: string | null
+          id: string
+          kind: string
+          note: string | null
+          period: string
+          prize: string
+          seed: string
+          snapshot: Json
+          status: string
+          total_entries: number
+          university_id: string | null
+          winner_id: string
+        }
+        Insert: {
+          confirmed_at?: string | null
+          created_at?: string
+          drawn_by?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          period: string
+          prize: string
+          seed: string
+          snapshot: Json
+          status?: string
+          total_entries: number
+          university_id?: string | null
+          winner_id: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          created_at?: string
+          drawn_by?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          period?: string
+          prize?: string
+          seed?: string
+          snapshot?: Json
+          status?: string
+          total_entries?: number
+          university_id?: string | null
+          winner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "draws_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "draws_winner_id_fkey"
+            columns: ["winner_id"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       engine_pairings: {
         Row: {
           code_hash: string
@@ -596,6 +662,144 @@ export type Database = {
           version?: string | null
         }
         Relationships: []
+      }
+      entrants: {
+        Row: {
+          created_at: string
+          declared_follow: boolean
+          email: string | null
+          email_normalised: string | null
+          entered_at: string | null
+          first_name: string | null
+          follow_verified: boolean
+          id: string
+          instagram_handle: string | null
+          ip: string | null
+          last_name: string | null
+          messaged_at: string | null
+          over18: boolean
+          referral_code: string | null
+          referred_by: string | null
+          source: string | null
+          token: string
+          university_id: string
+          user_agent: string | null
+          whatsapp: string | null
+          whatsapp_consent: boolean
+        }
+        Insert: {
+          created_at?: string
+          declared_follow?: boolean
+          email?: string | null
+          email_normalised?: string | null
+          entered_at?: string | null
+          first_name?: string | null
+          follow_verified?: boolean
+          id?: string
+          instagram_handle?: string | null
+          ip?: string | null
+          last_name?: string | null
+          messaged_at?: string | null
+          over18?: boolean
+          referral_code?: string | null
+          referred_by?: string | null
+          source?: string | null
+          token: string
+          university_id: string
+          user_agent?: string | null
+          whatsapp?: string | null
+          whatsapp_consent?: boolean
+        }
+        Update: {
+          created_at?: string
+          declared_follow?: boolean
+          email?: string | null
+          email_normalised?: string | null
+          entered_at?: string | null
+          first_name?: string | null
+          follow_verified?: boolean
+          id?: string
+          instagram_handle?: string | null
+          ip?: string | null
+          last_name?: string | null
+          messaged_at?: string | null
+          over18?: boolean
+          referral_code?: string | null
+          referred_by?: string | null
+          source?: string | null
+          token?: string
+          university_id?: string
+          user_agent?: string | null
+          whatsapp?: string | null
+          whatsapp_consent?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entrants_referred_by_fkey"
+            columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entrants_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      entries: {
+        Row: {
+          count: number
+          created_at: string
+          draw_month: string
+          entrant_id: string
+          id: string
+          referral_id: string | null
+          source: string
+          term: string
+          voided_at: string | null
+        }
+        Insert: {
+          count: number
+          created_at?: string
+          draw_month: string
+          entrant_id: string
+          id?: string
+          referral_id?: string | null
+          source: string
+          term: string
+          voided_at?: string | null
+        }
+        Update: {
+          count?: number
+          created_at?: string
+          draw_month?: string
+          entrant_id?: string
+          id?: string
+          referral_id?: string | null
+          source?: string
+          term?: string
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entries_entrant_id_fkey"
+            columns: ["entrant_id"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entries_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "referrals"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ig_accounts: {
         Row: {
@@ -966,6 +1170,51 @@ export type Database = {
           },
         ]
       }
+      referrals: {
+        Row: {
+          confirmed_at: string | null
+          created_at: string
+          id: string
+          kind: string
+          referee_id: string
+          referrer_id: string
+          status: string
+        }
+        Insert: {
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          referee_id: string
+          referrer_id: string
+          status?: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          referee_id?: string
+          referrer_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referee_id_fkey"
+            columns: ["referee_id"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       settings: {
         Row: {
           key: string
@@ -984,63 +1233,329 @@ export type Database = {
         }
         Relationships: []
       }
+      trip_bookings: {
+        Row: {
+          created_at: string
+          deposit_paid_at: string | null
+          entrant_id: string
+          friend_discount_pence: number
+          id: string
+          plan: string
+          referred_by_booking_id: string | null
+          referrer_discount_pence: number
+          status: string
+          stripe_checkout_session_id: string | null
+          stripe_customer_id: string | null
+          stripe_payment_method_id: string | null
+          total_pence: number
+          university_id: string
+        }
+        Insert: {
+          created_at?: string
+          deposit_paid_at?: string | null
+          entrant_id: string
+          friend_discount_pence?: number
+          id?: string
+          plan: string
+          referred_by_booking_id?: string | null
+          referrer_discount_pence?: number
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_payment_method_id?: string | null
+          total_pence: number
+          university_id: string
+        }
+        Update: {
+          created_at?: string
+          deposit_paid_at?: string | null
+          entrant_id?: string
+          friend_discount_pence?: number
+          id?: string
+          plan?: string
+          referred_by_booking_id?: string | null
+          referrer_discount_pence?: number
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_payment_method_id?: string | null
+          total_pence?: number
+          university_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_bookings_entrant_id_fkey"
+            columns: ["entrant_id"]
+            isOneToOne: false
+            referencedRelation: "entrants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_bookings_referred_by_booking_id_fkey"
+            columns: ["referred_by_booking_id"]
+            isOneToOne: false
+            referencedRelation: "trip_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_bookings_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_commissions: {
+        Row: {
+          advisor_id: string
+          amount_usd: number
+          booking_id: string
+          earned_at: string
+          id: string
+          paid_at: string | null
+          status: string
+          university_id: string
+          voided_at: string | null
+        }
+        Insert: {
+          advisor_id: string
+          amount_usd: number
+          booking_id: string
+          earned_at?: string
+          id?: string
+          paid_at?: string | null
+          status?: string
+          university_id: string
+          voided_at?: string | null
+        }
+        Update: {
+          advisor_id?: string
+          amount_usd?: number
+          booking_id?: string
+          earned_at?: string
+          id?: string
+          paid_at?: string | null
+          status?: string
+          university_id?: string
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_commissions_advisor_id_fkey"
+            columns: ["advisor_id"]
+            isOneToOne: false
+            referencedRelation: "advisors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_commissions_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: true
+            referencedRelation: "trip_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_commissions_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_payments: {
+        Row: {
+          amount_pence: number
+          attempts: number
+          booking_id: string
+          created_at: string
+          due_date: string
+          id: string
+          kind: string
+          last_error: string | null
+          paid_at: string | null
+          status: string
+          stripe_payment_intent_id: string | null
+        }
+        Insert: {
+          amount_pence: number
+          attempts?: number
+          booking_id: string
+          created_at?: string
+          due_date: string
+          id?: string
+          kind: string
+          last_error?: string | null
+          paid_at?: string | null
+          status?: string
+          stripe_payment_intent_id?: string | null
+        }
+        Update: {
+          amount_pence?: number
+          attempts?: number
+          booking_id?: string
+          created_at?: string
+          due_date?: string
+          id?: string
+          kind?: string
+          last_error?: string | null
+          paid_at?: string | null
+          status?: string
+          stripe_payment_intent_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "trip_bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       universities: {
         Row: {
           city: string | null
           country: string
           created_at: string
+          departure_date: string | null
+          destination: string | null
+          flights_included: boolean
+          giveaway_live: boolean
+          hard_cap: number
+          hard_cap_released: boolean
           hashtags: string[]
           id: string
           ig_handles: string[]
+          itinerary_key: string | null
           location_query: string | null
           name: string
           notes: string | null
+          price_pence: number | null
+          return_date: string | null
+          route: string | null
           short_name: string | null
+          slug: string | null
           society_directory_url: string | null
+          soft_cap: number
           target_advisors: number
+          trip_ambassador_id: string | null
+          trip_days: number | null
+          trip_live: boolean
         }
         Insert: {
           city?: string | null
           country: string
           created_at?: string
+          departure_date?: string | null
+          destination?: string | null
+          flights_included?: boolean
+          giveaway_live?: boolean
+          hard_cap?: number
+          hard_cap_released?: boolean
           hashtags?: string[]
           id?: string
           ig_handles?: string[]
+          itinerary_key?: string | null
           location_query?: string | null
           name: string
           notes?: string | null
+          price_pence?: number | null
+          return_date?: string | null
+          route?: string | null
           short_name?: string | null
+          slug?: string | null
           society_directory_url?: string | null
+          soft_cap?: number
           target_advisors?: number
+          trip_ambassador_id?: string | null
+          trip_days?: number | null
+          trip_live?: boolean
         }
         Update: {
           city?: string | null
           country?: string
           created_at?: string
+          departure_date?: string | null
+          destination?: string | null
+          flights_included?: boolean
+          giveaway_live?: boolean
+          hard_cap?: number
+          hard_cap_released?: boolean
           hashtags?: string[]
           id?: string
           ig_handles?: string[]
+          itinerary_key?: string | null
           location_query?: string | null
           name?: string
           notes?: string | null
+          price_pence?: number | null
+          return_date?: string | null
+          route?: string | null
           short_name?: string | null
+          slug?: string | null
           society_directory_url?: string | null
+          soft_cap?: number
           target_advisors?: number
+          trip_ambassador_id?: string | null
+          trip_days?: number | null
+          trip_live?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "universities_trip_ambassador_id_fkey"
+            columns: ["trip_ambassador_id"]
+            isOneToOne: false
+            referencedRelation: "advisors"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      ambassador_giveaway: { Args: { uni: string }; Returns: Json }
+      giveaway_leaders: {
+        Args: { lim?: number; term_key: string; uni: string }
+        Returns: {
+          entrant_id: string
+          mates: number
+        }[]
+      }
+      giveaway_source_counts: {
+        Args: { uni?: string }
+        Returns: {
+          entrants: number
+          source: string
+        }[]
+      }
+      giveaway_uni_counts: {
+        Args: { since: string }
+        Returns: {
+          entrants: number
+          this_week: number
+          to_message: number
+          university_id: string
+        }[]
+      }
       is_team: { Args: never; Returns: boolean }
       mark_tour_seen: {
         Args: { seen?: boolean; tour: string }
         Returns: undefined
       }
       my_advisor_id: { Args: never; Returns: string }
+      my_university_id: { Args: never; Returns: string }
       purge_concierge_transcripts: { Args: never; Returns: number }
+      trip_leaders: {
+        Args: { lim?: number; uni: string }
+        Returns: {
+          entrant_id: string
+          mates: number
+        }[]
+      }
     }
     Enums: {
       account_status: "active" | "paused" | "cooldown" | "logged_out"

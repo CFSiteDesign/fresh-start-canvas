@@ -78,6 +78,34 @@
       "when": 1790670402353,
       "tag": "0010_prospects_tiktok_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792212333128,
+      "tag": "0011_giveaway",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792212347810,
+      "tag": "0012_uni_trip",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792212358915,
+      "tag": "0013_ambassador_reads_own_uni",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792212373491,
+      "tag": "0014_ambassador_giveaway",
+      "breakpoints": true
     }
   ]
 }
