@@ -57,7 +57,7 @@ async function loadFacts(): Promise<{ facts: Fact[]; trips: TripFact[] }> {
 
 async function loadAdvisor(advisorId: string | null) {
   if (!advisorId) return null;
-  const { data } = await supabase.from("advisors").select("id, name, creator_code, code_status, universities(name)").eq("id", advisorId).maybeSingle();
+  const { data } = await supabase.from("advisors").select("id, name, creator_code, code_status, universities!advisors_university_id_fkey(name)").eq("id", advisorId).maybeSingle();
   if (!data) return null;
   const uni = (data as unknown as { universities: { name: string } | null }).universities;
   // Only a code that's live on the booking site goes on links; anything else would fail at checkout.

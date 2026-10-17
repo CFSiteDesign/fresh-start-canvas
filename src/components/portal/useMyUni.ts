@@ -33,7 +33,7 @@ export function useMyUni(demo?: boolean) {
       }
       const { data } = await db
         .from("advisors")
-        .select("universities(*)")
+        .select("universities!advisors_university_id_fkey(*)")
         .eq("id", advisorId!)
         .maybeSingle();
       return (data as { universities: MyUni | null } | null)?.universities ?? null;

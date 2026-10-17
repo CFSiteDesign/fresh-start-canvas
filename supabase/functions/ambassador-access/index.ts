@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     const { advisor_id, action, code: wanted, replace } = (await req.json()) as { advisor_id?: string; action?: string; code?: string; replace?: boolean };
     const { data: advisor } = await supabase
       .from("advisors")
-      .select("id, name, email, user_id, username, creator_code, code_status, universities(name, short_name)")
+      .select("id, name, email, user_id, username, creator_code, code_status, universities!advisors_university_id_fkey(name, short_name)")
       .eq("id", advisor_id ?? "")
       .maybeSingle();
     if (!advisor) return json({ error: "No ambassador with that id." }, 404);

@@ -65,7 +65,7 @@ function Ambassadors() {
   const rowsQ = useQuery({
     queryKey: ["ambassadors"],
     queryFn: async () => {
-      const { data, error } = await db.from("advisors").select("*, universities(name, short_name)").order("created_at", { ascending: false });
+      const { data, error } = await db.from("advisors").select("*, universities!advisors_university_id_fkey(name, short_name)").order("created_at", { ascending: false });
       if (error) throw error;
       return data as Ambassador[];
     },

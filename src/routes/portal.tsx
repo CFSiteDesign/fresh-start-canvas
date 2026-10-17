@@ -21,7 +21,7 @@ function PortalLayout() {
     queryKey: ["me-advisor", advisorId],
     enabled: !!advisorId,
     queryFn: async () => {
-      const { data } = await db.from("advisors").select("name, universities(name)").eq("id", advisorId!).maybeSingle();
+      const { data } = await db.from("advisors").select("name, universities!advisors_university_id_fkey(name)").eq("id", advisorId!).maybeSingle();
       return data as { name: string; universities: { name: string } | null } | null;
     },
   });
