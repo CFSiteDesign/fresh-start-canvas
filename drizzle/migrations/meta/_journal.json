@@ -92,6 +92,13 @@
       "when": 1792212347810,
       "tag": "0012_uni_trip",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792212358915,
+      "tag": "0013_ambassador_reads_own_uni",
+      "breakpoints": true
     }
   ]
 }

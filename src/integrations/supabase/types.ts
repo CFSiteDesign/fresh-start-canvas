@@ -1546,6 +1546,7 @@ export type Database = {
         Returns: undefined
       }
       my_advisor_id: { Args: never; Returns: string }
+      my_university_id: { Args: never; Returns: string }
       purge_concierge_transcripts: { Args: never; Returns: number }
       trip_leaders: {
         Args: { lim?: number; uni: string }
