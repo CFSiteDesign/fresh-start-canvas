@@ -43,11 +43,14 @@ import { Route as PortalIdeasRouteImport } from './routes/portal/ideas'
 import { Route as PortalLeadsRouteImport } from './routes/portal/leads'
 import { Route as PortalLinkRouteImport } from './routes/portal/link'
 import { Route as PortalMarketingRouteImport } from './routes/portal/marketing'
+import { Route as PortalQuestionsRouteImport } from './routes/portal/questions'
 import { Route as PortalSellRouteImport } from './routes/portal/sell'
 import { Route as PortalTripRouteImport } from './routes/portal/trip'
 import { Route as DeskTranscriptsThreadIdRouteImport } from './routes/_desk/transcripts.$threadId'
 import { Route as MmTripIndexRouteImport } from './routes/_mm/trip/index'
 import { Route as MmWinIndexRouteImport } from './routes/_mm/win/index'
+import { Route as PortalQuestionsIndexRouteImport } from './routes/portal/questions.index'
+import { Route as PortalQuestionsThreadIdRouteImport } from './routes/portal/questions.$threadId'
 import { Route as MmTripUniIndexRouteImport } from './routes/_mm/trip/$uni/index'
 import { Route as MmTripUniBookedRouteImport } from './routes/_mm/trip/$uni/booked'
 import { Route as MmTripUniCheckoutRouteImport } from './routes/_mm/trip/$uni/checkout'
@@ -222,6 +225,11 @@ const PortalMarketingRoute = PortalMarketingRouteImport.update({
   path: '/marketing',
   getParentRoute: () => PortalRoute,
 } as any)
+const PortalQuestionsRoute = PortalQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => PortalRoute,
+} as any)
 const PortalSellRoute = PortalSellRouteImport.update({
   id: '/sell',
   path: '/sell',
@@ -246,6 +254,16 @@ const MmWinIndexRoute = MmWinIndexRouteImport.update({
   id: '/win/',
   path: '/win/',
   getParentRoute: () => MmRoute,
+} as any)
+const PortalQuestionsIndexRoute = PortalQuestionsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PortalQuestionsRoute,
+} as any)
+const PortalQuestionsThreadIdRoute = PortalQuestionsThreadIdRouteImport.update({
+  id: '/$threadId',
+  path: '/$threadId',
+  getParentRoute: () => PortalQuestionsRoute,
 } as any)
 const MmTripUniIndexRoute = MmTripUniIndexRouteImport.update({
   id: '/trip/$uni/',
@@ -304,13 +322,16 @@ export interface FileRoutesByFullPath {
   '/portal/leads': typeof PortalLeadsRoute
   '/portal/link': typeof PortalLinkRoute
   '/portal/marketing': typeof PortalMarketingRoute
+  '/portal/questions': typeof PortalQuestionsRouteWithChildren
   '/portal/sell': typeof PortalSellRoute
   '/portal/trip': typeof PortalTripRoute
   '/demo/': typeof DemoIndexRoute
   '/portal/': typeof PortalIndexRoute
   '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
+  '/portal/questions/$threadId': typeof PortalQuestionsThreadIdRoute
   '/trip/': typeof MmTripIndexRoute
   '/win/': typeof MmWinIndexRoute
+  '/portal/questions/': typeof PortalQuestionsIndexRoute
   '/trip/$uni/booked': typeof MmTripUniBookedRoute
   '/trip/$uni/checkout': typeof MmTripUniCheckoutRoute
   '/win/$uni/me': typeof MmWinUniMeRoute
@@ -351,8 +372,10 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoIndexRoute
   '/portal': typeof PortalIndexRoute
   '/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
+  '/portal/questions/$threadId': typeof PortalQuestionsThreadIdRoute
   '/trip': typeof MmTripIndexRoute
   '/win': typeof MmWinIndexRoute
+  '/portal/questions': typeof PortalQuestionsIndexRoute
   '/trip/$uni/booked': typeof MmTripUniBookedRoute
   '/trip/$uni/checkout': typeof MmTripUniCheckoutRoute
   '/win/$uni/me': typeof MmWinUniMeRoute
@@ -392,14 +415,17 @@ export interface FileRoutesById {
   '/portal/leads': typeof PortalLeadsRoute
   '/portal/link': typeof PortalLinkRoute
   '/portal/marketing': typeof PortalMarketingRoute
+  '/portal/questions': typeof PortalQuestionsRouteWithChildren
   '/portal/sell': typeof PortalSellRoute
   '/portal/trip': typeof PortalTripRoute
   '/_desk/': typeof DeskIndexRoute
   '/demo/': typeof DemoIndexRoute
   '/portal/': typeof PortalIndexRoute
   '/_desk/transcripts/$threadId': typeof DeskTranscriptsThreadIdRoute
+  '/portal/questions/$threadId': typeof PortalQuestionsThreadIdRoute
   '/_mm/trip/': typeof MmTripIndexRoute
   '/_mm/win/': typeof MmWinIndexRoute
+  '/portal/questions/': typeof PortalQuestionsIndexRoute
   '/_mm/trip/$uni/booked': typeof MmTripUniBookedRoute
   '/_mm/trip/$uni/checkout': typeof MmTripUniCheckoutRoute
   '/_mm/win/$uni/me': typeof MmWinUniMeRoute
@@ -439,13 +465,16 @@ export interface FileRouteTypes {
     | '/portal/leads'
     | '/portal/link'
     | '/portal/marketing'
+    | '/portal/questions'
     | '/portal/sell'
     | '/portal/trip'
     | '/demo/'
     | '/portal/'
     | '/transcripts/$threadId'
+    | '/portal/questions/$threadId'
     | '/trip/'
     | '/win/'
+    | '/portal/questions/'
     | '/trip/$uni/booked'
     | '/trip/$uni/checkout'
     | '/win/$uni/me'
@@ -486,8 +515,10 @@ export interface FileRouteTypes {
     | '/demo'
     | '/portal'
     | '/transcripts/$threadId'
+    | '/portal/questions/$threadId'
     | '/trip'
     | '/win'
+    | '/portal/questions'
     | '/trip/$uni/booked'
     | '/trip/$uni/checkout'
     | '/win/$uni/me'
@@ -526,14 +557,17 @@ export interface FileRouteTypes {
     | '/portal/leads'
     | '/portal/link'
     | '/portal/marketing'
+    | '/portal/questions'
     | '/portal/sell'
     | '/portal/trip'
     | '/_desk/'
     | '/demo/'
     | '/portal/'
     | '/_desk/transcripts/$threadId'
+    | '/portal/questions/$threadId'
     | '/_mm/trip/'
     | '/_mm/win/'
+    | '/portal/questions/'
     | '/_mm/trip/$uni/booked'
     | '/_mm/trip/$uni/checkout'
     | '/_mm/win/$uni/me'
@@ -791,6 +825,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalMarketingRouteImport
       parentRoute: typeof PortalRoute
     }
+    '/portal/questions': {
+      id: '/portal/questions'
+      path: '/questions'
+      fullPath: '/portal/questions'
+      preLoaderRoute: typeof PortalQuestionsRouteImport
+      parentRoute: typeof PortalRoute
+    }
     '/portal/sell': {
       id: '/portal/sell'
       path: '/sell'
@@ -825,6 +866,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/win/'
       preLoaderRoute: typeof MmWinIndexRouteImport
       parentRoute: typeof MmRoute
+    }
+    '/portal/questions/': {
+      id: '/portal/questions/'
+      path: '/'
+      fullPath: '/portal/questions/'
+      preLoaderRoute: typeof PortalQuestionsIndexRouteImport
+      parentRoute: typeof PortalQuestionsRoute
+    }
+    '/portal/questions/$threadId': {
+      id: '/portal/questions/$threadId'
+      path: '/$threadId'
+      fullPath: '/portal/questions/$threadId'
+      preLoaderRoute: typeof PortalQuestionsThreadIdRouteImport
+      parentRoute: typeof PortalQuestionsRoute
     }
     '/_mm/trip/$uni/': {
       id: '/_mm/trip/$uni/'
@@ -946,12 +1001,27 @@ const DemoRouteChildren: DemoRouteChildren = {
 
 const DemoRouteWithChildren = DemoRoute._addFileChildren(DemoRouteChildren)
 
+interface PortalQuestionsRouteChildren {
+  PortalQuestionsThreadIdRoute: typeof PortalQuestionsThreadIdRoute
+  PortalQuestionsIndexRoute: typeof PortalQuestionsIndexRoute
+}
+
+const PortalQuestionsRouteChildren: PortalQuestionsRouteChildren = {
+  PortalQuestionsThreadIdRoute: PortalQuestionsThreadIdRoute,
+  PortalQuestionsIndexRoute: PortalQuestionsIndexRoute,
+}
+
+const PortalQuestionsRouteWithChildren = PortalQuestionsRoute._addFileChildren(
+  PortalQuestionsRouteChildren,
+)
+
 interface PortalRouteChildren {
   PortalGiveawayRoute: typeof PortalGiveawayRoute
   PortalIdeasRoute: typeof PortalIdeasRoute
   PortalLeadsRoute: typeof PortalLeadsRoute
   PortalLinkRoute: typeof PortalLinkRoute
   PortalMarketingRoute: typeof PortalMarketingRoute
+  PortalQuestionsRoute: typeof PortalQuestionsRouteWithChildren
   PortalSellRoute: typeof PortalSellRoute
   PortalTripRoute: typeof PortalTripRoute
   PortalIndexRoute: typeof PortalIndexRoute
@@ -963,6 +1033,7 @@ const PortalRouteChildren: PortalRouteChildren = {
   PortalLeadsRoute: PortalLeadsRoute,
   PortalLinkRoute: PortalLinkRoute,
   PortalMarketingRoute: PortalMarketingRoute,
+  PortalQuestionsRoute: PortalQuestionsRouteWithChildren,
   PortalSellRoute: PortalSellRoute,
   PortalTripRoute: PortalTripRoute,
   PortalIndexRoute: PortalIndexRoute,
