@@ -87,12 +87,10 @@ export const Route = createFileRoute("/api/student-questions")({
               let answer = "";
               let completed = false;
               try {
-                const saved = await supabase
-                  .from("ambassador_question_messages")
-                  .insert({
-                    thread_id: input.threadId,
-                    ui_message: storedMessage.parse(userMessage),
-                  });
+                const saved = await supabase.from("ambassador_question_messages").insert({
+                  thread_id: input.threadId,
+                  ui_message: storedMessage.parse(userMessage),
+                });
                 if (saved.error)
                   throw new Error("Couldn't save your question. No reply was requested.");
                 const renamed = await supabase
@@ -153,16 +151,14 @@ export const Route = createFileRoute("/api/student-questions")({
                 }
                 if (!completed || !answer.trim())
                   throw new Error("The reply didn't finish. Your question is saved.");
-                const result = await supabase
-                  .from("ambassador_question_messages")
-                  .insert({
-                    thread_id: input.threadId,
-                    ui_message: {
-                      id: assistantId,
-                      role: "assistant",
-                      parts: [{ type: "text", text: answer }],
-                    },
-                  });
+                const result = await supabase.from("ambassador_question_messages").insert({
+                  thread_id: input.threadId,
+                  ui_message: {
+                    id: assistantId,
+                    role: "assistant",
+                    parts: [{ type: "text", text: answer }],
+                  },
+                });
                 if (result.error)
                   throw new Error("The reply couldn't be saved. Copy it before leaving this page.");
                 writer.write({ type: "text-end", id: assistantId });
