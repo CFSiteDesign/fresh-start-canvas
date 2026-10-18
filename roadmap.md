@@ -1,3 +1,4 @@
-- [ ] Add authenticated AI Gateway drafting with university trip/giveaway context.
-- [ ] Add separate Cloud-saved conversations with dedicated URLs in the ambassador portal.
-- [ ] Verify access, drafting, and two-conversation reload restoration.
+- [x] Add authenticated AI Gateway drafting with university trip/giveaway context.
+- [x] Add separate Cloud-saved conversations with dedicated URLs in the ambassador portal.
+- [x] Verify access restrictions, Gateway availability, passing tests, and preview compilation.
+- [ ] Verify drafting and two-conversation reload restoration as a university ambassador — blocked: the available signed-in account has no ambassador university assignment.
