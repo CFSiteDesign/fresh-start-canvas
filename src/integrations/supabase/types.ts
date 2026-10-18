@@ -110,6 +110,65 @@ export type Database = {
           },
         ]
       }
+      ambassador_question_messages: {
+        Row: {
+          created_at: string
+          id: string
+          thread_id: string
+          ui_message: Json
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          thread_id: string
+          ui_message: Json
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          thread_id?: string
+          ui_message?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ambassador_question_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "ambassador_question_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ambassador_question_threads: {
+        Row: {
+          created_at: string
+          generation_id: string | null
+          generation_started_at: string | null
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          generation_id?: string | null
+          generation_started_at?: string | null
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          generation_id?: string | null
+          generation_started_at?: string | null
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       assistant_messages: {
         Row: {
           body: string
