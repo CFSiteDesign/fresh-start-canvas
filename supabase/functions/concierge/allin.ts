@@ -96,3 +96,47 @@ export function matchDeparture(t: LiveTrip, wanted: string, spots = 1): { exact:
   const before = [...list].reverse().find((d) => d.date < wanted && within(d)) ?? null;
   return { exact, after, before };
 }
+
+export type TripDetails = {
+  slug: string;
+  name: string;
+  days: number | null;
+  activity_count: number | null;
+  stops: { name: string; nights: number | null; description: string | null; activities: string[] }[];
+  testimonials: { name: string | null; age: number | null; quote: string }[];
+};
+
+let detailCache: { at: number; bySlug: Map<string, TripDetails> } | null = null;
+
+/** What the trip page shows beyond prices: every stop with its nights, activities and blurb, and traveller quotes. */
+export async function tripDetails(slug: string): Promise<TripDetails | null> {
+  if (!detailCache || Date.now() - detailCache.at > TTL_MS) {
+    const res = await fetch(`${ALLIN_URL}/rest/v1/trips?select=slug,name,days,activity_count,stops,testimonials&active=eq.true`, { headers });
+    if (!res.ok) throw new Error(`ALL IN trip details failed: ${res.status}`);
+    const rows = (await res.json()) as {
+      slug: string;
+      name: string;
+      days: number | null;
+      activity_count: number | null;
+      stops: { name?: string; title?: string; nights?: number; description?: string; activities?: string[] }[] | null;
+      testimonials: { name?: string; age?: number; quote?: string }[] | null;
+    }[];
+    detailCache = {
+      at: Date.now(),
+      bySlug: new Map(
+        rows.map((r) => [
+          r.slug,
+          {
+            slug: r.slug,
+            name: r.name,
+            days: r.days,
+            activity_count: r.activity_count,
+            stops: (r.stops ?? []).map((s) => ({ name: s.name ?? s.title ?? "", nights: s.nights ?? null, description: s.description ?? null, activities: s.activities ?? [] })).filter((s) => s.name),
+            testimonials: (r.testimonials ?? []).filter((q) => q.quote).map((q) => ({ name: q.name ?? null, age: q.age ?? null, quote: q.quote! })),
+          },
+        ]),
+      ),
+    };
+  }
+  return detailCache.bySlug.get(slug) ?? null;
+}

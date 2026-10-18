@@ -1,0 +1,107 @@
+// The ambassador's own uni: its end-of-year trip and its giveaway, live from the
+// student sites' tables. The same rules the trip and giveaway pages run on
+// (../_shared/student), so the Concierge can never quote a number the page
+// doesn't show.
+
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+
+import { tripPage, tripReady, LADDER, type TripStore } from "../_shared/student/trip.ts";
+import { buildSchedule } from "../_shared/student/plans.ts";
+import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, COMMISSION_USD, gbp } from "../_shared/student/money.ts";
+import { finalBalanceDate, longDate } from "../_shared/student/dates.ts";
+import { ENTRY_VALUES, MONTHLY_PRIZE, TERMLY_PRIZE, nextDraws, shortUniName } from "../_shared/student/giveaway.ts";
+import { itineraryFor } from "../_shared/student/itineraries.ts";
+
+export type UniRow = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean | null };
+
+/** The uni by id (a signed-in ambassador) or by name (a team member testing as an ambassador at that uni). */
+export async function findUni(db: SupabaseClient, by: { id?: string | null; name?: string | null }): Promise<UniRow | null> {
+  const cols = "id, name, short_name, slug, giveaway_live";
+  if (by.id) {
+    const { data } = await db.from("universities").select(cols).eq("id", by.id).maybeSingle();
+    return data as UniRow | null;
+  }
+  const name = (by.name ?? "").trim();
+  if (!name) return null;
+  const { data } = await db.from("universities").select(cols).or(`name.ilike.%${name.replace(/[%,()]/g, "")}%,short_name.ilike.%${name.replace(/[%,()]/g, "")}%`).limit(1);
+  return ((data ?? [])[0] as UniRow | undefined) ?? null;
+}
+
+/** Everything a student could ask about this uni's trip and giveaway, worked out the way the pages work it out. */
+export async function uniView(store: TripStore, uni: UniRow, siteBase: string, forAmbassador: boolean, now = new Date()) {
+  const site = siteBase.replace(/\/$/, "");
+  const short = shortUniName(uni);
+
+  const draws = nextDraws(now);
+  const giveaway = uni.slug && uni.giveaway_live
+    ? {
+        live: true,
+        link: `${site}/win/${uni.slug}`,
+        prizes: { monthly: MONTHLY_PRIZE, termly: TERMLY_PRIZE },
+        next_draws: { monthly: draws.monthDate, termly: `${draws.termDate} (${draws.termLabel})` },
+        how_to_enter: "Free. First name and WhatsApp on the uni's giveaway page. One entry counts in both draws.",
+        entries: { getting_in: ENTRY_VALUES.entered, each_mate_on_their_link: ENTRY_VALUES.referral, following_on_instagram: ENTRY_VALUES.follow, sharing_the_post_of_the_week: ENTRY_VALUES.story },
+        rules: "18+, current student at a participating uni, UK resident. Free to enter, no purchase necessary. Instagram isn't involved in the promotion.",
+      }
+    : { live: false, note: `${short}'s giveaway isn't open yet. Don't share a link; say it's coming and Ewan will announce it.` };
+
+  const row = await store.tripUniById(uni.id);
+  if (!row || !uni.slug || !tripReady(row)) {
+    return { university: uni.name, short, giveaway, trip: { live: false, note: `${short}'s uni trip isn't on sale yet: route, dates and price are TBC. Never quote any of them; build hype, collect interest and hand to Ewan.` } };
+  }
+
+  const page = await tripPage(store, uni.slug, {}, now);
+  if (!page.trip || !page.spots || !page.weekly) return { university: uni.name, short, giveaway, trip: { live: false, note: "Trip details couldn't be read just now. Hand to Ewan." } };
+  const t = page.trip;
+  const departs = new Date(`${t.departs}T00:00:00Z`);
+  const returns = row.return_date ? new Date(`${row.return_date}T00:00:00Z`) : null;
+  const finalDate = finalBalanceDate(departs);
+  const balance = t.price_pence - DEPOSIT_PENCE;
+  const monthly = buildSchedule(balance, "monthly", now, finalDate);
+  const it = itineraryFor({ destination: t.destination, itinerary_key: t.itinerary_key });
+
+  return {
+    university: uni.name,
+    short,
+    giveaway,
+    trip: {
+      live: true,
+      currency: "GBP (pounds, not dollars)",
+      destination: t.destination,
+      route: t.route.join(" → "),
+      days: t.days,
+      departs: longDate(departs),
+      returns: returns ? longDate(returns) : null,
+      price: gbp(t.price_pence),
+      flights_included: t.flights_included,
+      deposit: `${gbp(DEPOSIT_PENCE)} holds a spot; a spot is only theirs once the deposit clears`,
+      plans: {
+        weekly: `${page.weekly.label} a week for ${page.weekly.weeks} weeks after the deposit`,
+        monthly: `${gbp(Math.max(...monthly.map((p) => p.amountPence)), { exact: true })} a month for ${monthly.length} month${monthly.length === 1 ? "" : "s"} after the deposit`,
+        full: `${gbp(t.price_pence)} in one go`,
+        everything_paid_by: longDate(finalDate),
+        note: "Instalment amounts are worked out from today and rise as departure gets closer. Quote them as 'from today' figures.",
+      },
+      spots: { left: page.spots.remaining, of: page.spots.tiles, booked: page.spots.booked, extra_spots_released: page.spots.released },
+      mates: {
+        friend_discount: `${gbp(FRIEND_DISCOUNT_PENCE)} off for every mate who books on someone's link`,
+        ladder_for_the_booker: LADDER.map((r) => `${r.mates} mate${r.mates === 1 ? "" : "s"} book: ${r.you}`),
+        top_prize: "Whoever brings the most mates at the uni gets their trip free.",
+      },
+      trip_page: `${site}/trip/${uni.slug}`,
+      ...(it
+        ? {
+            pitch: it.pitch,
+            vibe: it.vibe,
+            physical: it.physical,
+            stops: it.stops.map((s) => `${s.name} (${s.nights} night${s.nights === 1 ? "" : "s"})`),
+            highlights: it.highlights.map((h) => h.name),
+            included: it.included,
+            not_included: it.notIncluded,
+            day_by_day: it.days.map((d) => `Day ${d.day}, ${d.place}: ${d.line}${d.included?.length ? ` (included: ${d.included.join(", ")})` : ""}`),
+          }
+        : { itinerary: "The day-by-day plan isn't published yet. Describe only the route and inclusions above." }),
+      ...(forAmbassador ? { ambassador_only: `The uni's trip ambassador earns $${COMMISSION_USD} per booking once the deposit clears. Never put this in a DRAFT REPLY.` } : {}),
+    },
+  };
+}

@@ -96,7 +96,7 @@ function Facts() {
         )}
       </Section>
 
-      <Section title="Everything else" sub="Inclusions, policies, the Squad Leader deal, hostels, common questions and what ambassadors must never show students.">
+      <Section title="Everything else" sub="Inclusions, policies, the Squad Leader deal, hostels, common questions and what ambassadors must never show students. Add a section for anything else it should know: it reads every one on its next message." right={data && <AddFact sort={Math.max(0, ...data.facts.map((f) => f.sort)) + 10} onSaved={() => queryClient.invalidateQueries({ queryKey: ["facts"] })} />}>
         {!data ? (
           <Pending query={factsQ} boxed><div className="space-y-4">{[132, 92].map((h, i) => <Panel key={i}><div className="flex items-center justify-between gap-4 border-b border-line px-4 h-11"><Skeleton className="h-3 w-36" /><Skeleton className="h-3 w-20" /></div><div className="p-4"><Skeleton className="w-full rounded-md" style={{ height: h }} /></div></Panel>)}</div></Pending>
         ) : (
@@ -202,9 +202,55 @@ function TripEditor({ trip, live, siteDown, onSaved }: { trip: TripFact; live: T
   );
 }
 
+// Sections added from this page. The original ones can be edited but not deleted: the Concierge's rules refer to them.
+const ADDED = "added_";
+
+/** A new section of facts: a heading and what the Concierge may say about it. */
+function AddFact({ sort, onSaved }: { sort: number; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [label, setLabel] = useState("");
+  const [body, setBody] = useState("");
+  const add = useMutation({
+    mutationFn: async () => {
+      const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "fact";
+      const { error } = await db.from("concierge_facts").insert({ key: `${ADDED}${slug}_${Date.now().toString(36)}`, label: label.trim(), body: body.trim(), sort });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success(`${label.trim()} added. The Concierge uses it from the next message.`); setLabel(""); setBody(""); setOpen(false); onSaved(); },
+    onError: (e) => toast.error(e.message),
+  });
+  if (!open) return <Btn variant="primary" size="sm" onClick={() => setOpen(true)}>Add a fact</Btn>;
+  return (
+    <div className="fixed inset-0 z-40 grid place-items-center bg-black/30 p-4" onClick={() => setOpen(false)}>
+      <div className="w-full max-w-[620px]" onClick={(e) => e.stopPropagation()}>
+        <Panel>
+          <PanelHeader title="Add a fact" tip="Only write what's confirmed. The Concierge treats every word here as true." />
+          <div className="p-4 space-y-4">
+            <Labelled label="Heading" hint="What it's about, like Visas, Packing list or Mad Monkey Hanoi."><input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Visas" autoFocus /></Labelled>
+            <Labelled label="What the Concierge can say" hint="Plain sentences or bullet points. Leave prices and departure dates out: those come live from the site."><textarea className="input text-[13.5px]" rows={8} value={body} onChange={(e) => setBody(e.target.value)} /></Labelled>
+          </div>
+          <div className="border-t border-line px-4 py-3 flex gap-2">
+            <Btn variant="primary" size="sm" onClick={() => add.mutate()} disabled={add.isPending || !label.trim() || !body.trim()}>Add it</Btn>
+            <Btn variant="ghost" size="sm" onClick={() => setOpen(false)}>Cancel</Btn>
+          </div>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
 function FactEditor({ fact, onSaved }: { fact: Fact; onSaved: () => void }) {
   const [body, setBody] = useState(fact.body);
   useEffect(() => setBody(fact.body), [fact.body]);
+  const added = fact.key.startsWith(ADDED);
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await db.from("concierge_facts").delete().eq("key", fact.key);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success(`${fact.label} removed.`); onSaved(); },
+    onError: (e) => toast.error(e.message),
+  });
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await db.from("concierge_facts").update({ body, updated_at: new Date().toISOString() }).eq("key", fact.key);
@@ -215,7 +261,15 @@ function FactEditor({ fact, onSaved }: { fact: Fact; onSaved: () => void }) {
   });
   return (
     <Panel>
-      <PanelHeader title={fact.label} right={<span className="text-[12px] text-muted">Edited {timeAgo(fact.updated_at)}</span>} />
+      <PanelHeader
+        title={fact.label}
+        right={
+          <span className="flex items-center gap-3">
+            <span className="text-[12px] text-muted">Edited {timeAgo(fact.updated_at)}</span>
+            {added && <button type="button" className="text-[12px] text-danger hover:underline" disabled={remove.isPending} onClick={() => window.confirm(`Remove "${fact.label}"? The Concierge stops using it straight away.`) && remove.mutate()}>Remove</button>}
+          </span>
+        }
+      />
       <div className="p-4">
         <textarea className="input text-[13.5px]" rows={Math.min(14, Math.max(3, body.split("\n").length + 1))} value={body} onChange={(e) => setBody(e.target.value)} />
       </div>

@@ -12,9 +12,11 @@
 import Anthropic from "npm:@anthropic-ai/sdk@0.71.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-import { bookable, departuresBetween, fromPrice, liveTrips, matchDeparture, pricesByMonth, type LiveTrip } from "./allin.ts";
+import { bookable, departuresBetween, fromPrice, liveTrips, matchDeparture, pricesByMonth, tripDetails, type LiveTrip } from "./allin.ts";
 import { bookingLink } from "./links.ts";
 import { buildSystem, type Fact, type TripFact, type Who } from "./prompt.ts";
+import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
+import { findUni, uniView } from "./uni.ts";
 import { addEvidence, check, evidenceFrom, redact, type Evidence, type Violation } from "./verify.ts";
 
 const MODEL = "claude-opus-5-5";
@@ -33,7 +35,7 @@ type Ctx = {
   userId: string;
   role: "team" | "ambassador";
   who: Who;
-  advisor: { id: string; name: string; creator_code: string | null; university: string | null } | null;
+  advisor: { id: string; name: string; creator_code: string | null; university: string | null; university_id: string | null } | null;
   settings: Record<string, unknown>;
   facts: Fact[];
   trips: TripFact[];
@@ -57,12 +59,12 @@ async function loadFacts(): Promise<{ facts: Fact[]; trips: TripFact[] }> {
 
 async function loadAdvisor(advisorId: string | null) {
   if (!advisorId) return null;
-  const { data } = await supabase.from("advisors").select("id, name, creator_code, code_status, universities!advisors_university_id_fkey(name)").eq("id", advisorId).maybeSingle();
+  const { data } = await supabase.from("advisors").select("id, name, creator_code, code_status, university_id, universities!advisors_university_id_fkey(name)").eq("id", advisorId).maybeSingle();
   if (!data) return null;
   const uni = (data as unknown as { universities: { name: string } | null }).universities;
   // Only a code that's live on the booking site goes on links; anything else would fail at checkout.
   const code = data.code_status === "live" ? ((data.creator_code as string | null) ?? null) : null;
-  return { id: data.id as string, name: data.name as string, creator_code: code, university: uni?.name ?? null };
+  return { id: data.id as string, name: data.name as string, creator_code: code, university: uni?.name ?? null, university_id: (data.university_id as string | null) ?? null };
 }
 
 function firstName(name: string) {
@@ -71,7 +73,12 @@ function firstName(name: string) {
 
 // Tools ---------------------------------------------------------------------
 
-const TOOLS: Anthropic.Tool[] = [
+// Mad Monkey's own websites only. Claude reads them on Anthropic's side (the sites sit behind a bot check
+// a server fetch can't pass). What they say is for descriptions and policies, not prices or dates: those
+// still have to come from the live tools, and the honesty check doesn't take a price from a web page.
+const SITE_DOMAINS = ["madmonkeyhostels.com"];
+
+const TOOLS = [
   {
     name: "live_trips",
     description: "Every ALL IN trip with its live route, 'from' price (lowest bookable price today), lowest price per month and number of bookable departures, merged with Ewan's facts. Tease-only trips come back without prices or dates. Call this before naming any price.",
@@ -104,7 +111,30 @@ const TOOLS: Anthropic.Tool[] = [
     description: "Send a SEND THIS TO EWAN question straight to Ewan's list.",
     input_schema: { type: "object", properties: { question: { type: "string" }, context: { type: "string" }, told_them: { type: "string" } }, required: ["question"] },
   },
-];
+  {
+    name: "trip_details",
+    description: "Everything the ALL IN trip page shows beyond price: every stop with its nights, a description and the activities there, the number of activities, and real traveller quotes. Use it for 'what do we actually do', 'how long in each place', itinerary and 'is it worth it' questions. Prices and dates still come from live_trips and trip_departures.",
+    input_schema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
+  },
+  {
+    name: "uni_trip",
+    description: "The ambassador's own university: its end-of-year uni trip (destination, route, dates, price in GBP, deposit, weekly and monthly plans, spots left, the mates ladder, the day-by-day plan, what's included) and its giveaway (link, prizes, next draw dates, how entries work). Live from the student sites. Call it for any question about their uni's trip or giveaway. If it says the trip isn't live, the uni trip is TBC. Leave university blank for a signed-in ambassador; pass the uni's name otherwise.",
+    input_schema: { type: "object", properties: { university: { type: "string" } } },
+  },
+  {
+    type: "web_search_20260209",
+    name: "web_search",
+    max_uses: 3,
+    allowed_domains: SITE_DOMAINS,
+  },
+  {
+    type: "web_fetch_20260209",
+    name: "web_fetch",
+    max_uses: 3,
+    allowed_domains: SITE_DOMAINS,
+    max_content_tokens: 12000,
+  },
+] as unknown as Anthropic.Tool[];
 
 function tripView(live: LiveTrip | undefined, fact: TripFact | undefined, ctx: Ctx) {
   const base = String(ctx.settings.trip_page_base_url ?? "https://madmonkeyhostels.com/all-in-trips").replace(/\/$/, "");
@@ -196,6 +226,20 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
       }).select("id").single();
       return error ? { error: error.message } : { saved: true, id: data.id };
     }
+    case "trip_details": {
+      const slug = String(input.slug ?? "");
+      if (factBySlug.get(slug)?.tease_only) return { error: "Tease-only trip: describe only what the facts say, offer a stay, hand to Ewan." };
+      const d = await tripDetails(slug);
+      return d ?? { error: "No live trip with that slug. Call live_trips for the slugs." };
+    }
+    case "uni_trip": {
+      const uni = ctx.advisor?.university_id
+        ? await findUni(supabase, { id: ctx.advisor.university_id })
+        : await findUni(supabase, { name: (input.university as string) || ctx.who.university });
+      if (!uni) return { error: "Which university? Ask the ambassador, or hand to Ewan." };
+      const site = String(ctx.settings.student_site_base_url ?? "https://all-in-concierge.lovable.app");
+      return await uniView(new SupabaseStudentStore(supabase), uni, site, ctx.who.mode === "ambassador");
+    }
     case "escalate": {
       const { data, error } = await supabase.from("leads").insert({
         kind: "escalation",
@@ -234,6 +278,13 @@ async function converse(system: string, history: Anthropic.MessageParam[], ctx: 
       output_config: { effort: "low" },
     } as unknown as Anthropic.MessageCreateParamsNonStreaming);
     convo.push({ role: "assistant", content: resp.content });
+    // Website reads run on Anthropic's side; note them for the transcript.
+    for (const block of resp.content as { type: string; name?: string; input?: Json }[]) {
+      if (block.type === "server_tool_use") tools.push({ name: block.name ?? "web", input: block.input ?? {}, output: null });
+    }
+
+    // A long website read can pause the turn: send it straight back to carry on.
+    if ((resp.stop_reason as string) === "pause_turn") continue;
 
     if (resp.stop_reason === "tool_use") {
       const results: Anthropic.ToolResultBlockParam[] = [];
