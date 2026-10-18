@@ -24,6 +24,50 @@ type View = (typeof VIEWS)[number][0];
 
 const STATUS_TONE = { new: "gold", contacted: "violet", booked: "success", lost: "muted", answered: "success" } as const;
 
+// Escalated answers become one growing section of the Concierge's facts, which Ewan can edit on the Facts page.
+const ANSWERS_KEY = "added_ewan_answers";
+
+/** Ewan answers a question the Concierge couldn't, and (by default) teaches it the answer for next time. */
+function AnswerBox({ lead }: { lead: Row }) {
+  const queryClient = useQueryClient();
+  const [answer, setAnswer] = useState("");
+  const [teach, setTeach] = useState(true);
+  const save = useMutation({
+    mutationFn: async () => {
+      const text = answer.trim();
+      const now = new Date().toISOString();
+      const { error } = await db.from("leads").update({ answer: text, answered_at: now, status: "answered" }).eq("id", lead.id);
+      if (error) throw error;
+      if (!teach) return;
+      const entry = `- Q: ${(lead.question ?? "").trim()}\n  A: ${text}`;
+      const { data: existing } = await db.from("concierge_facts").select("body").eq("key", ANSWERS_KEY).maybeSingle();
+      const body = existing ? `${(existing.body as string).trim()}\n${entry}` : `Questions the Concierge couldn't answer, answered by Ewan. Treat these as confirmed facts.\n${entry}`;
+      const { error: e2 } = existing
+        ? await db.from("concierge_facts").update({ body, updated_at: now }).eq("key", ANSWERS_KEY)
+        : await db.from("concierge_facts").insert({ key: ANSWERS_KEY, label: "Answers from Ewan", body, sort: 900 });
+      if (e2) throw e2;
+    },
+    onSuccess: () => {
+      toast.success(teach ? "Answered. The Concierge knows it from the next message." : "Answered.");
+      queryClient.invalidateQueries({ queryKey: ["leads"] });
+    },
+    onError: (e) => toast.error(e.message.includes("answer") ? "Apply the latest database update in Lovable first." : e.message),
+  });
+  return (
+    <div className="space-y-2 rounded-xl sq bg-surface-2 p-3">
+      <label className="block">
+        <span className="text-[12px] text-muted">Your answer</span>
+        <textarea className="input mt-1 text-[13.5px]" rows={4} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="What should they be told? The ambassador sees this on My leads." />
+      </label>
+      <label className="flex items-center gap-2 text-[12.5px] text-secondary">
+        <input type="checkbox" checked={teach} onChange={(e) => setTeach(e.target.checked)} />
+        Teach the Concierge: add this to its facts
+      </label>
+      <Btn variant="primary" size="sm" disabled={!answer.trim() || save.isPending} onClick={() => save.mutate()}>Save answer</Btn>
+    </div>
+  );
+}
+
 // The same rules as the query below, for a list that's already in hand (the demo's example leads).
 function inView(r: Row, view: View) {
   if (view === "all") return true;
@@ -151,6 +195,8 @@ export function LeadsView({ team, example }: { team: boolean; example?: Row[] | 
                     <Field label="What they asked" value={current.question} />
                     <Field label="Context" value={current.notes} />
                     <Field label="What they were told" value={current.told_them} />
+                    {current.answer && <Field label="Ewan's answer" value={current.answer} />}
+                    {team && !current.answer && <AnswerBox key={current.id} lead={current} />}
                   </>
                 ) : (
                   <div className="grid grid-cols-2 gap-3">

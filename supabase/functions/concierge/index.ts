@@ -16,6 +16,7 @@ import { bookable, departuresBetween, fromPrice, liveTrips, matchDeparture, pric
 import { bookingLink } from "./links.ts";
 import { buildSystem, type Fact, type TripFact, type Who } from "./prompt.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
+import { guide, TOPICS } from "./guide.ts";
 import { findUni, uniView } from "./uni.ts";
 import { addEvidence, check, evidenceFrom, redact, type Evidence, type Violation } from "./verify.ts";
 
@@ -118,6 +119,24 @@ const TOOLS = [
     name: "uni_trip",
     description: "The ambassador's own university: its end-of-year uni trip (destination, route, dates, price in GBP, deposit, weekly and monthly plans, spots left, the mates ladder, the day-by-day plan, what's included) and its giveaway (link, prizes, next draw dates, how entries work). Live from the student sites. Call it for any question about their uni's trip or giveaway. If it says the trip isn't live, the uni trip is TBC. Leave university blank for a signed-in ambassador; pass the uni's name otherwise.",
     input_schema: { type: "object", properties: { university: { type: "string" } } },
+  },
+  {
+    name: "travel_guide",
+    description: "Mad Monkey's own travel guide (Ewan's Trip Builder data): every Mad Monkey hostel with its dorm 'from' price, vibe, suggested nights, airports and month-by-month seasons; every tour and night out at each hostel with its listed price, days it runs and booking link; how to get between stops (bus, boat, train, flight: typical hours and fares) and Mad Monkey transport packages; entry and visa rules by country and passport with the official link; ALL IN routes with hostel nights and activities; recommended DIY routes; upcoming events. Topics: place (needs place), tours (place and/or query), getting_around (from, to), visas (country, optional passport), seasons (place or country, optional month), all_in (query), diy_routes (optional query), events, overview.",
+    input_schema: {
+      type: "object",
+      properties: {
+        topic: { type: "string", enum: [...TOPICS] },
+        place: { type: "string", description: "A Mad Monkey place, e.g. Hanoi, Pai, Koh Rong, Bali, Gili T" },
+        from: { type: "string" },
+        to: { type: "string" },
+        country: { type: "string" },
+        passport: { type: "string", description: "UK, USA, Australia, Canada, EU / Ireland or Other" },
+        month: { type: "string", description: "e.g. December" },
+        query: { type: "string", description: "Search words: a tour, a trip or a route" },
+      },
+      required: ["topic"],
+    },
   },
   {
     type: "web_search_20260209",
@@ -230,6 +249,8 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
       const d = await tripDetails(slug);
       return d ?? { error: "No live trip with that slug. Call live_trips for the slugs." };
     }
+    case "travel_guide":
+      return guide(input as Record<string, string>);
     case "uni_trip": {
       const uni = ctx.advisor?.university_id
         ? await findUni(supabase, { id: ctx.advisor.university_id })

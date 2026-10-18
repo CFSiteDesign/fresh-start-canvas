@@ -39,6 +39,9 @@ export type Lead = {
   notes: string | null;
   question: string | null;
   told_them: string | null;
+  /** Ewan's answer to an escalated question (absent until the migration is applied). */
+  answer?: string | null;
+  answered_at?: string | null;
   booking_link: string | null;
   created_at: string;
 };
