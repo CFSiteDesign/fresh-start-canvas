@@ -134,7 +134,9 @@ export const Route = createFileRoute("/api/student-questions")({
                       content: messageText(m),
                     })),
                   },
-                  { signal: request.signal, runId: generationId },
+                  // No request signal: if the ambassador leaves the page mid-draft, the reply still
+                  // finishes and is saved, so the conversation comes back whole.
+                  { runId: generationId },
                 );
                 writer.write({ type: "start", messageId: assistantId });
                 writer.write({ type: "text-start", id: assistantId });
