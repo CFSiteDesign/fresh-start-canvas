@@ -974,6 +974,8 @@ export type Database = {
       leads: {
         Row: {
           advisor_id: string | null
+          answer: string | null
+          answered_at: string | null
           booking_link: string | null
           budget: string | null
           contact: string | null
@@ -996,6 +998,8 @@ export type Database = {
         }
         Insert: {
           advisor_id?: string | null
+          answer?: string | null
+          answered_at?: string | null
           booking_link?: string | null
           budget?: string | null
           contact?: string | null
@@ -1018,6 +1022,8 @@ export type Database = {
         }
         Update: {
           advisor_id?: string | null
+          answer?: string | null
+          answered_at?: string | null
           booking_link?: string | null
           budget?: string | null
           contact?: string | null
