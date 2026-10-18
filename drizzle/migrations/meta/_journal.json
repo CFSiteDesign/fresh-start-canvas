@@ -113,6 +113,13 @@
       "when": 1792343849850,
       "tag": "0015_ambassador_question_chats",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792346838508,
+      "tag": "0016_lead_answers_add_answer_columns",
+      "breakpoints": true
     }
   ]
 }
