@@ -13,6 +13,7 @@ export const Route = createFileRoute("/api/student-questions")({
       const input = questionInput.parse(await request.json());
       const thread = await supabase.from("ambassador_question_threads").select("*").eq("id", input.threadId).eq("user_id", userId).maybeSingle();
       if (thread.error || !thread.data || !ownsQuestionThread(thread.data.user_id, userId, advisor.university_id)) return Response.json({ error: "Conversation not found." }, { status: 404 });
+      const threadTitle = thread.data.title;
       const universityId = advisor.university_id;
       if (!universityId) return Response.json({ error: "University required." }, { status: 403 });
       const university = await supabase.from("universities").select("name,slug,giveaway_live,destination,route,trip_days,departure_date,return_date,price_pence,flights_included,trip_live").eq("id", universityId).single();
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/api/student-questions")({
         try {
           const saved = await supabase.from("ambassador_question_messages").insert({ thread_id: input.threadId, ui_message: storedMessage.parse(userMessage) });
           if (saved.error) throw new Error("Couldn't save your question. No reply was requested.");
-          const renamed = await supabase.from("ambassador_question_threads").update({ title: messages.length ? thread.data.title : input.text.slice(0, 80), updated_at: new Date().toISOString() }).eq("id", input.threadId).eq("user_id", userId);
+          const renamed = await supabase.from("ambassador_question_threads").update({ title: messages.length ? threadTitle : input.text.slice(0, 80), updated_at: new Date().toISOString() }).eq("id", input.threadId).eq("user_id", userId);
           if (renamed.error) throw new Error("Couldn't update the conversation.");
           const origin = new URL(request.url).origin;
           const facts = { university: university.data, giveaway: { monthlyPrize: MONTHLY_PRIZE, termlyPrize: TERMLY_PRIZE, entries: ENTRY_VALUES, story: "once per week", monthlyDraw: "last day of the month", termlyDraw: "confirm the university's actual term date with Ewan" }, trip: { deposit: gbp(DEPOSIT_PENCE), friendDiscount: gbp(FRIEND_DISCOUNT_PENCE), balanceDue: "30 days before departure" }, links: university.data.slug ? { trip: `${origin}/trip/${university.data.slug}`, giveaway: `${origin}/win/${university.data.slug}` } : {} };
