@@ -1,4 +1,5 @@
 - [x] Add authenticated AI Gateway drafting with university trip/giveaway context.
 - [x] Add separate Cloud-saved conversations with dedicated URLs in the ambassador portal.
 - [x] Verify access restrictions, Gateway availability, passing tests, and preview compilation.
-- [ ] Verify drafting and two-conversation reload restoration as a university ambassador — blocked: the available signed-in account has no ambassador university assignment.
+- [ ] Verify drafting and two-conversation reload restoration as a university ambassador — running now as the Ewan (Test) ambassador login (its password was reset with the desk's own reset action, so the old test password no longer works).
+- [ ] Apply supabase/migrations/20261019000000_lead_answers.sql, then redeploy the concierge edge function with the settings in supabase/config.toml.
