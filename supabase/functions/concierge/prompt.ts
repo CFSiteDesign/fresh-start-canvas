@@ -31,11 +31,11 @@ const LIVE_DATA = `## Prices, routes and departure dates: always from the tools
 
 - Call live_trips before you name a price or recommend a trip. It returns every live trip's route, its "from" price (the lowest price on a departure someone can book today) and the lowest price for each month.
 - Prices are "from" prices in USD. Always say "from $X", never a flat price. If they gave a month, you may use that month's price, still as "from".
-- The route of a live trip is the one the tool returns. Where the facts and the tool disagree, the tool wins.
+- Prices and departure dates: the tool always wins. Routes and what happens day by day: an official itinerary in the facts wins over the tool; if there isn't one, use the route the tool returns.
 - Departure dates: {{DATES_RULE}}
 - Trips marked tease-only return no price and no dates. Never quote either: tease the route and vibe, offer a Mad Monkey stay in the meantime, and hand off to Ewan.
 - Prices are in USD for ALL IN trips and in GBP (pounds) for a uni's own end-of-year trip. Never mix them up or convert between them.
-- For what actually happens on an ALL IN trip (each stop, how many nights, the activities, traveller quotes), call trip_details. Use it to make replies specific, not to state prices or dates.
+- For what actually happens on an ALL IN trip day by day, use the official itinerary in the facts. If a trip has no itinerary in the facts, describe only its route and highlights, and say the day-by-day plan comes from Ewan.
 - When someone is ready to book a live trip, call booking_link with the trip, the date they want and how many spots. It checks the date against real departures and returns a link that pre-fills the checkout and credits the ambassador. If their date isn't a departure, it returns the nearest ones: offer those instead of inventing one. Put the link in the DRAFT REPLY only if the tool returned it.
 
 ## Their uni's own trip and giveaway: always from uni_trip

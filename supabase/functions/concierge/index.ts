@@ -73,6 +73,9 @@ function firstName(name: string) {
 
 // Tools ---------------------------------------------------------------------
 
+// trip_details (allin.ts) is off: the ALL IN site's stops and quotes are still draft content (placeholder
+// photos, a Vietnam route without Hoi An), so the official itineraries live in Ewan's facts instead.
+
 // Mad Monkey's own websites only. Claude reads them on Anthropic's side (the sites sit behind a bot check
 // a server fetch can't pass). What they say is for descriptions and policies, not prices or dates: those
 // still have to come from the live tools, and the honesty check doesn't take a price from a web page.
@@ -110,11 +113,6 @@ const TOOLS = [
     name: "escalate",
     description: "Send a SEND THIS TO EWAN question straight to Ewan's list.",
     input_schema: { type: "object", properties: { question: { type: "string" }, context: { type: "string" }, told_them: { type: "string" } }, required: ["question"] },
-  },
-  {
-    name: "trip_details",
-    description: "Everything the ALL IN trip page shows beyond price: every stop with its nights, a description and the activities there, the number of activities, and real traveller quotes. Use it for 'what do we actually do', 'how long in each place', itinerary and 'is it worth it' questions. Prices and dates still come from live_trips and trip_departures.",
-    input_schema: { type: "object", properties: { slug: { type: "string" } }, required: ["slug"] },
   },
   {
     name: "uni_trip",
