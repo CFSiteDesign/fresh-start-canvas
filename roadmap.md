@@ -1,0 +1,3 @@
+- [ ] Add authenticated AI Gateway drafting with university trip/giveaway context.
+- [ ] Add separate Cloud-saved conversations with dedicated URLs in the ambassador portal.
+- [ ] Verify access, drafting, and two-conversation reload restoration.
