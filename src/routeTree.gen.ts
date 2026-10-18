@@ -28,6 +28,7 @@ import { Route as DeskSettingsRouteImport } from './routes/_desk/settings'
 import { Route as DeskTripsRouteImport } from './routes/_desk/trips'
 import { Route as DeskUniversitiesRouteImport } from './routes/_desk/universities'
 import { Route as MmTermsRouteImport } from './routes/_mm/terms'
+import { Route as ApiStudentQuestionsRouteImport } from './routes/api/student-questions'
 import { Route as DemoIndexRouteImport } from './routes/demo/index'
 import { Route as DemoGiveawayRouteImport } from './routes/demo/giveaway'
 import { Route as DemoIdeasRouteImport } from './routes/demo/ideas'
@@ -145,6 +146,11 @@ const MmTermsRoute = MmTermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => MmRoute,
+} as any)
+const ApiStudentQuestionsRoute = ApiStudentQuestionsRouteImport.update({
+  id: '/api/student-questions',
+  path: '/api/student-questions',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DemoIndexRoute = DemoIndexRouteImport.update({
   id: '/',
@@ -285,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/trips': typeof DeskTripsRoute
   '/universities': typeof DeskUniversitiesRoute
   '/terms': typeof MmTermsRoute
+  '/api/student-questions': typeof ApiStudentQuestionsRoute
   '/demo/giveaway': typeof DemoGiveawayRoute
   '/demo/ideas': typeof DemoIdeasRoute
   '/demo/leads': typeof DemoLeadsRoute
@@ -326,6 +333,7 @@ export interface FileRoutesByTo {
   '/trips': typeof DeskTripsRoute
   '/universities': typeof DeskUniversitiesRoute
   '/terms': typeof MmTermsRoute
+  '/api/student-questions': typeof ApiStudentQuestionsRoute
   '/demo/giveaway': typeof DemoGiveawayRoute
   '/demo/ideas': typeof DemoIdeasRoute
   '/demo/leads': typeof DemoLeadsRoute
@@ -371,6 +379,7 @@ export interface FileRoutesById {
   '/_desk/trips': typeof DeskTripsRoute
   '/_desk/universities': typeof DeskUniversitiesRoute
   '/_mm/terms': typeof MmTermsRoute
+  '/api/student-questions': typeof ApiStudentQuestionsRoute
   '/demo/giveaway': typeof DemoGiveawayRoute
   '/demo/ideas': typeof DemoIdeasRoute
   '/demo/leads': typeof DemoLeadsRoute
@@ -417,6 +426,7 @@ export interface FileRouteTypes {
     | '/trips'
     | '/universities'
     | '/terms'
+    | '/api/student-questions'
     | '/demo/giveaway'
     | '/demo/ideas'
     | '/demo/leads'
@@ -458,6 +468,7 @@ export interface FileRouteTypes {
     | '/trips'
     | '/universities'
     | '/terms'
+    | '/api/student-questions'
     | '/demo/giveaway'
     | '/demo/ideas'
     | '/demo/leads'
@@ -502,6 +513,7 @@ export interface FileRouteTypes {
     | '/_desk/trips'
     | '/_desk/universities'
     | '/_mm/terms'
+    | '/api/student-questions'
     | '/demo/giveaway'
     | '/demo/ideas'
     | '/demo/leads'
@@ -536,6 +548,7 @@ export interface RootRouteChildren {
   DemoRoute: typeof DemoRouteWithChildren
   LoginRoute: typeof LoginRoute
   PortalRoute: typeof PortalRouteWithChildren
+  ApiStudentQuestionsRoute: typeof ApiStudentQuestionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -672,6 +685,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/terms'
       preLoaderRoute: typeof MmTermsRouteImport
       parentRoute: typeof MmRoute
+    }
+    '/api/student-questions': {
+      id: '/api/student-questions'
+      path: '/api/student-questions'
+      fullPath: '/api/student-questions'
+      preLoaderRoute: typeof ApiStudentQuestionsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/demo/': {
       id: '/demo/'
@@ -958,6 +978,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemoRoute: DemoRouteWithChildren,
   LoginRoute: LoginRoute,
   PortalRoute: PortalRouteWithChildren,
+  ApiStudentQuestionsRoute: ApiStudentQuestionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

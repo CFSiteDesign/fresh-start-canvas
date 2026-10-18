@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Ambassador student questions use isolated tables and route-derived conversation IDs; the existing Concierge stays unchanged to preserve its tools and team workflows.
+- Model calls use server-side AI Gateway streaming adapted to AI SDK UIMessage parts, with completed replies persisted once and caller ownership checked before generation.
+- New ambassador question access is verified through the caller's advisor-to-university assignment under RLS, never through editable profile metadata.

@@ -8,6 +8,7 @@ import { startTour } from "@/lib/tours";
 const TABS = {
   "/portal": [
     { to: "/portal", label: "Concierge", exact: true },
+    { to: "/portal/questions", label: "Student replies", exact: false },
     { to: "/portal/trip", label: "My trip", exact: false },
     { to: "/portal/giveaway", label: "Giveaway", exact: false },
     { to: "/portal/marketing", label: "Marketing", exact: false },
