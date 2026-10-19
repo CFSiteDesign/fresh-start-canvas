@@ -219,7 +219,9 @@ export const PLAYBOOKS: Playbook[] = [
       {
         heading: '"What if I can\'t go?"',
         points: [
-          "ALL IN trips: the deposit isn't refundable, but the whole spot can be transferred to someone else for free up to the day before.",
+          "ALL IN trips: the $99 deposit isn't refundable. The balance is fully refundable up to 60 days before departure, 50% between 60 and 30 days, and not within 30 days.",
+          "Or they can transfer the whole spot to someone else for free, up to the day before.",
+          "Hostel stays have their own cancellation rules: check the hostel's page.",
           "Your uni trip: anything about refunds or changes goes to Ewan.",
         ],
       },
@@ -390,7 +392,8 @@ export const PLAYBOOKS: Playbook[] = [
       {
         heading: '"What if I can\'t go?"',
         points: [
-          "The deposit isn't refundable, but the whole spot can be transferred to someone else for free up to the day before.",
+          "The $99 deposit isn't refundable. The balance is fully refundable up to 60 days before departure, 50% between 60 and 30 days, and not within 30 days.",
+          "Or they can transfer the whole spot to someone else for free, up to the day before.",
           "Anything else about refunds or changes goes to Ewan.",
         ],
       },
