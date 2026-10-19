@@ -24,7 +24,7 @@ const BOOKING_TERMS = [
   "A £50 deposit secures a place. The balance is due 30 days before departure, whichever payment plan you choose.",
   "Referral discounts come off the balance, never the deposit. They are provisional until the final balance date and are recalculated against bookings that are confirmed and not refunded.",
   "Referral discounts do not stack with any other offer. There is a maximum total discount per booking.",
-  "Cancellations and refunds: [to be confirmed by Mad Monkey].",
+  "Cancellations and refunds: the £50 deposit is non-refundable. Payments towards the balance are fully refundable up to 60 days before departure, 50% refundable between 60 and 30 days before departure, and non-refundable within 30 days of departure. If Mad Monkey cancels the trip, you get a full refund. Instead of cancelling, you can transfer your spot to someone else for free up to the day before departure. To cancel or transfer, contact Mad Monkey.",
 ];
 
 export const Route = createFileRoute("/_mm/terms")({
