@@ -10,7 +10,7 @@ import { Ladder } from "@/components/mm/Ladder";
 import { ShareTools } from "@/components/mm/ShareTools";
 import { tripApi, type BookedData } from "@/lib/student/api";
 import { rememberMe } from "@/lib/student/local";
-import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp, itineraryFor, longDate, rungFor, shortDate } from "@/lib/student/shared";
+import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, extraProblem, gbp, itineraryFor, longDate, planExtra, rungFor, shortDate, type ExtraMode } from "@/lib/student/shared";
 
 type Search = { b?: string | undefined; paid?: string | undefined };
 
@@ -159,6 +159,7 @@ function Booked({ data, slug }: { data: BookedData; slug: string }) {
       <div className="mx-auto max-w-md px-4">
         <section className="mm-card mt-14 p-5">
           <h2 className="mm-display text-2xl">Your plan</h2>
+          <Progress paid={booking.paid_pence} total={booking.due_total_pence} covered={booking.covered_count} />
           {late.length > 0 && (
             <div className="mt-4 border-3 border-mm-ink bg-mm-orange p-3">
               <p className="font-black uppercase">A payment didn&apos;t go through.</p>
@@ -192,6 +193,7 @@ function Booked({ data, slug }: { data: BookedData; slug: string }) {
           ) : (
             <p className="mt-4 font-bold">All paid. Nothing more to do but pack.</p>
           )}
+          {booking.can_pay_extra && <PayExtra bookingId={booking.id} upcoming={upcoming} owed={booking.owed_pence} plan={booking.plan} />}
         </section>
 
         <section className="mt-14">
@@ -217,6 +219,107 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     <div className="flex justify-between gap-4">
       <dt>{label}</dt>
       <dd className="font-bold">{children}</dd>
+    </div>
+  );
+}
+
+/** How far through paying they are: a bar from the deposit to the last payment. */
+function Progress({ paid, total, covered }: { paid: number; total: number; covered: number }) {
+  const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 100;
+  return (
+    <div className="mt-4">
+      <div className="flex items-end justify-between font-bold">
+        <span>{gbp(paid, { exact: paid % 100 !== 0 })} paid of {gbp(total, { exact: total % 100 !== 0 })}</span>
+        <span className="mm-display text-2xl">{pct}%</span>
+      </div>
+      <div className="mt-2 h-5 border-3 border-mm-ink bg-mm-paper" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="How much of your trip is paid">
+        <div className="h-full bg-mm-lime transition-[width] duration-700" style={{ width: `${pct}%` }} />
+      </div>
+      {covered > 0 && <p className="mt-2 text-sm font-bold">You&apos;re {covered} payment{covered === 1 ? "" : "s"} ahead 🙌</p>}
+    </div>
+  );
+}
+
+/** Pay more than is due, whenever they've got extra: get ahead (payments off) or lower every payment left. */
+function PayExtra({ bookingId, upcoming, owed, plan }: { bookingId: string; upcoming: { id: string; amount_pence: number; due_date: string; late: boolean }[]; owed: number; plan: string }) {
+  const [open, setOpen] = useState(false);
+  const [pounds, setPounds] = useState("");
+  const [mode, setMode] = useState<ExtraMode>("ahead");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const unit = plan === "monthly" ? "month" : "week";
+  const next = upcoming[0]?.amount_pence ?? 0;
+  const amount = Math.round((Number(pounds) || 0) * 100);
+  const problem = amount > 0 ? extraProblem(owed, amount) : null;
+  const valid = amount > 0 && !problem;
+  const preview = valid ? planExtra(upcoming, amount, mode) : null;
+  const chips = [next * 2, next * 4, owed].filter((v, i, a) => v > 0 && !extraProblem(owed, v) && a.indexOf(v) === i);
+
+  async function pay() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await tripApi.payExtra(bookingId, amount, mode);
+      if (r.url) window.location.assign(r.url);
+      else {
+        setError(r.error ?? (r.nothing ? "There's nothing left to pay." : "That didn't work. Try again."));
+        setBusy(false);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mm-btn mm-btn-sm mt-5 w-full bg-mm-lime text-mm-ink">
+        Got extra? Pay more →
+      </button>
+    );
+  }
+  return (
+    <div className="mt-5 border-3 border-mm-ink bg-mm-paper p-4">
+      <p className="font-black uppercase">Pay extra</p>
+      <p className="mt-1 text-sm font-medium">Put in whatever you like, whenever you like. Your card's saved, so it takes a second.</p>
+      <label className="mt-3 flex items-center border-3 border-mm-ink bg-white px-3">
+        <span className="mm-display text-2xl">£</span>
+        <input inputMode="decimal" className="w-full bg-transparent px-2 py-2 text-xl font-bold outline-none" placeholder={(next * 2 / 100).toFixed(2)} value={pounds} onChange={(e) => setPounds(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="Extra amount in pounds" />
+      </label>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {chips.map((c) => (
+          <button key={c} type="button" onClick={() => setPounds((c / 100).toFixed(2))} className="border-3 border-mm-ink bg-mm-bone px-3 py-1 text-sm font-bold">
+            {c === owed ? `Pay it all off · ${gbp(c, { exact: true })}` : gbp(c, { exact: true })}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        {([["ahead", "Get ahead", `Take ${unit}s off paying`], ["lower", "Lower my payments", `Pay less each ${unit}`]] as const).map(([k, t, sub]) => (
+          <button key={k} type="button" onClick={() => setMode(k)} aria-pressed={mode === k} className={`border-3 border-mm-ink p-3 text-left ${mode === k ? "bg-mm-lime" : "bg-white"}`}>
+            <span className="block font-black uppercase leading-tight">{t}</span>
+            <span className="block text-sm font-medium">{sub}</span>
+          </button>
+        ))}
+      </div>
+      {problem && <p className="mt-3 text-sm font-bold text-mm-orange">{problem}</p>}
+      {preview && (
+        <p className="mt-3 border-3 border-mm-ink bg-mm-bone p-3 font-semibold">
+          {preview.owedAfter === 0
+            ? "That pays off your whole trip. Nothing more to pay, ever."
+            : mode === "ahead"
+              ? preview.covered > 0
+                ? `Covers your next ${preview.covered} payment${preview.covered === 1 ? "" : "s"}. Your next one is ${gbp(preview.nextDue!.amount_pence, { exact: true })} on ${shortDate(new Date(preview.nextDue!.due_date))}.`
+                : `Your next payment drops to ${gbp(preview.nextDue!.amount_pence, { exact: true })}.`
+              : `Every payment left drops from ${gbp(preview.usualBefore, { exact: true })} to ${gbp(preview.usualAfter, { exact: true })} a ${unit}.`}
+        </p>
+      )}
+      {error && <p className="mt-3 text-sm font-bold text-mm-orange">{error}</p>}
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={pay} disabled={!valid || busy} className="mm-btn mm-btn-sm flex-1 bg-mm-ink text-mm-bone disabled:opacity-50">
+          {busy ? "One sec…" : valid ? `Pay ${gbp(amount, { exact: true })} →` : "Pay →"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="mm-btn mm-btn-sm bg-white text-mm-ink">Cancel</button>
+      </div>
     </div>
   );
 }

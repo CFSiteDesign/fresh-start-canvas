@@ -608,6 +608,93 @@ export async function markFailed(store: TripStore, payment: Payment, error: stri
   await store.updatePayment(payment.id, { status: "late", attempts: payment.attempts + 1, last_error: error.slice(0, 300) });
 }
 
+// ---------------------------------------------------------------------------
+// Extra payments: a student pays more than is due, whenever they like.
+
+/** "ahead": the extra covers the next payments in order, so they get weeks (or months) off.
+ *  "lower": the extra comes off what's left, spread over every remaining payment, so each one shrinks.
+ *  Either way anything overdue is cleared first. */
+export type ExtraMode = "ahead" | "lower";
+export const MIN_EXTRA_PENCE = 500;
+
+type Due = { id?: string; amount_pence: number; due_date: string; late?: boolean };
+
+function split(total: number, n: number) {
+  const base = n ? Math.floor(total / n) : 0;
+  const extra = total - base * n;
+  return Array.from({ length: n }, (_, i) => base + (i < extra ? 1 : 0));
+}
+
+/** What paying `amount` extra today does to the upcoming payments. Pure: the booked page previews it and applyExtra does it. */
+export function planExtra(upcoming: Due[], amount: number, mode: ExtraMode, now = new Date()) {
+  const list = [...upcoming].sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const owed = list.reduce((s, p) => s + p.amount_pence, 0);
+  const pay = Math.max(0, Math.min(Math.round(amount), owed));
+  let left = pay;
+  // [payment, new amount]: 0 means covered (cancelled).
+  const after = list.map((p) => ({ ...p, next: p.amount_pence }));
+
+  // Overdue first, whatever the choice.
+  for (const p of after) {
+    if (!left) break;
+    if (!(p.late || new Date(p.due_date) <= now)) continue;
+    const take = Math.min(left, p.next);
+    p.next -= take;
+    left -= take;
+  }
+  if (mode === "ahead") {
+    for (const p of after) {
+      if (!left) break;
+      const take = Math.min(left, p.next);
+      p.next -= take;
+      left -= take;
+    }
+  } else {
+    const rest = after.filter((p) => p.next > 0);
+    const amounts = split(Math.max(0, rest.reduce((s, p) => s + p.next, 0) - left), rest.length);
+    rest.forEach((p, i) => (p.next = amounts[i]!));
+    left = 0;
+  }
+  const remaining = after.filter((p) => p.next > 0);
+  const covered = after.filter((p) => p.next === 0).length;
+  return {
+    pay,
+    owedAfter: owed - pay,
+    covered,
+    nextDue: remaining[0] ? { amount_pence: remaining[0].next, due_date: remaining[0].due_date } : null,
+    usualBefore: list.length ? Math.max(...list.map((p) => p.amount_pence)) : 0,
+    usualAfter: remaining.length ? Math.max(...remaining.map((p) => p.next)) : 0,
+    changes: after.filter((p) => p.next !== p.amount_pence).map((p) => ({ id: p.id, amount_pence: p.next })),
+  };
+}
+
+/** Why an extra payment can't go ahead, or null. The pay button, the trip function and the demo all use this. */
+export function extraProblem(owed: number, amount: number): string | null {
+  if (owed <= 0) return "There's nothing left to pay.";
+  const min = Math.min(MIN_EXTRA_PENCE, owed);
+  if (!Number.isFinite(amount) || Math.round(amount) < min) return `The smallest extra payment is ${gbp(min, { exact: true })}.`;
+  if (Math.round(amount) > owed) return `You only have ${gbp(owed, { exact: true })} left to pay.`;
+  return null;
+}
+
+/** An extra payment that cleared. Records it and reshapes the remaining payments. Safe to call twice for the same Stripe payment. */
+export async function applyExtra(store: TripStore, bookingId: string, amount: number, mode: ExtraMode, paymentIntentId: string | null, now = new Date()): Promise<ActionResult> {
+  const b = await store.bookingById(bookingId);
+  if (!b || b.status !== "active") return { ok: false, error: "That booking isn't active." };
+  const payments = await store.paymentsFor(b.id);
+  if (paymentIntentId && payments.some((p) => p.stripe_payment_intent_id === paymentIntentId)) return { ok: true, result: "already" };
+  const upcoming = payments.filter((p) => p.kind === "instalment" && !p.paid_at && p.status !== "cancelled");
+  const plan = planExtra(upcoming.map((p) => ({ id: p.id, amount_pence: p.amount_pence, due_date: p.due_date, late: p.status === "late" })), amount, mode, now);
+  if (!plan.pay) return { ok: false, error: "There's nothing left to pay." };
+  const at = now.toISOString();
+  await store.insertPayments([{ booking_id: b.id, kind: "instalment", amount_pence: plan.pay, due_date: at, paid_at: at, status: "paid", stripe_payment_intent_id: paymentIntentId }]);
+  for (const c of plan.changes) {
+    if (!c.id) continue;
+    await store.updatePayment(c.id, c.amount_pence === 0 ? { status: "cancelled", last_error: null } : { amount_pence: c.amount_pence });
+  }
+  return { ok: true, result: mode };
+}
+
 /** After paying: their boarding pass, stamped, their plan and their mates link. */
 export async function bookedPage(store: TripStore, bookingId: string, now = new Date()) {
   const b = await store.bookingById(bookingId);
@@ -630,6 +717,10 @@ export async function bookedPage(store: TripStore, bookingId: string, now = new 
       paid_pence: money.paid,
       owed_pence: money.owed,
       upcoming: money.upcoming.map((p) => ({ id: p.id, amount_pence: p.amount_pence, due_date: p.due_date, late: p.status === "late" || new Date(p.due_date) < now })),
+      // Everything they'll pay after discounts, and how far along they are: the progress bar.
+      due_total_pence: money.paid + money.owed,
+      covered_count: payments.filter((p) => p.kind === "instalment" && p.status === "cancelled" && !p.paid_at).length,
+      can_pay_extra: b.status === "active" && money.owed >= MIN_EXTRA_PENCE,
     },
     trip: publicTrip(u),
     me: { firstName: me?.first_name ?? "", lastName: me?.last_name ?? "", hasWhatsapp: !!me?.whatsapp, shareCode: me?.referral_code ?? "", token: me?.token ?? null },

@@ -168,3 +168,58 @@ Deno.test("the demo seed matches Ewan's trips", async () => {
   assertEquals(home.boards[1]!.spots.booked, 11);
   assertEquals(home.headline?.hook, "less than £10 a week");
 });
+
+// Extra payments ------------------------------------------------------------
+
+import { applyExtra, bookedPage as bookedPageX, planExtra } from "./trip.ts";
+
+const weeks = (n: number, amount = 500, from = "2026-11-02") =>
+  Array.from({ length: n }, (_, i) => ({ id: `p${i}`, amount_pence: amount, due_date: new Date(new Date(`${from}T09:00:00Z`).getTime() + i * 7 * 86400000).toISOString() }));
+
+Deno.test("extra: getting ahead covers the next payments in order", () => {
+  const p = planExtra(weeks(30), 1500, "ahead", NOW);
+  assertEquals(p.covered, 3);
+  assertEquals(p.nextDue?.amount_pence, 500);
+  assertEquals(p.nextDue?.due_date, weeks(30)[3]!.due_date);
+  assertEquals(p.usualAfter, 500);
+  // A part payment only shrinks the next one.
+  const q = planExtra(weeks(30), 1200, "ahead", NOW);
+  assertEquals(q.covered, 2);
+  assertEquals(q.nextDue?.amount_pence, 300);
+});
+
+Deno.test("extra: lowering spreads the extra over every payment left", () => {
+  const p = planExtra(weeks(30), 3000, "lower", NOW);
+  assertEquals(p.covered, 0);
+  assertEquals(p.owedAfter, 12000);
+  assertEquals(p.usualAfter, 400);
+});
+
+Deno.test("extra: anything overdue is cleared first, whichever they pick", () => {
+  const list = [{ ...weeks(1, 500, "2026-10-01")[0]!, id: "late", late: true }, ...weeks(10, 500, "2026-10-12").map((w, i) => ({ ...w, id: `n${i}` }))];
+  const p = planExtra(list, 500, "lower", NOW);
+  assertEquals(p.changes, [{ id: "late", amount_pence: 0 }]);
+});
+
+Deno.test("extra: can't pay more than is owed, and paying it all off covers everything", () => {
+  const p = planExtra(weeks(4), 99999, "ahead", NOW);
+  assertEquals(p.pay, 2000);
+  assertEquals(p.owedAfter, 0);
+  assertEquals(p.nextDue, null);
+});
+
+Deno.test("extra: applying it records the payment, reshapes the plan and ignores a repeat from Stripe", async () => {
+  const store = freshStore();
+  const r = await book(store, "Ava Smith", "07700900301");
+  const before = await bookedPageX(store, r.bookingId, NOW);
+  assert(before.booking);
+  const owed = before.booking.owed_pence;
+  const next = before.booking.upcoming[0]!.amount_pence;
+  assert((await applyExtra(store, r.bookingId, next * 2, "ahead", "pi_extra_1", NOW)).ok);
+  assertEquals(await applyExtra(store, r.bookingId, next * 2, "ahead", "pi_extra_1", NOW), { ok: true, result: "already" });
+  const after = await bookedPageX(store, r.bookingId, NOW);
+  assert(after.booking);
+  assertEquals(after.booking.owed_pence, owed - next * 2);
+  assertEquals(after.booking.covered_count, 2);
+  assertEquals(after.booking.paid_pence + after.booking.owed_pence, before.booking.due_total_pence);
+});

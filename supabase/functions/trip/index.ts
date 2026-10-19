@@ -11,7 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { BadRequest, tripPublicAction } from "../_shared/student/actions.ts";
 import { siteOrigin, stripeOrNull } from "../_shared/student/stripe.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
-import { chargeToday, departureOf, tripReady } from "../_shared/student/trip.ts";
+import { chargeToday, departureOf, extraProblem, planExtra, tripReady, type ExtraMode } from "../_shared/student/trip.ts";
 import { spotsState } from "../_shared/student/spots.ts";
 import { shortUniName } from "../_shared/student/giveaway.ts";
 
@@ -98,6 +98,37 @@ async function payDue(req: Request, bookingId: string) {
   return json({ url: session.url });
 }
 
+/** Pay more than is due, whenever they like: Stripe Checkout for the amount, then the webhook reshapes their plan. */
+async function payExtra(req: Request, bookingId: string, amountPence: number, mode: ExtraMode) {
+  const stripe = stripeOrNull();
+  if (!stripe) return json(NOT_ON, 503);
+  const origin = siteOrigin(req);
+  if (!origin) throw new BadRequest("Open your booking from its own page to pay.");
+  const b = await store.bookingById(bookingId);
+  if (!b || b.status !== "active") throw new BadRequest("That booking isn't active.");
+  const u = await store.tripUniById(b.university_id);
+  const upcoming = (await store.paymentsFor(b.id)).filter((p) => p.kind === "instalment" && !p.paid_at && p.status !== "cancelled");
+  const owed = upcoming.reduce((s, p) => s + p.amount_pence, 0);
+  if (!owed) return json({ nothing: true });
+  const problem = extraProblem(owed, amountPence);
+  if (problem) throw new BadRequest(problem);
+  const amount = Math.round(amountPence);
+  const plan = planExtra(upcoming.map((p) => ({ amount_pence: p.amount_pence, due_date: p.due_date, late: p.status === "late" })), amount, mode);
+  const what = plan.owedAfter === 0 ? "pays off your trip" : mode === "ahead" ? `covers your next ${plan.covered || "part of your next"} payment${plan.covered === 1 ? "" : "s"}` : "lowers your remaining payments";
+  const metadata = { booking_id: b.id, kind: "extra", mode, amount_pence: String(amount) };
+  const session = await stripe.checkout.sessions.create({
+    mode: "payment",
+    currency: "gbp",
+    ...(b.stripe_customer_id ? { customer: b.stripe_customer_id } : {}),
+    line_items: [{ quantity: 1, price_data: { currency: "gbp", unit_amount: amount, product_data: { name: `${u ? shortUniName(u) : "Uni"} trip: extra payment`, description: `This ${what}.` } } }],
+    payment_intent_data: { metadata },
+    metadata,
+    success_url: `${origin}/trip/${u?.slug}/booked?b=${b.id}&paid=1`,
+    cancel_url: `${origin}/trip/${u?.slug}/booked?b=${b.id}`,
+  });
+  return json({ url: session.url });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -107,6 +138,7 @@ Deno.serve(async (req) => {
     const bookingId = typeof body.booking_id === "string" ? body.booking_id : "";
     if (action === "pay") return await pay(req, bookingId);
     if (action === "pay_due") return await payDue(req, bookingId);
+    if (action === "pay_extra") return await payExtra(req, bookingId, Number(body.amount_pence), body.mode === "lower" ? "lower" : "ahead");
     return json(await tripPublicAction(store, action, body));
   } catch (e) {
     if (e instanceof BadRequest) return json({ error: e.message }, 400);

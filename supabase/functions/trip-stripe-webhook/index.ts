@@ -9,7 +9,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { savedCard, stripeOrNull, type Stripe } from "../_shared/student/stripe.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
-import { confirmDeposit, markFailed, markPaid } from "../_shared/student/trip.ts";
+import { applyExtra, confirmDeposit, markFailed, markPaid } from "../_shared/student/trip.ts";
 
 const store = new SupabaseStudentStore(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!));
 
@@ -36,6 +36,10 @@ Deno.serve(async (req) => {
         const paymentIntentId = idOf(s.payment_intent);
         if (s.metadata?.kind === "instalments") {
           await markPaid(store, (s.metadata.payment_ids ?? "").split(",").filter(Boolean), paymentIntentId);
+        } else if (s.metadata?.kind === "extra") {
+          // Paid more than was due: reshape what's left the way they chose. Safe if Stripe sends it twice.
+          const r = await applyExtra(store, bookingId, Number(s.amount_total ?? s.metadata.amount_pence), s.metadata.mode === "lower" ? "lower" : "ahead", paymentIntentId);
+          if (!r.ok) console.error("applyExtra", bookingId, r.error);
         } else {
           const r = await confirmDeposit(store, bookingId, {
             customerId: idOf(s.customer),

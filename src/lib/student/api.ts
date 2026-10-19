@@ -108,6 +108,8 @@ export const tripApi = {
   pay: (booking_id: string) => invoke<{ url?: string; already?: boolean; error?: string }>("trip", "pay", { booking_id }),
   /** A pay link for instalments the card didn't cover. */
   payDue: (booking_id: string) => invoke<{ url?: string; nothing?: boolean; error?: string }>("trip", "pay_due", { booking_id }),
+  /** Pay more than is due: "ahead" covers the next payments, "lower" shrinks every remaining one. */
+  payExtra: (booking_id: string, amount_pence: number, mode: "ahead" | "lower") => invoke<{ url?: string; nothing?: boolean; error?: string }>("trip", "pay_extra", { booking_id, amount_pence, mode }),
 };
 
 const tripDesk = <T,>(action: string, body: Body = {}) => desk<T>(action, body, "trip-admin");

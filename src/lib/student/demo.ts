@@ -3,7 +3,7 @@
 // is deployed. Only loaded in dev with VITE_STUDENT_DEMO=1.
 
 import { BadRequest, deskAction, publicAction, tripDeskAction, tripPublicAction } from "../../../supabase/functions/_shared/student/actions.ts";
-import { confirmDeposit, markPaid } from "../../../supabase/functions/_shared/student/trip.ts";
+import { applyExtra, confirmDeposit, extraProblem, markPaid } from "../../../supabase/functions/_shared/student/trip.ts";
 import { MemoryStore, type MemoryData } from "../../../supabase/functions/_shared/student/memory.ts";
 import { seedDemo } from "../../../supabase/functions/_shared/student/seed.ts";
 
@@ -55,6 +55,13 @@ async function demoPay(store: MemoryStore, action: string, body: Record<string, 
     const r = await confirmDeposit(store, b.id, { customerId: "cus_demo", paymentMethodId: "pm_demo", paymentIntentId: "pi_demo" }, { enforceSpots: true });
     return r.ok ? { url } : { error: r.error };
   }
+  if (action === "pay_extra") {
+    const owed = (await store.paymentsFor(b.id)).filter((p) => p.kind === "instalment" && !p.paid_at && p.status !== "cancelled").reduce((s, p) => s + p.amount_pence, 0);
+    const problem = extraProblem(owed, Number(body["amount_pence"]));
+    if (problem) return { error: problem };
+    const r = await applyExtra(store, b.id, Number(body["amount_pence"]), body["mode"] === "lower" ? "lower" : "ahead", `pi_demo_extra_${Date.now()}`);
+    return r.ok ? { url } : { error: r.error };
+  }
   const due = (await store.paymentsFor(b.id)).filter((p) => !p.paid_at && (p.status === "late" || new Date(p.due_date) <= new Date()));
   if (!due.length) return { nothing: true };
   await markPaid(store, due.map((p) => p.id), "pi_demo_due");
@@ -66,7 +73,7 @@ export async function demoCall(fn: "giveaway" | "giveaway-admin" | "trip" | "tri
   if (fn === "giveaway") return answer(() => publicAction(store, action, body, { ip: "127.0.0.1", userAgent: navigator.userAgent }));
   if (fn === "giveaway-admin") return answer(() => deskAction(store, action, body));
   if (fn === "trip-admin") return answer(() => tripDeskAction(store, action, body));
-  if (action === "pay" || action === "pay_due") return answer(() => demoPay(store, action, body));
+  if (action === "pay" || action === "pay_due" || action === "pay_extra") return answer(() => demoPay(store, action, body));
   return answer(() => tripPublicAction(store, action, body));
 }
 

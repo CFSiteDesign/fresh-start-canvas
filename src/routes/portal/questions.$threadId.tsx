@@ -1,11 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { StudentQuestions } from "@/components/portal/StudentQuestions";
-import { questionHead } from "@/lib/student-questions";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
+
+// Student replies is now part of the Concierge: one set of rules, facts and price checks for every reply.
 export const Route = createFileRoute("/portal/questions/$threadId")({
-  head: () => questionHead("Student Conversation | Mad Monkey Ambassadors"),
-  component: Page,
+  component: () => <Navigate to="/portal" replace />,
 });
-function Page() {
-  const { threadId } = Route.useParams();
-  return <StudentQuestions threadId={threadId} />;
-}

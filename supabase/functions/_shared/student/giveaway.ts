@@ -423,7 +423,7 @@ export async function claimStory(store: GiveawayStore, token: string, now = new 
   if (!me) return { ok: false, error: "We couldn't find your entry." };
   if (!me.instagram_handle) return { ok: false, error: "Add your Instagram first, so we can match your story." };
   if (await sharedStoryThisWeek(store, me.id, now)) return { ok: true, result: "already" };
-  await store.insertEntries([{ entrant_id: me.id, source: "story", count: ENTRY_VALUES.story, referral_id: null, ...periodOf(now) }]);
+  await store.insertEntries([{ entrant_id: me.id, source: "story", count: ENTRY_VALUES.story, referral_id: null, ...periodOf(now), created_at: now.toISOString() }]);
   return { ok: true, result: "added" };
 }
 

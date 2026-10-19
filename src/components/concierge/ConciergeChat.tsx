@@ -26,7 +26,19 @@ async function loadMessages(threadId: string) {
 export function ConciergeChat({ mode, starters, intro, testUniversity }: Props) {
   const queryClient = useQueryClient();
   const { session } = useAuth();
-  const [threadId, setThreadId] = useState<string | null>(null);
+  // The open chat lives in the address (?chat=…), so a chat can be bookmarked, shared to yourself or reopened after a reload.
+  const [threadId, setThreadIdState] = useState<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("chat");
+    if (id) setThreadIdState(id);
+  }, []);
+  function setThreadId(id: string | null) {
+    setThreadIdState(id);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("chat", id);
+    else url.searchParams.delete("chat");
+    window.history.replaceState(window.history.state, "", url);
+  }
   const [text, setText] = useState("");
   // The question being answered, and the last message on screen when it was sent. Once that changes the
   // question itself has landed (realtime brings it before the answer), so its stand-in bubble goes.
