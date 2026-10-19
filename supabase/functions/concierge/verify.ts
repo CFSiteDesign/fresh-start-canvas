@@ -6,11 +6,12 @@
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const MONTH_RE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 
+// Dollars (ALL IN trips, tours) and pounds (uni trips). Both are checked against the same evidence.
+const MONEY = /(?:US)?[$£]\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi;
+
 export function amounts(text: string): number[] {
   const out: number[] = [];
-  for (const m of text.matchAll(/(?:US)?\$\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi)) {
-    out.push(Number(m[1].replace(/,/g, "")));
-  }
+  for (const m of text.matchAll(MONEY)) out.push(Number(m[1].replace(/,/g, "")));
   return out;
 }
 
@@ -60,7 +61,7 @@ export type Violation = { kind: "price" | "date"; text: string };
 
 export function check(reply: string, ev: Evidence): Violation[] {
   const out: Violation[] = [];
-  for (const m of reply.matchAll(/(?:US)?\$\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/gi)) {
+  for (const m of reply.matchAll(MONEY)) {
     const n = Number(m[1].replace(/,/g, ""));
     if (!ev.amounts.has(n)) out.push({ kind: "price", text: m[0] });
   }

@@ -126,6 +126,13 @@ export function ConciergeChat({ mode, starters, intro, testUniversity }: Props) 
           <span className="text-[13px] font-medium text-ink truncate">{current?.title ?? (mode === "direct" ? "New traveller message" : "New student question")}</span>
           <div className="flex items-center gap-2">
             {current && <span className="text-[12px] text-muted hidden sm:inline">{shortDate(current.created_at)}</span>}
+            {/* Phones don't have room for the chat list, so earlier chats are a picker here. */}
+            {!!threads?.length && (
+              <select className="input h-7 w-36 text-[12.5px] lg:hidden" aria-label="Earlier chats" value={threadId ?? ""} onChange={(e) => setThreadId(e.target.value || null)}>
+                <option value="">Earlier chats</option>
+                {threads.map((t) => <option key={t.id} value={t.id}>{(t.title || "Untitled").slice(0, 40)}</option>)}
+              </select>
+            )}
             <Btn size="sm" className="lg:hidden" onClick={newChat}><Icon name="plus" className="w-3.5 h-3.5" />New</Btn>
           </div>
         </div>

@@ -7,7 +7,7 @@ import { Headline, Tip } from "@/components/desk/kit";
 
 const STARTERS = [
   ["how much is the vietnam one?", "The Concierge checks the live price first."],
-  ["is our uni trip actually happening?", "Uni trips are TBC, so it hands to Ewan."],
+  ["how much is our uni trip a week?", "Reads your uni's trip live: price, weekly plan and spots left."],
   ["can 3 of us do bali in december?", "Checks real departures for December."],
 ] as const;
 

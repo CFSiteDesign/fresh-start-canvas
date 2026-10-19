@@ -305,6 +305,11 @@ async function converse(system: string, history: Anthropic.MessageParam[], ctx: 
     // A long website read can pause the turn: send it straight back to carry on.
     if ((resp.stop_reason as string) === "pause_turn") continue;
 
+    // Claude's safety check declined the message: say so plainly instead of a blank reply.
+    if ((resp.stop_reason as string) === "refusal") {
+      return { text: "I can't help with that one. If it's a genuine question, send it to Ewan with Ask Ewan and he'll come back to you.", tools, violations: [], retried };
+    }
+
     if (resp.stop_reason === "tool_use") {
       const results: Anthropic.ToolResultBlockParam[] = [];
       for (const block of resp.content) {
@@ -452,7 +457,9 @@ Deno.serve(async (req) => {
     return json({ ok: true, thread_id: threadId, reply: turn.text, meta });
   } catch (e) {
     console.error(e);
-    return json({ error: String(e) }, 500);
+    // Never show a raw error to an ambassador. Claude being busy is worth saying; anything else is a retry.
+    const busy = e instanceof Anthropic.APIError && (e.status === 429 || e.status === 529 || (e.status ?? 0) >= 500);
+    return json({ error: busy ? "The Concierge is busy right now. Try again in a minute." : "Something went wrong on our end. Try again, and if it keeps happening tell Ewan." }, busy ? 503 : 500);
   }
 });
 

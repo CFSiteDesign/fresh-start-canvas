@@ -39,3 +39,9 @@ Deno.test("booking link carries the ambassador", () => {
   const url = bookingLink({ base: "https://madmonkeyhostels.com/all-in-trips/checkout", slug: "vietnam", date: "2026-12-30", spots: 2, advisorName: "Maya", creatorCode: "maya10", university: "University of Exeter", medium: "ambassador" });
   assertEquals(url, "https://madmonkeyhostels.com/all-in-trips/checkout?trip=vietnam&date=2026-12-30&spots=2&advisor=Maya&code=MAYA10&utm_source=uni-advisors&utm_medium=ambassador&utm_campaign=university-of-exeter");
 });
+
+Deno.test("pounds are checked like dollars", () => {
+  const ev = evidenceFrom('{"price":"£365","plans":{"weekly":"£10.50 a week"}}');
+  assertEquals(check("It's £365, or £10.50 a week.", ev).length, 0);
+  assertEquals(check("It's £299.", ev).length, 1);
+});
