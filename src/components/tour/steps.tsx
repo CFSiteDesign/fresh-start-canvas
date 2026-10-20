@@ -73,7 +73,7 @@ export function portalSteps({ firstName, code, preview, base = "/portal" }: { fi
     { route: page("/ideas"), target: ['[data-tour="ideas-views"]', tab("/ideas")], placement: "bottom", title: "Content ideas", body: <>Ideas for TikTok and Instagram, with hooks to open on. <b className="text-ink">Story studio</b> makes the picture for you, and <b className="text-ink">This week</b> is a posting plan that changes every Monday. Post in portrait.</> },
 
     // Sell.
-    { route: page("/sell"), target: ['[data-tour="sell-nav"]', tab("/sell")], placement: "right", title: "Sell: learn how", body: "Short lessons: the Mad Monkey method, reading the room, the trips, and what to say when someone hesitates. Start with the method." },
+    { route: page("/sell"), target: ['[data-tour="sell-lessons"]', '[data-tour="sell-nav"]', tab("/sell")], placement: "right", title: "Sell: learn how", body: "Short lessons: the Mad Monkey method, reading the room, the trips, and what to say when someone hesitates. Start with the method." },
     { route: page("/sell"), target: "main textarea", placement: "top", title: "Deal coach", body: "Paste what a student said, or the whole chat. The coach tells you where they are, whether to hold their hand or go for the close, and writes the reply, plus a softer one." },
     { route: page("/sell"), target: "main textarea", placement: "top", title: "Not every message wants a close", body: "A vague \"idk\" needs a question, not a price. A \"how do I pay?\" needs the link. It also tells you what not to say and what to send if they push back." },
 

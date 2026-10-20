@@ -117,7 +117,7 @@ export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep
     // Layout can still be settling (fonts, a route change) when a step opens, and a page's buttons arrive with
     // its data, so look again a few times. It scrolls to the target until it has found it once, then follows it.
     let found = false;
-    const timers = [120, 320, 700, 1200, 2000, 3000].map((t) => window.setTimeout(() => { found = measure(!found) || found; }, t));
+    const timers = [120, 320, 700, 1200, 2000, 3000, 4500, 7000].map((t) => window.setTimeout(() => { found = measure(!found) || found; }, t));
     const on = () => measure(false);
     window.addEventListener("resize", on);
     window.addEventListener("scroll", on, true);

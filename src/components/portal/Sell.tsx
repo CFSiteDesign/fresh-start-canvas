@@ -65,7 +65,7 @@ export function SellTab({ demo }: { demo?: boolean | undefined }) {
           {GROUPS.map((g) => {
             const list = PLAYBOOKS.filter((p) => p.group === g);
             return list.length ? (
-              <div key={g}>
+              <div key={g} data-tour={g === "Master class" ? "sell-lessons" : undefined}>
                 <div className="px-2 pb-1 text-[11.5px] uppercase tracking-wide text-muted">
                   {g}
                 </div>
