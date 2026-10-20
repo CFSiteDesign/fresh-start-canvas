@@ -6,6 +6,7 @@ import { EwanIntro } from "@/components/tour/EwanIntro";
 import { DESK_STEPS, portalSteps, studentSteps } from "@/components/tour/steps";
 import { Tour, type TourEnd, type TourPath, type TourRoute } from "@/components/tour/Tour";
 import type { PortalBase } from "@/components/portal/Frame";
+import { useViewAs } from "@/components/portal/viewAs";
 import { greetingName, useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { TOUR_EVENT, markTourSeen, shouldAutoShow, skipTourThisSession, type TourKey } from "@/lib/tours";
@@ -98,7 +99,10 @@ export function StudentsTour() {
 /** The ambassador portal: a friendly, straight walkthrough. Team members viewing the portal get a preview of it.
  *  The demo passes its base, its example ambassador, and auto=false (it only opens from the Tour button). */
 export function PortalTour({ base = "/portal", persona, auto = true }: { base?: PortalBase; persona?: { firstName: string; code: string } | undefined; auto?: boolean }) {
-  const { session, advisorId, role } = useAuth();
+  const { session, advisorId: ownAdvisor, role } = useAuth();
+  // The team viewing as one ambassador sees that ambassador's name and code; viewing a whole uni, the plain preview.
+  const view = useViewAs()?.view ?? null;
+  const advisorId = view?.kind === "ambassador" ? view.id : view?.kind === "uni" ? null : ownAdvisor;
   const { open, close } = useTourState("ambassador-tour", auto && !!session);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -121,8 +125,8 @@ export function PortalTour({ base = "/portal", persona, auto = true }: { base?: 
   }, [open]);
 
   if (!open || (!persona && advisorId && isPending)) return null;
-  const preview = !persona && role === "team";
-  const firstName = persona?.firstName ?? me?.name?.split(" ")[0] ?? (preview ? greetingName(session) : "");
+  const preview = !persona && role === "team" && !advisorId;
+  const firstName = persona?.firstName ?? me?.name?.split(" ")[0] ?? (preview ? (view?.kind === "uni" ? "" : greetingName(session)) : "");
   const code = persona ? persona.code : me?.code_status === "live" ? me.creator_code : null;
   return <Tour steps={portalSteps({ firstName, code, preview, base })} label="Ambassador tour" onEnd={close} go={(to: TourPath) => void navigate({ to: to as "/portal" })} />;
 }
