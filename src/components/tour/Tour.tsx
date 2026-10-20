@@ -19,6 +19,8 @@ export type TourStep = {
   title: string;
   body: ReactNode;
   placement?: "right" | "left" | "top" | "bottom";
+  /** Selector(s) clicked, in order, when the step opens (e.g. a tab or a card), so the page is showing what the step explains. */
+  click?: string | readonly string[];
 };
 
 export type TourEnd = { finished: boolean; dontShow: boolean };
@@ -107,6 +109,36 @@ export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep
     const route = steps[i]?.route;
     if (route && go) go(route);
     // Only when the step changes: go can be a new function on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i]);
+
+  // A step can click things to put the page in the state it explains. Each is looked for until it appears, then clicked once.
+  useEffect(() => {
+    const sels = steps[i]?.click;
+    if (!sels) return;
+    let cancelled = false;
+    const timers: number[] = [];
+    const run = (list: string[]) => {
+      const [sel, ...rest] = list;
+      if (!sel || cancelled) return;
+      let tries = 0;
+      const attempt = () => {
+        if (cancelled) return;
+        const el = findTarget(sel);
+        if (el) {
+          el.click();
+          timers.push(window.setTimeout(() => run(rest), 350));
+        } else if (++tries < 30) timers.push(window.setTimeout(attempt, 150));
+        else run(rest);
+      };
+      attempt();
+    };
+    run(typeof sels === "string" ? [sels] : [...sels]);
+    return () => {
+      cancelled = true;
+      timers.forEach((t) => window.clearTimeout(t));
+    };
+    // Only when the step changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i]);
 

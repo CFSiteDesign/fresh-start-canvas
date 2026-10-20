@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 // "desk-flow" is the desk walkthrough since the engine went (1 Oct 2026); a new name so everyone sees it once.
 // "students" walks through the giveaway and the uni trip pages (7 Oct 2026), shown once on the first visit to either.
 // "ambassador-tour" is the redone ambassador walkthrough (20 Oct 2026: Marketing, Content ideas, Sell and the Deal coach); a new name so every ambassador sees it once.
-export type TourKey = "desk-flow" | "ambassador-tour" | "students";
+// The two deep dives (Deal coach, Content ideas) open from a button on their page, never on their own.
+export type TourKey = "desk-flow" | "ambassador-tour" | "students" | "coach-deep-dive" | "ideas-deep-dive";
 
 // Replay buttons anywhere in the app fire this; the tour hosts listen for it.
 export const TOUR_EVENT = "uni:tour";

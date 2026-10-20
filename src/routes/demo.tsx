@@ -3,7 +3,7 @@ import { Link, Navigate, Outlet, createFileRoute } from "@tanstack/react-router"
 import { toast } from "@/components/desk/kit";
 import { PortalFrame } from "@/components/portal/Frame";
 import { DEMO_AMBASSADOR } from "@/components/portal/demo";
-import { PortalTour } from "@/components/tour/Hosts";
+import { PortalDeepDives, PortalTour } from "@/components/tour/Hosts";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/demo")({
@@ -28,7 +28,14 @@ function DemoLayout() {
       uni={DEMO_AMBASSADOR.uni}
       onSignOut={() => toast(`In the real portal, this signs ${DEMO_AMBASSADOR.firstName} out.`)}
       banner={<DemoBanner />}
-      overlay={!loading && <PortalTour base="/demo" persona={DEMO_AMBASSADOR} auto={false} />}
+      overlay={
+        !loading && (
+          <>
+            <PortalTour base="/demo" persona={DEMO_AMBASSADOR} auto={false} />
+            <PortalDeepDives base="/demo" />
+          </>
+        )
+      }
     >
       <Outlet />
     </PortalFrame>

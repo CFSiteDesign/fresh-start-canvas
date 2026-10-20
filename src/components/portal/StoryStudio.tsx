@@ -263,7 +263,7 @@ export function StoryStudio({
   return (
     <div className="grid grid-cols-1 min-[1000px]:grid-cols-[minmax(0,420px)_1fr] gap-6 items-start">
       <div className="space-y-4 order-2 min-[1000px]:order-1">
-        <Panel>
+        <Panel tour="studio-templates">
           <PanelHeader
             title="Pick a design"
             tip="Each one fills itself from your live trip, giveaway and code."
@@ -302,7 +302,7 @@ export function StoryStudio({
           </div>
         </Panel>
 
-        <Panel>
+        <Panel tour="studio-controls">
           <PanelHeader title="Make it yours" />
           <div className="p-4 space-y-4">
             <Labelled label="Format">
@@ -428,7 +428,7 @@ export function StoryStudio({
           </Panel>
         ) : (
           <>
-            <div className="mx-auto w-full" style={{ maxWidth: format === "story" ? 360 : 440 }}>
+            <div data-tour="studio-preview" className="mx-auto w-full" style={{ maxWidth: format === "story" ? 360 : 440 }}>
               <canvas
                 ref={canvas}
                 className="w-full h-auto rounded-xl border border-line shadow-[0_8px_30px_oklch(0.2_0.02_300/0.18)] bg-ink"
@@ -450,7 +450,7 @@ export function StoryStudio({
           </>
         )}
         {built && !built.error && built.caption && (
-          <Panel>
+          <Panel tour="studio-caption">
             <PanelHeader title="Caption to post with it" right={<CopyBtn text={built.caption} />} />
             <p className="p-4 text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap">
               {built.caption}

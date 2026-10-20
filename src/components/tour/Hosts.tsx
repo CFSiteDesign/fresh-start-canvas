@@ -3,7 +3,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 
 import { EwanIntro } from "@/components/tour/EwanIntro";
-import { DESK_STEPS, portalSteps, studentSteps } from "@/components/tour/steps";
+import { DESK_STEPS, coachSteps, ideasSteps, portalSteps, studentSteps } from "@/components/tour/steps";
 import { Tour, type TourEnd, type TourPath, type TourRoute } from "@/components/tour/Tour";
 import type { PortalBase } from "@/components/portal/Frame";
 import { useViewAs } from "@/components/portal/viewAs";
@@ -129,4 +129,15 @@ export function PortalTour({ base = "/portal", persona, auto = true }: { base?: 
   const firstName = persona?.firstName ?? me?.name?.split(" ")[0] ?? (preview ? (view?.kind === "uni" ? "" : greetingName(session)) : "");
   const code = persona ? persona.code : me?.code_status === "live" ? me.creator_code : null;
   return <Tour steps={portalSteps({ firstName, code, preview, base })} label="Ambassador tour" onEnd={close} go={(to: TourPath) => void navigate({ to: to as "/portal" })} />;
+}
+
+/** The Deal coach and Content ideas deep dives. They only open from their Deep dive buttons (and the main tour points to them). */
+export function PortalDeepDives({ base = "/portal" }: { base?: PortalBase }) {
+  const coach = useTourState("coach-deep-dive", false);
+  const ideas = useTourState("ideas-deep-dive", false);
+  const navigate = useNavigate();
+  const go = (to: TourPath) => void navigate({ to: to as "/portal" });
+  if (coach.open) return <Tour steps={coachSteps(base)} label="Deal coach deep dive" onEnd={coach.close} go={go} />;
+  if (ideas.open) return <Tour steps={ideasSteps(base)} label="Content ideas deep dive" onEnd={ideas.close} go={go} />;
+  return null;
 }

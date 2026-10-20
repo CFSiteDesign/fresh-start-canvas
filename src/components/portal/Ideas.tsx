@@ -16,6 +16,7 @@ import {
   type StoryIdea,
 } from "@/lib/content-ideas";
 import { MM_EVENTS } from "@/lib/mm-events";
+import { startTour } from "@/lib/tours";
 import { forRegion } from "@/lib/region";
 import { daysUntil, drawDate, nextDraws } from "@/lib/student/shared";
 
@@ -129,6 +130,9 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
         sub="What to post, how to make it, and the graphics to post it with. Always portrait: film vertical, and stories, Reels and TikToks are full screen (1080 × 1920). An active page is a good page."
       />
       <div className="flex items-center gap-2 flex-wrap">
+        <Btn size="sm" variant="ghost" onClick={() => startTour("ideas-deep-dive")}>
+          Deep dive
+        </Btn>
         {canSwitch && (
           <RegionSwitch
             id="ideas"
@@ -175,7 +179,7 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
     return (
       <div className="space-y-5">
         {header}
-        <Panel>
+        <Panel tour="plan-list">
           <PanelHeader
             title={`This week: ${count} of 7 posted`}
             tip="Seven posts a week: four story sets and three videos or carousels. The picks change every Monday."
@@ -271,6 +275,7 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
       <div className="flex items-center gap-2 flex-wrap">
         <Segmented
           id="ideas-platform"
+          tour="ideas-platform"
           value={platform}
           onChange={(v) => {
             setPlatform(v);
@@ -284,6 +289,7 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
         {platform === "instagram" && (
           <Segmented
             id="ideas-ig"
+            tour="ideas-ig"
             value={igKind}
             onChange={(v) => {
               setIgKind(v);
@@ -301,6 +307,7 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
         )}
         <Segmented
           id="ideas-filter"
+          tour="ideas-filter"
           value={filter}
           onChange={setFilter}
           options={[
@@ -325,7 +332,7 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
           </div>
         </Panel>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div data-tour="ideas-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {shown.map((t) =>
             "frames" in t ? (
               <StoryCard
@@ -392,7 +399,7 @@ function Hooks({
   }
   if (!hooks.length) return null;
   return (
-    <Panel>
+    <Panel tour="ideas-hooks">
       {!compact && <PanelHeader title="Coming up: worth posting about" />}
       <div className="p-3 flex flex-wrap gap-2">
         {hooks.map((h) => (
@@ -421,7 +428,7 @@ function Actions({ id, marks, toggle }: { id: string } & MarksProps) {
   const saved = marks.saved.includes(id);
   const posted = marks.posted.includes(id);
   return (
-    <div className="flex gap-2" data-act>
+    <div className="flex gap-2" data-act data-tour="idea-actions">
       <Btn size="sm" variant={saved ? "primary" : "outline"} onClick={() => toggle("saved", id)}>
         {saved ? "Saved" : "Save"}
       </Btn>
@@ -539,7 +546,7 @@ function StoryCard({
 
 function Back({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="text-[13px] text-secondary hover:text-ink">
+    <button type="button" data-tour="idea-back" onClick={onClick} className="text-[13px] text-secondary hover:text-ink">
       ← All ideas
     </button>
   );
@@ -567,7 +574,7 @@ function IdeaDetail({
       {header}
       <div className="space-y-5 max-w-[760px]">
         <Back onClick={back} />
-        <div className="space-y-2">
+        <div data-tour="idea-head" className="space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11.5px] uppercase tracking-wide text-muted">
               {platform === "instagram" ? igLabel(t) : MEDIA_LABEL[t.media]}
@@ -616,7 +623,7 @@ function IdeaDetail({
           </Panel>
         )}
 
-        <Panel>
+        <Panel tour="idea-hooks">
           <PanelHeader title="Hooks to try" tip="Say or show one of these in the first second." />
           <div className="divide-y divide-line">
             {t.hooks.map((h) => (
@@ -628,7 +635,7 @@ function IdeaDetail({
           </div>
         </Panel>
 
-        <Panel>
+        <Panel tour="idea-steps">
           <PanelHeader title="How to make it" />
           <ol className="p-4 space-y-3">
             {t.steps.map((s, i) => (
@@ -642,7 +649,7 @@ function IdeaDetail({
           </ol>
         </Panel>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div data-tour="idea-caption" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Panel>
             <PanelHeader title="Caption" right={<CopyBtn text={t.caption} />} />
             <p className="p-4 text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap">
@@ -655,7 +662,7 @@ function IdeaDetail({
           </Panel>
         </div>
 
-        <Panel>
+        <Panel tour="idea-angles">
           <PanelHeader title="Angle it" />
           <div className="divide-y divide-line">
             {t.angles.map((a) => (
@@ -697,7 +704,7 @@ function StoryDetail({
       {header}
       <div className="space-y-5 max-w-[760px]">
         <Back onClick={back} />
-        <div className="space-y-2">
+        <div data-tour="story-head" className="space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11.5px] uppercase tracking-wide text-muted">
               Instagram story set · {t.frames.length} frames
@@ -714,7 +721,7 @@ function StoryDetail({
         </div>
 
         {t.template && (
-          <Panel>
+          <Panel tour="story-make">
             <div className="p-4 flex items-center justify-between gap-3 flex-wrap">
               <span className="text-[13.5px] text-ink">
                 Make the first frame in the Story studio.
@@ -726,7 +733,7 @@ function StoryDetail({
           </Panel>
         )}
 
-        <Panel>
+        <Panel tour="story-frames">
           <PanelHeader title="The frames, in order" />
           <ol className="p-4 space-y-4">
             {t.frames.map((f, i) => (

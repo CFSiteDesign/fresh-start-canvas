@@ -244,7 +244,7 @@ export function ConciergeChat({
                     : "Paste the message exactly as it came in. The Concierge checks live prices and dates on the Mad Monkey site before it answers."
                 }
               />
-              <div className="flex flex-wrap justify-center gap-2">
+              <div data-tour="starters" className="flex flex-wrap justify-center gap-2">
                 {starters.map(([q, tip]) => (
                   <Tip key={q} text={tip}>
                     <button

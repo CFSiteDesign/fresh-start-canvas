@@ -89,6 +89,55 @@ export function portalSteps({ firstName, code, preview, base = "/portal" }: { fi
 
     // Where to start.
     { route: page(""), title: "Your first week", body: <>Post your giveaway link. Pick one idea from <b className="text-ink">This week</b>. Reply to every student with the Deal coach. Hand anyone serious to Ewan.</> },
+    { title: "Want a closer look?", body: <>There are two short deep dives: how the <b className="text-ink">Deal coach</b> works, and how <b className="text-ink">Content ideas</b> works for TikTok, Instagram posts and stories. Look for the <b className="text-ink">Deep dive</b> button on the Sell and Content ideas pages.</> },
     { target: '[data-tour="replay"]', placement: "bottom", title: "You're set", body: "Replay this any time from here." },
+  ];
+}
+
+const B = ({ children }: { children: React.ReactNode }) => <b className="text-ink">{children}</b>;
+
+/** Deep dive on the Deal coach. It never sends anything, so the steps explain the answer rather than run it. */
+export function coachSteps(base = "/portal"): TourStep[] {
+  const sell = `${base}/sell` as TourPath;
+  return [
+    { route: sell, title: "The Deal coach, properly", body: "Two minutes on how to use it well. The coach doesn't try to close every message. It reads where the student is first, then gives you the reply that fits." },
+    { route: sell, target: "main textarea", placement: "top", title: "1. Paste what they said", body: "Copy their message, or the whole chat. The coach answers the last message and uses the earlier ones as context. Add anything useful: who they are, what you've already told them." },
+    { route: sell, target: ['[data-tour="starters"]', "main textarea"], placement: "top", title: "Not sure what to try?", body: "These four are the messages you'll get most: a vague \"idk\", real questions, \"I'll think about it\", and \"how do I pay?\". Tap one to see how the coach handles it." },
+    { route: sell, title: "2. It reads the room", body: <>Every answer starts with <B>Read the room</B>: the stage they're at (curious, has questions, warming up, ready, objecting, going cold or not a fit), what they're really after, and whether to <B>hold their hand</B> or <B>go for the close</B>.</> },
+    { route: sell, title: "3. Then you get the reply", body: <>A <B>draft reply</B> written as you, ready to copy. When it asks them for a step, there's also a <B>softer option</B> that asks for less. Pick whichever sounds more like you, and change a word or two.</> },
+    { route: sell, title: "4. What not to do", body: "One or two lines on the mistake to avoid with this person, like pitching the price at someone who hasn't said what's worrying them. Read it before you hit send." },
+    { route: sell, title: "5. If they say...", body: "Two likely replies and a plan for each, so you're ready for the next message before it arrives. Paste their answer back in and the coach carries on." },
+    { route: sell, title: "It only uses the truth", body: "Prices, dates and spots come live from the Mad Monkey site. If it can't confirm something, it says so and sends you to Ewan. It won't invent urgency, and it never promises a spot until the deposit has cleared." },
+    { route: sell, title: "When they're ready", body: "A ready student gets the link and what happens next. Big groups and anything tricky come with a ready-made handoff for Ewan, so you only have to send it on." },
+    { route: sell, target: ['[data-tour="sell-lessons"]', '[data-tour="sell-nav"]'], placement: "right", title: "Want to learn the why?", body: <>The <B>Master class</B> lessons teach the same method: reading the room, starting conversations and closing without the cringe. The coach gets better the more you understand them.</> },
+  ];
+}
+
+/** Deep dive on Content ideas: platforms, an idea in full, a story set, the Story studio and the weekly plan. */
+export function ideasSteps(base = "/portal"): TourStep[] {
+  const ideas = `${base}/ideas` as TourPath;
+  const view = (v: string) => `[data-tour="ideas-views"] [data-tab="${v}"]`;
+  const platform = (p: string) => `[data-tour="ideas-platform"] [data-tab="${p}"]`;
+  const firstCard = '[data-tour="ideas-grid"] > [role=button]';
+  return [
+    { route: ideas, click: [view("ideas"), platform("tiktok")], title: "Content ideas, properly", body: "How to go from an idea to a post. The routine is the same every time: pick an idea, open it, film it, copy the caption, post it. Always in portrait." },
+    { route: ideas, target: '[data-tour="ideas-platform"]', placement: "bottom", title: "1. Pick your platform", body: "TikTok and Instagram want different things, so the ideas, hooks and tips change with the one you pick. Start with TikTok." },
+    { route: ideas, target: ['[data-tour="ideas-grid"]', '[data-tour="ideas-platform"]'], placement: "top", title: "Every card is one idea", body: "A card with a lightning bolt is the pick if you only make one today. The tags say who it suits. Tap a card to open it, or Save to keep it for later." },
+    { route: ideas, target: '[data-tour="ideas-filter"]', placement: "bottom", title: "Filter to what suits you", body: "Narrow the list to the kind of post you like making, or open Saved for your own shortlist." },
+    { route: ideas, click: firstCard, target: ['[data-tour="idea-head"]', '[data-tour="ideas-grid"]'], placement: "bottom", title: "2. Open an idea", body: "Start with why it works, and a note on how it plays on the platform you picked. If the idea has a graphic, there's a button to make it." },
+    { route: ideas, target: ['[data-tour="idea-hooks"]', '[data-tour="idea-head"]'], placement: "top", title: "Hooks: the first second", body: "On TikTok and Reels the first second decides whether they stay. Say or show one of these to open. Tap Copy to grab it." },
+    { route: ideas, target: ['[data-tour="idea-steps"]', '[data-tour="idea-head"]'], placement: "top", title: "How to make it", body: "Follow the numbers. Film it vertical on your phone, and don't wait for it to be perfect." },
+    { route: ideas, target: ['[data-tour="idea-caption"]', '[data-tour="idea-head"]'], placement: "top", title: "Caption and hashtags", body: "Copy both. Change a word or two so it sounds like you." },
+    { route: ideas, target: ['[data-tour="idea-angles"]', '[data-tour="idea-head"]'], placement: "top", title: "Angle it", body: "The same idea with a spin for different kinds of page, like a society, a sports team or a travel account. Use the one closest to yours." },
+    { route: ideas, target: ['[data-tour="idea-actions"]', '[data-tour="idea-head"]'], placement: "top", title: "Save it, then mark it posted", body: "Mark posted keeps track of what you've already made, so you always know what's next." },
+    { route: ideas, click: ['[data-tour="idea-back"]', platform("instagram"), '[data-tour="ideas-ig"] [data-tab="stories"]'], target: ['[data-tour="ideas-ig"]', '[data-tour="ideas-platform"]'], placement: "bottom", title: "3. Instagram stories", body: "On Instagram, switch to Stories. A story set is 2 to 5 frames posted in a row. Post one a day: stories are where people reply, and replies are where bookings start." },
+    { route: ideas, click: firstCard, target: ['[data-tour="story-frames"]', '[data-tour="story-head"]'], placement: "top", title: "The frames, in order", body: "Each frame says what to show or say, and the tag is the sticker to add on it, like a poll or a question box. Post them in this order." },
+    { route: ideas, target: ['[data-tour="story-make"]', '[data-tour="story-frames"]'], placement: "top", title: "Make the picture", body: "Where a set has a graphic, this button opens the Story studio with the first frame ready to go." },
+    { route: ideas, click: view("studio"), target: ['[data-tour="studio-templates"]', '[data-tour="ideas-views"]'], placement: "right", title: "4. Story studio: pick a design", body: "Tap a design. They fill themselves from your uni's real trip, giveaway and code. A greyed-out one needs something that isn't there yet, like a live trip." },
+    { route: ideas, target: ['[data-tour="studio-controls"]', '[data-tour="ideas-views"]'], placement: "right", title: "Make it yours", body: "Choose the format: full screen for Stories, Reels and TikToks, or 4:5 for an Instagram post. Both are portrait. Then pick a photo, a colour and your handle." },
+    { route: ideas, target: ['[data-tour="studio-preview"]', '[data-tour="ideas-views"]'], placement: "left", title: "Share or save", body: "This is exactly what you'll post. Press Share or save, then add it to your story, Reel or TikTok." },
+    { route: ideas, target: ['[data-tour="studio-caption"]', '[data-tour="ideas-views"]'], placement: "left", title: "Caption to post with it", body: "Each graphic comes with a caption. Copy it, post, done." },
+    { route: ideas, click: view("plan"), target: ['[data-tour="plan-list"]', '[data-tour="ideas-views"]'], placement: "top", title: "5. This week", body: "Seven posts a week: four story sets and three videos or carousels, picked for you and changing every Monday. Tick each one as you post. Can't do seven? Do four." },
+    { route: ideas, title: "Your routine", body: <>Open <B>This week</B>, take today's post, film it, copy the caption, post it, tick it off. Then reply to everyone who answers, with the <B>Deal coach</B>.</> },
   ];
 }

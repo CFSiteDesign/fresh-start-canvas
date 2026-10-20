@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PortalFrame } from "@/components/portal/Frame";
 import { ViewAsProvider, ViewPicker, useViewAs } from "@/components/portal/viewAs";
-import { PortalTour } from "@/components/tour/Hosts";
+import { PortalDeepDives, PortalTour } from "@/components/tour/Hosts";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -83,7 +83,14 @@ function PortalLayout() {
           </>
         )
       }
-      overlay={!loading && <PortalTour />}
+      overlay={
+        !loading && (
+          <>
+            <PortalTour />
+            <PortalDeepDives />
+          </>
+        )
+      }
     >
       <Outlet />
     </PortalFrame>

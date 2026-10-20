@@ -2,11 +2,12 @@ import { useState } from "react";
 
 import { CopyBtn } from "@/components/concierge/Reply";
 import { ConciergeChat } from "@/components/concierge/ConciergeChat";
-import { Headline, Panel, Tag, cn } from "@/components/desk/kit";
+import { Btn, Headline, Panel, Tag, cn } from "@/components/desk/kit";
 import { RegionSwitch } from "@/components/portal/RegionSwitch";
 import { useMyUni, useRegion } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
 import { forRegion } from "@/lib/region";
+import { startTour } from "@/lib/tours";
 import { PLAYBOOKS as ALL, type Playbook } from "@/lib/sales";
 
 const GROUPS: Playbook["group"][] = ["Master class", "Basics", "Trips", "Conversations"];
@@ -144,6 +145,9 @@ function DealCoach({ demo, onOpen }: { demo?: boolean | undefined; onOpen: (id: 
           <Tag tone="violet" dot={false}>
             AI
           </Tag>
+          <Btn size="sm" variant="ghost" className="ml-auto" onClick={() => startTour("coach-deep-dive")}>
+            Deep dive
+          </Btn>
         </div>
         <p className="text-[14px] text-secondary">
           Not every message wants a closing reply. Paste what they said and the coach tells you
