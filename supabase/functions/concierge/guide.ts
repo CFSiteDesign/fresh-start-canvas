@@ -6,6 +6,9 @@ import { GUIDE } from "./guide-data.ts";
 type Place = (typeof GUIDE.places)[number];
 type Leg = (typeof GUIDE.legs)[number];
 
+/** Sold privately only: not listed, not recommended. */
+const PRIVATE_SALE = new Set(["thailand"]);
+
 export const TOPICS = ["place", "tours", "getting_around", "visas", "seasons", "all_in", "diy_routes", "events", "overview"] as const;
 export type Topic = (typeof TOPICS)[number];
 export type GuideInput = { topic?: string; place?: string; from?: string; to?: string; country?: string; passport?: string; month?: string; query?: string };
@@ -107,7 +110,10 @@ export function guide(input: GuideInput) {
     case "all_in": {
       const q = norm(input.query ?? input.place ?? "");
       const t = q ? GUIDE.all_in.find((x) => norm(`${x.id} ${x.name} ${x.route}`).includes(q)) : null;
-      return t ? { ...base, trip: t } : { ...base, trips: GUIDE.all_in.map((x) => ({ id: x.id, name: x.name, route: x.route, days: x.days })) };
+      // Private-sale trips only come up when someone asks for them by name, never in a list of what's on.
+      return t
+        ? { ...base, trip: t }
+        : { ...base, trips: GUIDE.all_in.filter((x) => !PRIVATE_SALE.has(x.id)).map((x) => ({ id: x.id, name: x.name, route: x.route, days: x.days })) };
     }
     case "diy_routes": {
       const q = norm(input.query ?? "");

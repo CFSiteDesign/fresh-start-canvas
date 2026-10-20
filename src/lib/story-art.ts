@@ -83,13 +83,6 @@ export const PHOTOS: Photo[] = [
     drinks: false,
   },
   {
-    id: "thailand-bangkok",
-    src: "/stories/thailand-bangkok.jpg",
-    dest: "Thailand",
-    label: "Pool party, Bangkok",
-    drinks: true,
-  },
-  {
     id: "laos-vangvieng",
     src: "/stories/laos-vangvieng.jpg",
     dest: "Laos",

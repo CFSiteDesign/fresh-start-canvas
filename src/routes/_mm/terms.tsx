@@ -1,9 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Footer, Header } from "@/components/mm/Chrome";
+import { TERMS, longDate } from "@/lib/student/shared";
+// Drafted from Ewan's demo and updated for how the giveaway works. The reply window, the prize rules and the
+// promoter line are drafts for Ewan to confirm. A lawyer should read this before the first draw.
+const TERM_DATES = TERMS.map(
+  (t) => `${longDate(new Date(`${t.end}T12:00:00Z`))} (${t.label.toLowerCase()})`,
+).join(", ");
 
-// Placeholder structure only, from Ewan's demo, updated for how the giveaway now
-// works. Mad Monkey drafts and signs off the real wording, and a lawyer reads it before launch.
 const DRAW_TERMS = [
   "Two prize draws: monthly (7 free nights at Mad Monkey) and termly (one free Mad Monkey trip of the winner's choice).",
   "Who can enter: 18 and over, a current student at a participating university, UK resident. By entering, you confirm you're 18 or over and accept these terms.",
@@ -11,12 +15,12 @@ const DRAW_TERMS = [
   "To enter, give your first name and your UK WhatsApp number. You're in both draws straight away. One entry per person and per WhatsApp number.",
   "How entries are earned: 1 for entering, 5 for each friend who enters on your link, and, if you add your Instagram, 1 for following @madmonkeyhostels and 3 for sharing the weekly post to your story with @madmonkeyhostels tagged (once a week). Bonus entries may be checked and voided if they cannot be confirmed.",
   "Standing entries (entering and following) count in every draw. Other entries count in the month and term they were earned.",
-  "The monthly draw closes at 23:59 UK time on the last day of each month. The termly draw closes at 23:59 UK time on the last day of term: [term dates].",
-  "Winners are picked at random, weighted by entries, and contacted on WhatsApp. Each draw's list of entries and its random seed are kept, so the result can be checked. Winners have [X] days to reply, and their bonus entries are checked before they're announced; if not, the prize is drawn again.",
-  "7 free nights: [which hostels, room type, dates and blackout periods]. Free trip: any scheduled Mad Monkey trip (currently Indonesia, Vietnam, Cambodia, Thailand and Laos), to be taken by [date]. Flights and travel insurance are not included.",
+  `The monthly draw closes at 23:59 UK time on the last day of each month. The termly draw closes at 23:59 UK time on the last day of term: ${TERM_DATES}.`,
+  "Winners are picked at random, weighted by entries, and contacted on WhatsApp. Each draw's list of entries and its random seed are kept, so the result can be checked. Winners have 48 hours to reply, and their bonus entries are checked before they're announced. If a winner doesn't reply in 48 hours, or their entries can't be confirmed, another winner is drawn.",
+  "7 free nights: seven nights in a dorm bed at any Mad Monkey hostel, taken within 12 months of the draw and subject to availability. Instead of the nights, the winner can swap them for $75 off an ALL IN trip. Free trip: any scheduled Mad Monkey trip, booked within 12 months of the draw and subject to availability. Flights and travel insurance are not included.",
   "By entering, you agree that Mad Monkey can message you on WhatsApp about this giveaway and about Mad Monkey trips and events. Reply STOP at any time.",
   "No cash alternative. The promoter may substitute a prize of equal or greater value.",
-  "Promoter: [Mad Monkey entity name and address].",
+  "Promoter: Mad Monkey Hostels, 10 Anson Road, #28-01 International Plaza, Singapore 079903.",
   "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram. Entrants release Instagram from any liability.",
 ];
 
@@ -36,7 +40,9 @@ function TermsPage() {
   return (
     <main className="mx-auto max-w-md px-4">
       <Header />
-      <p className="mt-4 border-3 border-dashed border-mm-bone p-3 text-sm font-semibold">Draft. Mad Monkey writes and signs off the real terms.</p>
+      <p className="mt-4 border-3 border-dashed border-mm-bone p-3 text-sm font-semibold">
+        Draft. Mad Monkey writes and signs off the real terms.
+      </p>
       <h1 className="mm-display mt-8 text-5xl">The terms.</h1>
       <h2 className="mm-display mt-10 text-2xl text-mm-lime">Prize draw</h2>
       <ol className="mt-4 list-decimal space-y-3 pl-5 font-medium">
@@ -52,7 +58,19 @@ function TermsPage() {
       </ol>
       <h2 className="mm-display mt-10 text-2xl text-mm-lime">Your data</h2>
       <p className="mt-4 font-medium">
-        For the giveaway we only ask for your first name and WhatsApp number (plus your Instagram, if you choose to add it). Entering includes WhatsApp messages from Mad Monkey about the giveaway, trips and events; reply STOP any time. To delete your data, email [privacy contact]. Full privacy policy: [link].
+        For the giveaway we only ask for your first name and WhatsApp number (plus your Instagram,
+        if you choose to add it). Entering includes WhatsApp messages from Mad Monkey about the
+        giveaway, trips and events; reply STOP any time. To ask about or delete your data, email
+        ewan@madmonkeyhostels.com. Full privacy policy:{" "}
+        <a
+          className="underline"
+          href="https://madmonkeyhostels.com/privacy-policy"
+          target="_blank"
+          rel="noreferrer"
+        >
+          madmonkeyhostels.com/privacy-policy
+        </a>
+        .
       </p>
       <Footer />
     </main>

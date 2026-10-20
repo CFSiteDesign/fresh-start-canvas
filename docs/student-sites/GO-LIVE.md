@@ -30,14 +30,22 @@ Then ask Lovable to schedule the daily instalment job:
 4. Check the booking on the desk (Uni trips → Bookings) and that Jack's My trip shows the commission.
 5. Refund the test booking on the desk.
 
-## 3. Fill the gaps on the public terms page (`/terms`)
+## 3. Booking alerts (so Ewan hears about every booking)
 
-These still read as square brackets, and students can see them:
+Each confirmed booking emails Ewan: who, which trip, plan, which spot, which ambassador. Nothing else triggers an email. It switches on when these secrets are added (Lovable → Project Settings → Secrets):
 
-- how many days a winner has to reply (`[X] days`)
-- the 7 free nights: which hostels, room type, dates, blackout periods
-- the date a free trip has to be taken by
-- the privacy contact and a link to the full privacy policy
+| Secret | What it is |
+| --- | --- |
+| `RESEND_API_KEY` | An API key from resend.com (a free account is enough to start). |
+| `BOOKING_ALERT_FROM` | The sender, on a domain verified in Resend, like `Mad Monkey bookings <bookings@madmonkeyhostels.com>`. Without it, Resend's test sender is used, and that only delivers to the Resend account's own email. |
+| `BOOKING_ALERT_TO` | Optional. Defaults to ewan@madmonkeyhostels.com. |
+| `SITE_URL` | Optional. The site's address, for the link back to the desk. |
+
+Without `RESEND_API_KEY` bookings work exactly the same; there's just no email.
+
+## 3b. The terms page (`/terms`)
+
+The blanks are filled: winners have 48 hours to reply (then another is drawn), 7 free nights at any Mad Monkey hostel or $75 off an ALL IN trip, 12 months to use a prize, the data contact, the Mad Monkey privacy policy link and the promoter's registered address. A lawyer should read it before the first draw.
 
 ## 4. Before printing any poster
 

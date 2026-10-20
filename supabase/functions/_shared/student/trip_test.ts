@@ -223,3 +223,20 @@ Deno.test("extra: applying it records the payment, reshapes the plan and ignores
   assertEquals(after.booking.covered_count, 2);
   assertEquals(after.booking.paid_pence + after.booking.owed_pence, before.booking.due_total_pence);
 });
+
+// Booking alert email -------------------------------------------------------
+
+import { bookingAlertEmail } from "./notify.ts";
+
+Deno.test("the booking alert says who, what, which spot and which ambassador", () => {
+  const e = bookingAlertEmail({ who: "Ava Smith", uni: "Exeter", destination: "Cambodia", departs: "20 June 2027", plan: "weekly", totalPence: 36500, depositPence: 5000, spot: 4, of: 30, ambassador: "Jack McCallum", commissionUsd: 50, desk: "https://example.test/trips" });
+  assert(e.subject.includes("Ava Smith") && e.subject.includes("Exeter Cambodia") && e.subject.includes("4 of 30"));
+  for (const bit of ["£365 in total", "£50", "26 left", "Jack McCallum ($50 commission earned)", "https://example.test/trips", "20 June 2027"]) assert(e.text.includes(bit), bit);
+  assert(!/—/.test(e.text), "no em dashes");
+  assert(!e.text.includes("@"), "no contact details in the email");
+});
+
+Deno.test("with no ambassador the alert says so", () => {
+  const e = bookingAlertEmail({ who: "Sam", uni: "Loughborough", destination: "Indonesia", departs: null, plan: "full", totalPence: 39500, depositPence: 5000, spot: 1, of: 30, ambassador: null, commissionUsd: null, desk: null });
+  assert(e.text.includes("No trip ambassador set"));
+});

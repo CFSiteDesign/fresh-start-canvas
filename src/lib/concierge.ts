@@ -52,6 +52,8 @@ export type TripView = {
   route: string[];
   days: number | null;
   tease_only?: boolean;
+  /** Sold in private chats only: keep it out of anything public. */
+  private_sale_only?: boolean;
   note?: string;
   from_price?: number;
   price_by_month?: Record<string, number>;

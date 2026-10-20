@@ -10,6 +10,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { savedCard, stripeOrNull, type Stripe } from "../_shared/student/stripe.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
 import { applyExtra, confirmDeposit, markFailed, markPaid } from "../_shared/student/trip.ts";
+import { sendBookingAlert } from "../_shared/student/notify.ts";
 
 const store = new SupabaseStudentStore(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!));
 
@@ -48,6 +49,11 @@ Deno.serve(async (req) => {
             sessionId: s.id,
           });
           if (!r.ok) console.error("confirmDeposit", bookingId, r.error);
+          // Tell Ewan, once: only the call that actually confirmed the booking (Stripe can send the event twice).
+          else if (r.result === "confirmed") {
+            const alert = await sendBookingAlert(store, bookingId);
+            if (!alert.sent) console.warn("booking alert not sent:", alert.reason);
+          }
         }
       }
     } else if (event.type === "payment_intent.succeeded" || event.type === "payment_intent.payment_failed") {

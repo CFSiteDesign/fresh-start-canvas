@@ -161,7 +161,10 @@ function tripView(live: LiveTrip | undefined, fact: TripFact | undefined, ctx: C
     return { slug: fact?.slug ?? live?.slug, label, route, days: live?.days ?? null, tease_only: true, note: fact?.tease_note ?? "Not confirmed. Never quote a price or date; tease, offer a stay, hand to Ewan." };
   }
   const months = Object.fromEntries(Object.entries(pricesByMonth(live)).slice(0, 12));
+  // Marked on the trip's notes in the desk (Facts). Sold privately: never advertised, never recommended unprompted.
+  const privateOnly = /PRIVATE SALE ONLY/i.test(fact?.notes ?? "");
   return {
+    ...(privateOnly ? { private_sale_only: true, private_note: "Sold in private chats only. Don't recommend it, list it as an option or put it in any caption, post or story. Only discuss it with someone who asks." } : {}),
     slug: live.slug,
     label,
     route,

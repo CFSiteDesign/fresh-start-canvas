@@ -294,7 +294,7 @@ export function winnerMessage(e: { name: string; instagram: string | null }, pri
   const first = e.name.split(" ")[0] ?? e.name;
   return [
     `Hi ${first}, it's ${sender} from Mad Monkey. You've won the giveaway: ${prize.charAt(0).toLowerCase()}${prize.slice(1)}! 🎉`,
-    `Reply to this message to claim it${e.instagram ? ` and we'll give @${e.instagram} a quick check` : ""}, then we'll sort the details with you.`,
+    `Reply to this message within 48 hours to claim it${e.instagram ? ` and we'll give @${e.instagram} a quick check` : ""}, then we'll sort the details with you. If we don't hear back in 48 hours, we'll have to draw another winner.`,
   ].join("\n\n");
 }
 

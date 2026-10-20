@@ -162,19 +162,29 @@ export const PLAYBOOKS: Playbook[] = [
   },
   {
     id: "tbc-trips",
-    title: "Thailand and Laos (coming soon)",
-    sub: "How to keep someone keen while the details are being finalised.",
+    title: "Laos (coming soon) and Thailand (private)",
+    sub: "Two trips you handle differently: one isn't on sale yet, one is sold privately.",
     group: "Trips",
     sections: [
       {
-        heading: "What you can say",
+        heading: "Laos Ultimate: coming soon",
         points: [
-          "Thailand: 11 days, Bangkok → Chiang Mai → Pai. Laos: 9 days, Luang Prabang → Nong Khiaw → Vang Vieng.",
+          "Laos Ultimate is 10 days: Luang Prabang → Nong Khiaw → Muang Ngoi → Luang Prabang → Vang Vieng.",
           "Prices and dates aren't confirmed, so never quote either.",
           "Tease the route and the vibe, then hand them to Ewan with the Concierge so he can come back to them first.",
-          "In the meantime, offer a Mad Monkey stay. There are hostels in Bangkok, Chiang Mai, Pai, Phuket, Luang Prabang and Vang Vieng.",
+          "In the meantime, offer a Mad Monkey stay in Luang Prabang or Vang Vieng.",
         ],
-        say: "Thailand's coming: Bangkok, Chiang Mai and Pai. They're just finalising prices and dates, so I'll get Ewan to message you first. If you're going before then, Mad Monkey have hostels in Bangkok, Chiang Mai and Pai you can base yourself in.",
+        say: "Laos is coming: Luang Prabang, a mountain camp, a river village and Vang Vieng. They're finalising prices and dates, so I'll get Ewan to message you first. If you're going before then, Mad Monkey have hostels in Luang Prabang and Vang Vieng you can base yourself in.",
+      },
+      {
+        heading: "Thailand: private chats only",
+        points: [
+          "Thailand is on sale, but only through private sale for now. Mad Monkey can't advertise it yet.",
+          "Never post about it, put it in a story, a caption or a group chat, or recommend it to people who haven't asked.",
+          "If someone asks you about it in a private chat, you can talk about it. Ask the Concierge for the details and the link.",
+          "If you're writing a post or caption about 'our trips', leave Thailand out.",
+        ],
+        say: "Yes, Thailand's possible. I can't put details out publicly, but I can tell you about it here. When were you thinking?",
       },
     ],
   },

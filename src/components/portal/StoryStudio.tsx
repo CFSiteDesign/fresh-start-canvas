@@ -163,7 +163,7 @@ export function StoryStudio({
             }
           : null,
       allIn: (allInQ.data?.trips ?? [])
-        .filter((t) => !t.tease_only && t.from_price != null)
+        .filter((t) => !t.tease_only && !t.private_sale_only && t.from_price != null)
         .map((t) => ({
           slug: t.slug,
           label: t.label.replace(/\s*\(.*\)$/, ""),

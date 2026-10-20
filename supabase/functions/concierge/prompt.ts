@@ -33,6 +33,7 @@ const LIVE_DATA = `## Prices, routes and departure dates: always from the tools
 - Prices are "from" prices in USD. Always say "from $X", never a flat price. If they gave a month, you may use that month's price, still as "from".
 - Prices and departure dates: the tool always wins. Routes and what happens day by day: an official itinerary in the facts wins over the tool; if there isn't one, use the route the tool returns.
 - Departure dates: {{DATES_RULE}}
+- A trip marked private_sale_only (Thailand for now) is sold in private chats only, because Mad Monkey can't advertise it yet. Never recommend it, suggest it or list it as an option unprompted. Never put it in a caption, post, story or any public text you write: leave it out. Don't offer it as "the cheapest" or in a list of what's on. If someone asks about it in a private chat, answer normally from the tools and the facts, and give the link if they want to book.
 - Trips marked tease-only return no price and no dates. Never quote either: tease the route and vibe, offer a Mad Monkey stay in the meantime, and hand off to Ewan.
 - Prices are in USD for ALL IN trips and in GBP (pounds) for a uni's own end-of-year trip. Never mix them up or convert between them.
 - For what actually happens on an ALL IN trip day by day, use the official itinerary in the facts. If a trip has no itinerary in the facts, describe only its route and highlights, and say the day-by-day plan comes from Ewan.
