@@ -11,7 +11,7 @@ import { Icon, Tip, Toaster } from "@/components/desk/kit";
 import { TO_SEND } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 
-type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/giveaway" | "/trips" | "/settings" | "/demo";
+type NavTo = "/" | "/assistant" | "/concierge" | "/leads" | "/facts" | "/ambassadors" | "/prospects" | "/universities" | "/queue" | "/giveaway" | "/trips" | "/settings" | "/demo" | "/portal";
 
 const NAV: readonly [string, NavTo, string, string, string][] = [
   ["Work", "/", "Desk", "desk", "Today's status and what needs a person."],
@@ -20,7 +20,7 @@ const NAV: readonly [string, NavTo, string, string, string][] = [
   ["Concierge", "/leads", "Leads", "inbox", "Leads and unanswered Concierge questions."],
   ["Concierge", "/facts", "Facts", "book", "What the Concierge is allowed to say."],
   ["Ambassadors", "/ambassadors", "Ambassadors", "star", "Who's active, their leads and chats."],
-  ["Ambassadors", "/demo", "Ambassador view", "external", "The portal as an ambassador sees it."],
+  ["Ambassadors", "/portal", "Ambassador view", "external", "The portal as each ambassador, or each uni, sees it."],
   ["Recruiting", "/universities", "Universities", "cap", "Target unis. Find students searches each one."],
   ["Recruiting", "/prospects", "Prospects", "users", "Students found or added, with a fit call."],
   ["Recruiting", "/queue", "Queue", "approvals", "First messages to copy and send from the app."],

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { DEMO_AMBASSADOR } from "@/components/portal/demo";
+import { useViewAs } from "@/components/portal/viewAs";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { regionOf, type Region } from "@/lib/region";
@@ -18,10 +19,16 @@ export type MyUni = {
 /** The signed-in ambassador's uni, or the demo ambassador's. `undefined` while loading, `null` when there isn't one.
  *  Every column, not a list: a database without the giveaway and trip columns yet still finds the uni. */
 export function useMyUni(demo?: boolean) {
-  const { advisorId } = useAuth();
+  const { advisorId: ownAdvisor } = useAuth();
+  // A team member can view the portal as one ambassador, or as a whole uni. Everyone else sees their own.
+  const viewCtx = useViewAs();
+  const view = demo ? null : (viewCtx?.view ?? null);
+  const advisorId =
+    view?.kind === "ambassador" ? view.id : view?.kind === "uni" ? null : ownAdvisor;
+  const uniId = view?.kind === "uni" ? view.id : null;
   const q = useQuery({
-    queryKey: ["my-uni", demo ? "demo" : advisorId],
-    enabled: !!demo || !!advisorId,
+    queryKey: ["my-uni", demo ? "demo" : (uniId ?? advisorId)],
+    enabled: !!demo || !!advisorId || !!uniId,
     queryFn: async (): Promise<MyUni | null> => {
       if (demo) {
         const { data } = await db
@@ -29,6 +36,10 @@ export function useMyUni(demo?: boolean) {
           .select("*")
           .eq("name", DEMO_AMBASSADOR.uni)
           .maybeSingle();
+        return data as MyUni | null;
+      }
+      if (uniId) {
+        const { data } = await db.from("universities").select("*").eq("id", uniId).maybeSingle();
         return data as MyUni | null;
       }
       const { data } = await db
@@ -39,7 +50,13 @@ export function useMyUni(demo?: boolean) {
       return (data as { universities: MyUni | null } | null)?.universities ?? null;
     },
   });
-  return { q, uni: q.data, advisorId, signedIn: !!demo || !!advisorId };
+  return {
+    q,
+    uni: q.data,
+    advisorId,
+    signedIn: !!demo || !!advisorId || !!uniId,
+    viewKind: view?.kind ?? null,
+  };
 }
 
 /** "Exeter" from "University of Exeter" when there's no short name. */

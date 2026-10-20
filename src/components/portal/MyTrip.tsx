@@ -30,7 +30,7 @@ import {
 /** The ambassador's own uni trip: what it is, how full it is, and the link to sell it.
  *  `demo`: shown as the example ambassador's uni, with commission worked out as if she runs the trip. */
 export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
-  const { q: uniQ, uni, advisorId } = useMyUni(demo);
+  const { q: uniQ, uni, advisorId, signedIn, viewKind } = useMyUni(demo);
 
   const pageQ = useQuery({
     queryKey: ["my-trip-page", uni?.slug],
@@ -38,15 +38,23 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
     queryFn: () => tripApi.page(uni!.slug!, null, null),
   });
 
-  const isTripAmbassador = !demo && !!advisorId && uni?.trip_ambassador_id === advisorId;
+  // Whose earnings to show: the ambassador's own if they run the trip, or the uni's trip ambassador when the team views the whole uni.
+  const earner = demo
+    ? null
+    : viewKind === "uni"
+      ? (uni?.trip_ambassador_id ?? null)
+      : advisorId && uni?.trip_ambassador_id === advisorId
+        ? advisorId
+        : null;
+  const isTripAmbassador = !!earner;
   const commissionQ = useQuery({
-    queryKey: ["my-trip-commission", advisorId],
+    queryKey: ["my-trip-commission", earner],
     enabled: isTripAmbassador,
     queryFn: async () => {
       const { data } = await db
         .from("trip_commissions")
         .select("amount_usd, status")
-        .eq("advisor_id", advisorId!);
+        .eq("advisor_id", earner!);
       const rows = ((data ?? []) as { amount_usd: number; status: string }[]).filter(
         (r) => r.status !== "voided",
       );
@@ -61,7 +69,7 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
     />
   );
 
-  if (!demo && !advisorId) {
+  if (!signedIn) {
     return (
       <div className="space-y-5">
         {header}
@@ -159,7 +167,7 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
           />
           {commission !== null ? (
             <Stat
-              label="You've earned"
+              label={viewKind === "uni" ? "Trip ambassador earned" : "You've earned"}
               value={commission ? `$${commission.usd}` : "…"}
               tone="success"
               hint={
