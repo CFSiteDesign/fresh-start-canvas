@@ -1,14 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CopyBtn } from "@/components/concierge/Reply";
 import { Btn, Headline, Panel, PanelHeader, Segmented, Tag, cn } from "@/components/desk/kit";
 import { RegionSwitch } from "@/components/portal/RegionSwitch";
+import { StoryStudio } from "@/components/portal/StoryStudio";
 import { useRegion } from "@/components/portal/useMyUni";
-import { CONTENT_IDEAS as ALL, type ContentIdea, type IdeaFor } from "@/lib/content-ideas";
+import {
+  CONTENT_IDEAS,
+  STICKER_LABEL,
+  STORY_IDEAS,
+  weekPlan,
+  type ContentIdea,
+  type IdeaFor,
+  type Platform,
+  type StoryIdea,
+} from "@/lib/content-ideas";
+import { MM_EVENTS } from "@/lib/mm-events";
 import { forRegion } from "@/lib/region";
+import { daysUntil, drawDate, nextDraws } from "@/lib/student/shared";
 
-// Saved and posted live in this browser only, like a bookmark. Wrapped: storage can be blocked.
+// Saved, posted and this week's ticks live in this browser only, like a bookmark. Wrapped: storage can be blocked.
 const KEY = "mm-ideas";
+const PLAN_KEY = "mm-plan";
 type Marks = { saved: string[]; posted: string[] };
 function load(): Marks {
   try {
@@ -25,27 +38,50 @@ function save(m: Marks) {
     // keeps working for this visit
   }
 }
+/** The week we're in, counted from a Monday, so the plan changes every Monday. */
+const WEEK = () => Math.floor((Date.now() - Date.UTC(2026, 0, 5)) / (7 * 86_400_000));
+function loadPlan(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PLAN_KEY) ?? "null") as {
+      week: number;
+      done: string[];
+    } | null;
+    return v && v.week === WEEK() && Array.isArray(v.done) ? v.done : [];
+  } catch {
+    return [];
+  }
+}
+function savePlan(done: string[]) {
+  try {
+    localStorage.setItem(PLAN_KEY, JSON.stringify({ week: WEEK(), done }));
+  } catch {
+    // keeps working for this visit
+  }
+}
 
+type View = "ideas" | "studio" | "plan";
+type IgKind = "feed" | "stories";
 type Filter = "all" | IdeaFor | "saved";
 const KINDS: IdeaFor[] = ["Giveaway", "Uni trip", "Competition", "Any trip"];
+const MEDIA_LABEL = { video: "Video", carousel: "Carousel", photo: "Photo post" } as const;
+const igLabel = (i: ContentIdea) =>
+  i.media === "video" ? "Reel" : i.media === "carousel" ? "Carousel" : "Photo post";
 
-/** TikTok and Reels ideas in Early's card format: the hook, why it works, how to make it, and a caption to copy. */
+/** Content ideas: TikTok, Instagram posts and reels, Instagram stories, a studio that makes the graphics, and a weekly plan. */
 export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
   const { region, setRegion, canSwitch } = useRegion(demo);
-  const CONTENT_IDEAS = forRegion(ALL, region);
-  // Only the kinds this region's ideas actually have.
-  const FILTERS: { value: Filter; label: string }[] = [
-    { value: "all", label: "All" },
-    ...KINDS.filter((k) => CONTENT_IDEAS.some((i) => i.for.includes(k))).map((k) => ({
-      value: k as Filter,
-      label: k,
-    })),
-    { value: "saved", label: "Saved" },
-  ];
   const [marks, setMarks] = useState<Marks>({ saved: [], posted: [] });
-  useEffect(() => setMarks(load()), []);
+  const [done, setDone] = useState<string[]>([]);
+  useEffect(() => {
+    setMarks(load());
+    setDone(loadPlan());
+  }, []);
+  const [view, setView] = useState<View>("ideas");
+  const [platform, setPlatform] = useState<Platform>("instagram");
+  const [igKind, setIgKind] = useState<IgKind>("feed");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
+  const [studioTemplate, setStudioTemplate] = useState("trip-live");
 
   function toggle(list: keyof Marks, id: string) {
     const next = {
@@ -55,11 +91,30 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
     setMarks(next);
     save(next);
   }
+  function tick(id: string) {
+    const next = done.includes(id) ? done.filter((x) => x !== id) : [...done, id];
+    setDone(next);
+    savePlan(next);
+  }
+  function makeGraphic(template: string) {
+    setStudioTemplate(template);
+    setOpen(null);
+    setView("studio");
+  }
 
-  const idea = CONTENT_IDEAS.find((i) => i.id === open);
-  if (idea) return <Detail t={idea} marks={marks} toggle={toggle} back={() => setOpen(null)} />;
+  const feed = useMemo(() => forRegion(CONTENT_IDEAS, region), [region]);
+  const stories = useMemo(() => forRegion(STORY_IDEAS, region), [region]);
+  const week = WEEK();
+  const plan = useMemo(() => weekPlan(week, region), [week, region]);
+  const idea = feed.find((i) => i.id === open) ?? null;
+  const story = stories.find((i) => i.id === open) ?? null;
 
-  const shown = CONTENT_IDEAS.filter((i) =>
+  const showStories = platform === "instagram" && igKind === "stories";
+  const list: (ContentIdea | StoryIdea)[] = showStories
+    ? stories
+    : feed.filter((i) => i.platforms.includes(platform));
+  const kinds = KINDS.filter((k) => list.some((i) => i.for.includes(k)));
+  const shown = list.filter((i) =>
     filter === "all"
       ? true
       : filter === "saved"
@@ -67,30 +122,200 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
         : i.for.includes(filter),
   );
 
+  const header = (
+    <div className="flex items-end justify-between gap-4 flex-wrap">
+      <Headline
+        title="Content ideas"
+        sub="What to post, how to make it, and the graphics to post it with. Always portrait: film vertical, and stories, Reels and TikToks are full screen (1080 × 1920). An active page is a good page."
+      />
+      <div className="flex items-center gap-2 flex-wrap">
+        {canSwitch && (
+          <RegionSwitch
+            id="ideas"
+            region={region}
+            onChange={(r) => {
+              setRegion(r);
+              setFilter("all");
+            }}
+          />
+        )}
+        <Segmented
+          id="ideas-view"
+          value={view}
+          onChange={(v) => {
+            setView(v);
+            setOpen(null);
+          }}
+          options={[
+            { value: "ideas", label: "Ideas" },
+            {
+              value: "studio",
+              label: "Story studio",
+              tip: "Make branded story and post graphics from your live trip, giveaway and code.",
+            },
+            { value: "plan", label: "This week", tip: "A posting plan that changes every Monday." },
+          ]}
+        />
+      </div>
+    </div>
+  );
+
+  if (view === "studio") {
+    return (
+      <div className="space-y-5">
+        {header}
+        <StoryStudio demo={demo} template={studioTemplate} onTemplate={setStudioTemplate} />
+      </div>
+    );
+  }
+
+  if (view === "plan") {
+    const count = plan.filter((p) => done.includes(`${week}-${p.day}`)).length;
+    return (
+      <div className="space-y-5">
+        {header}
+        <Panel>
+          <PanelHeader
+            title={`This week: ${count} of 7 posted`}
+            tip="Seven posts a week: four story sets and three videos or carousels. The picks change every Monday."
+          />
+          <div className="px-4 pt-3 pb-1">
+            <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
+              <div
+                className="h-full bg-success transition-all"
+                style={{ width: `${(count / 7) * 100}%` }}
+              />
+            </div>
+          </div>
+          <div className="divide-y divide-line">
+            {plan.map((p) => {
+              const id = `${week}-${p.day}`;
+              const ok = done.includes(id);
+              return (
+                <div key={id} className="px-4 py-3 flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    aria-label={`${p.day} posted`}
+                    checked={ok}
+                    onChange={() => tick(id)}
+                    className="h-4 w-4"
+                  />
+                  <span className="w-10 text-[12.5px] font-semibold text-muted">{p.day}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setView("ideas");
+                      setOpen(p.id);
+                      if (p.story) {
+                        setPlatform("instagram");
+                        setIgKind("stories");
+                      } else setPlatform("instagram");
+                    }}
+                    className="flex-1 min-w-0 text-left"
+                  >
+                    <div
+                      className={cn(
+                        "text-[14px] text-ink truncate",
+                        ok && "line-through text-muted",
+                      )}
+                    >
+                      {p.idea}
+                    </div>
+                    <div className="text-[12px] text-muted">{p.label}</div>
+                  </button>
+                  <Tag tone={p.story ? "violet" : "gold"} dot={false}>
+                    {p.story ? "Stories" : p.kind === "carousel" ? "Carousel" : "Video"}
+                  </Tag>
+                </div>
+              );
+            })}
+          </div>
+        </Panel>
+        <Hooks onMake={makeGraphic} region={region} />
+        <p className="text-[12.5px] text-muted">
+          Can&apos;t do seven? Do four: two story sets, one video, one carousel. Posting steadily
+          beats posting perfectly.
+        </p>
+      </div>
+    );
+  }
+
+  if (idea)
+    return (
+      <IdeaDetail
+        t={idea}
+        platform={platform}
+        marks={marks}
+        toggle={toggle}
+        back={() => setOpen(null)}
+        onMake={makeGraphic}
+        header={header}
+      />
+    );
+  if (story)
+    return (
+      <StoryDetail
+        t={story}
+        marks={marks}
+        toggle={toggle}
+        back={() => setOpen(null)}
+        onMake={makeGraphic}
+        header={header}
+      />
+    );
+
   return (
     <div className="space-y-5">
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <Headline
-          title="Content ideas"
-          sub="TikToks and Reels that work for students, written for Mad Monkey. Pick one, make it today."
+      {header}
+      <div className="flex items-center gap-2 flex-wrap">
+        <Segmented
+          id="ideas-platform"
+          value={platform}
+          onChange={(v) => {
+            setPlatform(v);
+            setFilter("all");
+          }}
+          options={[
+            { value: "instagram", label: "Instagram" },
+            { value: "tiktok", label: "TikTok" },
+          ]}
         />
-        <div className="flex items-center gap-2 flex-wrap">
-          {canSwitch && (
-            <RegionSwitch
-              id="ideas"
-              region={region}
-              onChange={(r) => {
-                setRegion(r);
-                setFilter("all");
-              }}
-            />
-          )}
-          <Segmented id="ideas" value={filter} onChange={setFilter} options={FILTERS} />
-        </div>
+        {platform === "instagram" && (
+          <Segmented
+            id="ideas-ig"
+            value={igKind}
+            onChange={(v) => {
+              setIgKind(v);
+              setFilter("all");
+            }}
+            options={[
+              { value: "feed", label: "Posts & Reels", tip: "Feed posts, carousels and Reels." },
+              {
+                value: "stories",
+                label: "Stories",
+                tip: "Story sets, with the sticker for each frame.",
+              },
+            ]}
+          />
+        )}
+        <Segmented
+          id="ideas-filter"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "All" },
+            ...kinds.map((k) => ({ value: k as Filter, label: k })),
+            { value: "saved", label: "Saved" },
+          ]}
+        />
       </div>
+      <Hooks onMake={makeGraphic} region={region} compact />
       <p className="text-[13px] text-muted">
-        The first second decides everything, so each idea has three hooks to try. You don&apos;t
-        need a big account: post often, and post the day an idea clicks.
+        {showStories
+          ? "A story set is 2 to 5 frames in a row. Post one a day: stories are where people reply, and replies are where bookings start."
+          : platform === "tiktok"
+            ? "The first second decides everything, so each idea has three hooks to try. Post often: you don't need a big account."
+            : "Reels reward a strong first frame. Carousels get saved, and saves tell Instagram to show it to more people."}
       </p>
       {!shown.length ? (
         <Panel>
@@ -100,47 +325,145 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
         </Panel>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {shown.map((t) => (
-            <Card key={t.id} t={t} marks={marks} toggle={toggle} onOpen={() => setOpen(t.id)} />
-          ))}
+          {shown.map((t) =>
+            "frames" in t ? (
+              <StoryCard
+                key={t.id}
+                t={t}
+                marks={marks}
+                toggle={toggle}
+                onOpen={() => setOpen(t.id)}
+              />
+            ) : (
+              <IdeaCard
+                key={t.id}
+                t={t}
+                platform={platform}
+                marks={marks}
+                toggle={toggle}
+                onOpen={() => setOpen(t.id)}
+              />
+            ),
+          )}
         </div>
       )}
     </div>
   );
 }
 
-function Card({
+/** What's coming up that's worth posting about: real dates, not guesses. */
+function Hooks({
+  onMake,
+  region,
+  compact,
+}: {
+  onMake: (template: string) => void;
+  region: "UK" | "US";
+  compact?: boolean;
+}) {
+  const now = new Date();
+  const hooks: { label: string; detail: string; template?: string }[] = [];
+  if (region === "UK") {
+    const d = nextDraws();
+    const toMonth = daysUntil(drawDate());
+    if (toMonth >= 0 && toMonth <= 21)
+      hooks.push({
+        label: `7 free nights draw in ${toMonth} day${toMonth === 1 ? "" : "s"}`,
+        detail: `${d.monthDate}. Post the draw countdown.`,
+        template: "draw",
+      });
+  } else {
+    const m = now.getMonth();
+    if (m >= 9 || m === 0)
+      hooks.push({
+        label: "Winter break is being decided right now",
+        detail: "Post the A or B graphic and ask your followers.",
+        template: "winter-break",
+      });
+  }
+  for (const e of MM_EVENTS) {
+    const days = daysUntil(new Date(`${e.date}T00:00:00`));
+    if (days >= 0 && days <= 45)
+      hooks.push({
+        label: `${e.name}, ${days === 0 ? "today" : `in ${days} days`}`,
+        detail: `At ${e.at.slice(0, 3).join(", ")}${e.at.length > 3 ? " and more" : ""} Mad Monkey hostels. A reason to post what the hostels get up to.`,
+      });
+  }
+  if (!hooks.length) return null;
+  return (
+    <Panel>
+      {!compact && <PanelHeader title="Coming up: worth posting about" />}
+      <div className="p-3 flex flex-wrap gap-2">
+        {hooks.map((h) => (
+          <div key={h.label} className="rounded-xl sq bg-surface-2 px-3 py-2 max-w-[360px]">
+            <div className="text-[13px] font-medium text-ink">{h.label}</div>
+            <div className="text-[12px] text-muted">{h.detail}</div>
+            {h.template && (
+              <button
+                type="button"
+                onClick={() => onMake(h.template!)}
+                className="mt-1 text-[12px] font-medium text-violet hover:underline"
+              >
+                Make the graphic →
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+type MarksProps = { marks: Marks; toggle: (l: keyof Marks, id: string) => void };
+
+function Actions({ id, marks, toggle }: { id: string } & MarksProps) {
+  const saved = marks.saved.includes(id);
+  const posted = marks.posted.includes(id);
+  return (
+    <div className="flex gap-2" data-act>
+      <Btn size="sm" variant={saved ? "primary" : "outline"} onClick={() => toggle("saved", id)}>
+        {saved ? "Saved" : "Save"}
+      </Btn>
+      <Btn size="sm" variant="ghost" onClick={() => toggle("posted", id)}>
+        {posted ? "Posted ✓" : "Mark posted"}
+      </Btn>
+    </div>
+  );
+}
+
+function cardProps(onOpen: () => void, pick: boolean | undefined) {
+  return {
+    role: "button" as const,
+    tabIndex: 0,
+    onClick: (e: React.MouseEvent) => !(e.target as HTMLElement).closest("[data-act]") && onOpen(),
+    onKeyDown: (e: React.KeyboardEvent) =>
+      (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen()),
+    className: cn(
+      "rounded-xl sq border bg-surface p-4 flex flex-col gap-3 cursor-pointer hover:border-ink/30 transition-colors",
+      pick ? "border-gold" : "border-line",
+    ),
+  };
+}
+
+function IdeaCard({
   t,
+  platform,
   marks,
   toggle,
   onOpen,
-}: {
-  t: ContentIdea;
-  marks: Marks;
-  toggle: (l: keyof Marks, id: string) => void;
-  onOpen: () => void;
-}) {
-  const saved = marks.saved.includes(t.id);
-  const posted = marks.posted.includes(t.id);
+}: { t: ContentIdea; platform: Platform; onOpen: () => void } & MarksProps) {
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={(e) => !(e.target as HTMLElement).closest("[data-act]") && onOpen()}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
-      className={cn(
-        "rounded-xl sq border bg-surface p-4 flex flex-col gap-3 cursor-pointer hover:border-ink/30 transition-colors",
-        t.is_pick ? "border-gold" : "border-line",
-      )}
-    >
+    <div {...cardProps(onOpen, t.is_pick)}>
       {t.is_pick && (
         <span className="self-start text-[11px] font-semibold uppercase tracking-wide text-gold-ink">
           ⚡ If you only make one today
         </span>
       )}
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11.5px] uppercase tracking-wide text-muted">{t.kind}</span>
-        <div className="flex gap-1">
+        <span className="text-[11.5px] uppercase tracking-wide text-muted">
+          {platform === "instagram" ? igLabel(t) : MEDIA_LABEL[t.media]}
+        </span>
+        <div className="flex gap-1 flex-wrap justify-end">
           {t.for.map((f) => (
             <Tag key={f} tone="violet" dot={false}>
               {f}
@@ -159,114 +482,282 @@ function Card({
           </span>
         ))}
       </div>
-      <div className="mt-auto flex gap-2 pt-1" data-act>
-        <Btn
-          size="sm"
-          variant={saved ? "primary" : "outline"}
-          onClick={() => toggle("saved", t.id)}
-        >
-          {saved ? "Saved" : "Save"}
-        </Btn>
-        <Btn size="sm" variant="ghost" onClick={() => toggle("posted", t.id)}>
-          {posted ? "Posted ✓" : "Mark posted"}
-        </Btn>
+      <div className="mt-auto pt-1">
+        <Actions id={t.id} marks={marks} toggle={toggle} />
       </div>
     </div>
   );
 }
 
-function Detail({
+function StoryCard({
   t,
   marks,
   toggle,
-  back,
-}: {
-  t: ContentIdea;
-  marks: Marks;
-  toggle: (l: keyof Marks, id: string) => void;
-  back: () => void;
-}) {
-  const saved = marks.saved.includes(t.id);
-  const posted = marks.posted.includes(t.id);
+  onOpen,
+}: { t: StoryIdea; onOpen: () => void } & MarksProps) {
+  const stickers = [
+    ...new Set(t.frames.map((f) => f.sticker).filter(Boolean)),
+  ] as (keyof typeof STICKER_LABEL)[];
   return (
-    <div className="space-y-5 max-w-[760px]">
-      <button type="button" onClick={back} className="text-[13px] text-secondary hover:text-ink">
-        ← All ideas
-      </button>
-      <div className="space-y-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[11.5px] uppercase tracking-wide text-muted">{t.kind}</span>
+    <div {...cardProps(onOpen, t.is_pick)}>
+      {t.is_pick && (
+        <span className="self-start text-[11px] font-semibold uppercase tracking-wide text-gold-ink">
+          ⚡ Post this one first
+        </span>
+      )}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11.5px] uppercase tracking-wide text-muted">
+          Story set · {t.frames.length} frames
+        </span>
+        <div className="flex gap-1 flex-wrap justify-end">
           {t.for.map((f) => (
             <Tag key={f} tone="violet" dot={false}>
               {f}
             </Tag>
           ))}
-          {t.effort_tags.map((e) => (
-            <Tag key={e} tone="muted" dot={false}>
-              {e}
-            </Tag>
-          ))}
         </div>
-        <h2 className="text-[24px] font-semibold leading-tight text-ink">{t.name}</h2>
-        <p className="text-[14px] leading-[1.6] text-secondary">{t.why_it_works}</p>
       </div>
+      <p className="text-[16px] font-semibold leading-snug text-ink">{t.name}</p>
+      <p className="text-[13px] text-secondary">{t.goal}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {stickers.map((s) => (
+          <span
+            key={s}
+            className="text-[11.5px] rounded-full bg-surface-2 px-2 h-6 inline-flex items-center text-secondary"
+          >
+            {STICKER_LABEL[s]}
+          </span>
+        ))}
+      </div>
+      <div className="mt-auto pt-1">
+        <Actions id={t.id} marks={marks} toggle={toggle} />
+      </div>
+    </div>
+  );
+}
 
-      <Panel>
-        <PanelHeader title="Hooks to try" tip="Say or show one of these in the first second." />
-        <div className="divide-y divide-line">
-          {t.hooks.map((h) => (
-            <div key={h} className="px-4 py-3 flex items-center justify-between gap-3">
-              <span className="text-[14px] text-ink">{h}</span>
-              <CopyBtn text={h} />
-            </div>
-          ))}
+function Back({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="text-[13px] text-secondary hover:text-ink">
+      ← All ideas
+    </button>
+  );
+}
+
+function IdeaDetail({
+  t,
+  platform,
+  marks,
+  toggle,
+  back,
+  onMake,
+  header,
+}: {
+  t: ContentIdea;
+  platform: Platform;
+  back: () => void;
+  onMake: (template: string) => void;
+  header: React.ReactNode;
+} & MarksProps) {
+  const note = platform === "instagram" ? t.ig : t.tt;
+  const other = platform === "instagram" ? t.tt : t.ig;
+  return (
+    <div className="space-y-5">
+      {header}
+      <div className="space-y-5 max-w-[760px]">
+        <Back onClick={back} />
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11.5px] uppercase tracking-wide text-muted">
+              {platform === "instagram" ? igLabel(t) : MEDIA_LABEL[t.media]}
+            </span>
+            {t.platforms.map((p) => (
+              <Tag key={p} tone={p === platform ? "success" : "muted"} dot={false}>
+                {p === "instagram" ? "Instagram" : "TikTok"}
+              </Tag>
+            ))}
+            {t.for.map((f) => (
+              <Tag key={f} tone="violet" dot={false}>
+                {f}
+              </Tag>
+            ))}
+            {t.effort_tags.map((e) => (
+              <Tag key={e} tone="muted" dot={false}>
+                {e}
+              </Tag>
+            ))}
+          </div>
+          <h2 className="text-[24px] font-semibold leading-tight text-ink">{t.name}</h2>
+          <p className="text-[14px] leading-[1.6] text-secondary">{t.why_it_works}</p>
         </div>
-      </Panel>
 
-      <Panel>
-        <PanelHeader title="How to make it" />
-        <ol className="p-4 space-y-3">
-          {t.steps.map((s, i) => (
-            <li key={i} className="flex gap-3 text-[14px] leading-[1.55] text-ink">
-              <span className="w-6 h-6 shrink-0 rounded-full bg-ink text-white text-[12px] font-semibold grid place-items-center">
-                {i + 1}
+        {note && (
+          <Panel>
+            <div className="p-4 text-[13.5px] leading-[1.6]">
+              <span className="font-semibold text-ink">
+                {platform === "instagram" ? "On Instagram: " : "On TikTok: "}
               </span>
-              <span>{s}</span>
-            </li>
-          ))}
-        </ol>
-      </Panel>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Panel>
-          <PanelHeader title="Caption" right={<CopyBtn text={t.caption} />} />
-          <p className="p-4 text-[13.5px] leading-[1.6] text-ink">{t.caption}</p>
-        </Panel>
-        <Panel>
-          <PanelHeader title="Hashtags" right={<CopyBtn text={t.hashtags} />} />
-          <p className="p-4 text-[13.5px] leading-[1.6] text-violet">{t.hashtags}</p>
-        </Panel>
-      </div>
-
-      <Panel>
-        <PanelHeader title="Angle it" />
-        <div className="divide-y divide-line">
-          {t.angles.map((a) => (
-            <div key={a.niche} className="px-4 py-3">
-              <div className="text-[12px] font-semibold text-secondary">{a.niche}</div>
-              <div className="text-[14px] text-ink">{a.how}</div>
+              <span className="text-secondary">{note}</span>
             </div>
-          ))}
-        </div>
-      </Panel>
+          </Panel>
+        )}
 
-      <div className="flex gap-2">
-        <Btn variant={saved ? "primary" : "outline"} onClick={() => toggle("saved", t.id)}>
-          {saved ? "Saved" : "Save"}
-        </Btn>
-        <Btn variant="ghost" onClick={() => toggle("posted", t.id)}>
-          {posted ? "Posted ✓" : "Mark posted"}
-        </Btn>
+        {t.template && (
+          <Panel>
+            <div className="p-4 flex items-center justify-between gap-3 flex-wrap">
+              <span className="text-[13.5px] text-ink">
+                Make the picture for this in the Story studio.
+              </span>
+              <Btn variant="primary" size="sm" onClick={() => onMake(t.template!)}>
+                Make the graphic
+              </Btn>
+            </div>
+          </Panel>
+        )}
+
+        <Panel>
+          <PanelHeader title="Hooks to try" tip="Say or show one of these in the first second." />
+          <div className="divide-y divide-line">
+            {t.hooks.map((h) => (
+              <div key={h} className="px-4 py-3 flex items-center justify-between gap-3">
+                <span className="text-[14px] text-ink">{h}</span>
+                <CopyBtn text={h} />
+              </div>
+            ))}
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelHeader title="How to make it" />
+          <ol className="p-4 space-y-3">
+            {t.steps.map((s, i) => (
+              <li key={i} className="flex gap-3 text-[14px] leading-[1.55] text-ink">
+                <span className="w-6 h-6 shrink-0 rounded-full bg-ink text-white text-[12px] font-semibold grid place-items-center">
+                  {i + 1}
+                </span>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Panel>
+            <PanelHeader title="Caption" right={<CopyBtn text={t.caption} />} />
+            <p className="p-4 text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap">
+              {t.caption}
+            </p>
+          </Panel>
+          <Panel>
+            <PanelHeader title="Hashtags" right={<CopyBtn text={t.hashtags} />} />
+            <p className="p-4 text-[13.5px] leading-[1.6] text-violet">{t.hashtags}</p>
+          </Panel>
+        </div>
+
+        <Panel>
+          <PanelHeader title="Angle it" />
+          <div className="divide-y divide-line">
+            {t.angles.map((a) => (
+              <div key={a.niche} className="px-4 py-3">
+                <div className="text-[12px] font-semibold text-secondary">{a.niche}</div>
+                <div className="text-[14px] text-ink">{a.how}</div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+
+        {other && (
+          <p className="text-[12.5px] text-muted">
+            {platform === "instagram" ? "On TikTok: " : "On Instagram: "}
+            {other}
+          </p>
+        )}
+        <Actions id={t.id} marks={marks} toggle={toggle} />
+      </div>
+    </div>
+  );
+}
+
+function StoryDetail({
+  t,
+  marks,
+  toggle,
+  back,
+  onMake,
+  header,
+}: {
+  t: StoryIdea;
+  back: () => void;
+  onMake: (template: string) => void;
+  header: React.ReactNode;
+} & MarksProps) {
+  return (
+    <div className="space-y-5">
+      {header}
+      <div className="space-y-5 max-w-[760px]">
+        <Back onClick={back} />
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11.5px] uppercase tracking-wide text-muted">
+              Instagram story set · {t.frames.length} frames
+            </span>
+            {t.for.map((f) => (
+              <Tag key={f} tone="violet" dot={false}>
+                {f}
+              </Tag>
+            ))}
+          </div>
+          <h2 className="text-[24px] font-semibold leading-tight text-ink">{t.name}</h2>
+          <p className="text-[14px] leading-[1.6] text-secondary">{t.goal}</p>
+          <p className="text-[13px] text-muted">Best time: {t.when}.</p>
+        </div>
+
+        {t.template && (
+          <Panel>
+            <div className="p-4 flex items-center justify-between gap-3 flex-wrap">
+              <span className="text-[13.5px] text-ink">
+                Make the first frame in the Story studio.
+              </span>
+              <Btn variant="primary" size="sm" onClick={() => onMake(t.template!)}>
+                Make the graphic
+              </Btn>
+            </div>
+          </Panel>
+        )}
+
+        <Panel>
+          <PanelHeader title="The frames, in order" />
+          <ol className="p-4 space-y-4">
+            {t.frames.map((f, i) => (
+              <li key={i} className="flex gap-3 items-start">
+                <span className="w-6 h-6 shrink-0 rounded-full bg-ink text-white text-[12px] font-semibold grid place-items-center">
+                  {i + 1}
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[14px] leading-[1.5] text-ink">{f.text}</span>
+                  {f.note && <span className="block text-[12.5px] text-muted">{f.note}</span>}
+                  {f.sticker && (
+                    <Tag tone="gold" dot={false} className="mt-1">
+                      {STICKER_LABEL[f.sticker]}
+                    </Tag>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+
+        <Panel>
+          <div className="p-4 text-[13.5px] leading-[1.6]">
+            <span className="font-semibold text-ink">Tip: </span>
+            <span className="text-secondary">{t.tip}</span>
+          </div>
+        </Panel>
+        <p className="text-[12.5px] text-muted">
+          Stories disappear after 24 hours: add the best ones to a Highlight called &quot;The
+          trip&quot; so new followers see them.
+        </p>
+        <Actions id={t.id} marks={marks} toggle={toggle} />
       </div>
     </div>
   );
