@@ -10,7 +10,7 @@ export type Playbook = {
   id: string;
   title: string;
   sub: string;
-  group: "Basics" | "Trips" | "Conversations";
+  group: "Basics" | "Trips" | "Conversations" | "Master class";
   /** Who sees it. Left out: everyone. */
   regions?: Region[];
   sections: { heading: string; points: string[]; say?: string }[];
@@ -431,6 +431,446 @@ export const PLAYBOOKS: Playbook[] = [
           "They want a price that isn't a listed 'from' price, or a discount that isn't written down.",
           "It's about refunds, changes, visas, vaccinations, insurance or licences.",
           "The Concierge does this for you: paste their message in.",
+        ],
+      },
+    ],
+  },
+  // Master class ------------------------------------------------------------------------------------
+  {
+    id: "mc-method",
+    title: "The Mad Monkey method",
+    sub: "Five steps from 'what's this?' to 'where do I pay?'. Learn this one first.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "The five steps",
+        points: [
+          "1. READ the room. Where are they: curious, asking questions, warming up, ready, objecting or going cold? Your next message depends on the answer.",
+          "2. RELATE. Reply like a person. Match their energy, their length and their emojis. Nobody books from a script.",
+          "3. RESOLVE. Answer what they actually asked, honestly, before you sell anything.",
+          "4. RECOMMEND. One trip, one reason, one next step. Choice overload kills deals.",
+          "5. REQUEST. Ask for the next step in plain words: 'want the link?', 'which date works?'. Then stop talking.",
+        ],
+        say: "Haha yes it's real 🙌 Everything on the ground is sorted: beds, transfers, activities, a crew of about 20. What dates were you thinking?",
+      },
+      {
+        heading: "The five rules",
+        points: [
+          "A question is a buying signal. Someone who asks 'is it safe?' is imagining going.",
+          "Answer first, sell second. If you pitch before you've answered, they stop trusting you.",
+          "One question per message. Two questions get zero answers.",
+          "Never lie to close. A lost sale is fine; a made-up fact is not. 'I'll check with Ewan' is always a good answer.",
+          "People decide with a feeling and justify with facts. Paint the picture, then give them the facts to tell their parents.",
+        ],
+      },
+      {
+        heading: "Speed and tone",
+        points: [
+          "Reply while they're warm: the same hour beats the next day.",
+          "Short beats long. Two or three lines is plenty in a DM.",
+          "Sound like their friend, not a brochure: casual, friendly, 1 to 3 emojis.",
+          "Use their name once, early. Then never again.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "mc-read",
+    title: "Read the room: the six stages",
+    sub: "Not every message wants a closing reply. Work out where they are first.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "Curious: 'sounds sick', 'tell me more'",
+        points: [
+          "Signals: short, vague, friendly. No specifics yet.",
+          "Do: be warm, answer in a line, ask one easy question (who with, roughly when).",
+          "Don't: send the link, the price list or the itinerary. They didn't ask.",
+        ],
+        say: "It's basically a group trip across Southeast Asia, all planned for you, with a crew of about 20. Who would you go with?",
+      },
+      {
+        heading: "Has questions: price, dates, what's included, safety",
+        points: [
+          "Signals: specific questions about the trip or the money.",
+          "Do: answer the question fully and honestly, then one gentle question.",
+          "Don't: dodge the price, or answer a question with a pitch. Hold their hand.",
+        ],
+        say: "Good question. It's [weekly price] a week after a £50 deposit, and flights and insurance aren't included. Want me to talk you through what is?",
+      },
+      {
+        heading: "Warming up: 'what if...', tagging a mate",
+        points: [
+          "Signals: they're picturing it. They ask about the day-by-day, share it, ask what to bring.",
+          "Do: add one specific detail from the real itinerary, plus a true piece of social proof. Suggest a small step: look at the trip page, add a mate to the chat.",
+          "Don't: jump to the close. Let them walk towards it.",
+        ],
+        say: "Day 4 is the one everyone talks about. Show your mate the trip page and see what they say 👀",
+      },
+      {
+        heading: "Ready: 'how do I book?', 'I'm in'",
+        points: [
+          "Signals: how to pay, which date, 'can I hold a spot?', 'I'm in'.",
+          "Do: close cleanly. Send the link, say that £50 holds the spot, say what happens next. Make it effortless.",
+          "Don't: re-pitch, or add steps. They've said yes: help them do it.",
+        ],
+        say: "Amazing 🙌 Here's the link: [trip link]. £50 holds your spot, and you'll get your booking page straight after. Shout if anything's unclear.",
+      },
+      {
+        heading: "Objecting: price, timing, parents, 'not sure'",
+        points: [
+          "Signals: 'it's a lot', 'I'll have to ask', 'maybe next year'.",
+          "Do: acknowledge it, find out what's really behind it, answer with a fact, offer a smaller step.",
+          "Don't: argue, repeat the pitch or get defensive. See 'Handling yeah but' and 'More objections'.",
+        ],
+      },
+      {
+        heading: "Going cold: 'I'll think about it', long gaps",
+        points: [
+          "Signals: short replies, slow replies, vague promises.",
+          "Do: one low-pressure nudge with something new (a real update, a question). Then let it rest.",
+          "Don't: 'just checking in', or chase more than twice. See 'Follow-up that doesn't annoy'.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "mc-open",
+    title: "Starting conversations",
+    sub: "Comments, DMs, story replies, group chats and in person.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "Story replies and DMs",
+        points: [
+          "Someone replied to your story: they're warm. Reply to what they said, not with a pitch.",
+          "Reply with a question about them: 'where would you go?' beats 'want to book?'.",
+          "Move to the Concierge when you need facts, and take the draft reply it gives you.",
+        ],
+        say: "Ha love that 😂 Where would you go if you could pick anywhere?",
+      },
+      {
+        heading: "Comments",
+        points: [
+          "Answer every comment within the day. Public answers sell to the people watching too.",
+          "Keep the first reply short and friendly, then invite a DM for details.",
+          "Never put someone's price, phone number or personal details in a public comment.",
+        ],
+        say: "It's £[weekly price] a week after the £50 deposit 🙌 I'll DM you the details!",
+      },
+      {
+        heading: "Group chats and societies",
+        points: [
+          "Ask the admin before you post: a good message from you is welcome, a spam link isn't.",
+          "Lead with something useful or fun, not the link: a story from the itinerary, a question.",
+          "Offer to answer questions in the chat. People ask when they're ready.",
+        ],
+      },
+      {
+        heading: "In person: the SU, halls, the library, a society social",
+        points: [
+          "Talk like a human. 'Have you seen the uni trip?' beats 'Hi, can I tell you about...'.",
+          "Have your phone ready with the trip page and a story from it.",
+          "Check your uni's rules before putting up posters or tabling.",
+        ],
+        say: "Have you seen the Mad Monkey trip our uni's doing? Two weeks in Southeast Asia, it's about £[weekly price] a week. I'll show you.",
+      },
+    ],
+  },
+  {
+    id: "mc-discovery",
+    title: "The questions that sell for you",
+    sub: "Ask the right question and the person sells themselves.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "Ask one at a time",
+        points: [
+          "Who would you go with? (Tells you if there's a group to win.)",
+          "When are you free? (Dates, and whether it fits.)",
+          "What would make it a great trip for you: beaches, nights out, adventure, culture? (The picture to paint.)",
+          "Have you travelled like this before? (Nerves, and what to reassure.)",
+          "What's your main worry? (The objection, before it becomes one.)",
+        ],
+      },
+      {
+        heading: "Listen, then use their words",
+        points: [
+          "If they say 'I want to actually meet people', your answer is the crew of about 20, not the price.",
+          "If they say 'money's tight', your answer is the weekly amount and the 'what's included' list.",
+          "Repeat their exact words back: 'so you want somewhere beachy with proper nights out?'",
+        ],
+      },
+      {
+        heading: "Don't interrogate",
+        points: [
+          "Two questions in a row feels like a form. Answer something of theirs, then ask.",
+          "If they don't answer a question, don't ask it again. Move on.",
+        ],
+        say: "Sounds like you want a bit of everything 😄 Which matters more: the beaches or the nights out?",
+      },
+    ],
+  },
+  {
+    id: "mc-picture",
+    title: "Selling the experience",
+    sub: "Paint a picture they can step into, with true details.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "Be specific",
+        points: [
+          "'Amazing trip' sells nothing. 'Sunrise at Angkor Wat, then a boat to Koh Rong' sells.",
+          "Use one real detail from the official itinerary. Check it in the Concierge or your My trip tab.",
+          "Say what a day looks like: where you wake up, what you do, who you're with.",
+        ],
+        say: "On day four you're watching sunrise at Angkor Wat, and that night you're out with your whole crew on Pub Street.",
+      },
+      {
+        heading: "Use real social proof",
+        points: [
+          "Mad Monkey is rated 4.9/5 by 53,000+ travellers, with hostels across Southeast Asia since 2011.",
+          "Mad Monkey says 82% of its guests come solo, and most are 23 to 31. Groups are capped at 20.",
+          "Use real quotes only, like the ones in the Story Studio. Never make one up.",
+        ],
+      },
+      {
+        heading: "Answer the real worry",
+        points: [
+          "Nervous about going alone: a crew of about 20, so you're never on your own for long.",
+          "Worried about safety: a 24/7 local crew, and you stay in Mad Monkey hostels. Visas and medical questions: point to official advice, not yours.",
+          "Worried it's just partying: there's real itinerary, activities and culture, and a non-drinking option every night.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "mc-close",
+    title: "Closing, without the cringe",
+    sub: "Seven ways to ask, and when not to.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "The seven closes",
+        points: [
+          "1. The simple ask: 'Want the link?'",
+          "2. The choice: 'Does the 2nd or the 9th work better?' (only real departures)",
+          "3. The summary: 'So it's the Vietnam one, two of you, March. Want me to send the link?'",
+          "4. The small step: 'The deposit holds your spot, and the rest is weekly.'",
+          "5. The mate close: 'Want me to send it to you both so you can book together?'",
+          "6. The real deadline: only when it's true: 'there are [spots] left' (from your My trip tab).",
+          "7. The link in the DM: send it, say what it does, and ask them to shout if they get stuck.",
+        ],
+        say: "Sounds like you're sorted on dates 🙌 Want the link so you can lock your spot? It's £50 to hold it.",
+      },
+      {
+        heading: "When NOT to close",
+        points: [
+          "They've just said hello, or asked a question you haven't answered yet.",
+          "They've got an objection you haven't dealt with.",
+          "They've said no. Thank them and leave the door open.",
+        ],
+      },
+      {
+        heading: "After the yes",
+        points: [
+          "Make it effortless: send the link, say what happens next.",
+          "Remind them that a link isn't a held spot: the deposit is.",
+          "Ask who else is coming. The mate who books on their link gets £15 off on a uni trip.",
+          "Any refund or change goes to Ewan.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "mc-follow",
+    title: "Follow-up that doesn't annoy",
+    sub: "Persistent is good. Pushy isn't.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "The rhythm",
+        points: [
+          "First follow-up: 2 days after, with something new.",
+          "Second: 5 days after that, a question or a small update.",
+          "Then stop. Ten days of silence is an answer. Leave a door open: 'no rush, shout when you're ready'.",
+        ],
+      },
+      {
+        heading: "What to send",
+        points: [
+          "A real update: spots left, a draw coming up, someone from your uni just booked (with their OK).",
+          "A story from the itinerary, or a photo from the trip.",
+          "A question: 'did you chat to your mates?'.",
+          "Never: 'just checking in', 'did you see my message?', or a guilt trip.",
+        ],
+        say: "Quick one: three people from our uni booked this week 🙌 Did you get to chat to your mates about it?",
+      },
+    ],
+  },
+  {
+    id: "mc-groups",
+    title: "Selling to groups",
+    sub: "One organiser can bring ten people. Find them.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "Find the organiser",
+        points: [
+          "Every group has one: the flat's planner, the team captain, the society president, the friend who sends the links.",
+          "Sell to them first. If they say yes, the rest follow.",
+          "Ask: 'who's the one who organises everything?'",
+        ],
+      },
+      {
+        heading: "Give the organiser a reason",
+        points: [
+          "On a uni trip: every mate who books on their link gets £15 off, and the organiser climbs the mates ladder. Whoever brings the most mates at your uni travels free.",
+          "On an ALL IN trip: the Squad Leader gets 50% off at 3 mates and travels free at 6.",
+          "Groups of 10 or more need Mad Monkey's approval before booking: hand to Ewan.",
+        ],
+        say: "Who organises everything in your flat? If you got everyone on it, you'd get your own trip discounted, and everyone gets £15 off.",
+      },
+      {
+        heading: "Run it like a campaign",
+        points: [
+          "Post the race in your story: which group gets there first.",
+          "Update it every time someone books (with their OK).",
+          "Keep it friendly: rivalry is fun, pressure isn't.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "mc-more-objections",
+    title: "More objections",
+    sub: "The ones that come up after the first 'yeah but'.",
+    group: "Master class",
+    sections: [
+      {
+        heading: '"I need to ask my parents"',
+        points: [
+          "Take it seriously. It's a real step.",
+          "Offer to help: 'I can send you the facts to show them'. 24/7 local crew, Mad Monkey hostels, insurance is required, and the refund and transfer rules.",
+          "Offer a small follow-up date: 'want me to check in on Friday?'.",
+        ],
+        say: "Totally fair! I can send you a one-pager for them: the crew, the hostels, how paying works. Want it?",
+      },
+      {
+        heading: '"I can do it cheaper myself"',
+        points: [
+          "Don't argue. They might be right on a bed price.",
+          "The honest difference: it's all planned and moving with a crew, with no booking five things, and you meet people on day one.",
+          "Offer a fair comparison: 'add up the transfers, tours and nights out'.",
+        ],
+        say: "You could, for sure. The difference is it's all sorted and you're with a crew from day one, so you're not planning 5 bookings and travelling alone. Want me to talk you through what's in?",
+      },
+      {
+        heading: "\"I don't have the time / I'm too busy\"",
+        points: [
+          "Ask what's in the way: dates, work, exams?",
+          "Check the real departures with the Concierge for another date.",
+          "If it's really not this year, say you'll message them when new dates open.",
+        ],
+      },
+      {
+        heading: '"None of my mates are coming"',
+        points: [
+          "That's who it's built for: solo travellers join a crew of about 20.",
+          "Don't promise who'll be on it. Say what's true: groups are capped at 20 and set up so solos meet people fast.",
+          "Offer to introduce them to others from your uni who are going.",
+        ],
+        say: "That's honestly most people. It's built for it: the crew of about 20 are mostly solos, and you'll know everyone by day two.",
+      },
+      {
+        heading: '"I\'ll think about it"',
+        points: [
+          "It's not a no. Find out what they're thinking about: 'is it the money, the dates or the people?'",
+          "Agree a time: 'shall I check in Friday?'.",
+          "Then leave it. See 'Follow-up that doesn't annoy'.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "mc-dms",
+    title: "Selling in DMs, comments and story replies",
+    sub: "Where most of your deals will happen.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "Your DM rules",
+        points: [
+          "Reply fast, and keep it short. Two or three lines.",
+          "Voice notes are great for warm leads: they hear you're a real person.",
+          "Never send the price list as a screenshot. Answer what they asked.",
+          "Use the link from your My trip tab so the booking is credited to your uni and you.",
+        ],
+      },
+      {
+        heading: "When it gets tricky",
+        points: [
+          "Paste what they said into the Deal coach: it reads the room and drafts the reply.",
+          "Anything about refunds, group prices, visas, medical needs or a discount goes to Ewan.",
+          "Only record a student's number or email in a lead if they're happy to be contacted.",
+        ],
+      },
+      {
+        heading: "Move it forward",
+        points: [
+          "Every message ends with one easy next step: a question or a link.",
+          "If they go quiet, don't pile on. One nudge, then wait.",
+          "Save the great conversations and use them (anonymously) to improve your replies.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "mc-mistakes",
+    title: "Ten mistakes that lose deals",
+    sub: "Avoid these and you're ahead of most sellers.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "The list",
+        points: [
+          "1. Pitching before they've asked.",
+          "2. Replying to a question with a link and nothing else.",
+          "3. Asking two questions in one message.",
+          "4. Fake urgency ('only 2 left!' when it isn't true).",
+          "5. Promising what you can't: a spot, a discount, a refund, a date.",
+          "6. Arguing with an objection instead of listening to it.",
+          "7. Going silent for a week, then sending 'just checking in'.",
+          "8. Sending the same copy-paste message to everyone.",
+          "9. Forgetting the group: the organiser is the deal.",
+          "10. Not asking for the next step at all.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "mc-week",
+    title: "Your first week",
+    sub: "Do this and you'll have conversations by Friday.",
+    group: "Master class",
+    sections: [
+      {
+        heading: "Day by day",
+        points: [
+          "Mon: open My trip and the Sell tab. Learn your trip's top three details.",
+          "Tue: post your first story set from the Content ideas tab, with the link sticker.",
+          "Wed: reply to everyone who responded. Use the Deal coach on the tricky ones.",
+          "Thu: message five people who'd love it. Ask a question, don't pitch.",
+          "Fri: post a video or carousel, and follow up with anyone warm.",
+          "Weekend: tell your group chats, and check your Giveaway tab for new sign-ups.",
+        ],
+      },
+      {
+        heading: "How you know it's working",
+        points: [
+          "People reply to your stories. That's the first sign.",
+          "People ask questions in your DMs. That's the second.",
+          "Someone books on your link. Check My trip for the spots count going down.",
         ],
       },
     ],

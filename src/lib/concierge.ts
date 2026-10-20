@@ -109,7 +109,7 @@ function finish(s: { title: string; lines: string[] }): Section {
       ? "lead"
       : t.startsWith("SEND THIS")
         ? "escalate"
-        : t.startsWith("MATCH") || t.startsWith("QUICK READ")
+        : t.startsWith("MATCH") || t.startsWith("QUICK READ") || t.startsWith("READ THE ROOM") || t.startsWith("WHAT NOT TO DO") || t.startsWith("IF THEY SAY")
           ? "internal"
           : "other";
   return { title: s.title, body: s.lines.join("\n").trim(), kind };

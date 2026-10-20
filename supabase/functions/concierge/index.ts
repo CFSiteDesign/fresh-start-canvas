@@ -407,7 +407,7 @@ Deno.serve(async (req) => {
     if (!threadId) {
       const { data: t, error } = await supabase
         .from("concierge_threads")
-        .insert({ user_id: userId, advisor_id: advisor?.id ?? null, mode, title: message.slice(0, 80) })
+        .insert({ user_id: userId, advisor_id: advisor?.id ?? null, mode, title: `${body.coach === true ? "Coach: " : ""}${message}`.slice(0, 80) })
         .select("id")
         .single();
       if (error) return json({ error: error.message }, 500);
@@ -433,7 +433,7 @@ Deno.serve(async (req) => {
 
     await supabase.from("concierge_messages").insert({ thread_id: threadId, role: "user", body: message });
 
-    const system = buildSystem(facts, trips, who, settings.allow_live_dates !== false);
+    const system = buildSystem(facts, trips, who, settings.allow_live_dates !== false, body.coach === true);
     const convo: Anthropic.MessageParam[] = [...history.map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.body as string }) as Anthropic.MessageParam), { role: "user", content: message }];
     const turn = await converse(system, convo, ctx, ev);
 
