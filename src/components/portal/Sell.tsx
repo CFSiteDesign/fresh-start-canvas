@@ -45,7 +45,7 @@ export function SellTab({ demo }: { demo?: boolean | undefined }) {
         {canSwitch && <RegionSwitch id="sell" region={region} onChange={setRegion} />}
       </div>
       <div className="grid grid-cols-1 min-[900px]:grid-cols-[260px_1fr] gap-5 items-start">
-        <nav className="space-y-4 min-[900px]:sticky min-[900px]:top-28">
+        <nav data-tour="sell-nav" className="space-y-4 min-[900px]:sticky min-[900px]:top-28">
           <div>
             <div className="px-2 pb-1 text-[11.5px] uppercase tracking-wide text-muted">AI</div>
             <button

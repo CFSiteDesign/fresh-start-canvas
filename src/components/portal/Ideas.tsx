@@ -141,6 +141,7 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
         )}
         <Segmented
           id="ideas-view"
+          tour="ideas-views"
           value={view}
           onChange={(v) => {
             setView(v);

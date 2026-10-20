@@ -8,11 +8,14 @@ import { useModal } from "@/components/tour/useModal";
 /** Desk pages a step can open. */
 export type TourRoute = "/" | "/universities" | "/prospects" | "/queue" | "/giveaway" | "/trips";
 
+/** A step's page: a desk page, or an ambassador portal path like /portal/sell. */
+export type TourPath = TourRoute | `/portal${string}` | `/demo${string}`;
+
 export type TourStep = {
   /** Selector(s) for the thing to spotlight, tried in order. None, or none on screen: the card sits in the middle. */
   target?: string | readonly string[];
   /** A page to open first (the host navigates there). The target is looked for again while the page fills in. */
-  route?: TourRoute;
+  route?: TourPath;
   title: string;
   body: ReactNode;
   placement?: "right" | "left" | "top" | "bottom";
@@ -71,7 +74,7 @@ function place(rect: DOMRect | null, cardH: number, pref: TourStep["placement"])
 }
 
 /** Spotlight walkthrough. Esc skips; arrow keys, or Enter on the card, move; the rest of the page is inert while it's open. */
-export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep[]; label: string; onEnd: (e: TourEnd) => void; startAt?: number; go?: ((route: TourRoute) => void) | undefined }) {
+export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep[]; label: string; onEnd: (e: TourEnd) => void; startAt?: number; go?: ((route: TourPath) => void) | undefined }) {
   const [i, setI] = useState(startAt);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [cardH, setCardH] = useState(200);

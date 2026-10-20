@@ -1,4 +1,4 @@
-import type { TourStep } from "@/components/tour/Tour";
+import type { TourPath, TourStep } from "@/components/tour/Tour";
 
 // The desk walkthrough follows the work in order, on the real pages: Universities, Prospects, the Queue,
 // then the rest of the desk. A step with a route opens that page first. Targets are tried in order and fall
@@ -54,18 +54,41 @@ export function studentSteps(name: string): TourStep[] {
 
 /** `base` is where the portal lives: /portal for real, /demo for the example ambassador. */
 export function portalSteps({ firstName, code, preview, base = "/portal" }: { firstName: string; code: string | null; preview: boolean; base?: string }): TourStep[] {
+  const tab = (path: string) => `header a[href="${base}${path}"]`;
+  const page = (path: string) => `${base}${path}` as TourPath;
   return [
-    { title: firstName ? `Welcome, ${firstName} \u{1F44B}` : "Welcome \u{1F44B}", body: "This is your Mad Monkey toolkit. Two minutes and you're set." },
-    { target: `header a[href="${base}"]`, placement: "bottom", title: "Concierge", body: "When a student asks you something, bring it here." },
-    { target: "main textarea", placement: "top", title: "Paste it in", body: "Their message, exactly as it came. You get a quick read and a reply to send as yourself." },
+    { title: firstName ? `Welcome, ${firstName} \u{1F44B}` : "Welcome \u{1F44B}", body: "This is your Mad Monkey toolkit: answers for students, things to post, and training. A few minutes and you'll know where everything is." },
+
+    // Talk to students.
+    { route: page(""), target: tab(""), placement: "bottom", title: "Concierge: answers", body: "When a student asks you something, bring it here." },
+    { route: page(""), target: "main textarea", placement: "top", title: "Paste it in", body: "Their message, exactly as it came. You get a quick read and a reply to send as yourself." },
     { title: "It never guesses", body: "Prices and dates are checked live on the Mad Monkey site. Ready to book, big groups or anything tricky goes to Ewan automatically." },
-    { target: `header a[href="${base}/link"]`, placement: "bottom", title: "Booking link", body: "Pick a trip, a date and how many. You get a checkout link to copy or share." },
+
+    // Your trip and giveaway.
+    { route: page("/trip"), target: tab("/trip"), placement: "bottom", title: "My trip", body: "Your uni's trip: the dates, the price, how many spots are left, and the link that books students on it." },
+    { route: page("/giveaway"), target: tab("/giveaway"), placement: "bottom", title: "Giveaway", body: "Your uni's giveaway link, a QR code for every poster spot, and who has signed up through it. Every sign-up is someone to talk to about the trip." },
+
+    // Marketing and content.
+    { route: page("/marketing"), target: ['[data-tour="guide-pdf"]', tab("/marketing")], placement: "bottom", title: "Marketing", body: "The ambassador guide PDF and ready-made posts and messages. Copy, paste, post." },
+    { route: page("/ideas"), target: ['[data-tour="ideas-views"]', tab("/ideas")], placement: "bottom", title: "Content ideas", body: <>Ideas for TikTok and Instagram, with hooks to open on. <b className="text-ink">Story studio</b> makes the picture for you, and <b className="text-ink">This week</b> is a posting plan that changes every Monday. Post in portrait.</> },
+
+    // Sell.
+    { route: page("/sell"), target: ['[data-tour="sell-nav"]', tab("/sell")], placement: "right", title: "Sell: learn how", body: "Short lessons: the Mad Monkey method, reading the room, the trips, and what to say when someone hesitates. Start with the method." },
+    { route: page("/sell"), target: "main textarea", placement: "top", title: "Deal coach", body: "Paste what a student said, or the whole chat. The coach tells you where they are, whether to hold their hand or go for the close, and writes the reply, plus a softer one." },
+    { route: page("/sell"), target: "main textarea", placement: "top", title: "Not every message wants a close", body: "A vague \"idk\" needs a question, not a price. A \"how do I pay?\" needs the link. It also tells you what not to say and what to send if they push back." },
+
+    // Hand over and get help.
+    { route: page("/link"), target: tab("/link"), placement: "bottom", title: "Booking link", body: "Pick a trip, a date and how many. You get a checkout link to copy or share." },
     preview
       ? { title: "Their code", body: <>Each ambassador sees their own code here, like <span className="mono text-ink">MAYAEXETER</span>. Every booking with it counts for them.</> }
       : code
         ? { title: "Your code", body: <>Yours is <span className="mono text-ink">{code}</span>. Students can type it at checkout too, and every booking with it counts for you.</> }
         : { title: "Your code", body: "Ewan is setting up your booking code. It'll go on every link you make." },
-    { target: `header a[href="${base}/leads"]`, placement: "bottom", title: "My leads", body: "Everyone you've handed to Ewan, and where they're at." },
+    { route: page("/leads"), target: tab("/leads"), placement: "bottom", title: "My leads", body: "Everyone you've handed to Ewan, and where they're at." },
+    { target: '[data-tour="ask-ewan"]', placement: "bottom", title: "Ask Ewan", body: "Stuck, or something the Concierge couldn't answer? Message Ewan straight from here." },
+
+    // Where to start.
+    { route: page(""), title: "Your first week", body: <>Post your giveaway link. Pick one idea from <b className="text-ink">This week</b>. Reply to every student with the Deal coach. Hand anyone serious to Ewan.</> },
     { target: '[data-tour="replay"]', placement: "bottom", title: "You're set", body: "Replay this any time from here." },
   ];
 }

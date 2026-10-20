@@ -33,6 +33,7 @@ export function AskEwan({ name, uni }: { name: string; uni: string }) {
     <div ref={box} className="relative">
       <button
         type="button"
+        data-tour="ask-ewan"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="btn-base h-8 px-3 text-[12.5px] rounded-full bg-ink text-white hover:opacity-90"

@@ -143,7 +143,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
     <div className="space-y-5">
       {header}
 
-      <Panel>
+      <Panel tour="guide-pdf">
         <div className="p-4 flex items-center gap-4 flex-wrap">
           <div className="min-w-0 flex-1">
             <div className="text-[14px] font-semibold text-ink">The ambassador guide</div>

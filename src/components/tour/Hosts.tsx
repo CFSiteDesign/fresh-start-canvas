@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { EwanIntro } from "@/components/tour/EwanIntro";
 import { DESK_STEPS, portalSteps, studentSteps } from "@/components/tour/steps";
-import { Tour, type TourEnd } from "@/components/tour/Tour";
+import { Tour, type TourEnd, type TourPath, type TourRoute } from "@/components/tour/Tour";
 import type { PortalBase } from "@/components/portal/Frame";
 import { greetingName, useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -78,7 +78,7 @@ export function DeskTour() {
     );
   }
   const steps = isEwan ? DESK_STEPS : [{ title: `Welcome, ${name}`, body: "A quick look round the desk." }, ...DESK_STEPS];
-  return <Tour steps={steps} label="Desk tour" onEnd={end} go={(to) => void navigate({ to })} />;
+  return <Tour steps={steps} label="Desk tour" onEnd={end} go={(to) => void navigate({ to: to as TourRoute })} />;
 }
 
 /** The giveaway and the uni trip pages. Opens once, the first time someone on the team visits either page,
@@ -92,14 +92,14 @@ export function StudentsTour() {
   const { open, close } = useTourState("students", role === "team" && onPage && deskDone);
   const navigate = useNavigate();
   if (!open) return null;
-  return <Tour steps={studentSteps(greetingName(session))} label="Giveaway and uni trip tour" onEnd={close} go={(to) => void navigate({ to })} />;
+  return <Tour steps={studentSteps(greetingName(session))} label="Giveaway and uni trip tour" onEnd={close} go={(to) => void navigate({ to: to as TourRoute })} />;
 }
 
 /** The ambassador portal: a friendly, straight walkthrough. Team members viewing the portal get a preview of it.
  *  The demo passes its base, its example ambassador, and auto=false (it only opens from the Tour button). */
 export function PortalTour({ base = "/portal", persona, auto = true }: { base?: PortalBase; persona?: { firstName: string; code: string } | undefined; auto?: boolean }) {
   const { session, advisorId, role } = useAuth();
-  const { open, close } = useTourState("portal", auto && !!session);
+  const { open, close } = useTourState("ambassador-tour", auto && !!session);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -113,7 +113,7 @@ export function PortalTour({ base = "/portal", persona, auto = true }: { base?: 
     },
   });
 
-  // Step 3 spotlights the Concierge box, which only exists on the Concierge page.
+  // The tour starts on the Concierge page; later steps open their own pages.
   useEffect(() => {
     if (open && pathname !== base && pathname !== `${base}/`) void navigate({ to: base });
     // Only when the tour opens; the user can't navigate while it's up.
@@ -124,5 +124,5 @@ export function PortalTour({ base = "/portal", persona, auto = true }: { base?: 
   const preview = !persona && role === "team";
   const firstName = persona?.firstName ?? me?.name?.split(" ")[0] ?? (preview ? greetingName(session) : "");
   const code = persona ? persona.code : me?.code_status === "live" ? me.creator_code : null;
-  return <Tour steps={portalSteps({ firstName, code, preview, base })} label="Quick tour" onEnd={close} />;
+  return <Tour steps={portalSteps({ firstName, code, preview, base })} label="Ambassador tour" onEnd={close} go={(to: TourPath) => void navigate({ to: to as "/portal" })} />;
 }
