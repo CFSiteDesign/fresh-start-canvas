@@ -6,7 +6,7 @@ import { itineraryFor } from "./itineraries.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE } from "./money.ts";
 import { blankTrip, emptyData, MemoryStore } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
-import { bookedPage, confirmDeposit, deskCommissions, LADDER, nextRung, refundBooking, rungFor, startBooking, tripHome, tripPage, updateTripSettings, weeklyPrice } from "./trip.ts";
+import { bookedPage, confirmDeposit, deskBookings, deskCommissions, LADDER, nextRung, refundBooking, refundQuote, refundQuotes, refundShare, rungFor, startBooking, tripHome, tripPage, updateTripSettings, weeklyPrice, type Payment } from "./trip.ts";
 
 const NOW = new Date("2026-10-07T12:00:00Z");
 
@@ -93,7 +93,7 @@ Deno.test("a mate's link: £15 off for them, a rung for you, commission for the 
   assertEquals(full.ok, false);
 
   // A refund frees the spot, drops Jack's rung count and voids the commission.
-  assert((await refundBooking(store, mia.bookingId, NOW)).ok);
+  assert((await refundBooking(store, mia.bookingId, "student", NOW)).ok);
   assertEquals((await bookedPage(store, jack.bookingId, NOW)).mates, 0);
   assertEquals((await deskCommissions(store)).commissions[0]?.earned, 1);
   assert((await startBooking(store, { slug: "loughborough", plan: "weekly", name: "Leo Hall", email: "leo@example.com", whatsapp: "07700900003" })).ok);
@@ -239,4 +239,91 @@ Deno.test("the booking alert says who, what, which spot and which ambassador", (
 Deno.test("with no ambassador the alert says so", () => {
   const e = bookingAlertEmail({ who: "Sam", uni: "Loughborough", destination: "Indonesia", departs: null, plan: "full", totalPence: 39500, depositPence: 5000, spot: 1, of: 30, ambassador: null, commissionUsd: null, desk: null });
   assert(e.text.includes("No trip ambassador set"));
+});
+
+Deno.test("the alert flags a booking that went over the cap", () => {
+  const e = bookingAlertEmail({ who: "Zac", uni: "Exeter", destination: "Cambodia", departs: null, plan: "weekly", totalPence: 36500, depositPence: 5000, spot: 31, of: 30, ambassador: null, commissionUsd: null, desk: null });
+  assert(e.subject.startsWith("Over the cap!"));
+  assert(e.text.includes("past its 30 spots"));
+  assert(e.text.includes("0 left"));
+  const fine = bookingAlertEmail({ who: "Zac", uni: "Exeter", destination: "Cambodia", departs: null, plan: "weekly", totalPence: 36500, depositPence: 5000, spot: 30, of: 30, ambassador: null, commissionUsd: null, desk: null });
+  assert(!fine.subject.includes("Over the cap") && !fine.text.includes("past its"));
+});
+
+// Refunds -------------------------------------------------------------------
+
+const DEPARTS = new Date("2027-06-26T00:00:00Z");
+const DAY = 86_400_000;
+function paid(kind: Payment["kind"], amount: number, pi: string | null, extra: Partial<Payment> = {}): Payment {
+  return { id: crypto.randomUUID(), booking_id: "b1", kind, amount_pence: amount, due_date: NOW.toISOString(), paid_at: NOW.toISOString(), status: "paid", stripe_payment_intent_id: pi, attempts: 0, last_error: null, created_at: NOW.toISOString(), ...extra };
+}
+
+Deno.test("refunds follow the terms: full to 60 days, half to 30, then none, and the deposit is kept", () => {
+  assertEquals([refundShare(200), refundShare(60), refundShare(59), refundShare(30), refundShare(29), refundShare(0)], [1, 1, 0.5, 0.5, 0, 0]);
+  const payments = [
+    paid("deposit", 5000, "pi_dep"),
+    paid("instalment", 1046, "pi_w1"),
+    paid("instalment", 1047, "pi_w2"),
+    paid("instalment", 1046, null, { paid_at: null, status: "scheduled" }), // not paid yet: nothing to give back
+    paid("instalment", 1046, "pi_w4", { status: "cancelled" }), // covered by an extra, never paid on its own
+  ];
+  const early = refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 90 * DAY));
+  assertEquals(early.amount_pence, 2093);
+  assertEquals(early.paid_pence, 7093);
+  assertEquals(early.lines, [{ payment_intent_id: "pi_w1", amount_pence: 1046 }, { payment_intent_id: "pi_w2", amount_pence: 1047 }]);
+  const middle = refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 45 * DAY));
+  assertEquals([middle.share, middle.amount_pence], [0.5, 523 + 523]);
+  assertEquals(refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 10 * DAY)).amount_pence, 0);
+  // Mad Monkey calls it off: everything back, the deposit too, whenever it is.
+  const ours = refundQuote(payments, DEPARTS, "mad_monkey", new Date(DEPARTS.getTime() - 10 * DAY));
+  assertEquals(ours.amount_pence, 7093);
+  assertEquals(ours.lines.length, 3);
+});
+
+Deno.test("paid in full is one Stripe payment: the refund goes back on it once", () => {
+  const payments = [paid("deposit", 5000, "pi_full"), paid("instalment", 34500, "pi_full")];
+  const q = refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 100 * DAY));
+  assertEquals(q.lines, [{ payment_intent_id: "pi_full", amount_pence: 34500 }]);
+  assertEquals(refundQuote(payments, DEPARTS, "mad_monkey", NOW).lines, [{ payment_intent_id: "pi_full", amount_pence: 39500 }]);
+});
+
+Deno.test("a refund records what went back and who cancelled, and the desk shows it", async () => {
+  const store = freshStore();
+  const started = await startBooking(store, { slug: "loughborough", plan: "weekly", name: "Ava Brown", email: "ava@example.com", whatsapp: "07700900090" });
+  assert(started.ok && "bookingId" in started);
+  const ava = { bookingId: started.bookingId };
+  assert((await confirmDeposit(store, ava.bookingId, { paymentIntentId: "pi_ava_dep", customerId: "cus_ava", paymentMethodId: "pm_ava" }, { now: NOW })).ok);
+  const quotes = await refundQuotes(store, ava.bookingId, NOW);
+  assert(quotes.ok);
+  assertEquals(quotes.student.amount_pence, 0); // only the deposit's been paid
+  assertEquals(quotes.mad_monkey.amount_pence, DEPOSIT_PENCE);
+  const r = await refundBooking(store, ava.bookingId, "mad_monkey", NOW);
+  assertEquals(r, { ok: true, result: "£50.00" });
+  const b = (await store.bookingById(ava.bookingId))!;
+  assertEquals([b.status, b.refunded_pence, b.refund_reason], ["refunded", DEPOSIT_PENCE, "mad_monkey"]);
+  assertEquals((await deskBookings(store)).bookings[0]?.refunded_pence, DEPOSIT_PENCE);
+  assertEquals((await refundQuotes(store, ava.bookingId, NOW)).ok, false);
+  assertEquals((await refundBooking(store, ava.bookingId, "student", NOW)).ok, false);
+});
+
+Deno.test("the booked page never hands out the private token", async () => {
+  const store = freshStore();
+  const ava = await book(store, "Ava Green", "07700900091");
+  const page = await bookedPage(store, ava.bookingId, NOW);
+  assert(page.booking);
+  assert(!("token" in page.me!), "token must not be in the booked page");
+  assertEquals(page.me!.firstName, "Ava");
+});
+
+// Payments through the ALL IN site ---------------------------------------------
+
+import { keyMatches } from "./rail.ts";
+
+Deno.test("the relay only accepts the shared key, exactly", () => {
+  assert(keyMatches("s3cret-key", "s3cret-key"));
+  assert(keyMatches(" s3cret-key ", "s3cret-key"));
+  assert(!keyMatches("s3cret-kez", "s3cret-key"));
+  assert(!keyMatches(null, "s3cret-key"));
+  assert(!keyMatches("", ""));
+  assert(!keyMatches("s3cret", null));
 });

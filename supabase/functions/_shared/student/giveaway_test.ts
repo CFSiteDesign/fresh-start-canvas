@@ -173,3 +173,46 @@ Deno.test("the welcome WhatsApp carries both links", () => {
   assert(msg.includes("https://x/win/exeter/me?t=abc") && msg.includes("?r=JACK7F2"));
   assert(!msg.includes("—"));
 });
+
+Deno.test("sign-up: stamped with the uni from the link, +1 now, +5 to the mate who sent them; follow and story come later", async () => {
+  const store = freshStore();
+  store.data.unis.push({ id: "u3", name: "Loughborough University", short_name: "Loughborough", slug: "loughborough", giveaway_live: true, ...blankTrip() });
+  const jack = await enter(store, { slug: "exeter", first_name: "Jack", whatsapp: "07700900201" });
+  assert(jack.ok);
+  const jackRow = (await store.entrantBy("token", jack.token!))!;
+  assertEquals(jackRow.university_id, "u1");
+  // A mate on Jack's link at another uni belongs to their own uni; Jack (Exeter) still gets the +5.
+  const mia = await enter(store, { slug: "loughborough", first_name: "Mia", whatsapp: "07700900202", ref: jackRow.referral_code });
+  assert(mia.ok);
+  const miaRow = (await store.entrantBy("token", mia.token!))!;
+  assertEquals(miaRow.university_id, "u3");
+  const sources = (rows: { source: string; count: number }[]) => rows.map((r) => `${r.source}+${r.count}`).sort();
+  assertEquals(sources(await store.liveEntries(miaRow.id)), ["entered+1"]);
+  assertEquals(sources(await store.liveEntries(jackRow.id)), ["entered+1", "referral+5"]);
+  // Follow and story are added from their entries page, never at sign-up.
+  assert((await addInstagram(store, mia.token!, "mia.travels", true)).ok);
+  assert((await claimStory(store, mia.token!)).ok);
+  assertEquals(sources(await store.liveEntries(miaRow.id)), ["entered+1", "follow+1", "story+3"]);
+});
+
+Deno.test("the follow tick at sign-up: +1 straight away, with their handle", async () => {
+  const store = freshStore();
+  const noHandle = await enter(store, { slug: "exeter", first_name: "Ruby", whatsapp: "07700900301", follows: true });
+  assert(!noHandle.ok && "field" in noHandle && noHandle.field === "instagram");
+  const ruby = await enter(store, { slug: "exeter", first_name: "Ruby", whatsapp: "07700900301", follows: true, instagram: "@Ruby.Rose" });
+  assert(ruby.ok);
+  const row = (await store.entrantBy("token", ruby.token!))!;
+  assertEquals(row.instagram_handle, "ruby.rose");
+  assertEquals(row.declared_follow, true);
+  assertEquals(tally(await store.liveEntries(row.id)).standing, 2);
+  // Ticking again later never doubles it.
+  assert((await addInstagram(store, ruby.token!, "ruby.rose", true)).ok);
+  assertEquals(tally(await store.liveEntries(row.id)).follow, 1);
+  // Someone else can't claim the same account.
+  const copy = await enter(store, { slug: "exeter", first_name: "Max", whatsapp: "07700900302", follows: true, instagram: "ruby.rose" });
+  assert(!copy.ok && "field" in copy && copy.field === "instagram");
+  // Not ticked: no follow entry, and the Instagram box is ignored.
+  const leo = await enter(store, { slug: "exeter", first_name: "Leo", whatsapp: "07700900303", instagram: "leo" });
+  assert(leo.ok);
+  assertEquals(tally(await store.liveEntries((await store.entrantBy("token", leo.token!))!.id)).standing, 1);
+});

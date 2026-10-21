@@ -1,34 +1,29 @@
 # Taking bookings: the go-live checklist
 
 The trips (Exeter, Loughborough), the giveaways, the payment tracker and "pay extra" are built and live.
-Students can look, enter the giveaway and start a booking. **They can't pay until step 1 is done.**
+Students can look, enter the giveaway and start a booking. **They can pay once step 1 is done.**
 
-## 1. Stripe (blocks every payment)
+## 1. Payments (through the ALL IN site's Stripe)
 
-In Lovable → Project Settings → Secrets, add:
+Since 21 Oct 2026 the uni trip takes its money on the ALL IN booking site's Stripe, Mad Monkey's live account. There's no second Stripe account, no Stripe keys here and nothing for Dhany to set up. The trip stays separate from ALL IN trips: ALL IN only moves the money. Plan: `ALLIN-PAYMENTS-PLAN.md`.
 
-| Secret | What it is |
-| --- | --- |
-| `STRIPE_SECRET_KEY` | The Stripe API key. Use the **test** key first (`sk_test_...`). |
-| `STRIPE_WEBHOOK_SECRET` | The signing secret (`whsec_...`) of the webhook below. |
-| `TRIP_CRON_SECRET` | Any long random string. The daily instalment job and its schedule share it. |
-
-In Stripe → Developers → Webhooks, add an endpoint:
-
-- URL: `https://bwzobiacowdhcqinxdwh.supabase.co/functions/v1/trip-stripe-webhook`
-- Events: `checkout.session.completed`, `payment_intent.succeeded`, `payment_intent.payment_failed`
-
-Then ask Lovable to schedule the daily instalment job:
+1. **ALL IN Lovable project (MM SQUAD TRIPS):** apply `20261021090000_uni_trip_payments.sql`, deploy `uni-trip-pay` and redeploy `stripe-webhook`.
+2. **This project (ALL IN CONCIERGE):**
+   - apply `20261021100000_trip_refunds_via_allin.sql`
+   - deploy `trip`, `trip-admin`, `trip-charge` and the new `trip-payment-relay`
+   - delete the old `trip-stripe-webhook`
+3. **Shared key:** both sides use the key ambassador codes already share. That's `integration_keys` `allin_ambassador_code` here and `app_config` `uni_advisors_api_key` on ALL IN. If ambassador codes register as "live" on the desk, the key is in.
+4. **`TRIP_CRON_SECRET`:** add it in Lovable → Project Settings → Secrets (any long random string). Then ask Lovable to schedule the daily instalment job:
 
 > Schedule the `trip-charge` edge function to run once a day at 09:00 UTC with pg_cron, calling it with an `x-cron-secret` header whose value is the `TRIP_CRON_SECRET` secret, kept in Vault. Don't change anything else.
 
-## 2. Test with a Stripe test card (before any real money)
+## 2. Test with real money (the ALL IN Stripe is live, there's no test mode)
 
-1. Open `/trip/exeter`, book on the weekly plan, pay with card `4242 4242 4242 4242` (any future date, any CVC).
-2. Check the booked page: the progress bar, "£50 paid of £365", the plan.
-3. Press "Got extra? Pay more", pay £20 each way ("Get ahead" and "Lower my payments"), and check the plan changes.
-4. Check the booking on the desk (Uni trips → Bookings) and that Jack's My trip shows the commission.
-5. Refund the test booking on the desk.
+1. Open `/trip/exeter`, book on the weekly plan and pay the £50 deposit with a real card. A person does this, never Claude.
+2. Check the booked page (the progress bar, "£50 paid of £365", the plan) and that Ewan's booking email arrives.
+3. Optional: press "Got extra? Pay more" and pay £5 to check the plan changes.
+4. Check the booking on the desk (Uni trips → Bookings) and that the ambassador's My trip shows the commission.
+5. On the desk press Refund and choose **Mad Monkey cancelled**, which sends everything back. ("They cancelled" keeps the deposit, per the terms.) The money should reach the card in 5 to 10 days.
 
 ## 3. Booking alerts (so Ewan hears about every booking)
 
@@ -53,4 +48,4 @@ Posters carry a QR code that can't change. Point the site at its final address f
 
 ## 5. Go live
 
-Swap the test Stripe key and webhook secret for the live ones, make one real £50 booking yourself, and refund it from the desk.
+Once the step 2 test has gone through and been refunded, the trip is taking bookings. Share `/trip/<uni>` links.

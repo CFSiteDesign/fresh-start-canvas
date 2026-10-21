@@ -2,8 +2,9 @@
 // weekly price that leads everywhere, booking, the mates ladder, refunds and
 // the ambassador's commission. Ported from Ewan's demo (latest: Indonesia at
 // £395, per-trip hero badge, the weekly figure always exact). The `trip`,
-// `trip-admin`, `trip-stripe-webhook` and `trip-charge` functions run it on the
-// database; the local demo runs it in memory.
+// `trip-admin`, `trip-payment-relay` and `trip-charge` functions run it on the
+// database, with the money on the ALL IN site's Stripe (rail.ts); the local demo
+// runs it in memory.
 
 import { cleanShareCode, privateToken, shareCode, TOKEN_PATTERN } from "./codes.ts";
 import { daysUntil, finalBalanceDate } from "./dates.ts";
@@ -54,8 +55,14 @@ export type Booking = {
   stripe_payment_method_id: string | null;
   stripe_checkout_session_id: string | null;
   referred_by_booking_id: string | null;
+  /** What actually went back to their card when it was refunded. */
+  refunded_pence: number;
+  refund_reason: RefundReason | null;
   created_at: string;
 };
+
+/** "student": they cancelled, so the terms decide what comes back. "mad_monkey": we cancelled, so everything does. */
+export type RefundReason = "student" | "mad_monkey";
 
 export type Payment = {
   id: string;
@@ -85,7 +92,7 @@ export type Commission = {
 
 export type Advisor = { id: string; name: string; university_id: string | null; status: string };
 
-export type NewBooking = Omit<Booking, "id" | "created_at">;
+export type NewBooking = Omit<Booking, "id" | "created_at" | "refunded_pence" | "refund_reason"> & Partial<Pick<Booking, "refunded_pence" | "refund_reason">>;
 export type NewPayment = Omit<Payment, "id" | "created_at" | "attempts" | "last_error" | "stripe_payment_intent_id"> & { stripe_payment_intent_id?: string | null };
 export type NewCommission = Omit<Commission, "id" | "voided_at" | "paid_at">;
 
@@ -723,7 +730,8 @@ export async function bookedPage(store: TripStore, bookingId: string, now = new 
       can_pay_extra: b.status === "active" && money.owed >= MIN_EXTRA_PENCE,
     },
     trip: publicTrip(u),
-    me: { firstName: me?.first_name ?? "", lastName: me?.last_name ?? "", hasWhatsapp: !!me?.whatsapp, shareCode: me?.referral_code ?? "", token: me?.token ?? null },
+    // Never the private token: anyone holding the booking link would get their giveaway page. Booking saved it on their phone already.
+    me: { firstName: me?.first_name ?? "", lastName: me?.last_name ?? "", hasWhatsapp: !!me?.whatsapp, shareCode: me?.referral_code ?? "" },
     spot: paidAll.length,
     of: u.hard_cap_released ? u.hard_cap : u.soft_cap,
     mates,
@@ -846,6 +854,7 @@ export type DeskBooking = {
   status: ReturnType<typeof bookingStatus>;
   lastError: string | null;
   bookedAt: string;
+  refunded_pence: number;
 };
 
 export async function deskBookings(store: TripStore, universityId?: string) {
@@ -874,23 +883,70 @@ export async function deskBookings(store: TripStore, universityId?: string) {
         status: bookingStatus(b, payments, now),
         lastError: payments.find((x) => x.status === "late")?.last_error ?? null,
         bookedAt: b.deposit_paid_at!,
+        refunded_pence: b.refunded_pence ?? 0,
       };
     }),
   );
   return { bookings: rows.sort((a, b) => b.bookedAt.localeCompare(a.bookedAt)) };
 }
 
+// ---------------------------------------------------------------------------
+// Refunds: the same schedule as ALL IN (see /terms). The £50 deposit is kept;
+// payments towards the balance come back in full up to 60 days before departure,
+// half between 60 and 30 days, and none inside 30 days. If Mad Monkey cancels,
+// everything comes back.
+
+/** How much of the balance payments a student who cancels gets back, by days to go. */
+export function refundShare(daysToGo: number) {
+  return daysToGo >= 60 ? 1 : daysToGo >= 30 ? 0.5 : 0;
+}
+
+export type RefundLine = { payment_intent_id: string; amount_pence: number };
+export type RefundQuote = { reason: RefundReason; amount_pence: number; paid_pence: number; share: number; daysToGo: number; lines: RefundLine[] };
+
+/** What goes back to the card, one Stripe payment at a time. Pure: the desk shows it and the refund does it. */
+export function refundQuote(payments: Payment[], departure: Date, reason: RefundReason, now = new Date()): RefundQuote {
+  const daysToGo = daysUntil(departure, now);
+  const share = reason === "mad_monkey" ? 1 : refundShare(daysToGo);
+  const byIntent = new Map<string, number>();
+  let paid = 0;
+  for (const p of payments) {
+    if (!p.paid_at || p.status !== "paid") continue;
+    paid += p.amount_pence;
+    // The deposit only comes back when Mad Monkey cancels.
+    const back = p.kind === "deposit" && reason === "student" ? 0 : Math.floor(p.amount_pence * share);
+    if (back > 0 && p.stripe_payment_intent_id) byIntent.set(p.stripe_payment_intent_id, (byIntent.get(p.stripe_payment_intent_id) ?? 0) + back);
+  }
+  const lines = [...byIntent.entries()].map(([payment_intent_id, amount_pence]) => ({ payment_intent_id, amount_pence }));
+  return { reason, amount_pence: lines.reduce((s, l) => s + l.amount_pence, 0), paid_pence: paid, share, daysToGo, lines };
+}
+
+/** Both choices for the desk: the student cancelling, or Mad Monkey cancelling. */
+export async function refundQuotes(store: TripStore, bookingId: string, now = new Date()) {
+  const b = await store.bookingById(bookingId);
+  if (!b || b.status !== "active") return { ok: false as const, error: "Only an active booking can be refunded." };
+  const u = await store.tripUniById(b.university_id);
+  if (!u?.departure_date) return { ok: false as const, error: "That trip isn't set up." };
+  const payments = await store.paymentsFor(b.id);
+  const departure = departureOf({ departure_date: u.departure_date });
+  return { ok: true as const, student: refundQuote(payments, departure, "student", now), mad_monkey: refundQuote(payments, departure, "mad_monkey", now) };
+}
+
 /**
  * Refunds free the spot, and any ladder rung the refunded mate was holding up
- * drops with them. The ambassador's commission on it is voided. The money
- * itself is refunded in Stripe by Mad Monkey; this only records it.
+ * drops with them. The ambassador's commission on it is voided. On the desk the
+ * money goes back to the card first (trip-admin, through the ALL IN site's
+ * Stripe); this records it.
  */
-export async function refundBooking(store: TripStore, bookingId: string, now = new Date()): Promise<ActionResult> {
+export async function refundBooking(store: TripStore, bookingId: string, reason: RefundReason = "student", now = new Date()): Promise<ActionResult> {
   const b = await store.bookingById(bookingId);
   if (!b || b.status === "refunded") return { ok: false, error: "That booking is already refunded." };
+  const u = await store.tripUniById(b.university_id);
   const at = now.toISOString();
-  await store.updateBooking(b.id, { status: "refunded" });
-  for (const p of await store.paymentsFor(b.id)) if (!p.paid_at) await store.updatePayment(p.id, { status: "cancelled" });
+  const payments = await store.paymentsFor(b.id);
+  const quote = u?.departure_date ? refundQuote(payments, departureOf({ departure_date: u.departure_date }), reason, now) : null;
+  await store.updateBooking(b.id, { status: "refunded", refunded_pence: quote?.amount_pence ?? 0, refund_reason: reason });
+  for (const p of payments) if (!p.paid_at) await store.updatePayment(p.id, { status: "cancelled" });
   await store.voidCommission(b.id, at);
   const ref = await store.referralFor("trip", b.entrant_id);
   if (ref && ref.status === "confirmed") {
@@ -898,7 +954,7 @@ export async function refundBooking(store: TripStore, bookingId: string, now = n
     const referrerBooking = (await store.bookingsFor({ entrantId: ref.referrer_id, paidOnly: true })).find((x) => x.status === "active");
     if (referrerBooking) await recalcBooking(store, referrerBooking.id);
   }
-  return { ok: true };
+  return { ok: true, result: gbp(quote?.amount_pence ?? 0, { exact: true }) };
 }
 
 /** Who has brought the most mates at each uni. The top spot goes free. */

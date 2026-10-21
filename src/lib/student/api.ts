@@ -27,6 +27,8 @@ import type {
   deskBookings,
   deskLadders,
   deskCommissions,
+  refundQuotes,
+  RefundReason,
   TripPatch,
 } from "./shared";
 
@@ -119,7 +121,10 @@ export const tripDeskApi = {
   updateTrip: (id: string, patch: TripPatch) => tripDesk<ActionResult>("update_trip", { id, ...patch }),
   hardCap: (id: string) => tripDesk<ActionResult>("hard_cap", { id }),
   bookings: (university_id?: string) => tripDesk<Awaited<ReturnType<typeof deskBookings>>>("bookings", university_id ? { university_id } : {}),
-  refund: (booking_id: string) => tripDesk<ActionResult>("refund", { booking_id }),
+  /** What goes back to the card if the student cancelled (the terms) or Mad Monkey did (everything). */
+  refundQuote: (booking_id: string) => tripDesk<Awaited<ReturnType<typeof refundQuotes>>>("refund_quote", { booking_id }),
+  /** Sends the money back to the card through the ALL IN site's Stripe, then frees the spot. */
+  refund: (booking_id: string, reason: RefundReason) => tripDesk<ActionResult>("refund", { booking_id, reason }),
   ladders: () => tripDesk<Awaited<ReturnType<typeof deskLadders>>>("ladders"),
   commissions: () => tripDesk<Awaited<ReturnType<typeof deskCommissions>>>("commissions"),
 };
