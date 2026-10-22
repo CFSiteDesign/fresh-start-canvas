@@ -228,7 +228,7 @@ export class MemoryStore implements GiveawayDeskStore, TripStore {
     );
   }
   async insertBooking(b: NewBooking) {
-    const row: Booking = { ...b, id: id(), created_at: new Date().toISOString() };
+    const row: Booking = { refunded_pence: 0, refund_reason: null, ...b, id: id(), created_at: new Date().toISOString() };
     this.data.bookings.push(row);
     this.onChange();
     return row;

@@ -5,7 +5,7 @@ import { Btn, Empty, Headline, Icon, Labelled, Panel, PanelHeader, Pending, Segm
 import { shortDate } from "@/lib/desk";
 import { startTour } from "@/lib/tours";
 import { tripDeskApi } from "@/lib/student/api";
-import { DEPOSIT_PENCE, gbp, longDate, weeklyPrice, type DeskTrip, type TripPatch } from "@/lib/student/shared";
+import { DEPOSIT_PENCE, gbp, longDate, weeklyPrice, type DeskTrip, type RefundReason, type TripPatch } from "@/lib/student/shared";
 import { ukNumber } from "@/components/giveaway/common";
 
 type Tab = "trips" | "bookings" | "ladders" | "commission";
@@ -202,10 +202,13 @@ function Bookings() {
   const tripsQ = useTrips();
   const [uni, setUni] = useState("");
   const q = useQuery({ queryKey: ["tr-bookings", uni], queryFn: () => tripDeskApi.bookings(uni || undefined) });
+  const [refunding, setRefunding] = useState<string | null>(null);
   const refund = useMutation({
-    mutationFn: (id: string) => tripDeskApi.refund(id),
-    onSuccess: () => {
-      toast.success("Marked refunded. The spot's free and any ladder rung it held drops. Refund the money in Stripe.");
+    mutationFn: ({ id, reason }: { id: string; reason: RefundReason }) => tripDeskApi.refund(id, reason),
+    onSuccess: (r) => {
+      if (!r.ok) return toast.error(r.error ?? "The refund didn't go through.");
+      toast.success(r.result === gbp(0, { exact: true }) ? "Refunded. Nothing goes back under the terms; the spot's free." : `Refunded ${r.result} to their card. The spot's free and any ladder rung it held drops.`);
+      setRefunding(null);
       for (const k of ["tr-bookings", "tr-trips", "tr-ladders", "tr-commissions"]) void queryClient.invalidateQueries({ queryKey: [k] });
     },
     onError: (e) => toast.error(e.message),
@@ -233,17 +236,56 @@ function Bookings() {
                   {gbp(b.total_pence)}{b.discounts_pence ? ` − ${gbp(b.discounts_pence)}` : ""} · paid {gbp(b.paid_pence, { exact: b.paid_pence % 100 !== 0 })}
                   {b.next ? ` · next ${gbp(b.next.amount_pence, { exact: true })} on ${shortDate(b.next.due_date)}` : ""}
                   {b.whatsapp ? ` · ${ukNumber(b.whatsapp)}` : ""}
+                  {b.status === "Refunded" ? ` · ${gbp(b.refunded_pence, { exact: true })} refunded` : ""}
                 </div>
                 {b.status === "Behind" && b.lastError && <div className="text-[12px] text-danger truncate">{b.lastError}</div>}
               </div>
               <Tag tone={b.status === "Behind" ? "danger" : b.status === "Refunded" ? "neutral" : "success"}>{b.status}</Tag>
               {b.status !== "Refunded" && (
-                <Btn size="sm" variant="ghost" disabled={refund.isPending} onClick={() => confirm(`Mark ${b.name}'s booking refunded? It frees the spot. Refund the money itself in Stripe.`) && refund.mutate(b.id)}>Refund</Btn>
+                <Btn size="sm" variant="ghost" disabled={refund.isPending} onClick={() => setRefunding(refunding === b.id ? null : b.id)}>Refund</Btn>
+              )}
+              {refunding === b.id && (
+                <RefundChoice id={b.id} name={b.name} busy={refund.isPending} onPick={(reason) => refund.mutate({ id: b.id, reason })} onClose={() => setRefunding(null)} />
               )}
             </div>
           ))
         )}
       </Panel>
+    </div>
+  );
+}
+
+/** The two ways a booking ends, with exactly what goes back to the card for each. */
+function RefundChoice({ id, name, busy, onPick, onClose }: { id: string; name: string; busy: boolean; onPick: (reason: RefundReason) => void; onClose: () => void }) {
+  const q = useQuery({ queryKey: ["tr-refund-quote", id], queryFn: () => tripDeskApi.refundQuote(id) });
+  const d = q.data;
+  return (
+    <div className="basis-full mt-2 rounded-lg border border-line p-3 space-y-2.5">
+      {!d ? (
+        <Pending query={q}><SkeletonRows rows={2} /></Pending>
+      ) : !d.ok ? (
+        <div className="text-[12.5px] text-danger">{d.error}</div>
+      ) : (
+        <>
+          <div className="row flex-wrap gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] text-ink"><span className="font-medium">{name} cancelled</span>: {gbp(d.student.amount_pence, { exact: true })} back to their card</div>
+              <div className="text-[12px] text-muted">
+                {d.student.paid_pence <= DEPOSIT_PENCE ? "Deposit kept, and nothing's been paid towards the balance yet." : `Deposit kept. ${d.student.share === 1 ? "Their balance payments in full" : d.student.share === 0.5 ? "Half their balance payments" : "No balance payments"} at ${d.student.daysToGo} days before departure (the terms: full to 60 days, half to 30, then none).`}
+              </div>
+            </div>
+            <Btn size="sm" variant="danger" disabled={busy} onClick={() => onPick("student")}>{d.student.amount_pence ? `Refund ${gbp(d.student.amount_pence, { exact: true })}` : "Refund, nothing back"}</Btn>
+          </div>
+          <div className="row flex-wrap gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] text-ink"><span className="font-medium">Mad Monkey cancelled</span>: {gbp(d.mad_monkey.amount_pence, { exact: true })} back, everything they paid</div>
+              <div className="text-[12px] text-muted">Use this only if we called the trip off.</div>
+            </div>
+            <Btn size="sm" variant="danger" disabled={busy} onClick={() => onPick("mad_monkey")}>Refund {gbp(d.mad_monkey.amount_pence, { exact: true })}</Btn>
+          </div>
+          <div className="text-[12px] text-muted">The money goes back through Mad Monkey's Stripe, the spot frees up and the ambassador's commission is voided. <button type="button" className="underline" onClick={onClose}>Keep the booking</button></div>
+        </>
+      )}
     </div>
   );
 }

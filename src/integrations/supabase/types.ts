@@ -1308,6 +1308,8 @@ export type Database = {
           plan: string
           referred_by_booking_id: string | null
           referrer_discount_pence: number
+          refund_reason: string | null
+          refunded_pence: number
           status: string
           stripe_checkout_session_id: string | null
           stripe_customer_id: string | null
@@ -1324,6 +1326,8 @@ export type Database = {
           plan: string
           referred_by_booking_id?: string | null
           referrer_discount_pence?: number
+          refund_reason?: string | null
+          refunded_pence?: number
           status?: string
           stripe_checkout_session_id?: string | null
           stripe_customer_id?: string | null
@@ -1340,6 +1344,8 @@ export type Database = {
           plan?: string
           referred_by_booking_id?: string | null
           referrer_discount_pence?: number
+          refund_reason?: string | null
+          refunded_pence?: number
           status?: string
           stripe_checkout_session_id?: string | null
           stripe_customer_id?: string | null

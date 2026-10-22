@@ -41,7 +41,7 @@ verify_jwt = false
 verify_jwt = true
 
 # The uni trip's student pages (/trip/...): the trip, booking, checkout, the booked page, pay links.
-# No sign-in: every action is checked inside. Paying needs STRIPE_SECRET_KEY.
+# No sign-in: every action is checked inside. Paying goes through the ALL IN site's Stripe (shared key in integration_keys).
 [functions.trip]
 verify_jwt = false
 
@@ -49,9 +49,9 @@ verify_jwt = false
 [functions.trip-admin]
 verify_jwt = true
 
-# Stripe calls this when a uni trip payment clears or fails. Checked by Stripe's signature
-# (STRIPE_WEBHOOK_SECRET), not a sign-in.
-[functions.trip-stripe-webhook]
+# The ALL IN booking site calls this when a uni trip payment clears on its Stripe
+# (the uni trip takes its money there). Checked by the shared key in integration_keys.
+[functions.trip-payment-relay]
 verify_jwt = false
 
 # Daily job that charges uni trip instalments as they fall due. Called by pg_cron with

@@ -9,7 +9,6 @@ import { Ticker } from "@/components/mm/Giveaway";
 import { Ladder } from "@/components/mm/Ladder";
 import { ShareTools } from "@/components/mm/ShareTools";
 import { tripApi, type BookedData } from "@/lib/student/api";
-import { rememberMe } from "@/lib/student/local";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, extraProblem, gbp, itineraryFor, longDate, planExtra, rungFor, shortDate, type ExtraMode } from "@/lib/student/shared";
 
 type Search = { b?: string | undefined; paid?: string | undefined };
@@ -27,7 +26,7 @@ function BookedPage() {
   const { uni: slug } = Route.useParams();
   const { b, paid } = Route.useSearch();
   const navigate = useNavigate();
-  // Back from Stripe, the webhook may land a second or two after them: keep checking for half a minute.
+  // Back from Stripe, the payment's confirmation may land a second or two after them: keep checking for half a minute.
   const [since] = useState(() => Date.now());
   const q = useQuery({
     queryKey: ["mm-booked", b],
@@ -39,8 +38,7 @@ function BookedPage() {
 
   useEffect(() => {
     if (!b) void navigate({ to: "/trip/$uni", params: { uni: slug }, search: {}, replace: true });
-    if (data?.me?.token) rememberMe(data.me.token);
-  }, [b, data, slug, navigate]);
+  }, [b, slug, navigate]);
 
   if (!data?.booking) {
     const waiting = !!paid && Date.now() - since <= 30_000 && !q.isError;

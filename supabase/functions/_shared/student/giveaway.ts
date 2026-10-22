@@ -251,13 +251,23 @@ export async function uniPage(store: GiveawayStore, slug: string, ref?: string |
   };
 }
 
-export type EnterInput = { slug: string; first_name: string; whatsapp: string; ref?: string | null; src?: string | null; token?: string | null };
+export type EnterInput = {
+  slug: string;
+  first_name: string;
+  whatsapp: string;
+  ref?: string | null;
+  src?: string | null;
+  token?: string | null;
+  /** Ticked "I follow @madmonkeyhostels": +1 straight away, with their handle so the winner can be checked. */
+  follows?: boolean;
+  instagram?: string | null;
+};
 export type EnterContext = { ip?: string | null; userAgent?: string | null; now?: Date };
 export type EnterResult =
   // token is null when they were already on the list from a trip booking made on another phone.
   | { ok: true; token: string | null; slug: string }
   | { ok: false; already: true; slug: string }
-  | { ok: false; error: string; field?: "first_name" | "whatsapp" };
+  | { ok: false; error: string; field?: "first_name" | "whatsapp" | "instagram" };
 
 async function uniqueShareCode(store: GiveawayStore, firstName: string) {
   for (let i = 0; i < 20; i++) {
@@ -280,12 +290,19 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
   if (!firstName) return { ok: false, error: "Pop your first name in, so your mates know it's you.", field: "first_name" };
   const whatsapp = ukMobile(input.whatsapp ?? "");
   if (!whatsapp) return { ok: false, error: "That doesn't look like a UK mobile. Try 07700 900123.", field: "whatsapp" };
+  // The follow tick needs their handle: it's how we check the winner really follows.
+  const handle = input.follows ? cleanHandle(input.instagram ?? "") : null;
+  if (input.follows && !handle) return { ok: false, error: "Add your Instagram so we can check, like @yourname.", field: "instagram" };
 
   // One entry per number. We never hand back someone else's link for a typed-in
   // number: only to the phone that already holds it.
   const existing = await store.entrantBy("whatsapp", whatsapp);
   const mine = !!existing && !!input.token && input.token === existing.token;
   if (existing?.entered_at) return mine ? { ok: true, token: existing.token, slug: uni.slug } : { ok: false, already: true, slug: uni.slug };
+  if (handle) {
+    const clash = await store.entrantBy("instagram_handle", handle);
+    if (clash && clash.id !== existing?.id) return { ok: false, error: "That Instagram account is already in the giveaway.", field: "instagram" };
+  }
 
   const now = ctx.now ?? new Date();
   if (!isLoopback(ctx.ip)) {
@@ -308,8 +325,9 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
       ...(existing.referral_code ? {} : { referral_code: await uniqueShareCode(store, existing.first_name ?? firstName) }),
       ...(existing.referred_by || !referrer ? {} : { referred_by: referrer.id }),
       ...(existing.source && existing.source !== "trip" ? {} : { source: cleanSource(input.src) ?? existing.source }),
+      ...(handle ? { instagram_handle: handle, declared_follow: true } : {}),
     });
-    await creditEntry(store, existing.id, existing.referred_by ? null : referrer, now);
+    await creditEntry(store, existing.id, existing.referred_by ? null : referrer, now, !!handle);
     return { ok: true, token: mine ? existing.token : null, slug: uni.slug };
   }
 
@@ -321,8 +339,8 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
     email: null,
     email_normalised: null,
     whatsapp,
-    instagram_handle: null,
-    declared_follow: false,
+    instagram_handle: handle,
+    declared_follow: !!handle,
     follow_verified: false,
     whatsapp_consent: true, // part of the T&Cs; they can reply STOP any time
     over18: true, // confirmed by entering, per the T&Cs
@@ -335,14 +353,15 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
     user_agent: ctx.userAgent?.slice(0, 300) ?? null,
   });
   if (created === "taken") return { ok: false, already: true, slug: uni.slug };
-  await creditEntry(store, created.id, referrer, now);
+  await creditEntry(store, created.id, referrer, now, !!handle);
   return { ok: true, token: created.token, slug: uni.slug };
 }
 
-/** Their +1 for entering, and +5 to whoever sent them. */
-async function creditEntry(store: GiveawayStore, entrantId: string, referrer: Entrant | null, now: Date) {
+/** Their +1 for entering, +1 if they ticked the follow box, and +5 to whoever sent them. */
+async function creditEntry(store: GiveawayStore, entrantId: string, referrer: Entrant | null, now: Date, follows = false) {
   const period = periodOf(now);
   const rows: NewEntry[] = [{ entrant_id: entrantId, source: "entered", count: ENTRY_VALUES.entered, referral_id: null, ...period }];
+  if (follows) rows.push({ entrant_id: entrantId, source: "follow", count: ENTRY_VALUES.follow, referral_id: null, ...period });
   if (referrer) {
     const referral = await store.insertReferral({ kind: "giveaway", referrer_id: referrer.id, referee_id: entrantId, status: "confirmed", confirmed_at: now.toISOString() });
     rows.push({ entrant_id: referrer.id, source: "referral", count: ENTRY_VALUES.referral, referral_id: referral.id, ...period });

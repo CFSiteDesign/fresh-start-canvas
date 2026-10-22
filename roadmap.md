@@ -3,5 +3,6 @@
 - [x] Verify access restrictions, Gateway availability, passing tests, and preview compilation.
 - [x] Verify drafting and two-conversation reload restoration as a university ambassador (signed in as Ewan (Test), Oxford Brookes).
 - [x] Fix: a reply drafting when the ambassador left the page was lost — it now finishes and saves.
-- [ ] Apply supabase/migrations/20261019000000_lead_answers.sql, then redeploy the concierge edge function with the settings in supabase/config.toml. — blocked: the file is not in the workspace yet (on commit 0b9b4e5).
+- [x] Apply supabase/migrations/20261019000000_lead_answers.sql, then redeploy the concierge edge function with the settings in supabase/config.toml.
+- [x] Publish the portal (tour, Deep dives, new tabs) and share the link with the team.
 - [ ] Tell the user the new Ewan (Test) login password if they want to sign in as that ambassador themselves.

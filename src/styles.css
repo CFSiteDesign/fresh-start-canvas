@@ -195,6 +195,7 @@ html:has(.mm) { background: var(--color-mm-ink); color-scheme: dark; }
   .mm-field[aria-invalid="true"] { border-color: var(--color-mm-orange); }
   .mm-card .mm-field, .mm-on-bone .mm-field { background: var(--color-mm-paper); color: var(--color-mm-ink); border-color: var(--color-mm-ink); }
   .mm-on-bone .mm-field:focus { border-color: var(--color-mm-ink); box-shadow: 5px 5px 0 0 var(--color-mm-pink); }
+  .mm-on-bone .mm-field[aria-invalid="true"], .mm-card .mm-field[aria-invalid="true"] { border-color: var(--color-mm-orange); }
 
   .mm-check { appearance: none; width: 26px; height: 26px; flex-shrink: 0; border: 3px solid var(--color-mm-bone); display: grid; place-content: center; cursor: pointer; }
   .mm-check:checked { background: var(--color-mm-lime); border-color: var(--color-mm-lime); }

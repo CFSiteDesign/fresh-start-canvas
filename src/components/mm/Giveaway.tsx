@@ -102,7 +102,7 @@ export function TripCarousel() {
 const STACK = [
   { n: ENTRY_VALUES.entered, what: "Get in", how: "Your name and your WhatsApp. That's it.", bg: "bg-mm-lime" },
   { n: ENTRY_VALUES.referral, what: "Every mate", how: "Who gets in on your link. No limit.", bg: "bg-mm-pink" },
-  { n: ENTRY_VALUES.follow, what: "Follow us", how: "Add your Instagram after. We check the winner.", bg: "bg-mm-cyan" },
+  { n: ENTRY_VALUES.follow, what: "Follow us", how: "Tick the box when you enter. We check the winner.", bg: "bg-mm-cyan" },
   { n: ENTRY_VALUES.story, what: "Every week", how: "Share our post to your story.", bg: "bg-mm-lime" },
 ];
 

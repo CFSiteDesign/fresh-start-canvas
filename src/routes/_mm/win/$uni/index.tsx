@@ -67,6 +67,12 @@ function GiveawaySignup() {
             <span className="mm-bubble mb-2 shrink-0 bg-mm-pink text-sm">free, no catch</span>
           </div>
           <p className="mt-2 font-medium">Your first name and your WhatsApp. {name ? `${name} students only, one entry per person.` : "One entry per person."}</p>
+          {name && (
+            <p className="mt-1 text-sm font-semibold">
+              Not at {name}?{" "}
+              <Link to="/win" search={{}} className="underline underline-offset-2">Pick your uni</Link>
+            </p>
+          )}
           <SignupForm slug={slug} refCode={ref} src={src ?? touch?.src ?? null} ready={!!data?.uni} />
         </div>
       </section>
@@ -95,12 +101,14 @@ function GiveawaySignup() {
   );
 }
 
-/** Two boxes: first name and WhatsApp. That's the whole form. */
+/** Two boxes: first name and WhatsApp. Plus an optional follow tick that's +1 straight away. */
 function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: string | null; src: string | null; ready: boolean }) {
   const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [state, setState] = useState<{ error?: string; field?: "first_name" | "whatsapp"; notice?: string }>({});
+  const [follows, setFollows] = useState(false);
+  const [instagram, setInstagram] = useState("");
+  const [state, setState] = useState<{ error?: string; field?: "first_name" | "whatsapp" | "instagram"; notice?: string }>({});
   const [pending, setPending] = useState(false);
 
   const submit = async (e: FormEvent) => {
@@ -108,7 +116,7 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
     setPending(true);
     setState({});
     try {
-      const result = await studentApi.enter({ slug, first_name: firstName, whatsapp, ref: refCode, src, token: myToken() });
+      const result = await studentApi.enter({ slug, first_name: firstName, whatsapp, ref: refCode, src, token: myToken(), follows, instagram: follows ? instagram : null });
       if (result.ok && result.token) {
         rememberMe(result.token);
         await navigate({ to: "/win/$uni/me", params: { uni: result.slug }, search: {} });
@@ -153,6 +161,32 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
           className="mm-field mt-1.5 text-xl font-bold"
         />
       </label>
+      <label className="flex cursor-pointer items-start gap-3 font-medium">
+        <input type="checkbox" name="follow" className="mm-check mt-0.5" checked={follows} onChange={(e) => setFollows(e.target.checked)} />
+        <span>
+          I follow @madmonkeyhostels <span className="font-black">+1 entry</span>
+          <span className="block text-xs text-mm-ink/70">We check the winner.</span>
+        </span>
+      </label>
+      {follows && (
+        <label className="block">
+          <span className="mm-eyebrow">Your Instagram</span>
+          <span className="mt-1.5 flex">
+            <span className="grid place-content-center border-3 border-r-0 border-mm-ink bg-mm-paper px-3 font-black">@</span>
+            <input
+              name="instagram"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="yourhandle"
+              value={instagram}
+              onChange={(e) => setInstagram(e.target.value)}
+              aria-invalid={state.field === "instagram"}
+              className="mm-field text-lg font-bold"
+            />
+          </span>
+        </label>
+      )}
       {state.error && <p role="alert" className="inline-block bg-mm-orange px-2 py-1 text-sm font-bold text-mm-ink">{state.error}</p>}
       {state.notice && <p role="status" className="border-3 border-mm-ink bg-mm-lime p-3 font-bold text-mm-ink">{state.notice}</p>}
 

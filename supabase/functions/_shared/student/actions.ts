@@ -27,12 +27,14 @@ import {
   deskLadders,
   deskTrips,
   refundBooking,
+  refundQuotes,
   startBooking,
   toggleHardCap,
   tripHome,
   tripPage,
   tripTeaser,
   updateTripSettings,
+  type RefundReason,
   type TripPatch,
   type TripStore,
 } from "./trip.ts";
@@ -62,6 +64,8 @@ export async function publicAction(store: TripStore, action: string, body: Body,
           ref: optStr(body["ref"]) ?? null,
           src: optStr(body["src"]) ?? null,
           token: optStr(body["token"]) ?? null,
+          follows: body["follows"] === true,
+          instagram: optStr(body["instagram"]) ?? null,
         },
         ctx,
       );
@@ -105,6 +109,9 @@ export async function tripPublicAction(store: TripStore, action: string, body: B
   }
 }
 
+/** Who cancelled: anything but "mad_monkey" is the student, so the terms apply. */
+export const refundReason = (v: unknown): RefundReason => (v === "mad_monkey" ? "mad_monkey" : "student");
+
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
 /** The desk's Uni trips page: team only, checked before this is called. */
@@ -125,8 +132,11 @@ export async function tripDeskAction(store: TripStore, action: string, body: Bod
       return toggleHardCap(store, str(body["id"]));
     case "bookings":
       return deskBookings(store, optStr(body["university_id"]));
+    case "refund_quote":
+      return refundQuotes(store, str(body["booking_id"]));
     case "refund":
-      return refundBooking(store, str(body["booking_id"]));
+      // On the live desk trip-admin sends the money back first; here (and in the demo) it's recorded.
+      return refundBooking(store, str(body["booking_id"]), refundReason(body["reason"]));
     case "ladders":
       return deskLadders(store);
     case "commissions":

@@ -31,10 +31,13 @@ export type BookingAlert = {
 /** The email: a subject and plain text. Pure, so it's tested. */
 export function bookingAlertEmail(b: BookingAlert): { subject: string; text: string } {
   const left = Math.max(0, b.of - b.spot);
+  // Two deposits can race for the last spot. Stripe has already taken the money, so it stands; Ewan decides.
+  const over = b.spot > b.of;
   return {
-    subject: `New booking: ${b.who}, ${b.uni} ${b.destination} (spot ${b.spot} of ${b.of})`,
+    subject: `${over ? "Over the cap! " : ""}New booking: ${b.who}, ${b.uni} ${b.destination} (spot ${b.spot} of ${b.of})`,
     text: [
       `${b.who} has booked the ${b.uni} trip to ${b.destination}.`,
+      ...(over ? ["", `This booking takes the trip past its ${b.of} spots. Release the extra spots on the desk, or refund it there.`] : []),
       "",
       `Trip: ${b.uni}, ${b.destination}${b.departs ? `, departs ${b.departs}` : ""}`,
       `Plan: ${b.plan}, ${gbp(b.totalPence)} in total`,

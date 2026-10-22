@@ -45,7 +45,7 @@ async function answer(run: () => Promise<unknown>) {
   }
 }
 
-/** Stands in for Stripe: paying confirms straight away, as the webhook would. */
+/** Stands in for Stripe: paying confirms straight away, as the payment relay would. */
 async function demoPay(store: MemoryStore, action: string, body: Record<string, unknown>) {
   const b = await store.bookingById(String(body["booking_id"] ?? ""));
   if (!b) return { error: "That booking isn't on record." };
@@ -62,7 +62,7 @@ async function demoPay(store: MemoryStore, action: string, body: Record<string, 
     const r = await applyExtra(store, b.id, Number(body["amount_pence"]), body["mode"] === "lower" ? "lower" : "ahead", `pi_demo_extra_${Date.now()}`);
     return r.ok ? { url } : { error: r.error };
   }
-  const due = (await store.paymentsFor(b.id)).filter((p) => !p.paid_at && (p.status === "late" || new Date(p.due_date) <= new Date()));
+  const due = (await store.paymentsFor(b.id)).filter((p) => !p.paid_at && p.status !== "cancelled" && (p.status === "late" || new Date(p.due_date) <= new Date()));
   if (!due.length) return { nothing: true };
   await markPaid(store, due.map((p) => p.id), "pi_demo_due");
   return { url };
