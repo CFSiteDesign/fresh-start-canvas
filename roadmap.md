@@ -6,4 +6,5 @@
 - [x] Apply supabase/migrations/20261019000000_lead_answers.sql, then redeploy the concierge edge function with the settings in supabase/config.toml.
 - [x] Publish the portal (tour, Deep dives, new tabs) and share the link with the team.
 - [x] Pull and publish commit db85014 (desk Scoreboard page at /scoreboard); frontend only.
+- [x] Pull and publish commit bc05772 (League tab shows medals only once someone has scored); frontend only.
 - [ ] Tell the user the new Ewan (Test) login password if they want to sign in as that ambassador themselves.
