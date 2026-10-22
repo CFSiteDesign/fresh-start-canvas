@@ -9,12 +9,17 @@ export type Spots = {
   /** Spots drawn on the board: the soft cap, or the hard cap once released. */
   tiles: number;
   booked: number;
+  /** Spots sold to students (paid deposits), without the places held for the ambassador. */
+  sold: number;
   fraction: number;
   released: boolean;
   tone: Tone;
 };
 
 /** Green to yellow to orange as it drains. */
+/** The trip ambassador travels free once this many spots are sold to students. */
+export const AMBASSADOR_FREE_AT = 10;
+
 export function toneFor(fraction: number): Tone {
   return fraction > 0.5 ? "green" : fraction > 0.2 ? "yellow" : "orange";
 }
@@ -27,5 +32,5 @@ export function spotsState(u: { soft_cap: number; hard_cap: number; hard_cap_rel
   const tiles = u.hard_cap_released ? u.hard_cap : u.soft_cap;
   const remaining = Math.max(0, tiles - booked);
   const fraction = capacity > 0 ? Math.min(1, remaining / capacity) : 0;
-  return { remaining, capacity, tiles, booked: Math.min(booked, tiles), fraction, released: u.hard_cap_released, tone: toneFor(fraction) };
+  return { remaining, capacity, tiles, booked: Math.min(booked, tiles), sold: paid, fraction, released: u.hard_cap_released, tone: toneFor(fraction) };
 }

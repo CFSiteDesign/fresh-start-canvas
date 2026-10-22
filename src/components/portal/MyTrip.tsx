@@ -17,6 +17,7 @@ import { useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
 import { tripApi } from "@/lib/student/api";
 import {
+  AMBASSADOR_FREE_AT,
   COMMISSION_USD,
   DEPOSIT_PENCE,
   FRIEND_DISCOUNT_PENCE,
@@ -187,6 +188,33 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
           )}
         </div>
       </Panel>
+
+      {(demo || isTripAmbassador) && (
+        <Panel>
+          <PanelHeader
+            title="Your free trip"
+            tip={`Sell ${AMBASSADOR_FREE_AT} spots to students (a £50 deposit each) and you go completely free.`}
+          />
+          <div className="p-4 space-y-2">
+            <div className="h-2.5 rounded-full bg-surface-2 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-success transition-all"
+                style={{ width: `${Math.min(100, (spots.sold / AMBASSADOR_FREE_AT) * 100)}%` }}
+              />
+            </div>
+            <div className="text-[14px] text-ink">
+              {spots.sold >= AMBASSADOR_FREE_AT ? (
+                <span className="font-semibold">You&apos;re going free 🎉 {spots.sold} spots sold.</span>
+              ) : (
+                <>
+                  <span className="font-semibold tabular-nums">{spots.sold} of {AMBASSADOR_FREE_AT}</span> spots sold.{" "}
+                  {AMBASSADOR_FREE_AT - spots.sold} more and you go free.
+                </>
+              )}
+            </div>
+          </div>
+        </Panel>
+      )}
 
       <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-5 items-start">
         <div className="space-y-5">
