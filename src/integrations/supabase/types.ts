@@ -1504,6 +1504,7 @@ export type Database = {
           name: string
           notes: string | null
           price_pence: number | null
+          reserved_spots: number
           return_date: string | null
           route: string | null
           short_name: string | null
@@ -1533,6 +1534,7 @@ export type Database = {
           name: string
           notes?: string | null
           price_pence?: number | null
+          reserved_spots?: number
           return_date?: string | null
           route?: string | null
           short_name?: string | null
@@ -1562,6 +1564,7 @@ export type Database = {
           name?: string
           notes?: string | null
           price_pence?: number | null
+          reserved_spots?: number
           return_date?: string | null
           route?: string | null
           short_name?: string | null
