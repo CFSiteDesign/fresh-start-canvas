@@ -68,6 +68,8 @@ export function portalSteps({ firstName, code, preview, base = "/portal" }: { fi
     { route: page("/trip"), target: tab("/trip"), placement: "bottom", title: "My trip", body: "Your uni's trip: the dates, the price, how many spots are left, and the link that books students on it." },
     { route: page("/giveaway"), target: tab("/giveaway"), placement: "bottom", title: "Giveaway", body: "Your uni's giveaway link, a QR code for every poster spot, and who has signed up through it. Every sign-up is someone to talk to about the trip." },
 
+    { route: page("/league"), target: tab("/league"), placement: "bottom", title: "League", body: "How every ambassador is doing: who's first, second and third, with sign-ups and trip deposits. Score is your giveaway sign-ups this month plus 10 for every trip deposit paid. Nothing motivates like seeing the table." },
+
     // Marketing and content.
     { route: page("/marketing"), target: ['[data-tour="guide-pdf"]', tab("/marketing")], placement: "bottom", title: "Marketing", body: "The ambassador guide PDF and ready-made posts and messages. Copy, paste, post." },
     { route: page("/ideas"), target: ['[data-tour="ideas-views"]', tab("/ideas")], placement: "bottom", title: "Content ideas", body: <>Ideas for TikTok and Instagram, with hooks to open on. <b className="text-ink">Story studio</b> makes the picture for you, and <b className="text-ink">This week</b> is a posting plan that changes every Monday. Post in portrait.</> },

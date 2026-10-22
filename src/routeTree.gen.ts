@@ -34,6 +34,7 @@ import { Route as DemoIndexRouteImport } from './routes/demo/index'
 import { Route as DemoGiveawayRouteImport } from './routes/demo/giveaway'
 import { Route as DemoIdeasRouteImport } from './routes/demo/ideas'
 import { Route as DemoLeadsRouteImport } from './routes/demo/leads'
+import { Route as DemoLeagueRouteImport } from './routes/demo/league'
 import { Route as DemoLinkRouteImport } from './routes/demo/link'
 import { Route as DemoMarketingRouteImport } from './routes/demo/marketing'
 import { Route as DemoSellRouteImport } from './routes/demo/sell'
@@ -42,6 +43,7 @@ import { Route as PortalIndexRouteImport } from './routes/portal/index'
 import { Route as PortalGiveawayRouteImport } from './routes/portal/giveaway'
 import { Route as PortalIdeasRouteImport } from './routes/portal/ideas'
 import { Route as PortalLeadsRouteImport } from './routes/portal/leads'
+import { Route as PortalLeagueRouteImport } from './routes/portal/league'
 import { Route as PortalLinkRouteImport } from './routes/portal/link'
 import { Route as PortalMarketingRouteImport } from './routes/portal/marketing'
 import { Route as PortalQuestionsRouteImport } from './routes/portal/questions'
@@ -181,6 +183,11 @@ const DemoLeadsRoute = DemoLeadsRouteImport.update({
   path: '/leads',
   getParentRoute: () => DemoRoute,
 } as any)
+const DemoLeagueRoute = DemoLeagueRouteImport.update({
+  id: '/league',
+  path: '/league',
+  getParentRoute: () => DemoRoute,
+} as any)
 const DemoLinkRoute = DemoLinkRouteImport.update({
   id: '/link',
   path: '/link',
@@ -219,6 +226,11 @@ const PortalIdeasRoute = PortalIdeasRouteImport.update({
 const PortalLeadsRoute = PortalLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
+  getParentRoute: () => PortalRoute,
+} as any)
+const PortalLeagueRoute = PortalLeagueRouteImport.update({
+  id: '/league',
+  path: '/league',
   getParentRoute: () => PortalRoute,
 } as any)
 const PortalLinkRoute = PortalLinkRouteImport.update({
@@ -320,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/demo/giveaway': typeof DemoGiveawayRoute
   '/demo/ideas': typeof DemoIdeasRoute
   '/demo/leads': typeof DemoLeadsRoute
+  '/demo/league': typeof DemoLeagueRoute
   '/demo/link': typeof DemoLinkRoute
   '/demo/marketing': typeof DemoMarketingRoute
   '/demo/sell': typeof DemoSellRoute
@@ -327,6 +340,7 @@ export interface FileRoutesByFullPath {
   '/portal/giveaway': typeof PortalGiveawayRoute
   '/portal/ideas': typeof PortalIdeasRoute
   '/portal/leads': typeof PortalLeadsRoute
+  '/portal/league': typeof PortalLeagueRoute
   '/portal/link': typeof PortalLinkRoute
   '/portal/marketing': typeof PortalMarketingRoute
   '/portal/questions': typeof PortalQuestionsRouteWithChildren
@@ -366,6 +380,7 @@ export interface FileRoutesByTo {
   '/demo/giveaway': typeof DemoGiveawayRoute
   '/demo/ideas': typeof DemoIdeasRoute
   '/demo/leads': typeof DemoLeadsRoute
+  '/demo/league': typeof DemoLeagueRoute
   '/demo/link': typeof DemoLinkRoute
   '/demo/marketing': typeof DemoMarketingRoute
   '/demo/sell': typeof DemoSellRoute
@@ -373,6 +388,7 @@ export interface FileRoutesByTo {
   '/portal/giveaway': typeof PortalGiveawayRoute
   '/portal/ideas': typeof PortalIdeasRoute
   '/portal/leads': typeof PortalLeadsRoute
+  '/portal/league': typeof PortalLeagueRoute
   '/portal/link': typeof PortalLinkRoute
   '/portal/marketing': typeof PortalMarketingRoute
   '/portal/sell': typeof PortalSellRoute
@@ -415,6 +431,7 @@ export interface FileRoutesById {
   '/demo/giveaway': typeof DemoGiveawayRoute
   '/demo/ideas': typeof DemoIdeasRoute
   '/demo/leads': typeof DemoLeadsRoute
+  '/demo/league': typeof DemoLeagueRoute
   '/demo/link': typeof DemoLinkRoute
   '/demo/marketing': typeof DemoMarketingRoute
   '/demo/sell': typeof DemoSellRoute
@@ -422,6 +439,7 @@ export interface FileRoutesById {
   '/portal/giveaway': typeof PortalGiveawayRoute
   '/portal/ideas': typeof PortalIdeasRoute
   '/portal/leads': typeof PortalLeadsRoute
+  '/portal/league': typeof PortalLeagueRoute
   '/portal/link': typeof PortalLinkRoute
   '/portal/marketing': typeof PortalMarketingRoute
   '/portal/questions': typeof PortalQuestionsRouteWithChildren
@@ -466,6 +484,7 @@ export interface FileRouteTypes {
     | '/demo/giveaway'
     | '/demo/ideas'
     | '/demo/leads'
+    | '/demo/league'
     | '/demo/link'
     | '/demo/marketing'
     | '/demo/sell'
@@ -473,6 +492,7 @@ export interface FileRouteTypes {
     | '/portal/giveaway'
     | '/portal/ideas'
     | '/portal/leads'
+    | '/portal/league'
     | '/portal/link'
     | '/portal/marketing'
     | '/portal/questions'
@@ -512,6 +532,7 @@ export interface FileRouteTypes {
     | '/demo/giveaway'
     | '/demo/ideas'
     | '/demo/leads'
+    | '/demo/league'
     | '/demo/link'
     | '/demo/marketing'
     | '/demo/sell'
@@ -519,6 +540,7 @@ export interface FileRouteTypes {
     | '/portal/giveaway'
     | '/portal/ideas'
     | '/portal/leads'
+    | '/portal/league'
     | '/portal/link'
     | '/portal/marketing'
     | '/portal/sell'
@@ -560,6 +582,7 @@ export interface FileRouteTypes {
     | '/demo/giveaway'
     | '/demo/ideas'
     | '/demo/leads'
+    | '/demo/league'
     | '/demo/link'
     | '/demo/marketing'
     | '/demo/sell'
@@ -567,6 +590,7 @@ export interface FileRouteTypes {
     | '/portal/giveaway'
     | '/portal/ideas'
     | '/portal/leads'
+    | '/portal/league'
     | '/portal/link'
     | '/portal/marketing'
     | '/portal/questions'
@@ -774,6 +798,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoLeadsRouteImport
       parentRoute: typeof DemoRoute
     }
+    '/demo/league': {
+      id: '/demo/league'
+      path: '/league'
+      fullPath: '/demo/league'
+      preLoaderRoute: typeof DemoLeagueRouteImport
+      parentRoute: typeof DemoRoute
+    }
     '/demo/link': {
       id: '/demo/link'
       path: '/link'
@@ -828,6 +859,13 @@ declare module '@tanstack/react-router' {
       path: '/leads'
       fullPath: '/portal/leads'
       preLoaderRoute: typeof PortalLeadsRouteImport
+      parentRoute: typeof PortalRoute
+    }
+    '/portal/league': {
+      id: '/portal/league'
+      path: '/league'
+      fullPath: '/portal/league'
+      preLoaderRoute: typeof PortalLeagueRouteImport
       parentRoute: typeof PortalRoute
     }
     '/portal/link': {
@@ -1002,6 +1040,7 @@ interface DemoRouteChildren {
   DemoGiveawayRoute: typeof DemoGiveawayRoute
   DemoIdeasRoute: typeof DemoIdeasRoute
   DemoLeadsRoute: typeof DemoLeadsRoute
+  DemoLeagueRoute: typeof DemoLeagueRoute
   DemoLinkRoute: typeof DemoLinkRoute
   DemoMarketingRoute: typeof DemoMarketingRoute
   DemoSellRoute: typeof DemoSellRoute
@@ -1013,6 +1052,7 @@ const DemoRouteChildren: DemoRouteChildren = {
   DemoGiveawayRoute: DemoGiveawayRoute,
   DemoIdeasRoute: DemoIdeasRoute,
   DemoLeadsRoute: DemoLeadsRoute,
+  DemoLeagueRoute: DemoLeagueRoute,
   DemoLinkRoute: DemoLinkRoute,
   DemoMarketingRoute: DemoMarketingRoute,
   DemoSellRoute: DemoSellRoute,
@@ -1040,6 +1080,7 @@ interface PortalRouteChildren {
   PortalGiveawayRoute: typeof PortalGiveawayRoute
   PortalIdeasRoute: typeof PortalIdeasRoute
   PortalLeadsRoute: typeof PortalLeadsRoute
+  PortalLeagueRoute: typeof PortalLeagueRoute
   PortalLinkRoute: typeof PortalLinkRoute
   PortalMarketingRoute: typeof PortalMarketingRoute
   PortalQuestionsRoute: typeof PortalQuestionsRouteWithChildren
@@ -1052,6 +1093,7 @@ const PortalRouteChildren: PortalRouteChildren = {
   PortalGiveawayRoute: PortalGiveawayRoute,
   PortalIdeasRoute: PortalIdeasRoute,
   PortalLeadsRoute: PortalLeadsRoute,
+  PortalLeagueRoute: PortalLeagueRoute,
   PortalLinkRoute: PortalLinkRoute,
   PortalMarketingRoute: PortalMarketingRoute,
   PortalQuestionsRoute: PortalQuestionsRouteWithChildren,
