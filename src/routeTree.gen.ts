@@ -24,6 +24,7 @@ import { Route as DeskGiveawayRouteImport } from './routes/_desk/giveaway'
 import { Route as DeskLeadsRouteImport } from './routes/_desk/leads'
 import { Route as DeskProspectsRouteImport } from './routes/_desk/prospects'
 import { Route as DeskQueueRouteImport } from './routes/_desk/queue'
+import { Route as DeskScoreboardRouteImport } from './routes/_desk/scoreboard'
 import { Route as DeskSettingsRouteImport } from './routes/_desk/settings'
 import { Route as DeskTripsRouteImport } from './routes/_desk/trips'
 import { Route as DeskUniversitiesRouteImport } from './routes/_desk/universities'
@@ -128,6 +129,11 @@ const DeskProspectsRoute = DeskProspectsRouteImport.update({
 const DeskQueueRoute = DeskQueueRouteImport.update({
   id: '/queue',
   path: '/queue',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskScoreboardRoute = DeskScoreboardRouteImport.update({
+  id: '/scoreboard',
+  path: '/scoreboard',
   getParentRoute: () => DeskRoute,
 } as any)
 const DeskSettingsRoute = DeskSettingsRouteImport.update({
@@ -305,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/leads': typeof DeskLeadsRoute
   '/prospects': typeof DeskProspectsRoute
   '/queue': typeof DeskQueueRoute
+  '/scoreboard': typeof DeskScoreboardRoute
   '/settings': typeof DeskSettingsRoute
   '/trips': typeof DeskTripsRoute
   '/universities': typeof DeskUniversitiesRoute
@@ -350,6 +357,7 @@ export interface FileRoutesByTo {
   '/leads': typeof DeskLeadsRoute
   '/prospects': typeof DeskProspectsRoute
   '/queue': typeof DeskQueueRoute
+  '/scoreboard': typeof DeskScoreboardRoute
   '/settings': typeof DeskSettingsRoute
   '/trips': typeof DeskTripsRoute
   '/universities': typeof DeskUniversitiesRoute
@@ -398,6 +406,7 @@ export interface FileRoutesById {
   '/_desk/leads': typeof DeskLeadsRoute
   '/_desk/prospects': typeof DeskProspectsRoute
   '/_desk/queue': typeof DeskQueueRoute
+  '/_desk/scoreboard': typeof DeskScoreboardRoute
   '/_desk/settings': typeof DeskSettingsRoute
   '/_desk/trips': typeof DeskTripsRoute
   '/_desk/universities': typeof DeskUniversitiesRoute
@@ -448,6 +457,7 @@ export interface FileRouteTypes {
     | '/leads'
     | '/prospects'
     | '/queue'
+    | '/scoreboard'
     | '/settings'
     | '/trips'
     | '/universities'
@@ -493,6 +503,7 @@ export interface FileRouteTypes {
     | '/leads'
     | '/prospects'
     | '/queue'
+    | '/scoreboard'
     | '/settings'
     | '/trips'
     | '/universities'
@@ -540,6 +551,7 @@ export interface FileRouteTypes {
     | '/_desk/leads'
     | '/_desk/prospects'
     | '/_desk/queue'
+    | '/_desk/scoreboard'
     | '/_desk/settings'
     | '/_desk/trips'
     | '/_desk/universities'
@@ -690,6 +702,13 @@ declare module '@tanstack/react-router' {
       path: '/queue'
       fullPath: '/queue'
       preLoaderRoute: typeof DeskQueueRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/_desk/scoreboard': {
+      id: '/_desk/scoreboard'
+      path: '/scoreboard'
+      fullPath: '/scoreboard'
+      preLoaderRoute: typeof DeskScoreboardRouteImport
       parentRoute: typeof DeskRoute
     }
     '/_desk/settings': {
@@ -928,6 +947,7 @@ interface DeskRouteChildren {
   DeskLeadsRoute: typeof DeskLeadsRoute
   DeskProspectsRoute: typeof DeskProspectsRoute
   DeskQueueRoute: typeof DeskQueueRoute
+  DeskScoreboardRoute: typeof DeskScoreboardRoute
   DeskSettingsRoute: typeof DeskSettingsRoute
   DeskTripsRoute: typeof DeskTripsRoute
   DeskUniversitiesRoute: typeof DeskUniversitiesRoute
@@ -944,6 +964,7 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskLeadsRoute: DeskLeadsRoute,
   DeskProspectsRoute: DeskProspectsRoute,
   DeskQueueRoute: DeskQueueRoute,
+  DeskScoreboardRoute: DeskScoreboardRoute,
   DeskSettingsRoute: DeskSettingsRoute,
   DeskTripsRoute: DeskTripsRoute,
   DeskUniversitiesRoute: DeskUniversitiesRoute,
@@ -1054,13 +1075,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
