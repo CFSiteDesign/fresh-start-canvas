@@ -1496,7 +1496,6 @@ export type Database = {
           giveaway_live: boolean
           hard_cap: number
           hard_cap_released: boolean
-          reserved_spots: number
           hashtags: string[]
           id: string
           ig_handles: string[]
@@ -1526,7 +1525,6 @@ export type Database = {
           giveaway_live?: boolean
           hard_cap?: number
           hard_cap_released?: boolean
-          reserved_spots?: number
           hashtags?: string[]
           id?: string
           ig_handles?: string[]
@@ -1556,7 +1554,6 @@ export type Database = {
           giveaway_live?: boolean
           hard_cap?: number
           hard_cap_released?: boolean
-          reserved_spots?: number
           hashtags?: string[]
           id?: string
           ig_handles?: string[]
