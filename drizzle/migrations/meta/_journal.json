@@ -134,6 +134,13 @@
       "when": 1792655722860,
       "tag": "0018_reserved_spots",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792688141795,
+      "tag": "0019_ambassador_league",
+      "breakpoints": true
     }
   ]
 }
