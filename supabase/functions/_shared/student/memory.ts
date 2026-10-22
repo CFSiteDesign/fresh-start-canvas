@@ -98,6 +98,15 @@ export class MemoryStore implements GiveawayDeskStore, TripStore {
     this.onChange();
     return row;
   }
+  async uniSignups(month: string) {
+    const counts = new Map<string, number>();
+    for (const e of this.data.entries) {
+      if (e.source !== "entered" || e.draw_month !== month || e.voided_at) continue;
+      const id = this.data.entrants.find((p) => p.id === e.entrant_id)?.university_id;
+      if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return [...counts.entries()].map(([university_id, signups]) => ({ university_id, signups }));
+  }
   async referralLeaders(universityId: string, term: string, limit: number) {
     const atUni = new Set(this.data.entrants.filter((e) => e.university_id === universityId).map((e) => e.id));
     const counts = new Map<string, { mates: number; first: string }>();

@@ -12,6 +12,7 @@ import type {
   EnterInput,
   EnterResult,
   home,
+  standings,
   mePage,
   uniPage,
   deskEntrant,
@@ -65,12 +66,14 @@ async function desk<T>(action: string, body: Body = {}, fn: Fn = "giveaway-admin
 }
 
 export type HomeData = Awaited<ReturnType<typeof home>>;
+export type StandingsData = Awaited<ReturnType<typeof standings>>;
 export type UniData = Awaited<ReturnType<typeof uniPage>>;
 export type MeData = Awaited<ReturnType<typeof mePage>> & { teaser?: Awaited<ReturnType<typeof tripTeaser>> };
 export type EntrantDetail = Awaited<ReturnType<typeof deskEntrant>>;
 
 export const studentApi = {
   home: () => invoke<HomeData>("giveaway", "home"),
+  standings: () => invoke<StandingsData>("giveaway", "standings"),
   uni: (slug: string, ref: string | null, token: string | null) => invoke<UniData>("giveaway", "uni", { slug, ref, token }),
   enter: (input: EnterInput) => invoke<EnterResult>("giveaway", "enter", input),
   me: (token: string) => invoke<MeData>("giveaway", "me", { token }),

@@ -71,6 +71,21 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
     return rows.map((r) => ({ entrant_id: r.entrant_id, mates: Number(r.mates) }));
   }
 
+  async uniSignups(month: string) {
+    const counts = new Map<string, number>();
+    for (let from = 0; ; from += PAGE) {
+      const rows = must<{ entrants: { university_id: string | null } | null }[]>(
+        await this.db.from("entries").select("entrants!inner(university_id)").eq("source", "entered").eq("draw_month", month).is("voided_at", null).order("id").range(from, from + PAGE - 1),
+      );
+      for (const r of rows) {
+        const id = r.entrants?.university_id;
+        if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+      if (rows.length < PAGE) break;
+    }
+    return [...counts.entries()].map(([university_id, signups]) => ({ university_id, signups }));
+  }
+
   async drawPool(universityId: string | null, enteredBy: Date) {
     const out: (Entrant & { entries: Entry[] })[] = [];
     for (let from = 0; ; from += PAGE) {

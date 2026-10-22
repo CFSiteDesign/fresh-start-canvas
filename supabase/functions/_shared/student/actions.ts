@@ -18,7 +18,7 @@ import {
   voidReferral,
   type GiveawayDeskStore,
 } from "./desk.ts";
-import { addInstagram, claimStory, enter, home, mePage, uniPage, type EnterContext } from "./giveaway.ts";
+import { addInstagram, claimStory, enter, home, mePage, standings, uniPage, type EnterContext } from "./giveaway.ts";
 import {
   bookedPage,
   checkoutPage,
@@ -52,6 +52,8 @@ export async function publicAction(store: TripStore, action: string, body: Body,
   switch (action) {
     case "home":
       return home(store);
+    case "standings":
+      return standings(store);
     case "uni":
       return uniPage(store, str(body["slug"]), optStr(body["ref"]), optStr(body["token"]));
     case "enter":

@@ -5,17 +5,27 @@
 // first-name box, and share links pegged to the person's name.
 
 import { cleanShareCode, privateToken, shareCode, TOKEN_PATTERN } from "./codes.ts";
-import { drawDate, drawMonth, endOfMonth, longDate, monthLabel, termByKey, termDrawDate, termEnd, termFor, weekStart } from "./dates.ts";
+import { FIRST_DRAW_MONTH, drawDate, drawMonth, endOfMonth, inLaunchWeek, longDate, monthLabel, termByKey, termDrawDate, termEnd, termFor, weekStart } from "./dates.ts";
 import { newSeed, pickWinner, totalEntries, type SnapshotRow } from "./draw.ts";
 
 // ---------------------------------------------------------------------------
 // The prizes and what each entry is worth
 
 export const MONTHLY_PRIZE = "7 free nights at Mad Monkey";
+/** November 2026 is the launch month: the first monthly prize is for you and a mate. */
+export function monthlyPrize(month = drawMonth()) {
+  return month === FIRST_DRAW_MONTH ? `${MONTHLY_PRIZE}, for you and a mate` : MONTHLY_PRIZE;
+}
 export const TERMLY_PRIZE = "A free Mad Monkey trip, any trip you like";
 
 export const ENTRY_VALUES = { entered: 1, follow: 1, referral: 5, story: 3 } as const;
 export type EntrySource = keyof typeof ENTRY_VALUES;
+
+/** Each mate on your link: 5 entries, or 10 in launch week. */
+export const LAUNCH_REFERRAL = 10;
+export function referralValue(now = new Date()) {
+  return inLaunchWeek(now) ? LAUNCH_REFERRAL : ENTRY_VALUES.referral;
+}
 
 // Standing entries count in every draw. Earned ones count in the month and term they were earned.
 const STANDING: readonly string[] = ["entered", "follow"];
@@ -112,6 +122,8 @@ export interface GiveawayStore {
   insertReferral(r: NewReferral): Promise<Referral>;
   /** Most mates brought in at a uni this term: confirmed referral entries, not voided. */
   referralLeaders(universityId: string, term: string, limit: number): Promise<{ entrant_id: string; mates: number }[]>;
+  /** New sign-ups per university in a draw month (not voided). */
+  uniSignups(month: string): Promise<{ university_id: string; signups: number }[]>;
 }
 
 /** The desk's extra needs: the draw pool and the draws themselves. */
@@ -364,7 +376,7 @@ async function creditEntry(store: GiveawayStore, entrantId: string, referrer: En
   if (follows) rows.push({ entrant_id: entrantId, source: "follow", count: ENTRY_VALUES.follow, referral_id: null, ...period });
   if (referrer) {
     const referral = await store.insertReferral({ kind: "giveaway", referrer_id: referrer.id, referee_id: entrantId, status: "confirmed", confirmed_at: now.toISOString() });
-    rows.push({ entrant_id: referrer.id, source: "referral", count: ENTRY_VALUES.referral, referral_id: referral.id, ...period });
+    rows.push({ entrant_id: referrer.id, source: "referral", count: referralValue(now), referral_id: referral.id, ...period });
   }
   await store.insertEntries(rows);
 }
@@ -387,6 +399,18 @@ export async function leaderboard(store: GiveawayStore, universityId: string, te
     const p = people.find((x) => x.id === r.entrant_id);
     return { id: r.entrant_id, name: p ? displayName(p) : "Someone", mates: r.mates };
   });
+}
+
+/** Uni against uni: who has the most sign-ups this month. Every live uni is listed, even on zero. */
+export async function standings(store: GiveawayStore, now = new Date()) {
+  const month = drawMonth(now);
+  const [unis, counts] = await Promise.all([store.liveUnis(), store.uniSignups(month)]);
+  const by = new Map(counts.map((c) => [c.university_id, c.signups]));
+  const rows = unis
+    .filter((u) => u.slug)
+    .map((u) => ({ slug: u.slug!, short: shortUniName(u), signups: by.get(u.id) ?? 0 }))
+    .sort((a, b) => b.signups - a.signups || a.short.localeCompare(b.short));
+  return { month, monthName: monthLabel(month).split(" ")[0] ?? "", rows };
 }
 
 /** Everything on someone's "my entries" page. */
@@ -478,7 +502,7 @@ export async function runDraw(store: GiveawayAdminStore, kind: DrawKind, period:
     kind,
     period,
     university_id: universityId,
-    prize: kind === "monthly" ? MONTHLY_PRIZE : TERMLY_PRIZE,
+    prize: kind === "monthly" ? monthlyPrize(period) : TERMLY_PRIZE,
     seed,
     snapshot,
     total_entries: totalEntries(snapshot),

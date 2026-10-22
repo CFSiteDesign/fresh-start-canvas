@@ -20,7 +20,8 @@ import { download } from "@/components/giveaway/common";
 import { QrCode, qrSvg } from "@/components/mm/QrCode";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
-import { ENTRY_VALUES, cleanSource, nextDraws, shortDate } from "@/lib/student/shared";
+import { studentApi } from "@/lib/student/api";
+import { ENTRY_VALUES, cleanSource, inLaunchWeek, nextDraws, referralValue, shortDate } from "@/lib/student/shared";
 
 type Stats = {
   total: number;
@@ -54,6 +55,13 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
       if (error) throw new Error(error.message);
       return data as Stats;
     },
+  });
+
+  const standingsQ = useQuery({
+    queryKey: ["uni-standings"],
+    enabled: live,
+    queryFn: () => studentApi.standings(),
+    refetchInterval: 120_000,
   });
 
   const header = (
@@ -164,7 +172,8 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
               </div>
               <p className="pt-1 text-[12.5px] text-muted">
                 Story your link again in the days before each draw. Students get +
-                {ENTRY_VALUES.entered} for getting in, +{ENTRY_VALUES.referral} for every mate, +
+                {ENTRY_VALUES.entered} for getting in, +{referralValue()} for every mate
+                {inLaunchWeek() ? " (launch week: double)" : ""}, +
                 {ENTRY_VALUES.follow} for following us and +{ENTRY_VALUES.story} for sharing the
                 post of the week.
               </p>
@@ -174,6 +183,29 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
         </div>
 
         <div className="space-y-5">
+          <Panel>
+            <PanelHeader
+              title={`Uni vs uni: ${standingsQ.data?.monthName ?? "this month"}`}
+              tip="New sign-ups at each uni this month. The uni on top at the end of the month wins bragging rights."
+            />
+            {!standingsQ.data ? (
+              <Pending query={standingsQ}>
+                <SkeletonRows rows={4} />
+              </Pending>
+            ) : (
+              standingsQ.data.rows.slice(0, 8).map((r, i) => (
+                <div key={r.slug} className={`row ${r.slug === uni?.slug ? "bg-surface-2" : ""}`}>
+                  <span className="w-6 text-[12px] text-muted tabular-nums">{i + 1}</span>
+                  <span className="flex-1 text-[13.5px] text-ink">
+                    {r.short}
+                    {r.slug === uni?.slug ? " (you)" : ""}
+                  </span>
+                  <span className="text-[13px] font-semibold tabular-nums text-ink">{r.signups}</span>
+                </div>
+              ))
+            )}
+          </Panel>
+
           <Panel>
             <PanelHeader
               title="Most mates brought in"

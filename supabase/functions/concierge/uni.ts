@@ -9,7 +9,7 @@ import { tripPage, tripReady, LADDER, type TripStore } from "../_shared/student/
 import { buildSchedule } from "../_shared/student/plans.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, COMMISSION_USD, gbp } from "../_shared/student/money.ts";
 import { finalBalanceDate, longDate } from "../_shared/student/dates.ts";
-import { ENTRY_VALUES, MONTHLY_PRIZE, TERMLY_PRIZE, nextDraws, shortUniName } from "../_shared/student/giveaway.ts";
+import { ENTRY_VALUES, TERMLY_PRIZE, monthlyPrize, nextDraws, referralValue, shortUniName } from "../_shared/student/giveaway.ts";
 import { itineraryFor } from "../_shared/student/itineraries.ts";
 
 export type UniRow = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean | null };
@@ -37,10 +37,10 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
     ? {
         live: true,
         link: `${site}/win/${uni.slug}`,
-        prizes: { monthly: MONTHLY_PRIZE, termly: TERMLY_PRIZE },
+        prizes: { monthly: monthlyPrize(), termly: TERMLY_PRIZE },
         next_draws: { monthly: draws.monthDate, termly: `${draws.termDate} (${draws.termLabel})` },
         how_to_enter: "Free. First name and WhatsApp on the uni's giveaway page. One entry counts in both draws.",
-        entries: { getting_in: ENTRY_VALUES.entered, each_mate_on_their_link: ENTRY_VALUES.referral, following_on_instagram: ENTRY_VALUES.follow, sharing_the_post_of_the_week: ENTRY_VALUES.story },
+        entries: { getting_in: ENTRY_VALUES.entered, each_mate_on_their_link: referralValue(), following_on_instagram: ENTRY_VALUES.follow, sharing_the_post_of_the_week: ENTRY_VALUES.story },
         rules: "18+, current student at a participating uni, UK resident. Free to enter, no purchase necessary. Instagram isn't involved in the promotion.",
       }
     : { live: false, note: `${short}'s giveaway isn't open yet. Don't share a link; say it's coming and Ewan will announce it.` };

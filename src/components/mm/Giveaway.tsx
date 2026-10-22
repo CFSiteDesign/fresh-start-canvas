@@ -1,5 +1,5 @@
 import { PHOTOS, TRIPS } from "@/lib/student/prizes";
-import { ENTRY_VALUES, nextDraws } from "@/lib/student/shared";
+import { ENTRY_VALUES, drawMonth, FIRST_DRAW_MONTH, inLaunchWeek, nextDraws, referralValue } from "@/lib/student/shared";
 import { Starburst } from "./Starburst";
 
 /** A tilted lime band of scrolling copy. Full-bleed: put it outside the page column. */
@@ -55,6 +55,7 @@ export function PrizeDuo() {
           <p className="mm-eyebrow">Every month</p>
           <p className="mm-display mt-2 text-5xl">7 free nights.</p>
           <p className="mt-2 font-semibold">At Mad Monkey. A new winner every month.</p>
+          {drawMonth() === FIRST_DRAW_MONTH && <p className="mt-2 inline-block bg-mm-lime px-3 py-1 text-sm font-black uppercase">November: take a mate. 7 nights for two.</p>}
           <p className="mt-4 inline-block bg-mm-ink px-3 py-1.5 text-sm font-black text-mm-pink uppercase">Next draw {draws.monthDate}</p>
         </section>
         <section className="mm-tile bg-mm-cyan p-5 text-mm-ink">
@@ -101,7 +102,7 @@ export function TripCarousel() {
 
 const STACK = [
   { n: ENTRY_VALUES.entered, what: "Get in", how: "Your name and your WhatsApp. That's it.", bg: "bg-mm-lime" },
-  { n: ENTRY_VALUES.referral, what: "Every mate", how: "Who gets in on your link. No limit.", bg: "bg-mm-pink" },
+  { n: ENTRY_VALUES.referral, what: "Every mate", how: "Who gets in on your link. No limit.", bg: "bg-mm-pink", launch: true },
   { n: ENTRY_VALUES.follow, what: "Follow us", how: "Tick the box when you enter. We check the winner.", bg: "bg-mm-cyan" },
   { n: ENTRY_VALUES.story, what: "Every week", how: "Share our post to your story.", bg: "bg-mm-lime" },
 ];
@@ -115,7 +116,8 @@ export function StackEntries() {
       <ul className="mt-6 grid grid-cols-2 gap-4">
         {STACK.map((s) => (
           <li key={s.what} className={`${s.bg} min-w-0 border-3 border-mm-ink p-4 break-words text-mm-ink shadow-[6px_6px_0_0_#f5efe2]`}>
-            <p className="mm-display text-5xl">+{s.n}</p>
+            <p className="mm-display text-5xl">+{"launch" in s && s.launch ? referralValue() : s.n}</p>
+            {"launch" in s && s.launch && inLaunchWeek() && <p className="mt-1 text-xs font-black uppercase">Launch week: double</p>}
             <p className="mt-2 font-black uppercase leading-tight">{s.what}</p>
             <p className="mt-1 text-sm font-medium leading-snug">{s.how}</p>
           </li>

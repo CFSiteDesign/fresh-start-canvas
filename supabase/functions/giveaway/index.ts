@@ -2,7 +2,7 @@
 // Everything a student can do goes through here, with the service role, so
 // the entrant list itself is never readable from the browser.
 //
-// POST { action: "home" | "uni" | "enter" | "me" | "instagram" | "story", ...fields }
+// POST { action: "home" | "standings" | "uni" | "enter" | "me" | "instagram" | "story", ...fields }
 // The rules live in ../_shared/student/giveaway.ts.
 
 import { createClient } from "npm:@supabase/supabase-js@2";

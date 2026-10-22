@@ -8,7 +8,7 @@ import { ShareTools } from "@/components/mm/ShareTools";
 import { SpotsBoard } from "@/components/mm/SpotsBoard";
 import { studentApi, type MeData } from "@/lib/student/api";
 import { myToken, rememberMe } from "@/lib/student/local";
-import { ENTRY_VALUES, MONTHLY_PRIZE, type Tally } from "@/lib/student/shared";
+import { ENTRY_VALUES, inLaunchWeek, monthlyPrize, referralValue, type Tally } from "@/lib/student/shared";
 
 type Search = { t?: string | undefined };
 
@@ -79,7 +79,7 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
       <h1 className="mm-display mm-hero mt-2">You&apos;re in{me.firstName ? `, ${me.firstName}` : ""}.</h1>
 
       <section className="mt-8 grid grid-cols-2 gap-3">
-        <Total label={`${draws.monthName} · 7 free nights`} n={t.month.total} sub={`Drawn ${draws.monthDate}`} />
+        <Total label={`${draws.monthName} · ${monthlyPrize().includes("mate") ? "7 free nights for two" : "7 free nights"}`} n={t.month.total} sub={`Drawn ${draws.monthDate}`} />
         <Total label={`${draws.termLabel} · free trip`} n={t.term.total} sub={`Drawn ${draws.termDate}`} lime />
       </section>
       <Breakdown t={t} month={draws.monthName} />
@@ -87,9 +87,9 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
       {me.instagram ? <StoryCard token={token} instagram={me.instagram} done={!!data.storyThisWeek} /> : <AddInstagram token={token} />}
 
       <section className="mm-card mt-10 p-5">
-        <p className="mm-eyebrow">Every mate · +{ENTRY_VALUES.referral}</p>
+        <p className="mm-eyebrow">Every mate · +{referralValue()}{inLaunchWeek() ? " (launch week: double)" : ""}</p>
         <h2 className="mm-display mt-2 text-3xl">Get your mates in.</h2>
-        <p className="mt-2 mb-5 font-medium">Every mate who enters on your link is 5 more entries. It&apos;s got your name on it, so they all count for you. No limit.</p>
+        <p className="mt-2 mb-5 font-medium">Every mate who enters on your link is {referralValue()} more entries{inLaunchWeek() ? " this week (launch week: double)" : ""}. It&apos;s got your name on it, so they all count for you. No limit.</p>
         <ShareTools url={shareUrl} message="Want to win a free trip to SE Asia? Just pop your name and WhatsApp in, do it on my link:" />
         <div className="mt-2 flex items-center gap-4 border-t-3 border-mm-ink pt-4">
           <QrCode value={shareUrl} size={120} label="QR code for your share link" />
@@ -117,7 +117,7 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
           </ol>
         )}
       </section>
-      <p className="mt-6 text-xs text-mm-bone/70">Monthly prize: {MONTHLY_PRIZE}. We check the winner follows @madmonkeyhostels before announcing.</p>
+      <p className="mt-6 text-xs text-mm-bone/70">Monthly prize: {monthlyPrize()}. We check the winner follows @madmonkeyhostels before announcing.</p>
 
       {/* Quiet cross-sell to the trip site. */}
       {data.teaser && (

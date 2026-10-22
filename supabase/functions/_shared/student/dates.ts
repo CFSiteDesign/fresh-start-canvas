@@ -37,6 +37,15 @@ export function ukMidnight(y: number, m: number, day: number) {
  *  Anything earned before then counts towards that first draw. */
 export const FIRST_DRAW_MONTH = "2026-11";
 
+/** Launch week, 1 to 7 November 2026 (UK time): every mate who gets in on someone's link is worth double. */
+export const LAUNCH_WEEK = { start: "2026-11-01", end: "2026-11-07" } as const;
+
+export function inLaunchWeek(d = new Date()) {
+  const c = ukClock(d);
+  const day = `${c.y}-${String(c.m).padStart(2, "0")}-${String(c.d).padStart(2, "0")}`;
+  return day >= LAUNCH_WEEK.start && day <= LAUNCH_WEEK.end;
+}
+
 /** "2026-11": the month whose 7-nights draw this counts towards. Never earlier than the first draw. */
 export function drawMonth(d = new Date()) {
   const c = ukClock(d);
