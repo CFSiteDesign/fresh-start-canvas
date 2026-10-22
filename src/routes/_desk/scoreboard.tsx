@@ -34,11 +34,11 @@ const STATE_LABEL: Record<State, { label: string; tone: "success" | "gold" | "da
   active: { label: "Active", tone: "success", tip: "Seen in the last 7 days." },
   quiet: { label: "Quiet", tone: "gold", tip: "Nothing for 8 to 14 days. Worth a nudge." },
   stale: { label: "Gone quiet", tone: "danger", tip: "Nothing for over 2 weeks. Message them." },
-  new: { label: "Not started", tone: "violet", tip: "Hasn't signed in yet." },
+  new: { label: "Not started", tone: "violet", tip: "Hasn't signed in or used the Concierge yet." },
 };
 
-function stateOf(last: string | null, signedUp: boolean): State {
-  if (!last) return signedUp ? "stale" : "new";
+function stateOf(last: string | null): State {
+  if (!last) return "new";
   const days = (Date.now() - new Date(last).getTime()) / DAY;
   return days <= 7 ? "active" : days <= 14 ? "quiet" : "stale";
 }
@@ -120,7 +120,7 @@ function Scoreboard() {
       .map((a, i) => {
         const act = activity?.[a.id];
         const last = [a.last_active_at, act?.last].filter(Boolean).sort().at(-1) ?? null;
-        const state = stateOf(last, !!a.user_id);
+        const state = stateOf(last);
         const stats = statsQs[i]?.data ?? null;
         return { a, last, state, act, stats, uni: a.universities?.short_name || a.universities?.name || "their uni" };
       })
