@@ -33,10 +33,15 @@ export function ukMidnight(y: number, m: number, day: number) {
   return new Date(guess - ukOffsetMs(new Date(guess)));
 }
 
-/** "2026-10": the month whose 7-nights draw this counts towards. */
+/** The giveaway opens on 1 November 2026 and the first 7-nights draw is on 30 November (Ewan, 22 Oct 2026).
+ *  Anything earned before then counts towards that first draw. */
+export const FIRST_DRAW_MONTH = "2026-11";
+
+/** "2026-11": the month whose 7-nights draw this counts towards. Never earlier than the first draw. */
 export function drawMonth(d = new Date()) {
   const c = ukClock(d);
-  return `${c.y}-${String(c.m).padStart(2, "0")}`;
+  const month = `${c.y}-${String(c.m).padStart(2, "0")}`;
+  return month < FIRST_DRAW_MONTH ? FIRST_DRAW_MONTH : month;
 }
 
 function splitMonth(month: string) {

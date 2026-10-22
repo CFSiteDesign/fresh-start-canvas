@@ -18,7 +18,9 @@ function freshStore() {
 
 Deno.test("months and weeks run on the UK clock", () => {
   // 00:30 on 1 October in British Summer Time is still 30 September in UTC.
-  assertEquals(drawMonth(new Date("2026-09-30T23:30:00Z")), "2026-10");
+  assertEquals(drawMonth(new Date("2027-09-30T23:30:00Z")), "2027-10");
+  // Nothing counts towards a draw before the first one (November 2026).
+  assertEquals(drawMonth(new Date("2026-10-15T12:00:00Z")), "2026-11");
   assertEquals(drawMonth(new Date("2026-12-31T23:30:00Z")), "2026-12");
   assertEquals(endOfMonth("2026-10").toISOString(), "2026-10-31T23:59:59.999Z"); // clocks went back on 25 Oct
   assertEquals(endOfMonth("2026-09").toISOString(), "2026-09-30T22:59:59.999Z"); // still BST
@@ -137,8 +139,8 @@ Deno.test("the draw is weighted, provable and redrawable", async () => {
   assert(bWins > 180, `B should win almost always, won ${bWins}/200`);
   assertEquals((await pickWinner(snapshot, "fixed"))?.id, (await pickWinner(snapshot, "fixed"))?.id);
 
-  const store = new MemoryStore(await seedDemo(new Date("2026-10-07T12:00:00Z")));
-  const month = "2026-10";
+  const store = new MemoryStore(await seedDemo(new Date("2026-11-07T12:00:00Z")));
+  const month = "2026-11";
   const first = await runDraw(store, "monthly", month, "uni-exeter");
   assert(first.ok);
   assert(await proveDraw(first.draw));
