@@ -1592,6 +1592,7 @@ export type Database = {
     }
     Functions: {
       ambassador_giveaway: { Args: { uni: string }; Returns: Json }
+      ambassador_league: { Args: { me?: string }; Returns: Json }
       giveaway_leaders: {
         Args: { lim?: number; term_key: string; uni: string }
         Returns: {
