@@ -115,7 +115,7 @@ function TripCard({ t, first, advisors, itineraries }: { t: DeskTrip; first: boo
     });
   };
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
-  const softFull = t.booked >= t.soft_cap;
+  const softFull = t.booked + (t.reserved_spots ?? 0) >= t.soft_cap;
   const weekly = t.price_pence && t.departure_date ? weeklyPrice({ price_pence: t.price_pence, departure_date: t.departure_date }) : null;
   const atUni = advisors.filter((a) => a.university_id === t.id);
   const others = advisors.filter((a) => a.university_id !== t.id);

@@ -67,7 +67,7 @@ export async function sendBookingAlert(store: TripStore, bookingId: string): Pro
       plan: b.plan,
       totalPence: b.total_pence,
       depositPence: 5000,
-      spot: paid.length,
+      spot: paid.length + (u.reserved_spots ?? 0),
       of: u.hard_cap_released ? u.hard_cap : u.soft_cap,
       ambassador: advisor?.name ?? null,
       commissionUsd: advisor ? 50 : null,

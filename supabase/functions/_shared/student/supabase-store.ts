@@ -9,7 +9,7 @@ import type { Draw, DrawKind, Entrant, Entry, NewDraw, NewEntrant, NewEntry, New
 import type { Advisor, Booking, Commission, NewBooking, NewCommission, NewPayment, Payment, TripFields, TripStore, UniTrip } from "./trip.ts";
 
 const UNI_COLUMNS = "id, name, short_name, slug, giveaway_live";
-const TRIP_COLUMNS = `${UNI_COLUMNS}, destination, itinerary_key, route, trip_days, departure_date, return_date, price_pence, soft_cap, hard_cap, hard_cap_released, flights_included, trip_live, trip_ambassador_id`;
+const TRIP_COLUMNS = `${UNI_COLUMNS}, destination, itinerary_key, route, trip_days, departure_date, return_date, price_pence, soft_cap, hard_cap, hard_cap_released, reserved_spots, flights_included, trip_live, trip_ambassador_id`;
 // PostgREST hands back at most 1000 rows at a time.
 const PAGE = 1000;
 

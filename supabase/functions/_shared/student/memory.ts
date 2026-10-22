@@ -35,6 +35,7 @@ export function blankTrip(): TripFields {
     soft_cap: 30,
     hard_cap: 40,
     hard_cap_released: false,
+    reserved_spots: 0,
     flights_included: false,
     trip_live: false,
     trip_ambassador_id: null,

@@ -19,8 +19,10 @@ export function toneFor(fraction: number): Tone {
   return fraction > 0.5 ? "green" : fraction > 0.2 ? "yellow" : "orange";
 }
 
-/** Counts DOWN from the soft cap. Releasing the hard cap resets the counter to the extra spots. */
-export function spotsState(u: { soft_cap: number; hard_cap: number; hard_cap_released: boolean }, booked: number): Spots {
+/** Counts DOWN from the soft cap. Releasing the hard cap resets the counter to the extra spots.
+ *  `reserved_spots` are places already taken without a booking (the trip ambassador's free place), counted as booked. */
+export function spotsState(u: { soft_cap: number; hard_cap: number; hard_cap_released: boolean; reserved_spots?: number | null }, paid: number): Spots {
+  const booked = paid + (u.reserved_spots ?? 0);
   const capacity = u.hard_cap_released ? u.hard_cap - u.soft_cap : u.soft_cap;
   const tiles = u.hard_cap_released ? u.hard_cap : u.soft_cap;
   const remaining = Math.max(0, tiles - booked);

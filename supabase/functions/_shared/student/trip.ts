@@ -33,6 +33,8 @@ export type UniTrip = {
   soft_cap: number;
   hard_cap: number;
   hard_cap_released: boolean;
+  /** Places already taken with no booking, like the ambassador's free place. Counted as booked. */
+  reserved_spots?: number;
   flights_included: boolean;
   trip_live: boolean;
   trip_ambassador_id: string | null;
@@ -534,7 +536,7 @@ export async function checkoutPage(store: TripStore, bookingId: string, now = ne
     },
     trip: publicTrip(u),
     passenger: `${me?.first_name ?? ""} ${me?.last_name ?? ""}`.trim(),
-    spot: booked + 1,
+    spot: booked + (u.reserved_spots ?? 0) + 1,
     of: spots.released ? u.hard_cap : u.soft_cap,
     full: spots.remaining <= 0,
     daysToGo: daysUntil(departureOf(u), now),
@@ -724,7 +726,7 @@ export async function bookedPage(store: TripStore, bookingId: string, now = new 
     },
     trip: publicTrip(u),
     me: { firstName: me?.first_name ?? "", lastName: me?.last_name ?? "", hasWhatsapp: !!me?.whatsapp, shareCode: me?.referral_code ?? "", token: me?.token ?? null },
-    spot: paidAll.length,
+    spot: paidAll.length + (u.reserved_spots ?? 0),
     of: u.hard_cap_released ? u.hard_cap : u.soft_cap,
     mates,
     leader: await leaderOf(store, u.id),
