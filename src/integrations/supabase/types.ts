@@ -1496,7 +1496,6 @@ export type Database = {
           giveaway_live: boolean
           hard_cap: number
           hard_cap_released: boolean
-          reserved_spots: number
           hashtags: string[]
           id: string
           ig_handles: string[]
@@ -1505,6 +1504,7 @@ export type Database = {
           name: string
           notes: string | null
           price_pence: number | null
+          reserved_spots: number
           return_date: string | null
           route: string | null
           short_name: string | null
@@ -1526,7 +1526,6 @@ export type Database = {
           giveaway_live?: boolean
           hard_cap?: number
           hard_cap_released?: boolean
-          reserved_spots?: number
           hashtags?: string[]
           id?: string
           ig_handles?: string[]
@@ -1535,6 +1534,7 @@ export type Database = {
           name: string
           notes?: string | null
           price_pence?: number | null
+          reserved_spots?: number
           return_date?: string | null
           route?: string | null
           short_name?: string | null
@@ -1556,7 +1556,6 @@ export type Database = {
           giveaway_live?: boolean
           hard_cap?: number
           hard_cap_released?: boolean
-          reserved_spots?: number
           hashtags?: string[]
           id?: string
           ig_handles?: string[]
@@ -1565,6 +1564,7 @@ export type Database = {
           name?: string
           notes?: string | null
           price_pence?: number | null
+          reserved_spots?: number
           return_date?: string | null
           route?: string | null
           short_name?: string | null

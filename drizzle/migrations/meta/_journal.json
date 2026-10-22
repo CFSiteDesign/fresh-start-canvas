@@ -127,6 +127,13 @@
       "when": 1792582321849,
       "tag": "0017_trip_refunds_via_allin",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792655722860,
+      "tag": "0018_reserved_spots",
+      "breakpoints": true
     }
   ]
 }
