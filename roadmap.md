@@ -7,3 +7,4 @@
 - [x] Publish the portal (tour, Deep dives, new tabs) and share the link with the team.
 - [x] Pull and publish commit db85014 (desk Scoreboard page at /scoreboard); frontend only.
 - [ ] Tell the user the new Ewan (Test) login password if they want to sign in as that ambassador themselves.
+- [x] Redeploy concierge from 49b579c so the live giveaway data states the launch-week mate value (10).
