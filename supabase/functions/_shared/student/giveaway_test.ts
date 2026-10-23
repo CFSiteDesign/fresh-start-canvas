@@ -254,3 +254,21 @@ Deno.test("an old sign-up page still works while the new one rolls out", async (
   const fresh = await enter(store, { slug: "exeter", first_name: "Quin", contact: "07700900403", whatsapp: "07700900403" });
   assert(!fresh.ok && "field" in fresh && fresh.field === "instagram");
 });
+
+Deno.test("the giveaway function passes the new contact box through (email and number)", async () => {
+  const { publicAction } = await import("./actions.ts");
+  const store = freshStore();
+  const ctx = { ip: "8.8.8.8" };
+  // The new page, with an email: Instagram required, and the email is what reaches them.
+  const noInsta = (await publicAction(store, "enter", { slug: "exeter", first_name: "Gia", contact: "gia@exeter.ac.uk" }, ctx)) as { ok: boolean; field?: string };
+  assertEquals([noInsta.ok, noInsta.field], [false, "instagram"]);
+  const gia = (await publicAction(store, "enter", { slug: "exeter", first_name: "Gia", instagram: "gia.x", contact: "gia@exeter.ac.uk" }, ctx)) as { ok: boolean; token: string };
+  assert(gia.ok);
+  assertEquals((await store.entrantBy("token", gia.token))!.email_normalised, "gia@exeter.ac.uk");
+  // The new page, with a number: it sends the box and "whatsapp" too, and Instagram is still required.
+  const num = (await publicAction(store, "enter", { slug: "exeter", first_name: "Rio", contact: "07700900501", whatsapp: "07700900501" }, ctx)) as { ok: boolean; field?: string };
+  assertEquals([num.ok, num.field], [false, "instagram"]);
+  // The old page: number on its own, no Instagram, still fine.
+  const old = (await publicAction(store, "enter", { slug: "exeter", first_name: "Sid", whatsapp: "07700900502" }, ctx)) as { ok: boolean };
+  assert(old.ok);
+});

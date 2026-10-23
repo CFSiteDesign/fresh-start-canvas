@@ -62,7 +62,10 @@ export async function publicAction(store: TripStore, action: string, body: Body,
         {
           slug: str(body["slug"]),
           first_name: str(body["first_name"]),
-          whatsapp: str(body["whatsapp"]),
+          // The one "WhatsApp or email" box. Older pages sent "whatsapp" on its own: only pass it when it was sent,
+          // so the rules can tell an old page from a new one.
+          ...(typeof body["contact"] === "string" ? { contact: body["contact"] } : {}),
+          ...(typeof body["whatsapp"] === "string" ? { whatsapp: body["whatsapp"] } : {}),
           ref: optStr(body["ref"]) ?? null,
           src: optStr(body["src"]) ?? null,
           token: optStr(body["token"]) ?? null,

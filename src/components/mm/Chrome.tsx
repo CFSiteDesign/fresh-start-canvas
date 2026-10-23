@@ -22,7 +22,7 @@ export function Footer() {
     <footer className="mt-16 border-t-3 border-mm-bone pt-6 pb-10 text-xs leading-relaxed text-mm-bone/70">
       <p className="mm-display mb-3 text-2xl text-mm-bone">ALL IN.</p>
       <p>
-        18+ students at participating unis, UK residents. Free to enter, no purchase necessary.{" "}
+        18+ students at participating unis, international students welcome. Free to enter, no purchase necessary.{" "}
         <Link to="/terms" className="underline underline-offset-2">Prize draw and booking terms</Link>.
       </p>
       <p className="mt-2">This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.</p>
