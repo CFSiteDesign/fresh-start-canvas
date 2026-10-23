@@ -302,8 +302,11 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
 
   const firstName = cleanFirstName(input.first_name ?? "");
   if (!firstName) return { ok: false, error: "Pop your first name in, so your mates know it's you.", field: "first_name" };
+  // The old sign-up page (still cached in some browsers, and live until a publish lands) sent the number on its
+  // own, with Instagram only behind the follow tick. Keep it working: for it, Instagram stays optional.
+  const legacy = input.contact == null && typeof input.whatsapp === "string";
   const handle = cleanHandle(input.instagram ?? "");
-  if (!handle) return { ok: false, error: "Add your Instagram, like @yourname. It's how we check story shares and the winner.", field: "instagram" };
+  if (!handle && (!legacy || input.follows)) return { ok: false, error: "Add your Instagram, like @yourname. It's how we check story shares and the winner.", field: "instagram" };
   const contact = parseContact(input.contact ?? input.whatsapp ?? "");
   if ("error" in contact) return { ok: false, error: contact.error, field: "contact" };
   const whatsapp = contact.kind === "whatsapp" ? contact.whatsapp : null;
@@ -313,7 +316,7 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
   // One entry per person: per number or email, and per Instagram account. We never hand back someone else's
   // link for a typed-in number or email: only to the phone that already holds it.
   const existing = whatsapp ? await store.entrantBy("whatsapp", whatsapp) : await store.entrantBy("email_normalised", emailNormalised!);
-  const byHandle = await store.entrantBy("instagram_handle", handle);
+  const byHandle = handle ? await store.entrantBy("instagram_handle", handle) : null;
   const mine = !!existing && !!input.token && input.token === existing.token;
   if (existing?.entered_at) return mine ? { ok: true, token: existing.token, slug: uni.slug } : { ok: false, already: true, slug: uni.slug };
   if (byHandle && byHandle.id !== existing?.id) {
@@ -330,7 +333,7 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
   // Their mate's link. Nobody refers themselves.
   const code = cleanShareCode(input.ref);
   const found = code ? await store.entrantBy("referral_code", code) : null;
-  const self = !!found && ((!!whatsapp && found.whatsapp === whatsapp) || (!!emailNormalised && found.email_normalised === emailNormalised) || found.instagram_handle === handle);
+  const self = !!found && ((!!whatsapp && found.whatsapp === whatsapp) || (!!emailNormalised && found.email_normalised === emailNormalised) || (!!handle && found.instagram_handle === handle));
   const referrer = found && found.entered_at && !self ? found : null;
   const follows = input.follows === true;
 
@@ -341,7 +344,7 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
       entered_at: at,
       ...(whatsapp ? { whatsapp_consent: true } : {}),
       ...(existing.first_name ? {} : { first_name: firstName }),
-      ...(existing.instagram_handle ? {} : { instagram_handle: handle }),
+      ...(existing.instagram_handle || !handle ? {} : { instagram_handle: handle }),
       ...(follows ? { declared_follow: true } : {}),
       ...(existing.referral_code ? {} : { referral_code: await uniqueShareCode(store, existing.first_name ?? firstName) }),
       ...(existing.referred_by || !referrer ? {} : { referred_by: referrer.id }),

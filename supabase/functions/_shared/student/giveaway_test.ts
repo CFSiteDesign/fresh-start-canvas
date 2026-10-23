@@ -241,3 +241,16 @@ Deno.test("an email works instead of a number, and numbers from anywhere are fin
   const temp = await enter(store, { slug: "exeter", first_name: "Tom", instagram: "tom.t", contact: "tom@mailinator.com" });
   assert(!temp.ok && "field" in temp && temp.field === "contact");
 });
+
+Deno.test("an old sign-up page still works while the new one rolls out", async () => {
+  const store = freshStore();
+  // The old page: first name and number only, Instagram only with the follow tick.
+  const old = await enter(store, { slug: "exeter", first_name: "Olly", whatsapp: "07700900401" });
+  assert(old.ok);
+  assertEquals((await store.entrantBy("token", old.token!))!.instagram_handle, null);
+  const oldTick = await enter(store, { slug: "exeter", first_name: "Pip", whatsapp: "07700900402", follows: true });
+  assert(!oldTick.ok && "field" in oldTick && oldTick.field === "instagram");
+  // The new page always sends the contact box, so Instagram is required.
+  const fresh = await enter(store, { slug: "exeter", first_name: "Quin", contact: "07700900403", whatsapp: "07700900403" });
+  assert(!fresh.ok && "field" in fresh && fresh.field === "instagram");
+});

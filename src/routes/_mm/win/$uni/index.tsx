@@ -116,7 +116,8 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
     setPending(true);
     setState({});
     try {
-      const result = await studentApi.enter({ slug, first_name: firstName, instagram, contact, ref: refCode, src, token: myToken(), follows });
+      // `whatsapp` too, for a number: until the new giveaway code is live, the old one only reads that field.
+      const result = await studentApi.enter({ slug, first_name: firstName, instagram, contact, ...(contact.includes("@") ? {} : { whatsapp: contact }), ref: refCode, src, token: myToken(), follows });
       if (result.ok && result.token) {
         rememberMe(result.token);
         await navigate({ to: "/win/$uni/me", params: { uni: result.slug }, search: {} });
