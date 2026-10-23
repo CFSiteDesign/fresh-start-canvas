@@ -5,7 +5,7 @@ import { Avatar, Btn, Empty, Field, Icon, Panel, PanelHeader, Pending, Skeleton,
 import { shortDate, timeAgo } from "@/lib/desk";
 import { deskApi } from "@/lib/student/api";
 import { monthName, shortDate as dayMonth, termByKey, type DeskEntrant } from "@/lib/student/shared";
-import { SOURCE_LABEL, csv, download, linksFor, ukNumber, useGiveawayUnis, welcomeLink } from "./common";
+import { SOURCE_LABEL, contactLine, csv, download, linksFor, ukNumber, useGiveawayUnis, welcomeLink, welcomeVia } from "./common";
 
 /** Everyone on the list: search, filter by uni, open someone to see their ledger and void what wasn't real. */
 export function Everyone() {
@@ -37,8 +37,8 @@ export function Everyone() {
         all.push(...got.rows);
         if ((p + 1) * got.pageSize >= got.total) break;
       }
-      const rows = [["First name", "WhatsApp", "Uni", "Came from", "Instagram", "Follows", "Entries this month", "Entries this term", "Mates", "Entered", "Messaged", "Share code"]];
-      for (const e of all) rows.push([e.firstName ?? "", e.whatsapp ?? "", e.uni, e.source ?? "", e.instagram ?? "", e.follows ? "yes" : "", String(e.month), String(e.term), String(e.mates), e.enteredAt ?? "", e.messagedAt ?? "", e.shareCode ?? ""]);
+      const rows = [["First name", "WhatsApp", "Email", "Uni", "Came from", "Instagram", "Follows", "Entries this month", "Entries this term", "Mates", "Entered", "Messaged", "Share code"]];
+      for (const e of all) rows.push([e.firstName ?? "", e.whatsapp ?? "", e.email ?? "", e.uni, e.source ?? "", e.instagram ?? "", e.follows ? "yes" : "", String(e.month), String(e.term), String(e.mates), e.enteredAt ?? "", e.messagedAt ?? "", e.shareCode ?? ""]);
       download(`giveaway-entrants-${new Date().toISOString().slice(0, 10)}.csv`, csv(rows), "text/csv");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't build the CSV.");
@@ -72,7 +72,7 @@ export function Everyone() {
                   <Avatar name={e.name} size={28} />
                   <div className="min-w-0 flex-1">
                     <div className="text-[13.5px] text-ink truncate"><span className="font-medium">{e.name}</span><span className="ml-2 text-secondary">{e.uni}</span></div>
-                    <div className="text-[12px] text-muted tabular-nums truncate">{ukNumber(e.whatsapp)}{e.instagram ? ` · @${e.instagram}` : ""} · {timeAgo(e.enteredAt)}</div>
+                    <div className="text-[12px] text-muted tabular-nums truncate">{contactLine(e)}{e.instagram ? ` · @${e.instagram}` : ""} · {timeAgo(e.enteredAt)}</div>
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-[13px] font-semibold tabular-nums text-ink">{e.term}</div>
@@ -130,6 +130,7 @@ function Detail({ id }: { id: string }) {
       <div className="p-4 space-y-5">
         <div className="grid grid-cols-2 gap-x-4 gap-y-3">
           <Field label="WhatsApp" value={ukNumber(e.whatsapp) || "none"} mono />
+          <Field label="Email" value={e.email || "none"} mono />
           <Field label="Uni" value={e.uni} />
           <Field label="Entered" value={e.enteredAt ? shortDate(e.enteredAt) : "not yet"} />
           <Field label="Came from" value={e.source ?? "direct"} />
@@ -137,7 +138,7 @@ function Detail({ id }: { id: string }) {
           <Field label="Share code" value={e.shareCode ?? ""} mono />
         </div>
         <div className="flex gap-2 flex-wrap">
-          {link && <a href={link} target="_blank" rel="noreferrer" className="btn-base h-7 px-2.5 text-[12.5px] border-line-strong bg-surface text-ink hover:bg-surface-2">WhatsApp them<Icon name="external" className="w-3.5 h-3.5" /></a>}
+          {link && <a href={link} target="_blank" rel="noreferrer" className="btn-base h-7 px-2.5 text-[12.5px] border-line-strong bg-surface text-ink hover:bg-surface-2">{welcomeVia(e) === "email" ? "Email them" : "WhatsApp them"}<Icon name="external" className="w-3.5 h-3.5" /></a>}
           <Btn size="sm" onClick={() => copyLink(linksFor(e).me, "their private page link")} tip="Their own entries page. Private: only send it to them.">Their page link</Btn>
           <Btn size="sm" variant="ghost" disabled={mark.isPending} onClick={() => mark.mutate(!e.messagedAt)}>{e.messagedAt ? "Mark not messaged" : "Mark as messaged"}</Btn>
         </div>

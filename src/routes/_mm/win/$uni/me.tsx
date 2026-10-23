@@ -90,7 +90,7 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
         <p className="mm-eyebrow">Every mate · +{referralValue()}{inLaunchWeek() ? " (launch week: double)" : ""}</p>
         <h2 className="mm-display mt-2 text-3xl">Get your mates in.</h2>
         <p className="mt-2 mb-5 font-medium">Every mate who enters on your link is {referralValue()} more entries{inLaunchWeek() ? " this week (launch week: double)" : ""}. It&apos;s got your name on it, so they all count for you. No limit.</p>
-        <ShareTools url={shareUrl} message="Want to win a free trip to SE Asia? Just pop your name and WhatsApp in, do it on my link:" />
+        <ShareTools url={shareUrl} message="Want to win a free trip to SE Asia? Just pop your name, Insta and WhatsApp or email in, do it on my link:" />
         <div className="mt-2 flex items-center gap-4 border-t-3 border-mm-ink pt-4">
           <QrCode value={shareUrl} size={120} label="QR code for your share link" />
           <p className="text-sm font-semibold">With them in person? Let them scan this.</p>

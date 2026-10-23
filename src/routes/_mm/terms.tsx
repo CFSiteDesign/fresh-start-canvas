@@ -10,24 +10,25 @@ const TERM_DATES = TERMS.map(
 
 const DRAW_TERMS = [
   "Two prize draws: monthly (7 free nights at Mad Monkey) and termly (one free Mad Monkey trip of the winner's choice).",
-  "Who can enter: 18 and over, a current student at a participating university, UK resident. By entering, you confirm you're 18 or over and accept these terms.",
+  "Who can enter: 18 and over and a current student at a participating university, including international students. By entering, you confirm you're 18 or over and accept these terms.",
   "Entry is free and no purchase is necessary. The free route is the same route everyone uses.",
-  "To enter, give your first name and your UK WhatsApp number. You're in both draws straight away. One entry per person and per WhatsApp number.",
-  "How entries are earned: 1 for entering, 5 for each friend who enters on your link, 1 for following @madmonkeyhostels (tick the box when you enter, or add it later, with your Instagram handle), and 3 for sharing the weekly post to your story with @madmonkeyhostels tagged (once a week, once your Instagram is added). Bonus entries may be checked and voided if they cannot be confirmed.",
+  "To enter, give your first name, your Instagram handle, and your WhatsApp number or email address. You're in both draws straight away. One entry per person, per Instagram account and per WhatsApp number or email.",
+  "How entries are earned: 1 for entering, 5 for each friend who enters on your link, 1 for following @madmonkeyhostels (tick the box when you enter, or later), and 3 for sharing the weekly post to your story with @madmonkeyhostels tagged (once a week). Bonus entries may be checked and voided if they cannot be confirmed.",
   "Standing entries (entering and following) count in every draw. Other entries count in the month and term they were earned.",
   "The giveaway opens on 1 November 2026. The first monthly draw is on 30 November 2026, and entries made before 1 November count towards it.",
   "Launch week, 1 to 7 November 2026: each friend who enters on your link is worth 10 entries instead of 5.",
-  "The November 2026 monthly prize is 7 free nights for the winner and a friend (two people, a dorm bed each), on the same terms as the 7 free nights below.",
+  "The November 2026 monthly prize is 7 free nights for the winner and a friend of their choice (a dorm bed each), both taken within the same 12 months, on the same terms as the 7 free nights below. Only the November monthly winner brings a friend: later monthly prizes and the termly free trip are for the winner only.",
   `The monthly draw closes at 23:59 UK time on the last day of each month. The termly draw closes at 23:59 UK time on the last day of term: ${TERM_DATES}.`,
-  "Winners are picked at random, weighted by entries, and contacted on WhatsApp. Each draw's list of entries and its random seed are kept, so the result can be checked. Winners have 48 hours to reply, and their bonus entries are checked before they're announced. If a winner doesn't reply in 48 hours, or their entries can't be confirmed, another winner is drawn.",
+  "Winners are picked at random, weighted by entries, and contacted on WhatsApp or by email, whichever they gave. Each draw's list of entries and its random seed are kept, so the result can be checked. Winners have 48 hours to reply, and their bonus entries are checked before they're announced. If a winner doesn't reply in 48 hours, or their entries can't be confirmed, another winner is drawn.",
   "7 free nights: seven nights in a dorm bed at any Mad Monkey hostel, taken within 12 months of the draw and subject to availability. Instead of the nights, the winner can swap them for $75 off an ALL IN trip. Free trip: any scheduled Mad Monkey trip, booked within 12 months of the draw and subject to availability. Flights and travel insurance are not included.",
-  "By entering, you agree that Mad Monkey can message you on WhatsApp about this giveaway and about Mad Monkey trips and events. Reply STOP at any time.",
+  "By entering, you agree that Mad Monkey can message you on WhatsApp or by email about this giveaway and about Mad Monkey trips and events. Reply STOP, or ask us to stop, at any time.",
   "No cash alternative. The promoter may substitute a prize of equal or greater value.",
   "Promoter: Mad Monkey Hostels, 10 Anson Road, #28-01 International Plaza, Singapore 079903.",
   "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram. Entrants release Instagram from any liability.",
 ];
 
 const BOOKING_TERMS = [
+  "You must be 18 or over on the day the trip departs. You can book at 17 as long as you'll be 18 by then.",
   "A £50 deposit secures a place. The balance is due 30 days before departure, whichever payment plan you choose.",
   "Referral discounts come off the balance, never the deposit. They are provisional until the final balance date and are recalculated against bookings that are confirmed and not refunded.",
   "Referral discounts do not stack with any other offer. There is a maximum total discount per booking.",
@@ -61,9 +62,9 @@ function TermsPage() {
       </ol>
       <h2 className="mm-display mt-10 text-2xl text-mm-lime">Your data</h2>
       <p className="mt-4 font-medium">
-        For the giveaway we only ask for your first name and WhatsApp number (plus your Instagram,
-        if you choose to add it). Entering includes WhatsApp messages from Mad Monkey about the
-        giveaway, trips and events; reply STOP any time. To ask about or delete your data, email
+        For the giveaway we only ask for your first name, your Instagram handle, and your WhatsApp
+        number or email address. Entering includes messages from Mad Monkey about the giveaway, trips
+        and events, on WhatsApp or by email; reply STOP or ask us to stop any time. To ask about or delete your data, email
         ewan@madmonkeyhostels.com. Full privacy policy:{" "}
         <a
           className="underline"

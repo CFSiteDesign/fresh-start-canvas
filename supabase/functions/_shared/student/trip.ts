@@ -8,7 +8,8 @@
 
 import { cleanShareCode, privateToken, shareCode, TOKEN_PATTERN } from "./codes.ts";
 import { daysUntil, finalBalanceDate } from "./dates.ts";
-import { cleanFirstName, displayName, shortUniName, ukMobile, type ActionResult, type Entrant, type GiveawayStore, type Referral } from "./giveaway.ts";
+import { DISPOSABLE, isEmail, normaliseEmail, whatsappNumber } from "./contact.ts";
+import { cleanFirstName, displayName, shortUniName, type ActionResult, type Entrant, type GiveawayStore, type Referral } from "./giveaway.ts";
 import { ITINERARY_KEYS, itineraryFor } from "./itineraries.ts";
 import { COMMISSION_USD, DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "./money.ts";
 import { buildSchedule, PLANS, type Plan } from "./plans.ts";
@@ -371,20 +372,8 @@ export type BookResult =
   | { ok: true; booked: string; token: string; slug: string }
   | { ok: false; error?: string; fieldErrors?: Partial<Record<"name" | "email" | "whatsapp", string>> };
 
-const DISPOSABLE = new Set(["mailinator.com", "guerrillamail.com", "guerrillamail.net", "sharklasers.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com", "trashmail.com", "getnada.com", "dispostable.com", "maildrop.cc", "throwawaymail.com", "fakeinbox.com", "mintemail.com", "emailondeck.com"]);
-
-/** Lowercase, and collapse Gmail dots and plus-tags so one inbox is one person. */
-export function normaliseEmail(raw: string) {
-  const email = raw.trim().toLowerCase();
-  const [local, domain] = email.split("@");
-  if (!local || !domain) return email;
-  if (domain === "gmail.com" || domain === "googlemail.com") return `${(local.split("+")[0] ?? "").replace(/\./g, "")}@gmail.com`;
-  return `${local.split("+")[0]}@${domain}`;
-}
-
-function isEmail(raw: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
-}
+// Email helpers live in contact.ts with the WhatsApp ones; re-exported for anything that imported them from here.
+export { normaliseEmail } from "./contact.ts";
 
 async function uniqueShareCode(store: GiveawayStore, firstName: string) {
   for (let i = 0; i < 20; i++) {
@@ -421,8 +410,8 @@ export async function startBooking(store: TripStore, input: BookInput): Promise<
     const email = (input.email ?? "").trim();
     if (need.email && !isEmail(email)) fieldErrors.email = "That email doesn't look right.";
     else if (need.email && DISPOSABLE.has(normaliseEmail(email).split("@")[1] ?? "")) fieldErrors.email = "Use your real inbox, your ticket goes there.";
-    const whatsapp = need.whatsapp ? ukMobile(input.whatsapp ?? "") : me!.whatsapp;
-    if (need.whatsapp && !whatsapp) fieldErrors.whatsapp = "Your UK mobile, so we can add you to the trip chat.";
+    const whatsapp = need.whatsapp ? whatsappNumber(input.whatsapp ?? "") : me!.whatsapp;
+    if (need.whatsapp && !whatsapp) fieldErrors.whatsapp = "Your WhatsApp number, so we can add you to the trip chat. A UK mobile, or your number with its country code.";
     if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors };
 
     const emailNormalised = need.email ? normaliseEmail(email) : null;

@@ -34,7 +34,8 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
     return must<Uni | null>(await this.db.from("universities").select(UNI_COLUMNS).eq("slug", slug).maybeSingle());
   }
   async entrantBy(field: "id" | "token" | "whatsapp" | "referral_code" | "instagram_handle" | "email_normalised", value: string) {
-    return must<Entrant | null>(await this.db.from("entrants").select("*").eq(field, value).maybeSingle());
+    // Emails aren't unique in the table (a trip booking and a giveaway entry can share one): take the first.
+    return must<Entrant | null>(await this.db.from("entrants").select("*").eq(field, value).order("created_at").limit(1).maybeSingle());
   }
   async entrantsById(ids: string[]) {
     if (!ids.length) return [];
@@ -133,7 +134,7 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
     const term = f.q ? safeSearch(f.q.replace(/^@/, "")) : "";
     if (term) {
       const digits = term.replace(/[\s+]/g, "").replace(/^0/, "");
-      const ors = [`first_name.ilike.%${term}%`, `instagram_handle.ilike.%${term.toLowerCase()}%`, `referral_code.ilike.%${term}%`];
+      const ors = [`first_name.ilike.%${term}%`, `instagram_handle.ilike.%${term.toLowerCase()}%`, `referral_code.ilike.%${term}%`, `email_normalised.ilike.%${term.toLowerCase()}%`];
       if (/^\d{3,}$/.test(digits)) ors.push(`whatsapp.ilike.%${digits}%`);
       q = q.or(ors.join(","));
     }

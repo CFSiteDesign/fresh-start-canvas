@@ -114,7 +114,7 @@ Deno.test("three mates is £30 off the booker's balance, never the deposit", asy
 
 Deno.test("booking asks only for the gaps, and never overwrites someone's details", async () => {
   const store = freshStore();
-  const entered = await enter(store, { slug: "loughborough", first_name: "Zara", whatsapp: "07700900050" });
+  const entered = await enter(store, { slug: "loughborough", instagram: "zara0050", first_name: "Zara", whatsapp: "07700900050" });
   assert(entered.ok && entered.token);
   const page = await tripPage(store, "loughborough", { token: entered.token }, NOW);
   assertEquals(page.me?.missing, { name: true, email: true, whatsapp: false });
@@ -133,9 +133,9 @@ Deno.test("a trip booker can enter the giveaway later, without anyone getting th
   const store = freshStore();
   const r = await startBooking(store, { slug: "loughborough", plan: "full", name: "Finn Moore", email: "finn@example.com", whatsapp: "07700900060" });
   assert(r.ok && "bookingId" in r);
-  const otherPhone = await enter(store, { slug: "loughborough", first_name: "Finn", whatsapp: "07700900060" });
+  const otherPhone = await enter(store, { slug: "loughborough", instagram: "finn0060", first_name: "Finn", whatsapp: "07700900060" });
   assertEquals(otherPhone, { ok: true, token: null, slug: "loughborough" });
-  const again = await enter(store, { slug: "loughborough", first_name: "Finn", whatsapp: "07700900060", token: r.token });
+  const again = await enter(store, { slug: "loughborough", instagram: "finn0060", first_name: "Finn", whatsapp: "07700900060", token: r.token });
   assertEquals(again, { ok: true, token: r.token, slug: "loughborough" });
   const finn = (await store.entrantBy("whatsapp", "+447700900060"))!;
   assert(finn.entered_at);
@@ -147,7 +147,7 @@ Deno.test("a trip booker's link doesn't open a giveaway page until they enter", 
   const r = await startBooking(store, { slug: "loughborough", plan: "weekly", name: "Erin Ward", email: "erin@example.com", whatsapp: "07700900070" });
   assert(r.ok);
   assertEquals((await mePage(store, r.token)).me, null);
-  await enter(store, { slug: "loughborough", first_name: "Erin", whatsapp: "07700900070", token: r.token });
+  await enter(store, { slug: "loughborough", instagram: "erin0070", first_name: "Erin", whatsapp: "07700900070", token: r.token });
   assertEquals((await mePage(store, r.token)).me?.firstName, "Erin");
 });
 

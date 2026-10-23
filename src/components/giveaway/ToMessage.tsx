@@ -4,7 +4,7 @@ import { Avatar, Btn, Empty, Icon, Panel, Pending, Skeleton, Tag, toast } from "
 import { timeAgo } from "@/lib/desk";
 import { deskApi } from "@/lib/student/api";
 import type { DeskEntrant } from "@/lib/student/shared";
-import { ukNumber, welcomeFor, welcomeLink } from "./common";
+import { contactLine, welcomeFor, welcomeLink, welcomeVia } from "./common";
 
 /** Everyone who has entered and not had Ewan's welcome WhatsApp yet, oldest first. */
 export function ToMessage() {
@@ -24,21 +24,21 @@ export function ToMessage() {
   async function copy(e: DeskEntrant) {
     try {
       await navigator.clipboard.writeText(welcomeFor(e));
-      toast.success(`Copied. Paste it into WhatsApp to ${e.name}.`);
+      toast.success(`Copied. Paste it into ${welcomeVia(e) === "email" ? "an email" : "WhatsApp"} to ${e.name}.`);
     } catch {
-      toast.error("Couldn't copy. Open WhatsApp instead.");
+      toast.error("Couldn't copy. Use the open button instead.");
     }
   }
 
   if (!rows) return <Pending query={listQ} boxed><ListSkeleton /></Pending>;
-  if (!rows.length) return <Panel><Empty text="Nobody to message" hint="Everyone who has entered has had their welcome WhatsApp. New entrants land here." /></Panel>;
+  if (!rows.length) return <Panel><Empty text="Nobody to message" hint="Everyone who has entered has had their welcome message. New entrants land here." /></Panel>;
 
   const first = rows[0]!;
   return (
     <div className="space-y-4">
       <Panel>
         <div className="p-4 space-y-2">
-          <div className="text-[12.5px] text-secondary">The welcome message, with each person&apos;s own links. Open WhatsApp sends it from your phone or WhatsApp Web; then mark it sent.</div>
+          <div className="text-[12.5px] text-secondary">The welcome message, with each person&apos;s own links. Open WhatsApp (or Open email, for anyone who gave an email) sends it from your phone or computer; then mark it sent.</div>
           <p className="text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap rounded-xl sq bg-surface-2 p-3">{welcomeFor(first)}</p>
         </div>
       </Panel>
@@ -50,12 +50,12 @@ export function ToMessage() {
               <Avatar name={e.name} size={28} />
               <div className="min-w-0 flex-1">
                 <div className="text-[13.5px] text-ink truncate"><span className="font-medium">{e.name}</span><span className="ml-2 text-secondary">{e.uni}</span></div>
-                <div className="text-[12px] text-muted tabular-nums">{ukNumber(e.whatsapp)} · entered {timeAgo(e.enteredAt)}{e.source ? ` · from ${e.source}` : ""}</div>
+                <div className="text-[12px] text-muted tabular-nums">{contactLine(e)} · entered {timeAgo(e.enteredAt)}{e.source ? ` · from ${e.source}` : ""}</div>
               </div>
               {e.mates > 0 && <Tag tone="gold" tip="Mates who entered on their link.">{e.mates} {e.mates === 1 ? "mate" : "mates"}</Tag>}
               <div className="flex items-center gap-2">
                 <Btn size="sm" onClick={() => copy(e)} tip="Copies the message with their links."><Icon name="copy" className="w-3.5 h-3.5" />Copy</Btn>
-                {link && <a href={link} target="_blank" rel="noreferrer" className="btn-base h-7 px-2.5 text-[12.5px] border-line-strong bg-surface text-ink hover:bg-surface-2">Open WhatsApp<Icon name="external" className="w-3.5 h-3.5" /></a>}
+                {link && <a href={link} target="_blank" rel="noreferrer" className="btn-base h-7 px-2.5 text-[12.5px] border-line-strong bg-surface text-ink hover:bg-surface-2">Open {welcomeVia(e)}<Icon name="external" className="w-3.5 h-3.5" /></a>}
                 <Btn size="sm" variant="primary" disabled={mark.isPending} onClick={() => mark.mutate({ id: e.id, messaged: true }, { onSuccess: () => toast.success(`Marked as sent to ${e.name}.`) })} tip="Once you've sent it. Moves them off this list.">Mark as sent</Btn>
               </div>
             </div>

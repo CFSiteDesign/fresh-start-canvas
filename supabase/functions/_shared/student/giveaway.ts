@@ -5,6 +5,7 @@
 // first-name box, and share links pegged to the person's name.
 
 import { cleanShareCode, privateToken, shareCode, TOKEN_PATTERN } from "./codes.ts";
+import { parseContact } from "./contact.ts";
 import { FIRST_DRAW_MONTH, drawDate, drawMonth, endOfMonth, inLaunchWeek, longDate, monthLabel, termByKey, termDrawDate, termEnd, termFor, weekStart } from "./dates.ts";
 import { newSeed, pickWinner, totalEntries, type SnapshotRow } from "./draw.ts";
 
@@ -43,7 +44,7 @@ export type Entrant = {
   university_id: string;
   first_name: string | null;
   last_name: string | null; // only from a trip booking
-  email: string | null; // only from a trip booking
+  email: string | null; // given at entry instead of a number, or from a trip booking
   email_normalised: string | null;
   whatsapp: string | null;
   instagram_handle: string | null;
@@ -139,12 +140,8 @@ export interface GiveawayAdminStore extends GiveawayStore {
 // ---------------------------------------------------------------------------
 // Small pure helpers
 
-/** UK mobile in any common shape to +447xxxxxxxxx, or null if it isn't one. */
-export function ukMobile(raw: string) {
-  const digits = raw.replace(/[\s\-().]/g, "");
-  const m = digits.match(/^(?:\+44|0044|44|0)(7\d{9})$/);
-  return m ? `+44${m[1]}` : null;
-}
+// Phone and email rules are shared with the trip booking; re-exported so the pages get them from here.
+export { isEmail, parseContact, ukMobile, whatsappNumber, type Contact } from "./contact.ts";
 
 /** A first name as typed, tidied: letters, spaces, apostrophes and hyphens, 40 at most. */
 export function cleanFirstName(raw: string) {
@@ -266,20 +263,24 @@ export async function uniPage(store: GiveawayStore, slug: string, ref?: string |
 export type EnterInput = {
   slug: string;
   first_name: string;
-  whatsapp: string;
+  /** Their Instagram handle: required, so story shares and the follow tick can be checked. */
+  instagram?: string | null;
+  /** How to reach them if they win: a WhatsApp number (UK or with a country code) or an email, in one box. */
+  contact?: string | null;
+  /** Older pages sent the number on its own. */
+  whatsapp?: string | null;
   ref?: string | null;
   src?: string | null;
   token?: string | null;
-  /** Ticked "I follow @madmonkeyhostels": +1 straight away, with their handle so the winner can be checked. */
+  /** Ticked "I follow @madmonkeyhostels": +1 straight away. The winner's follow is checked by hand. */
   follows?: boolean;
-  instagram?: string | null;
 };
 export type EnterContext = { ip?: string | null; userAgent?: string | null; now?: Date };
 export type EnterResult =
   // token is null when they were already on the list from a trip booking made on another phone.
   | { ok: true; token: string | null; slug: string }
   | { ok: false; already: true; slug: string }
-  | { ok: false; error: string; field?: "first_name" | "whatsapp" | "instagram" };
+  | { ok: false; error: string; field?: "first_name" | "contact" | "instagram" };
 
 async function uniqueShareCode(store: GiveawayStore, firstName: string) {
   for (let i = 0; i < 20; i++) {
@@ -290,9 +291,10 @@ async function uniqueShareCode(store: GiveawayStore, firstName: string) {
 }
 
 /**
- * The whole sign-up: a first name and a UK WhatsApp number. The uni comes from
- * the link. They're in both draws straight away, their share link is issued,
- * and whoever sent them gets +5. Ewan messages them on WhatsApp by hand later.
+ * The whole sign-up: a first name, their Instagram handle, and a WhatsApp number or an email so we can tell
+ * them if they win (Ewan, 23 Oct 2026). Numbers from anywhere are fine: international students count. The uni
+ * comes from the link. They're in both draws straight away, their share link is issued, and whoever sent them
+ * gets their mate entries. Ewan sends the welcome by hand later, on WhatsApp or by email.
  */
 export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterContext = {}): Promise<EnterResult> {
   const uni = await store.uniBySlug(input.slug);
@@ -300,20 +302,23 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
 
   const firstName = cleanFirstName(input.first_name ?? "");
   if (!firstName) return { ok: false, error: "Pop your first name in, so your mates know it's you.", field: "first_name" };
-  const whatsapp = ukMobile(input.whatsapp ?? "");
-  if (!whatsapp) return { ok: false, error: "That doesn't look like a UK mobile. Try 07700 900123.", field: "whatsapp" };
-  // The follow tick needs their handle: it's how we check the winner really follows.
-  const handle = input.follows ? cleanHandle(input.instagram ?? "") : null;
-  if (input.follows && !handle) return { ok: false, error: "Add your Instagram so we can check, like @yourname.", field: "instagram" };
+  const handle = cleanHandle(input.instagram ?? "");
+  if (!handle) return { ok: false, error: "Add your Instagram, like @yourname. It's how we check story shares and the winner.", field: "instagram" };
+  const contact = parseContact(input.contact ?? input.whatsapp ?? "");
+  if ("error" in contact) return { ok: false, error: contact.error, field: "contact" };
+  const whatsapp = contact.kind === "whatsapp" ? contact.whatsapp : null;
+  const email = contact.kind === "email" ? contact.email : null;
+  const emailNormalised = contact.kind === "email" ? contact.emailNormalised : null;
 
-  // One entry per number. We never hand back someone else's link for a typed-in
-  // number: only to the phone that already holds it.
-  const existing = await store.entrantBy("whatsapp", whatsapp);
+  // One entry per person: per number or email, and per Instagram account. We never hand back someone else's
+  // link for a typed-in number or email: only to the phone that already holds it.
+  const existing = whatsapp ? await store.entrantBy("whatsapp", whatsapp) : await store.entrantBy("email_normalised", emailNormalised!);
+  const byHandle = await store.entrantBy("instagram_handle", handle);
   const mine = !!existing && !!input.token && input.token === existing.token;
   if (existing?.entered_at) return mine ? { ok: true, token: existing.token, slug: uni.slug } : { ok: false, already: true, slug: uni.slug };
-  if (handle) {
-    const clash = await store.entrantBy("instagram_handle", handle);
-    if (clash && clash.id !== existing?.id) return { ok: false, error: "That Instagram account is already in the giveaway.", field: "instagram" };
+  if (byHandle && byHandle.id !== existing?.id) {
+    if (byHandle.entered_at) return input.token && input.token === byHandle.token ? { ok: true, token: byHandle.token, slug: uni.slug } : { ok: false, already: true, slug: uni.slug };
+    return { ok: false, error: "That Instagram account is already on our list with different details. Use the number or email you gave before.", field: "instagram" };
   }
 
   const now = ctx.now ?? new Date();
@@ -325,21 +330,24 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
   // Their mate's link. Nobody refers themselves.
   const code = cleanShareCode(input.ref);
   const found = code ? await store.entrantBy("referral_code", code) : null;
-  const referrer = found && found.entered_at && found.whatsapp !== whatsapp ? found : null;
+  const self = !!found && ((!!whatsapp && found.whatsapp === whatsapp) || (!!emailNormalised && found.email_normalised === emailNormalised) || found.instagram_handle === handle);
+  const referrer = found && found.entered_at && !self ? found : null;
+  const follows = input.follows === true;
 
   const at = now.toISOString();
-  // On the list from a trip booking, not yet in the giveaway: enter them now.
+  // On the list from a trip booking, not yet in the giveaway: enter them now, filling only the gaps.
   if (existing) {
     await store.updateEntrant(existing.id, {
       entered_at: at,
-      whatsapp_consent: true,
+      ...(whatsapp ? { whatsapp_consent: true } : {}),
       ...(existing.first_name ? {} : { first_name: firstName }),
+      ...(existing.instagram_handle ? {} : { instagram_handle: handle }),
+      ...(follows ? { declared_follow: true } : {}),
       ...(existing.referral_code ? {} : { referral_code: await uniqueShareCode(store, existing.first_name ?? firstName) }),
       ...(existing.referred_by || !referrer ? {} : { referred_by: referrer.id }),
       ...(existing.source && existing.source !== "trip" ? {} : { source: cleanSource(input.src) ?? existing.source }),
-      ...(handle ? { instagram_handle: handle, declared_follow: true } : {}),
     });
-    await creditEntry(store, existing.id, existing.referred_by ? null : referrer, now, !!handle);
+    await creditEntry(store, existing.id, existing.referred_by ? null : referrer, now, follows);
     return { ok: true, token: mine ? existing.token : null, slug: uni.slug };
   }
 
@@ -348,13 +356,13 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
     university_id: uni.id,
     first_name: firstName,
     last_name: null,
-    email: null,
-    email_normalised: null,
+    email,
+    email_normalised: emailNormalised,
     whatsapp,
     instagram_handle: handle,
-    declared_follow: !!handle,
+    declared_follow: follows,
     follow_verified: false,
-    whatsapp_consent: true, // part of the T&Cs; they can reply STOP any time
+    whatsapp_consent: !!whatsapp, // part of the T&Cs; they can reply STOP any time
     over18: true, // confirmed by entering, per the T&Cs
     source: cleanSource(input.src),
     referral_code: await uniqueShareCode(store, firstName),
@@ -365,7 +373,7 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
     user_agent: ctx.userAgent?.slice(0, 300) ?? null,
   });
   if (created === "taken") return { ok: false, already: true, slug: uni.slug };
-  await creditEntry(store, created.id, referrer, now, !!handle);
+  await creditEntry(store, created.id, referrer, now, follows);
   return { ok: true, token: created.token, slug: uni.slug };
 }
 

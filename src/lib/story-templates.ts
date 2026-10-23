@@ -339,7 +339,7 @@ export const TEMPLATES: Template[] = [
           {
             t: "ladder",
             rungs: [
-              [`+${ENTRY_VALUES.entered}`, "Get in: name + WhatsApp"],
+              [`+${ENTRY_VALUES.entered}`, "Get in: name, Insta + WhatsApp or email"],
               [`+${ENTRY_VALUES.referral}`, "Every mate who gets in"],
               [`+${ENTRY_VALUES.follow}`, "Follow us on Instagram"],
               [`+${ENTRY_VALUES.story}`, "Share the post to your story"],
@@ -349,7 +349,7 @@ export const TEMPLATES: Template[] = [
           { t: "fine", text: GIVEAWAY_FINE },
         ],
         footer: footer(o, g.url, d),
-        caption: `How to enter the free trip draw: 1) your first name and WhatsApp (+${ENTRY_VALUES.entered}), 2) every mate who gets in on your link (+${ENTRY_VALUES.referral}), 3) follow Mad Monkey (+${ENTRY_VALUES.follow}), 4) share the post to your story (+${ENTRY_VALUES.story}). Free, link in bio.\n${AD}\n${IG_LINE}`,
+        caption: `How to enter the free trip draw: 1) your first name, Instagram and WhatsApp or email (+${ENTRY_VALUES.entered}), 2) every mate who gets in on your link (+${ENTRY_VALUES.referral}), 3) follow Mad Monkey (+${ENTRY_VALUES.follow}), 4) share the post to your story (+${ENTRY_VALUES.story}). Free, link in bio.\n${AD}\n${IG_LINE}`,
       };
     },
   },

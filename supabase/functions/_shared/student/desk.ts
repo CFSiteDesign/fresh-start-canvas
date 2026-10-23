@@ -2,12 +2,13 @@
 // message he sends by hand, voids and uni settings. Runs inside giveaway-admin
 // (and the local demo), on top of the same store as the rules.
 
-import { drawMonth, termFor } from "./dates.ts";
+import { drawMonth, inLaunchWeek, termFor } from "./dates.ts";
 import {
   confirmDraw,
   displayName,
-  ENTRY_VALUES,
+  monthlyPrize,
   proveDraw,
+  referralValue,
   redraw,
   runDraw,
   shortUniName,
@@ -58,6 +59,8 @@ export type DeskEntrant = {
   name: string;
   firstName: string | null;
   whatsapp: string | null;
+  /** Given instead of (or as well as) a WhatsApp number. */
+  email: string | null;
   uni: string;
   uniSlug: string | null;
   source: string | null;
@@ -84,6 +87,7 @@ function toDeskEntrant(e: Entrant & { entries: Entry[] }, unis: Map<string, Uni>
     name: displayName(e),
     firstName: e.first_name,
     whatsapp: e.whatsapp,
+    email: e.email,
     uni: uni ? shortUniName(uni) : "",
     uniSlug: uni?.slug ?? null,
     source: e.source,
@@ -206,7 +210,7 @@ export type DeskDraw = {
   people: number;
   totalEntries: number;
   names: string[];
-  winner: { id: string; name: string; entries: number; whatsapp: string | null; uni: string; uniSlug: string | null; token: string | null; instagram: string | null };
+  winner: { id: string; name: string; entries: number; whatsapp: string | null; email: string | null; uni: string; uniSlug: string | null; token: string | null; instagram: string | null };
 };
 
 async function toDeskDraws(store: GiveawayDeskStore, draws: Draw[]): Promise<DeskDraw[]> {
@@ -238,6 +242,7 @@ async function toDeskDraws(store: GiveawayDeskStore, draws: Draw[]): Promise<Des
         name: row?.name ?? (w ? displayName(w) : "Someone"),
         entries: row?.entries ?? 0,
         whatsapp: w?.whatsapp ?? null,
+        email: w?.email ?? null,
         uni: wu ? shortUniName(wu) : "",
         uniSlug: wu?.slug ?? null,
         token: w?.token ?? null,
@@ -278,15 +283,21 @@ export async function deskSources(store: GiveawayDeskStore, universityId: string
   return { sources: await store.sourceCounts(universityId) };
 }
 
-/** The WhatsApp Ewan sends by hand to someone who just entered. */
-export function welcomeMessage(e: { firstName: string | null }, links: { me: string; share: string }, sender = "Ewan") {
+/** The welcome Ewan sends by hand to someone who just entered, on WhatsApp or by email. */
+export function welcomeMessage(e: { firstName: string | null }, links: { me: string; share: string }, sender = "Ewan", now = new Date(), via: "whatsapp" | "email" = "whatsapp") {
+  const nights = monthlyPrize(drawMonth(now)).includes("mate") ? "7 free nights for you and a mate" : "7 free nights";
   return [
     `Hi ${e.firstName ?? "there"}! It's ${sender} from Mad Monkey 🐒`,
-    `You're in both draws: 7 free nights this month, a free trip this term.`,
+    `You're in both draws: ${nights} this month, and a free trip this term.`,
     `See your entries: ${links.me}`,
-    `Every mate who enters on your link is +${ENTRY_VALUES.referral} entries, no limit: ${links.share}`,
-    `Reply STOP any time.`,
+    `Every mate who enters on your link is +${referralValue(now)} entries${inLaunchWeek(now) ? " this week (launch week: double)" : ""}, no limit: ${links.share}`,
+    via === "email" ? `Don't want these? Just reply and say so.` : `Reply STOP any time.`,
   ].join("\n\n");
+}
+
+/** An email link with the message ready: for winners and new entrants who gave an email instead of a number. */
+export function emailLink(address: string, subject: string, text: string) {
+  return `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
 }
 
 /** The WhatsApp to a winner, before anything is announced. */

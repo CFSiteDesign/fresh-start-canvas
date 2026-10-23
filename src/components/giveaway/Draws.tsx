@@ -13,12 +13,13 @@ import {
   periodLabel,
   previousMonth,
   termFor,
+  emailLink,
   winnerMessage,
   whatsappLink,
   type DeskDraw,
   type DrawKind,
 } from "@/lib/student/shared";
-import { csv, download, ukNumber, useGiveawayUnis } from "./common";
+import { contactLine, csv, download, useGiveawayUnis } from "./common";
 
 const KIND_LABEL: Record<DrawKind, string> = { monthly: "7 free nights", termly: "Free trip" };
 
@@ -178,19 +179,20 @@ function WinnerLine({ draw }: { draw: DeskDraw }) {
   return (
     <div className="text-[13.5px] text-ink">
       <span className="font-semibold">{draw.winner.name}</span>
-      <span className="text-secondary"> · {draw.winner.uni} · {ukNumber(draw.winner.whatsapp)}{draw.winner.instagram ? ` · @${draw.winner.instagram}` : ""}</span>
+      <span className="text-secondary"> · {draw.winner.uni} · {contactLine(draw.winner)}{draw.winner.instagram ? ` · @${draw.winner.instagram}` : ""}</span>
       <div className="text-[12.5px] text-muted mt-0.5">{draw.winner.entries} of {draw.totalEntries} entries in the hat ({chance}% chance), from {draw.people} people.</div>
     </div>
   );
 }
 
 function WinnerActions({ draw, busy, onConfirm, onRedraw }: { draw: DeskDraw; busy: boolean; onConfirm: () => void; onRedraw: () => void }) {
-  const link = draw.winner.whatsapp ? whatsappLink(draw.winner.whatsapp, winnerMessage(draw.winner, draw.prize)) : null;
+  const text = winnerMessage(draw.winner, draw.prize);
+  const link = draw.winner.whatsapp ? whatsappLink(draw.winner.whatsapp, text) : draw.winner.email ? emailLink(draw.winner.email, "You've won the Mad Monkey giveaway 🎉", text) : null;
   return (
     <div className="space-y-2">
-      <div className="text-[12.5px] text-secondary">Before announcing: they reply on WhatsApp{draw.winner.instagram ? `, @${draw.winner.instagram} follows @madmonkeyhostels, and their story shares show in Mad Monkey's mentions` : ""}.</div>
+      <div className="text-[12.5px] text-secondary">Before announcing: they reply{draw.winner.instagram ? `, @${draw.winner.instagram} follows @madmonkeyhostels, and their story shares show in Mad Monkey's mentions` : ""}.</div>
       <div className="flex gap-2 flex-wrap">
-        {link && <a href={link} target="_blank" rel="noreferrer" className="btn-base border-line-strong bg-surface text-ink hover:bg-surface-2">WhatsApp the winner<Icon name="external" className="w-3.5 h-3.5" /></a>}
+        {link && <a href={link} target="_blank" rel="noreferrer" className="btn-base border-line-strong bg-surface text-ink hover:bg-surface-2">{draw.winner.whatsapp ? "WhatsApp the winner" : "Email the winner"}<Icon name="external" className="w-3.5 h-3.5" /></a>}
         <Btn variant="primary" disabled={busy} onClick={onConfirm} tip="They checked out. Marks the draw confirmed.">They check out</Btn>
         <Btn disabled={busy} onClick={onRedraw} tip="Voids this go, keeps it on record, and draws again without them.">Redraw</Btn>
       </div>

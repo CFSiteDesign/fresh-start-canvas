@@ -49,13 +49,13 @@ Deno.test("UK mobiles in any common shape", () => {
 
 Deno.test("entering counts straight away, and the mate's link pays +5", async () => {
   const store = freshStore();
-  const jack = await enter(store, { slug: "exeter", first_name: "jack", whatsapp: "07700 900001" }, { ip: "1.1.1.1" });
+  const jack = await enter(store, { slug: "exeter", instagram: "jack0001", first_name: "jack", whatsapp: "07700 900001" }, { ip: "1.1.1.1" });
   assert(jack.ok);
   const jackRow = (await store.entrantBy("token", jack.token!))!;
   assertEquals(jackRow.first_name, "Jack");
   assert(jackRow.referral_code?.startsWith("JACK"));
 
-  const mia = await enter(store, { slug: "exeter", first_name: "Mia", whatsapp: "07700900002", ref: jackRow.referral_code!.toLowerCase(), src: "Library!" }, { ip: "2.2.2.2" });
+  const mia = await enter(store, { slug: "exeter", instagram: "mia0002", first_name: "Mia", whatsapp: "07700900002", ref: jackRow.referral_code!.toLowerCase(), src: "Library!" }, { ip: "2.2.2.2" });
   assert(mia.ok);
   const miaRow = (await store.entrantBy("token", mia.token!))!;
   assertEquals(miaRow.referred_by, jackRow.id);
@@ -76,28 +76,28 @@ Deno.test("entering counts straight away, and the mate's link pays +5", async ()
 
 Deno.test("one entry per number, nobody refers themselves, and bad input is caught", async () => {
   const store = freshStore();
-  const a = await enter(store, { slug: "exeter", first_name: "Ava", whatsapp: "07700900010" });
+  const a = await enter(store, { slug: "exeter", instagram: "ava0010", first_name: "Ava", whatsapp: "07700900010" });
   assert(a.ok);
-  const again = await enter(store, { slug: "exeter", first_name: "Ava", whatsapp: "+447700900010" });
+  const again = await enter(store, { slug: "exeter", instagram: "ava0010", first_name: "Ava", whatsapp: "+447700900010" });
   assertEquals(again, { ok: false, already: true, slug: "exeter" });
 
   const code = (await store.entrantBy("token", a.token!))!.referral_code!;
   // A second number on your own link still works, but the same number never pays you.
-  const self = await enter(store, { slug: "exeter", first_name: "Ava", whatsapp: "07700900010", ref: code });
+  const self = await enter(store, { slug: "exeter", instagram: "ava0010", first_name: "Ava", whatsapp: "07700900010", ref: code });
   assert(!self.ok);
 
-  assertEquals((await enter(store, { slug: "exeter", first_name: "", whatsapp: "07700900011" })).ok, false);
-  const badNumber = await enter(store, { slug: "exeter", first_name: "Leo", whatsapp: "12345" });
-  assert(!badNumber.ok && "field" in badNumber && badNumber.field === "whatsapp");
-  assertEquals((await enter(store, { slug: "bristol", first_name: "Leo", whatsapp: "07700900012" })).ok, false);
+  assertEquals((await enter(store, { slug: "exeter", instagram: "x0011", first_name: "", whatsapp: "07700900011" })).ok, false);
+  const badNumber = await enter(store, { slug: "exeter", instagram: "leo2345", first_name: "Leo", whatsapp: "12345" });
+  assert(!badNumber.ok && "field" in badNumber && badNumber.field === "contact");
+  assertEquals((await enter(store, { slug: "bristol", instagram: "leo0012", first_name: "Leo", whatsapp: "07700900012" })).ok, false);
 });
 
 Deno.test("five entries an hour per connection, localhost exempt", async () => {
   const store = freshStore();
-  for (let i = 0; i < 5; i++) assert((await enter(store, { slug: "exeter", first_name: "Sam", whatsapp: `0770090010${i}` }, { ip: "9.9.9.9" })).ok);
-  const sixth = await enter(store, { slug: "exeter", first_name: "Sam", whatsapp: "07700900109" }, { ip: "9.9.9.9" });
+  for (let i = 0; i < 5; i++) assert((await enter(store, { slug: "exeter", instagram: `sam10${i}`, first_name: "Sam", whatsapp: `0770090010${i}` }, { ip: "9.9.9.9" })).ok);
+  const sixth = await enter(store, { slug: "exeter", instagram: "sam0109", first_name: "Sam", whatsapp: "07700900109" }, { ip: "9.9.9.9" });
   assert(!sixth.ok);
-  assert((await enter(store, { slug: "exeter", first_name: "Sam", whatsapp: "07700900108" }, { ip: "127.0.0.1" })).ok);
+  assert((await enter(store, { slug: "exeter", instagram: "sam0108", first_name: "Sam", whatsapp: "07700900108" }, { ip: "127.0.0.1" })).ok);
 });
 
 Deno.test("standing entries count everywhere, earned ones only in their period", () => {
@@ -115,10 +115,10 @@ Deno.test("standing entries count everywhere, earned ones only in their period",
 
 Deno.test("Instagram: follow once, story once a week", async () => {
   const store = freshStore();
-  const a = await enter(store, { slug: "exeter", first_name: "Isla", whatsapp: "07700900020" });
-  const b = await enter(store, { slug: "exeter", first_name: "Finn", whatsapp: "07700900021" });
+  const a = await enter(store, { slug: "exeter", instagram: "isla0020", first_name: "Isla", whatsapp: "07700900020" });
+  const b = await enter(store, { slug: "exeter", instagram: "finn0021", first_name: "Finn", whatsapp: "07700900021" });
   assert(a.ok && b.ok);
-  assertEquals(await claimStory(store, a.token!), { ok: false, error: "Add your Instagram first, so we can match your story." });
+  // Their handle comes with the entry now; they can still correct it, and tick the follow later.
   assert((await addInstagram(store, a.token!, "@Isla.Rose", true)).ok);
   assert((await addInstagram(store, a.token!, "isla.rose", true)).ok);
   assertEquals((await addInstagram(store, b.token!, "isla.rose", false)).ok, false);
@@ -156,10 +156,10 @@ Deno.test("the draw is weighted, provable and redrawable", async () => {
 
 Deno.test("voiding a mate takes the +5 with it", async () => {
   const store = freshStore();
-  const jack = await enter(store, { slug: "exeter", first_name: "Jack", whatsapp: "07700900030" });
+  const jack = await enter(store, { slug: "exeter", instagram: "jack0030", first_name: "Jack", whatsapp: "07700900030" });
   assert(jack.ok);
   const code = (await store.entrantBy("token", jack.token!))!.referral_code!;
-  assert((await enter(store, { slug: "exeter", first_name: "Max", whatsapp: "07700900031", ref: code })).ok);
+  assert((await enter(store, { slug: "exeter", instagram: "max0031", first_name: "Max", whatsapp: "07700900031", ref: code })).ok);
   const jackId = (await store.entrantBy("token", jack.token!))!.id;
   const detail = await deskEntrant(store, jackId);
   assertEquals(detail.mates?.length, 1);
@@ -179,12 +179,12 @@ Deno.test("the welcome WhatsApp carries both links", () => {
 Deno.test("sign-up: stamped with the uni from the link, +1 now, +5 to the mate who sent them; follow and story come later", async () => {
   const store = freshStore();
   store.data.unis.push({ id: "u3", name: "Loughborough University", short_name: "Loughborough", slug: "loughborough", giveaway_live: true, ...blankTrip() });
-  const jack = await enter(store, { slug: "exeter", first_name: "Jack", whatsapp: "07700900201" });
+  const jack = await enter(store, { slug: "exeter", instagram: "jack0201", first_name: "Jack", whatsapp: "07700900201" });
   assert(jack.ok);
   const jackRow = (await store.entrantBy("token", jack.token!))!;
   assertEquals(jackRow.university_id, "u1");
   // A mate on Jack's link at another uni belongs to their own uni; Jack (Exeter) still gets the +5.
-  const mia = await enter(store, { slug: "loughborough", first_name: "Mia", whatsapp: "07700900202", ref: jackRow.referral_code });
+  const mia = await enter(store, { slug: "loughborough", instagram: "mia0202", first_name: "Mia", whatsapp: "07700900202", ref: jackRow.referral_code });
   assert(mia.ok);
   const miaRow = (await store.entrantBy("token", mia.token!))!;
   assertEquals(miaRow.university_id, "u3");
@@ -210,11 +210,34 @@ Deno.test("the follow tick at sign-up: +1 straight away, with their handle", asy
   // Ticking again later never doubles it.
   assert((await addInstagram(store, ruby.token!, "ruby.rose", true)).ok);
   assertEquals(tally(await store.liveEntries(row.id)).follow, 1);
-  // Someone else can't claim the same account.
+  // Someone else can't enter again with the same account: one entry per Instagram.
   const copy = await enter(store, { slug: "exeter", first_name: "Max", whatsapp: "07700900302", follows: true, instagram: "ruby.rose" });
-  assert(!copy.ok && "field" in copy && copy.field === "instagram");
-  // Not ticked: no follow entry, and the Instagram box is ignored.
+  assertEquals(copy, { ok: false, already: true, slug: "exeter" });
+  // Not ticked: no follow entry, but their handle is still kept.
   const leo = await enter(store, { slug: "exeter", first_name: "Leo", whatsapp: "07700900303", instagram: "leo" });
   assert(leo.ok);
-  assertEquals(tally(await store.liveEntries((await store.entrantBy("token", leo.token!))!.id)).standing, 1);
+  const leoRow = (await store.entrantBy("token", leo.token!))!;
+  assertEquals([leoRow.instagram_handle, leoRow.declared_follow], ["leo", false]);
+  assertEquals(tally(await store.liveEntries(leoRow.id)).standing, 1);
+});
+
+Deno.test("an email works instead of a number, and numbers from anywhere are fine", async () => {
+  const store = freshStore();
+  const noContact = await enter(store, { slug: "exeter", first_name: "Nia", instagram: "nia.k" });
+  assert(!noContact.ok && "field" in noContact && noContact.field === "contact");
+  const nia = await enter(store, { slug: "exeter", first_name: "Nia", instagram: "nia.k", contact: "Nia.K@Exeter.ac.uk" });
+  assert(nia.ok);
+  const row = (await store.entrantBy("token", nia.token!))!;
+  assertEquals([row.whatsapp, row.email_normalised, row.whatsapp_consent], [null, "nia.k@exeter.ac.uk", false]);
+  // The same inbox again is the same person.
+  assertEquals(await enter(store, { slug: "exeter", first_name: "Nia", instagram: "nia.second", contact: "nia.k@exeter.ac.uk" }), { ok: false, already: true, slug: "exeter" });
+  // A Spanish number with its country code is fine; a foreign number without one isn't.
+  const sofia = await enter(store, { slug: "exeter", first_name: "Sofia", instagram: "sofia.es", contact: "+34 612 345 678" });
+  assert(sofia.ok);
+  assertEquals((await store.entrantBy("token", sofia.token!))!.whatsapp, "+34612345678");
+  const noCode = await enter(store, { slug: "exeter", first_name: "Lucia", instagram: "lucia.es", contact: "612 345 678" });
+  assert(!noCode.ok && "field" in noCode && noCode.field === "contact");
+  // Throwaway inboxes are refused.
+  const temp = await enter(store, { slug: "exeter", first_name: "Tom", instagram: "tom.t", contact: "tom@mailinator.com" });
+  assert(!temp.ok && "field" in temp && temp.field === "contact");
 });

@@ -695,9 +695,9 @@ export const CONTENT_IDEAS: ContentIdea[] = [
       "Screen record: entering the draw",
     ],
     steps: [
-      "Screen-record yourself opening your giveaway link, typing your first name and WhatsApp, and tapping enter.",
+      "Screen-record yourself opening your giveaway link, typing your first name, Insta and WhatsApp or email, and tapping enter.",
       "Show the +1 appear, then the +5 for every mate who gets in on your link.",
-      "Text on screen: 'free to enter, 18+, UK students'.",
+      "Text on screen: 'free to enter, 18+, uni students'.",
       "End on 'link in bio' and the next draw date from your Giveaway tab.",
       "Caption must have #ad and the Instagram line if it's on Instagram.",
     ],

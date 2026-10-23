@@ -248,7 +248,7 @@ function BookingForm({ slug, data, token, refCode }: { slug: string; data: TripP
           <div className="mt-6 space-y-4 border-t-3 border-mm-ink pt-5">
             {missing.name && <Field name="name" value={values.name} onChange={set("name")} label="Full name" autoComplete="name" placeholder="As on your passport" error={state.fieldErrors?.name} />}
             {missing.email && <Field name="email" value={values.email} onChange={set("email")} label="Email" hint="Your ticket goes here" type="email" inputMode="email" autoComplete="email" error={state.fieldErrors?.email} />}
-            {missing.whatsapp && <Field name="whatsapp" value={values.whatsapp} onChange={set("whatsapp")} label="WhatsApp" hint="For the trip group chat" type="tel" inputMode="tel" autoComplete="tel" placeholder="07700 900123" error={state.fieldErrors?.whatsapp} />}
+            {missing.whatsapp && <Field name="whatsapp" value={values.whatsapp} onChange={set("whatsapp")} label="WhatsApp" hint="For the trip group chat. Not a UK number? Add your country code, like +34." type="tel" inputMode="tel" autoComplete="tel" placeholder="07700 900123" error={state.fieldErrors?.whatsapp} />}
           </div>
         )}
         {state.error && <p role="alert" className="mt-4 border-3 border-mm-orange bg-mm-paper p-3 font-semibold text-mm-ink">{state.error}</p>}

@@ -66,7 +66,7 @@ function GiveawaySignup() {
             <h2 className="mm-display text-[2.6rem]">Get in.</h2>
             <span className="mm-bubble mb-2 shrink-0 bg-mm-pink text-sm">free, no catch</span>
           </div>
-          <p className="mt-2 font-medium">Your first name and your WhatsApp. {name ? `${name} students only, one entry per person.` : "One entry per person."}</p>
+          <p className="mt-2 font-medium">Your first name, your Instagram, and your WhatsApp or email. {name ? `For ${name} students, one entry per person.` : "One entry per person."}</p>
           {name && (
             <p className="mt-1 text-sm font-semibold">
               Not at {name}?{" "}
@@ -101,14 +101,14 @@ function GiveawaySignup() {
   );
 }
 
-/** Two boxes: first name and WhatsApp. Plus an optional follow tick that's +1 straight away. */
+/** Three boxes: first name, Instagram, and WhatsApp or email. Plus an optional follow tick that's +1 straight away. */
 function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: string | null; src: string | null; ready: boolean }) {
   const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
-  const [follows, setFollows] = useState(false);
   const [instagram, setInstagram] = useState("");
-  const [state, setState] = useState<{ error?: string; field?: "first_name" | "whatsapp" | "instagram"; notice?: string }>({});
+  const [contact, setContact] = useState("");
+  const [follows, setFollows] = useState(false);
+  const [state, setState] = useState<{ error?: string; field?: "first_name" | "contact" | "instagram"; notice?: string }>({});
   const [pending, setPending] = useState(false);
 
   const submit = async (e: FormEvent) => {
@@ -116,15 +116,15 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
     setPending(true);
     setState({});
     try {
-      const result = await studentApi.enter({ slug, first_name: firstName, whatsapp, ref: refCode, src, token: myToken(), follows, instagram: follows ? instagram : null });
+      const result = await studentApi.enter({ slug, first_name: firstName, instagram, contact, ref: refCode, src, token: myToken(), follows });
       if (result.ok && result.token) {
         rememberMe(result.token);
         await navigate({ to: "/win/$uni/me", params: { uni: result.slug }, search: {} });
         return;
       }
       // On the list already from a trip booking made on another phone: they're in, the link stays private.
-      if (result.ok) setState({ notice: "You're in! Your link is on the phone you booked the trip on, and we'll WhatsApp it to you too." });
-      else if ("already" in result) setState({ notice: "You're already in! Your link is on the phone you entered on, and we'll WhatsApp it to you too." });
+      if (result.ok) setState({ notice: "You're in! Your link is on the phone you booked the trip on, and we'll send it to you too." });
+      else if ("already" in result) setState({ notice: "You're already in! Your link is on the phone you entered on, and we'll send it to you too." });
       else setState({ error: result.error, ...(result.field ? { field: result.field } : {}) });
     } catch (err) {
       setState({ error: err instanceof Error ? err.message : "That didn't go through. Try again." });
@@ -148,18 +148,39 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
         />
       </label>
       <label className="block">
-        <span className="mm-eyebrow">Your WhatsApp</span>
+        <span className="mm-eyebrow">Your Instagram</span>
+        <span className="mt-1.5 flex">
+          <span className="grid place-content-center border-3 border-r-0 border-mm-ink bg-mm-paper px-3 font-black">@</span>
+          <input
+            name="instagram"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="yourhandle"
+            value={instagram}
+            onChange={(e) => setInstagram(e.target.value)}
+            aria-invalid={state.field === "instagram"}
+            className="mm-field text-lg font-bold"
+          />
+        </span>
+      </label>
+      <label className="block">
+        <span className="mm-eyebrow">Your WhatsApp or email</span>
         <input
-          name="whatsapp"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="07700 900123"
-          value={whatsapp}
-          onChange={(e) => setWhatsapp(e.target.value)}
-          aria-invalid={state.field === "whatsapp"}
+          name="contact"
+          type="text"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="07700 900123 or you@uni.ac.uk"
+          value={contact}
+          onChange={(e) => setContact(e.target.value)}
+          aria-invalid={state.field === "contact"}
           className="mm-field mt-1.5 text-xl font-bold"
         />
+        <span className="mt-1 block text-xs text-mm-ink/70">So we can tell you if you win. Not from the UK? Add your country code, like +34.</span>
       </label>
       <label className="flex cursor-pointer items-start gap-3 font-medium">
         <input type="checkbox" name="follow" className="mm-check mt-0.5" checked={follows} onChange={(e) => setFollows(e.target.checked)} />
@@ -168,25 +189,6 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
           <span className="block text-xs text-mm-ink/70">We check the winner.</span>
         </span>
       </label>
-      {follows && (
-        <label className="block">
-          <span className="mm-eyebrow">Your Instagram</span>
-          <span className="mt-1.5 flex">
-            <span className="grid place-content-center border-3 border-r-0 border-mm-ink bg-mm-paper px-3 font-black">@</span>
-            <input
-              name="instagram"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="yourhandle"
-              value={instagram}
-              onChange={(e) => setInstagram(e.target.value)}
-              aria-invalid={state.field === "instagram"}
-              className="mm-field text-lg font-bold"
-            />
-          </span>
-        </label>
-      )}
       {state.error && <p role="alert" className="inline-block bg-mm-orange px-2 py-1 text-sm font-bold text-mm-ink">{state.error}</p>}
       {state.notice && <p role="status" className="border-3 border-mm-ink bg-mm-lime p-3 font-bold text-mm-ink">{state.notice}</p>}
 
@@ -195,7 +197,7 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
       </button>
       <p className="text-xs font-medium text-mm-ink/70">
         By entering you confirm you&apos;re 18+ and agree to the{" "}
-        <Link to="/terms" target="_blank" className="font-bold underline underline-offset-2">T&amp;Cs</Link>, including WhatsApp messages from Mad Monkey. Reply STOP any time.
+        <Link to="/terms" target="_blank" className="font-bold underline underline-offset-2">T&amp;Cs</Link>, including messages from Mad Monkey on WhatsApp or by email. Opt out any time.
       </p>
     </form>
   );

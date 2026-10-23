@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { deskApi } from "@/lib/student/api";
-import { welcomeMessage, whatsappLink, type DeskEntrant } from "@/lib/student/shared";
+import { emailLink, welcomeMessage, whatsappLink, type DeskEntrant } from "@/lib/student/shared";
 
 export function useGiveawayUnis() {
   return useQuery({ queryKey: ["gw-unis"], queryFn: async () => (await deskApi.unis()).unis });
@@ -19,12 +19,24 @@ export function linksFor(e: Pick<DeskEntrant, "uniSlug" | "token" | "shareCode">
   return { me: `${origin}/win/${e.uniSlug}/me?t=${e.token}`, share: `${origin}/win/${e.uniSlug}?r=${e.shareCode}` };
 }
 
+/** How to reach them: their number as people write it, else their email. */
+export function contactLine(e: { whatsapp: string | null; email?: string | null }) {
+  return ukNumber(e.whatsapp) || e.email || "";
+}
+
+/** WhatsApp when they gave a number, email when they gave an email. */
+export function welcomeVia(e: Pick<DeskEntrant, "whatsapp" | "email">): "WhatsApp" | "email" | null {
+  return e.whatsapp ? "WhatsApp" : e.email ? "email" : null;
+}
+
 export function welcomeFor(e: DeskEntrant) {
-  return welcomeMessage(e, linksFor(e));
+  return welcomeMessage(e, linksFor(e), "Ewan", new Date(), e.whatsapp ? "whatsapp" : "email");
 }
 
 export function welcomeLink(e: DeskEntrant) {
-  return e.whatsapp ? whatsappLink(e.whatsapp, welcomeFor(e)) : null;
+  if (e.whatsapp) return whatsappLink(e.whatsapp, welcomeFor(e));
+  if (e.email) return emailLink(e.email, "You're in the Mad Monkey giveaway 🐒", welcomeFor(e));
+  return null;
 }
 
 export const SOURCE_LABEL: Record<string, string> = { entered: "Entered", follow: "Follows us", referral: "Mate on their link", story: "Story share" };

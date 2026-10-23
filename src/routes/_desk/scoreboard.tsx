@@ -6,7 +6,7 @@ import { Btn, Empty, Headline, Panel, Pending, SkeletonRows, Tag, Tip, cn } from
 import { db } from "@/lib/db";
 import { timeAgo } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
-import { ukMobile } from "@/lib/student/shared";
+import { whatsappNumber } from "@/lib/student/shared";
 
 export const Route = createFileRoute("/_desk/scoreboard")({
   component: Scoreboard,
@@ -56,7 +56,7 @@ function nudge(a: Advisor, state: State, uni: string) {
       : state === "active"
         ? `Hey ${name}, Ewan here. Good to see you on it. How's ${uni} looking? Anything working that the other ambassadors could nick?`
         : `Hey ${name}, Ewan here. Haven't seen you in the portal for a bit. Anything I can help with? Quick win: post a story set from Content ideas, it takes 5 minutes. How's ${uni} looking?`;
-  const mobile = a.phone ? ukMobile(a.phone) : null;
+  const mobile = a.phone ? whatsappNumber(a.phone) : null;
   if (mobile) return { href: `https://wa.me/${mobile.replace("+", "")}?text=${encodeURIComponent(text)}`, via: "WhatsApp" };
   if (a.email) return { href: `mailto:${a.email}?subject=${encodeURIComponent("Mad Monkey ambassadors")}&body=${encodeURIComponent(text)}`, via: "email" };
   return null;
