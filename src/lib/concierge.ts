@@ -55,7 +55,8 @@ export type TripView = {
   /** Sold in private chats only: keep it out of anything public. */
   private_sale_only?: boolean;
   note?: string;
-  from_price?: number;
+  /** Null when no departure can be booked right now. */
+  from_price?: number | null;
   price_by_month?: Record<string, number>;
   bookable_departures?: number;
   trip_page?: string;

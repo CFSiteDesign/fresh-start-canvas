@@ -45,3 +45,24 @@ Deno.test("pounds are checked like dollars", () => {
   assertEquals(check("It's £365, or £10.50 a week.", ev).length, 0);
   assertEquals(check("It's £299.", ev).length, 1);
 });
+
+Deno.test("pence are kept, so a made-up weekly amount is caught", () => {
+  const ev = evidenceFrom('{"weekly":"£10.50 a week"}');
+  assertEquals(check("It's £10.50 a week.", ev).length, 0);
+  assertEquals(check("It's £10.99 a week.", ev).length, 1);
+});
+
+Deno.test("money written with a code or a word is checked too", () => {
+  const ev = evidenceFrom("Deposit is $99.");
+  assertEquals(amounts("USD 450, 300 dollars, 50 quid, GBP 365"), [450, 300, 50, 365]);
+  assertEquals(check("It's 99 USD to hold it.", ev).length, 0);
+  assertEquals(check("It's only 300 dollars.", ev).map((v) => v.kind), ["price"]);
+});
+
+Deno.test("an invented discount is caught, a real one and 100% are fine", () => {
+  const ev = evidenceFrom("Rally 3 mates: Squad Leader gets 50% off. Payments are 50% refundable between 60 and 30 days.");
+  assertEquals(check("Bring 3 mates and you get 50% off. It's 100% happening.", ev), []);
+  const v = check("I can do 20% off for students.", ev);
+  assertEquals(v.map((x) => x.kind), ["percent"]);
+  assertEquals(redact("I can do 20% off for students.", v), "I can do [figure to confirm with Ewan] off for students.");
+});

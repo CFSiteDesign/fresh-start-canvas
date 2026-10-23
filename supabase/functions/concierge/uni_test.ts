@@ -54,3 +54,12 @@ Deno.test("the honesty check accepts the uni trip's dates once the tool returned
   addEvidence(ev, JSON.stringify(v));
   assertEquals(check("It leaves 20 June 2027 and is paid off by 21 May.", ev).length, 0);
 });
+
+Deno.test("the ambassador's held place is a taken spot, never a booking", async () => {
+  const s = store();
+  s.data.unis[0]!.reserved_spots = 1;
+  const v = await uniView(s, UNI, SITE, true, NOW);
+  const spots = (v.trip as Record<string, unknown>).spots as Record<string, number>;
+  assertEquals([spots.left, spots.of, spots.taken, spots.sold_to_students, spots.held_for_trip_ambassador], [29, 30, 1, 0, 1]);
+  assert(String((v.trip as Record<string, unknown>).ambassador_only).includes("0 of 10 sold"));
+});

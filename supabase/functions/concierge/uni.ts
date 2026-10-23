@@ -11,6 +11,7 @@ import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, COMMISSION_USD, gbp } from "../_s
 import { finalBalanceDate, longDate } from "../_shared/student/dates.ts";
 import { ENTRY_VALUES, LAUNCH_REFERRAL, TERMLY_PRIZE, monthlyPrize, nextDraws, referralValue, shortUniName } from "../_shared/student/giveaway.ts";
 import { itineraryFor } from "../_shared/student/itineraries.ts";
+import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
 
 export type UniRow = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean | null };
 
@@ -82,7 +83,17 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
         everything_paid_by: longDate(finalDate),
         note: "Instalment amounts are worked out from today and rise as departure gets closer. Quote them as 'from today' figures.",
       },
-      spots: { left: page.spots.remaining, of: page.spots.tiles, booked: page.spots.booked, extra_spots_released: page.spots.released },
+      // "taken" includes the place held for the trip ambassador, so the page shows someone already on board.
+      // "sold_to_students" is what students have actually paid deposits for: use it for "how many have booked".
+      spots: {
+        left: page.spots.remaining,
+        of: page.spots.tiles,
+        taken: page.spots.booked,
+        sold_to_students: page.spots.sold,
+        held_for_trip_ambassador: Math.max(0, page.spots.booked - page.spots.sold),
+        extra_spots_released: page.spots.released,
+        note: "Quote 'left' as it is. For how many people have booked, use sold_to_students: the held place is the trip ambassador's, not a booking.",
+      },
       refunds: "The £50 deposit is non-refundable. Payments towards the balance are fully refundable up to 60 days before departure, 50% refundable between 60 and 30 days before, and non-refundable within 30 days. If Mad Monkey cancels the trip, a full refund. Instead of cancelling, a spot can be transferred to someone else for free up to the day before departure. Actually cancelling, transferring or changing a booking always goes to Ewan.",
       mates: {
         friend_discount: `${gbp(FRIEND_DISCOUNT_PENCE)} off for every mate who books on someone's link`,
@@ -102,7 +113,11 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
             day_by_day: it.days.map((d) => `Day ${d.day}, ${d.place}: ${d.line}${d.included?.length ? ` (included: ${d.included.join(", ")})` : ""}`),
           }
         : { itinerary: "The day-by-day plan isn't published yet. Describe only the route and inclusions above." }),
-      ...(forAmbassador ? { ambassador_only: `The uni's trip ambassador earns $${COMMISSION_USD} per booking once the deposit clears. Never put this in a DRAFT REPLY.` } : {}),
+      ...(forAmbassador
+        ? {
+            ambassador_only: `The uni's trip ambassador earns $${COMMISSION_USD} per booking once the deposit clears, and travels free once ${AMBASSADOR_FREE_AT} spots have been sold to students: ${page.spots.sold} of ${AMBASSADOR_FREE_AT} sold so far. Never put any of this in a DRAFT REPLY.`,
+          }
+        : {}),
     },
   };
 }

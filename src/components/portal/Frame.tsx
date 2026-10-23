@@ -80,7 +80,7 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center justify-end gap-x-3 gap-y-1.5 flex-wrap min-w-0 max-w-full">
             {extra}
             {!naming && <AskEwan name={name} uni={uni} />}
             <button type="button" data-tour="replay" onClick={() => startTour("ambassador-tour")} className="text-[12px] text-secondary hover:text-ink">Tour</button>

@@ -59,6 +59,12 @@ function route(from: Place, to: Place) {
   return { total_hours_door_to_door: Math.round((dist.get(to.id) ?? 0) * 10) / 10, legs };
 }
 
+/** Only events still to come: a finished party is not something to send people to. */
+function upcomingEvents(now = new Date()) {
+  const today = now.toISOString().slice(0, 10);
+  return GUIDE.events.filter((e) => e.date >= today);
+}
+
 export function guide(input: GuideInput) {
   const topic = (TOPICS as readonly string[]).includes(input.topic ?? "") ? (input.topic as Topic) : "overview";
   const base = { source: GUIDE.source, built: GUIDE.built, notes: GUIDE.notes };
@@ -74,7 +80,7 @@ export function guide(input: GuideInput) {
         tours: [...tours].sort((a, b) => Number("highlight" in b) - Number("highlight" in a)).slice(0, 14),
         more_tours: Math.max(0, tours.length - 14),
         transport_from_here: GUIDE.legs.filter((l) => l.from === place.id || l.to === place.id).map(showLeg),
-        events_here: GUIDE.events.filter((e) => (e.at as readonly string[]).includes(place.name)),
+        events_here: upcomingEvents().filter((e) => (e.at as readonly string[]).includes(place.name)),
       };
     }
     case "tours": {
@@ -121,7 +127,7 @@ export function guide(input: GuideInput) {
       return { ...base, routes: q && r.length ? r : GUIDE.diy_routes.map((x) => ({ name: x.name, route: x.route, pitch: x.pitch, minimum_days: x.minimum_days, ideal_days: x.ideal_days })) };
     }
     case "events":
-      return { ...base, events: GUIDE.events };
+      return { ...base, events: upcomingEvents() };
     default:
       return {
         ...base,

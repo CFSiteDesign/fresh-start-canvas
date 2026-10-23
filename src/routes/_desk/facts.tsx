@@ -89,7 +89,7 @@ function Facts() {
             {liveOnly.map((t) => (
               <Panel key={t.slug}>
                 <PanelHeader title={t.label} right={<Tag tone="gold" tip="Live on the site. Concierge only says what it shows.">No facts yet</Tag>} />
-                <div className="p-4 text-[13px] text-secondary">{t.route.join(" → ")} · from ${t.from_price}</div>
+                <div className="p-4 text-[13px] text-secondary">{t.route.join(" → ")} · {t.from_price != null ? `from $${t.from_price}` : "no departures open"}</div>
               </Panel>
             ))}
           </div>
@@ -167,7 +167,7 @@ function TripEditor({ trip, live, siteDown, onSaved }: { trip: TripFact; live: T
         title={t.label}
         right={
           <>
-            {live && !live.tease_only && <Tag tone="success" tip="What the site shows right now.">Live · from ${live.from_price}</Tag>}
+            {live && !live.tease_only && <Tag tone={live.from_price != null ? "success" : "gold"} tip="What the site shows right now.">{live.from_price != null ? `Live · from $${live.from_price}` : "Live · no departures open"}</Tag>}
             {!live && !siteDown && <Tag tone="muted" tip="Not on the ALL IN site. The Concierge can only tease it.">Not on the site</Tag>}
             {siteDown && <Tag tone="gold" tip="The ALL IN site didn't answer just now. Live prices and dates show here when it does.">Site not reachable</Tag>}
             <Tip text="On: tease it, no prices or dates, hand to Ewan." align="right">

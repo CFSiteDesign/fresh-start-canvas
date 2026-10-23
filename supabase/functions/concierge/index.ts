@@ -60,12 +60,29 @@ async function loadFacts(): Promise<{ facts: Fact[]; trips: TripFact[] }> {
 
 async function loadAdvisor(advisorId: string | null) {
   if (!advisorId) return null;
-  const { data } = await supabase.from("advisors").select("id, name, creator_code, code_status, university_id, universities!advisors_university_id_fkey(name)").eq("id", advisorId).maybeSingle();
-  if (!data) return null;
+  const { data } = await supabase.from("advisors").select("id, name, status, creator_code, code_status, university_id, universities!advisors_university_id_fkey(name)").eq("id", advisorId).maybeSingle();
+  // An ambassador whose place has ended keeps a valid session for up to an hour: they don't keep the Concierge.
+  if (!data || data.status === "ended") return null;
   const uni = (data as unknown as { universities: { name: string } | null }).universities;
   // Only a code that's live on the booking site goes on links; anything else would fail at checkout.
   const code = data.code_status === "live" ? ((data.creator_code as string | null) ?? null) : null;
   return { id: data.id as string, name: data.name as string, creator_code: code, university: uni?.name ?? null, university_id: (data.university_id as string | null) ?? null };
+}
+
+// A pasted chat is a few thousand characters at most. Anything bigger is a mistake, and an expensive one.
+const MAX_MESSAGE = 12000;
+// A busy ambassador sends a message every minute or two. 30 in ten minutes is a script or a stuck button.
+const RATE = { messages: 30, minutes: 10 };
+
+async function tooBusy(userId: string): Promise<boolean> {
+  const since = new Date(Date.now() - RATE.minutes * 60_000).toISOString();
+  const { count } = await supabase
+    .from("concierge_messages")
+    .select("id, concierge_threads!inner(user_id)", { count: "exact", head: true })
+    .eq("concierge_threads.user_id", userId)
+    .eq("role", "user")
+    .gte("created_at", since);
+  return (count ?? 0) >= RATE.messages;
 }
 
 function firstName(name: string) {
@@ -163,15 +180,18 @@ function tripView(live: LiveTrip | undefined, fact: TripFact | undefined, ctx: C
   const months = Object.fromEntries(Object.entries(pricesByMonth(live)).slice(0, 12));
   // Marked on the trip's notes in the desk (Facts). Sold privately: never advertised, never recommended unprompted.
   const privateOnly = /PRIVATE SALE ONLY/i.test(fact?.notes ?? "");
+  const open = bookable(live).length;
   return {
     ...(privateOnly ? { private_sale_only: true, private_note: "Sold in private chats only. Don't recommend it, list it as an option or put it in any caption, post or story. Only discuss it with someone who asks." } : {}),
     slug: live.slug,
     label,
     route,
     days: live.days,
-    from_price: fromPrice(live),
+    // A "from" price needs a departure someone can book. With none open, there's no honest price to quote.
+    from_price: open ? fromPrice(live) : null,
+    ...(open ? {} : { no_departures_note: "No departures can be booked right now. Don't quote a price or a date: say new dates are coming, collect interest and hand to Ewan." }),
     price_by_month: months,
-    bookable_departures: bookable(live).length,
+    bookable_departures: open,
     trip_page: `${base}/${live.slug}`,
     ...(fact ? {} : { note: "Live on the site but Ewan hasn't written facts for it yet: describe only what this tool returns." }),
   };
@@ -332,7 +352,8 @@ async function converse(system: string, history: Anthropic.MessageParam[], ctx: 
       continue;
     }
 
-    const text = resp.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("").trim();
+    // A reply can end on a header with nothing under it ("#### "): drop it so the page doesn't show an empty box.
+    const text = resp.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("").trim().replace(/(?:\n\s*#{2,4}\s*)+$/, "").trim();
     const violations = check(text, ev);
     if (violations.length && !retried) {
       retried = true;
@@ -358,7 +379,9 @@ Deno.serve(async (req) => {
     if (!userId) return json({ error: "Sign in first." }, 401);
 
     const { data: profile } = await supabase.from("profiles").select("role, advisor_id").eq("user_id", userId).maybeSingle();
-    const role = (profile?.role === "ambassador" ? "ambassador" : "team") as Ctx["role"];
+    // No profile means no role: never fall back to team (Direct mode reads every chat).
+    if (profile?.role !== "team" && profile?.role !== "ambassador") return json({ error: "Your login isn't set up for the Concierge. Ask Ewan." }, 403);
+    const role = profile.role as Ctx["role"];
     const body = (await req.json()) as Json;
     const action = String(body.action ?? "chat");
 
@@ -401,6 +424,8 @@ Deno.serve(async (req) => {
     // Chat.
     const message = String(body.message ?? "").trim();
     if (!message) return json({ error: "Paste a message or ask a question first." }, 400);
+    if (message.length > MAX_MESSAGE) return json({ error: `That's a lot to read at once. Paste the last few messages (under ${MAX_MESSAGE.toLocaleString("en-GB")} characters).` }, 400);
+    if (await tooBusy(userId)) return json({ error: "That's a lot of questions in a few minutes. Give it a moment and try again." }, 429);
 
     let threadId = typeof body.thread_id === "string" ? body.thread_id : null;
     if (threadId) {
@@ -420,6 +445,8 @@ Deno.serve(async (req) => {
 
     const { data: past } = await supabase.from("concierge_messages").select("role, body, meta").eq("thread_id", threadId).order("created_at", { ascending: false }).limit(20);
     const history = (past ?? []).reverse();
+    // The window of 20 can start on a reply; the conversation sent to Claude has to start with the person.
+    while (history.length && history[0]!.role !== "user") history.shift();
 
     // Evidence the honesty check accepts: the facts, what people wrote, and what tools returned earlier in this chat.
     const ev = evidenceFrom(
