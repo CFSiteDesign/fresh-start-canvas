@@ -280,3 +280,23 @@ export function readProfile(platform: Platform, item: Record<string, unknown> | 
   const name = (meta.nickName as string) || (meta.name as string) || null;
   return { followers, name };
 }
+
+// Saving leads -----------------------------------------------------------------
+
+export type Saved<T> = { saved: T[]; clashed: number; errors: string[] };
+
+/**
+ * Saves each lead on its own. Two searches running at once can find the same student, and whichever saves
+ * second hits a unique clash (Postgres 23505) on that handle. It counts as already in the list, and the
+ * rest of the run's leads are still saved.
+ */
+export async function saveEach<T>(rows: T[], insert: (row: T) => PromiseLike<{ error: { code?: string; message: string } | null }>): Promise<Saved<T>> {
+  const results = await Promise.all(rows.map(async (row) => ({ row, error: (await insert(row)).error })));
+  const out: Saved<T> = { saved: [], clashed: 0, errors: [] };
+  for (const { row, error } of results) {
+    if (!error) out.saved.push(row);
+    else if (error.code === "23505") out.clashed++;
+    else out.errors.push(error.message);
+  }
+  return out;
+}

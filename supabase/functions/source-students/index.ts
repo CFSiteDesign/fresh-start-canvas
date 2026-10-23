@@ -18,7 +18,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@0.71.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { EMPTY, runApify, secsUntil, shape, type Run } from "./apify.ts";
-import { countryCode, fromHashtag, indexProfiles, isLocationUrl, mentionedInPosts, ownersFromPosts, parseVerdicts, pickLeads, placeUrls, tiktokAccounts, uniSearch, valid, type Platform, type Profile } from "./parse.ts";
+import { countryCode, fromHashtag, indexProfiles, isLocationUrl, mentionedInPosts, ownersFromPosts, parseVerdicts, pickLeads, placeUrls, saveEach, tiktokAccounts, uniSearch, valid, type Platform, type Profile } from "./parse.ts";
 
 const JUDGE_MODEL = "claude-haiku-4-5-20251001";
 const TT_SCRAPER = "clockworks~tiktok-scraper";
@@ -285,24 +285,25 @@ async function findStudents(uni: Uni, apify: string, jobId: string) {
       signals: { discovered_via: l.via, caption: l.caption },
     };
   });
-  if (rows.length) {
-    const { error } = await supabase.from("prospects").insert(rows);
-    if (error) {
-      await finish(jobId, "failed", `Couldn't save the students: ${error.message.slice(0, 200)}`, steps);
-      return;
-    }
+  // Each on its own, so a student another search has just saved is skipped instead of failing the whole run.
+  const { saved, clashed, errors } = await saveEach(rows, (row) => supabase.from("prospects").insert(row));
+  known += clashed;
+  if (errors.length && !saved.length) {
+    await finish(jobId, "failed", `Couldn't save the students: ${errors[0]?.slice(0, 200)}`, steps);
+    return;
   }
 
-  const tt = rows.filter((r) => r.platform === "tiktok").length;
-  const ig = rows.length - tt;
+  const tt = saved.filter((r) => r.platform === "tiktok").length;
+  const ig = saved.length - tt;
   const min = minFollowers.toLocaleString();
   const parts = [
-    rows.length ? `Found ${rows.length} with ${min}+ followers (${tt} on TikTok, ${ig} on Instagram)` : `Found no students with ${min}+ followers this time`,
+    saved.length ? `Found ${saved.length} with ${min}+ followers (${tt} on TikTok, ${ig} on Instagram)` : `Found no students with ${min}+ followers this time`,
     `Checked ${checked.length} accounts`,
     small ? `${small} were under ${min}` : null,
     dropped ? `${dropped} didn't look like students here` : null,
     unread ? `${unread} couldn't be read` : null,
     known ? `${known} already in the list` : null,
+    errors.length ? `${errors.length} couldn't be saved (${errors[0]?.slice(0, 120)})` : null,
   ].filter(Boolean);
   log(`Done in ${Math.round((Date.now() - started) / 1000)}s`);
   await finish(jobId, "done", `${parts.join(". ")}.`, steps);
