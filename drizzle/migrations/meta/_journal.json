@@ -141,6 +141,13 @@
       "when": 1792688141795,
       "tag": "0019_ambassador_league",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792742182595,
+      "tag": "0020_review_hardening",
+      "breakpoints": true
     }
   ]
 }

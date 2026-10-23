@@ -8,3 +8,4 @@
 - [x] Pull and publish commit db85014 (desk Scoreboard page at /scoreboard); frontend only.
 - [ ] Tell the user the new Ewan (Test) login password if they want to sign in as that ambassador themselves.
 - [x] Redeploy concierge from 49b579c so the live giveaway data states the launch-week mate value (10).
+- [x] c5a31a4: applied 20261023120000_review_hardening, redeployed concierge/giveaway/giveaway-admin/trip/trip-admin, published
