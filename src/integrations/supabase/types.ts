@@ -39,7 +39,6 @@ export type Database = {
         Row: {
           code_registered_at: string | null
           code_status: string
-          commission_share: number | null
           created_at: string
           creator_code: string | null
           email: string | null
@@ -59,7 +58,6 @@ export type Database = {
         Insert: {
           code_registered_at?: string | null
           code_status?: string
-          commission_share?: number | null
           created_at?: string
           creator_code?: string | null
           email?: string | null
@@ -79,7 +77,6 @@ export type Database = {
         Update: {
           code_registered_at?: string | null
           code_status?: string
-          commission_share?: number | null
           created_at?: string
           creator_code?: string | null
           email?: string | null

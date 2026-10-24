@@ -148,6 +148,13 @@
       "when": 1792742182595,
       "tag": "0020_review_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792821818909,
+      "tag": "0021_ambassador_earnings",
+      "breakpoints": true
     }
   ]
 }
