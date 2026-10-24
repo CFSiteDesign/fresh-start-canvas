@@ -25,6 +25,7 @@ import {
 import type { Thread } from "@/lib/concierge";
 import { db } from "@/lib/db";
 import { shortDate, timeAgo, type University } from "@/lib/desk";
+import { whatsappNumber } from "@/lib/student/shared";
 import { useLiveTables } from "@/lib/realtime";
 
 export const Route = createFileRoute("/_desk/ambassadors")({
@@ -35,6 +36,7 @@ type Ambassador = {
   id: string;
   name: string;
   email: string | null;
+  phone?: string | null;
   ig_username: string | null;
   university_id: string | null;
   creator_code: string | null;
@@ -593,6 +595,7 @@ function Ambassadors() {
                   )}
                 </div>
 
+                <PhoneBox key={`phone-${current.id}`} advisor={current} />
                 <ShareBox key={current.id} advisor={current} />
 
                 <div className="space-y-1.5">
@@ -683,6 +686,48 @@ function ShareBox({ advisor }: { advisor: Ambassador }) {
         <input className="input w-24 tabular-nums" inputMode="decimal" placeholder="e.g. 50" value={pct} onChange={(e) => setPct(e.target.value)} aria-label="Share in percent" />
         <span className="text-[13px] text-secondary">%</span>
         <Btn type="submit" size="sm" disabled={save.isPending || pct.trim() === current}>
+          Save
+        </Btn>
+      </div>
+    </form>
+  );
+}
+
+/** Their WhatsApp: what the Scoreboard's Nudge and Weekly update open. UK mobiles, or any number with its country code. */
+function PhoneBox({ advisor }: { advisor: Ambassador }) {
+  const queryClient = useQueryClient();
+  const current = advisor.phone ?? "";
+  const [phone, setPhone] = useState(current);
+  const save = useMutation({
+    mutationFn: async () => {
+      const raw = phone.trim();
+      const value = raw === "" ? null : whatsappNumber(raw);
+      if (raw !== "" && !value) throw new Error("That number doesn't look right. A UK mobile, or the number with its country code.");
+      const { error } = await db.from("advisors").update({ phone: value }).eq("id", advisor.id);
+      if (error) throw error;
+      return value;
+    },
+    onSuccess: (v) => {
+      setPhone(v ?? "");
+      toast.success(v ? "WhatsApp saved." : "Number cleared.");
+      void queryClient.invalidateQueries({ queryKey: ["ambassadors"] });
+      void queryClient.invalidateQueries({ queryKey: ["scoreboard-advisors"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+      className="rounded-xl sq bg-surface-2 p-3.5 space-y-2"
+    >
+      <div className="text-[12px] font-medium text-secondary">WhatsApp</div>
+      <p className="text-[12.5px] text-muted">For the Scoreboard&apos;s Nudge and Weekly update buttons.</p>
+      <div className="flex items-center gap-2">
+        <input className="input flex-1 tabular-nums" type="tel" inputMode="tel" placeholder="07700 900123" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="WhatsApp number" />
+        <Btn type="submit" size="sm" disabled={save.isPending || phone.trim() === current}>
           Save
         </Btn>
       </div>

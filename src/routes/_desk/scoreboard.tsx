@@ -86,7 +86,7 @@ function weeklyText(a: Advisor, uni: string, stats: GiveawayStats | null, act: {
   else if (league.length) lines.push(`League: everyone's on 0 so far. The first sign-up takes the lead.`);
   lines.push(`Concierge: ${plural(act?.chats7 ?? 0, "chat")} this week.`);
   if (plan.length >= 2) {
-    lines.push("", `This week's posts start with "${plan[0]!.idea}" (${plan[0]!.label.toLowerCase()}) and "${plan[1]!.idea}" (${plan[1]!.label.toLowerCase()}). The full plan is in Content ideas, This week.`);
+    lines.push("", `This week's posts start with "${plan[0]!.idea}" (${plan[0]!.label}) and "${plan[1]!.idea}" (${plan[1]!.label}). The full plan is in Content ideas, This week.`);
   }
   if (inLaunchWeek()) lines.push("", "It's launch week: every mate who enters on a link is worth double. Push your link everywhere.");
   lines.push("", `Your portal: ${typeof window === "undefined" ? "" : window.location.origin}/portal`);
