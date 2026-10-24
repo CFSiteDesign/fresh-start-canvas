@@ -3,7 +3,8 @@
 export const DEPOSIT_PENCE = 5000;
 /** Every mate who books on someone's link gets this off their balance. */
 export const FRIEND_DISCOUNT_PENCE = 1500;
-/** The ambassador's cut per booking at their uni: the 12-day ALL IN trip rate (Charlie, 7 Oct 2026). */
+/** The commission on each booking: $50 in total, split between Ewan and the ambassador under their agreement
+ *  (Ewan, 24 Oct 2026). Never shown to an ambassador as their own figure. */
 export const COMMISSION_USD = 50;
 
 export function gbp(pence: number, opts: { exact?: boolean } = {}) {

@@ -130,4 +130,6 @@ export const tripDeskApi = {
   refund: (booking_id: string, reason: RefundReason) => tripDesk<ActionResult>("refund", { booking_id, reason }),
   ladders: () => tripDesk<Awaited<ReturnType<typeof deskLadders>>>("ladders"),
   commissions: () => tripDesk<Awaited<ReturnType<typeof deskCommissions>>>("commissions"),
+  /** Sent by bank transfer: marks the commission paid, so the ambassador's Earnings tab shows it. */
+  commissionPaid: (ids: string[]) => tripDesk<ActionResult>("commission_paid", { ids }),
 };

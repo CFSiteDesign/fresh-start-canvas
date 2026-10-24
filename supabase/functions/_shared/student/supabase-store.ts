@@ -262,6 +262,9 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
   async voidCommission(bookingId: string, at: string) {
     must(await this.db.from("trip_commissions").update({ status: "voided", voided_at: at }).eq("booking_id", bookingId).eq("status", "earned"));
   }
+  async markCommissionPaid(id: string, at: string) {
+    must(await this.db.from("trip_commissions").update({ status: "paid", paid_at: at }).eq("id", id).eq("status", "earned"));
+  }
   async commissions() {
     return must<Commission[]>(await this.db.from("trip_commissions").select("*").order("earned_at", { ascending: false }).limit(PAGE));
   }

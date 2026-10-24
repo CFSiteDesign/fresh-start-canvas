@@ -14,6 +14,7 @@ import { ITINERARY_KEYS, itineraryFor } from "./itineraries.ts";
 import { COMMISSION_USD, DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "./money.ts";
 import { buildSchedule, PLANS, type Plan } from "./plans.ts";
 import { spotsState, type Spots } from "./spots.ts";
+import { commissionState, payableFrom, type CommissionState } from "./earnings.ts";
 
 // ---------------------------------------------------------------------------
 // Rows
@@ -122,6 +123,8 @@ export interface TripStore extends GiveawayStore {
   tripLeaders(universityId: string, limit: number): Promise<{ entrant_id: string; mates: number }[]>;
   insertCommission(c: NewCommission): Promise<void>;
   voidCommission(bookingId: string, at: string): Promise<void>;
+  /** Paid out by bank transfer: only commission that's still "earned" can be marked paid. */
+  markCommissionPaid(id: string, at: string): Promise<void>;
   commissions(): Promise<Commission[]>;
   advisors(): Promise<Advisor[]>;
 }
@@ -968,24 +971,37 @@ export async function deskLadders(store: TripStore) {
   };
 }
 
-/** What each ambassador has earned from their uni's trip. */
-export async function deskCommissions(store: TripStore) {
+/** What each uni's ambassador has earned from their uni's trip: $50 of commission per booking in total (shared
+ *  with the ambassador), when each becomes payable, and what's been paid. */
+export async function deskCommissions(store: TripStore, now = new Date()) {
   const [all, advisors, unis] = await Promise.all([store.commissions(), store.advisors(), store.tripUnis()]);
   const bookings = await Promise.all(all.map((c) => store.bookingById(c.booking_id)));
   const people = await store.entrantsById(bookings.filter((b): b is Booking => !!b).map((b) => b.entrant_id));
-  const byAdvisor = new Map<string, { name: string; uni: string; earned: number; usd: number; rows: { student: string; at: string; status: Commission["status"]; usd: number }[] }>();
+  type Row = { id: string; student: string; at: string; status: Commission["status"]; state: CommissionState; payableFrom: string | null; paidAt: string | null; usd: number };
+  const byAdvisor = new Map<string, { name: string; uni: string; earned: number; usd: number; ready: number; paid: number; rows: Row[] }>();
   for (const [i, c] of all.entries()) {
     const a = advisors.find((x) => x.id === c.advisor_id);
     const u = unis.find((x) => x.id === c.university_id);
     const b = bookings[i];
     const p = b ? people.find((x) => x.id === b.entrant_id) : undefined;
-    const row = byAdvisor.get(c.advisor_id) ?? { name: a?.name ?? "Ambassador", uni: u ? shortUniName(u) : "", earned: 0, usd: 0, rows: [] };
+    const row = byAdvisor.get(c.advisor_id) ?? { name: a?.name ?? "Ambassador", uni: u ? shortUniName(u) : "", earned: 0, usd: 0, ready: 0, paid: 0, rows: [] };
+    const state = commissionState(c, u?.departure_date ?? null, now);
     if (c.status !== "voided") {
       row.earned += 1;
       row.usd += c.amount_usd;
     }
-    row.rows.push({ student: p ? displayName(p) : "Someone", at: c.earned_at, status: c.status, usd: c.amount_usd });
+    if (state === "ready") row.ready += 1;
+    if (state === "paid") row.paid += 1;
+    row.rows.push({ id: c.id, student: p ? displayName(p) : "Someone", at: c.earned_at, status: c.status, state, payableFrom: u?.departure_date ? payableFrom(u.departure_date).toISOString() : null, paidAt: c.paid_at, usd: c.amount_usd });
     byAdvisor.set(c.advisor_id, row);
   }
   return { commissions: [...byAdvisor.entries()].map(([advisorId, v]) => ({ advisorId, ...v, rows: v.rows.sort((x, y) => y.at.localeCompare(x.at)) })) };
+}
+
+/** Commission sent by bank transfer: marks each one paid. Only "earned" commission changes. */
+export async function markCommissionsPaid(store: TripStore, ids: string[], now = new Date()): Promise<ActionResult> {
+  const clean = ids.filter((id) => typeof id === "string" && /^[\w-]{1,64}$/.test(id)).slice(0, 200);
+  if (!clean.length) return { ok: false, error: "Pick the commission to mark as paid." };
+  for (const id of clean) await store.markCommissionPaid(id, now.toISOString());
+  return { ok: true, result: `${clean.length}` };
 }

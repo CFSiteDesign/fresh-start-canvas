@@ -5,11 +5,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { PortalFrame } from "@/components/portal/Frame";
 import { ViewAsProvider, ViewPicker, useViewAs } from "@/components/portal/viewAs";
 import { PortalDeepDives, PortalTour } from "@/components/tour/Hosts";
+import { APP_HEAD } from "@/lib/app-install";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export const Route = createFileRoute("/portal")({
-  head: () => ({ meta: [{ title: "Ambassador, UNI Advisors" }] }),
+  head: () => ({ meta: [{ title: "Ambassador, UNI Advisors" }, ...APP_HEAD.meta], links: APP_HEAD.links }),
   component: () => (
     <ViewAsProvider>
       <PortalLayout />

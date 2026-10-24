@@ -31,7 +31,7 @@ Deno.test("a live uni trip comes back with the page's own numbers", async () => 
   assertEquals((t.spots as { left: number }).left, 30);
   assert(String((t.plans as { weekly: string }).weekly).includes("a week"));
   assert(Array.isArray(t.day_by_day) && (t.day_by_day as string[]).length > 5, "Cambodia has a day-by-day plan");
-  assert(String(t.ambassador_only).includes("$50"));
+  assert(String(t.ambassador_only).includes("Earnings tab") && !String(t.ambassador_only).includes("$50"));
   assertEquals(v.giveaway.live, true);
   assertEquals((v.giveaway as { link: string }).link, `${SITE}/win/exeter`);
 });

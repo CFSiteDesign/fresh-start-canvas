@@ -43,7 +43,7 @@ export function bookingAlertEmail(b: BookingAlert): { subject: string; text: str
       `Plan: ${b.plan}, ${gbp(b.totalPence)} in total`,
       `Deposit paid: ${gbp(b.depositPence)}`,
       `Spot ${b.spot} of ${b.of}, ${left} left`,
-      b.ambassador ? `Ambassador: ${b.ambassador}${b.commissionUsd != null ? ` ($${b.commissionUsd} commission earned)` : ""}` : "No trip ambassador set",
+      b.ambassador ? `Ambassador: ${b.ambassador}${b.commissionUsd != null ? ` ($${b.commissionUsd} commission on this booking, shared with them)` : ""}` : "No trip ambassador set",
       ...(b.desk ? ["", `Open the desk: ${b.desk}`] : []),
     ].join("\n"),
   };

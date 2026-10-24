@@ -18,7 +18,6 @@ import { db } from "@/lib/db";
 import { tripApi } from "@/lib/student/api";
 import {
   AMBASSADOR_FREE_AT,
-  COMMISSION_USD,
   DEPOSIT_PENCE,
   FRIEND_DISCOUNT_PENCE,
   buildSchedule,
@@ -131,11 +130,9 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
   const url = `${typeof window === "undefined" ? "" : window.location.origin}/trip/${trip.slug}`;
   const pitch = `${trip.short}'s end-of-year trip is on sale: ${trip.days} days in ${trip.destination} (${trip.route.join(" → ")}), from ${longDate(departs)}. ${gbp(DEPOSIT_PENCE)} holds your spot and the rest is ${weekly.hook}. Only ${spots.remaining} spots left: ${url}`;
 
-  const commission = demo
-    ? { usd: spots.booked * COMMISSION_USD, count: spots.booked }
-    : isTripAmbassador
-      ? commissionQ.data
-      : null;
+  // How many bookings are earning commission. Never a dollar figure here: $50 is the total per booking, shared
+  // with Ewan, so the ambassador's own money is on the Earnings tab once their share is set.
+  const commission = demo ? { count: spots.sold } : isTripAmbassador ? commissionQ.data : null;
 
   return (
     <div className="space-y-5">
@@ -168,22 +165,19 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
           />
           {commission !== null ? (
             <Stat
-              label={viewKind === "uni" ? "Trip ambassador earned" : "You've earned"}
-              value={commission ? `$${commission.usd}` : "…"}
+              label={viewKind === "uni" ? "Earning the trip ambassador" : "Earning you commission"}
+              value={commission ? commission.count : "…"}
+              suffix={commission && commission.count === 1 ? "booking" : "bookings"}
               tone="success"
-              hint={
-                commission
-                  ? `${commission.count} booking${commission.count === 1 ? "" : "s"} × $${COMMISSION_USD}`
-                  : undefined
-              }
-              tip={`$${COMMISSION_USD} on every booking at your uni.`}
+              hint="See the Earnings tab"
+              tip="Every booking at your uni earns you a share of the commission, set out in your agreement. The Earnings tab shows what's on its way and what's paid."
             />
           ) : (
             <Stat
-              label="Per booking"
-              value={`$${COMMISSION_USD}`}
+              label="Commission"
+              value="Every booking"
               tone="success"
-              hint="To your uni's trip ambassador"
+              hint="Earns your uni's trip ambassador"
             />
           )}
         </div>

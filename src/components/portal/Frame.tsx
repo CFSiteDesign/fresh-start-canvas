@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 
 import { PageSkeleton, SkeletonText, Toaster } from "@/components/desk/kit";
 import { AskEwan } from "@/components/portal/AskEwan";
+import { InstallApp } from "@/components/portal/InstallApp";
 import { startTour } from "@/lib/tours";
 
 const TABS = {
   "/portal": [
     { to: "/portal", label: "Concierge", exact: true },
     { to: "/portal/trip", label: "My trip", exact: false },
+    { to: "/portal/earnings", label: "Earnings", exact: false },
     { to: "/portal/giveaway", label: "Giveaway", exact: false },
     { to: "/portal/league", label: "League", exact: false },
     { to: "/portal/marketing", label: "Marketing", exact: false },
@@ -20,6 +22,7 @@ const TABS = {
   "/demo": [
     { to: "/demo", label: "Concierge", exact: true },
     { to: "/demo/trip", label: "My trip", exact: false },
+    { to: "/demo/earnings", label: "Earnings", exact: false },
     { to: "/demo/giveaway", label: "Giveaway", exact: false },
     { to: "/demo/league", label: "League", exact: false },
     { to: "/demo/marketing", label: "Marketing", exact: false },
@@ -89,6 +92,7 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
         </div>
       </header>
       <main className="relative z-[1] mx-auto max-w-[1100px] px-4 pt-6 pb-24">
+        {!loading && <InstallApp />}
         {loading ? <PageSkeleton /> : children}
       </main>
       {overlay}

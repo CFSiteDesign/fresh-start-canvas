@@ -25,6 +25,7 @@ import {
   deskBookings,
   deskCommissions,
   deskLadders,
+  markCommissionsPaid,
   deskTrips,
   refundBooking,
   refundQuotes,
@@ -146,6 +147,8 @@ export async function tripDeskAction(store: TripStore, action: string, body: Bod
       return deskLadders(store);
     case "commissions":
       return deskCommissions(store);
+    case "commission_paid":
+      return markCommissionsPaid(store, Array.isArray(body["ids"]) ? (body["ids"] as unknown[]).filter((x): x is string => typeof x === "string") : []);
     default:
       throw new BadRequest(`Unknown action: ${action}`);
   }

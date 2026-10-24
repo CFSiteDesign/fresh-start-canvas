@@ -317,25 +317,64 @@ function Ladders() {
   );
 }
 
+const STATE_TAG = {
+  pending: { tone: "gold", label: "Pending", tip: "Can still be refunded. Payable 30 days before the trip leaves." },
+  ready: { tone: "success", label: "Ready to pay", tip: "Can't be refunded any more. Send the ambassador's share by bank transfer, then mark it paid." },
+  paid: { tone: "violet", label: "Paid", tip: "Marked as paid. The ambassador sees it on their Earnings tab." },
+  refunded: { tone: "muted", label: "Refunded", tip: "The booking was refunded, so there's no commission." },
+} as const;
+
 function Commission() {
+  const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ["tr-commissions"], queryFn: tripDeskApi.commissions });
+  const pay = useMutation({
+    mutationFn: (ids: string[]) => tripDeskApi.commissionPaid(ids),
+    onSuccess: (_, ids) => {
+      toast.success(ids.length === 1 ? "Marked as paid." : `${ids.length} marked as paid.`);
+      void queryClient.invalidateQueries({ queryKey: ["tr-commissions"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
   if (!q.data) return <Pending query={q} boxed><Panel><SkeletonRows rows={4} /></Panel></Pending>;
-  if (!q.data.commissions.length) return <Panel><Empty text="No commission yet" hint="Set each trip's ambassador on the Trips tab. They earn $50 on every booking at their uni." /></Panel>;
+  if (!q.data.commissions.length) return <Panel><Empty text="No commission yet" hint="Set each trip's ambassador on the Trips tab. Every booking at their uni carries $50 of commission, shared with them." /></Panel>;
   return (
     <div className="space-y-4">
-      {q.data.commissions.map((c) => (
-        <Panel key={c.advisorId}>
-          <PanelHeader title={`${c.name}${c.uni ? `, ${c.uni}` : ""}`} right={<Tag tone="success">${c.usd} from {c.earned} {c.earned === 1 ? "booking" : "bookings"}</Tag>} />
-          {c.rows.map((r, i) => (
-            <div key={i} className={cn("row", r.status === "voided" && "opacity-55 line-through")}>
-              <span className="flex-1 text-[13.5px] text-ink">{r.student}</span>
-              <span className="text-[12px] text-muted tabular-nums">{shortDate(r.at)}</span>
-              <span className="w-12 text-right text-[13px] font-semibold tabular-nums text-ink">${r.usd}</span>
-            </div>
-          ))}
-        </Panel>
-      ))}
-      <div className="text-[12.5px] text-muted">Earned when a deposit clears, voided if the booking is refunded. Paid out the same way as ALL IN commission.</div>
+      {q.data.commissions.map((c) => {
+        const ready = c.rows.filter((r) => r.state === "ready").map((r) => r.id);
+        return (
+          <Panel key={c.advisorId}>
+            <PanelHeader
+              title={`${c.name}${c.uni ? `, ${c.uni}` : ""}`}
+              right={
+                <div className="flex items-center gap-2">
+                  <Tag tone="success" tip="Total commission on these bookings, before the ambassador's share.">${c.usd} from {c.earned} {c.earned === 1 ? "booking" : "bookings"}</Tag>
+                  {ready.length > 0 && <Btn size="sm" variant="primary" disabled={pay.isPending} onClick={() => pay.mutate(ready)} tip="After you've sent their share by bank transfer.">Mark {ready.length} paid</Btn>}
+                </div>
+              }
+            />
+            {c.rows.map((r) => {
+              const s = STATE_TAG[r.state];
+              return (
+                <div key={r.id} className={cn("row flex-wrap", r.state === "refunded" && "opacity-55")}>
+                  <span className={cn("flex-1 min-w-0 text-[13.5px] text-ink", r.state === "refunded" && "line-through")}>{r.student}</span>
+                  <span className="text-[12px] text-muted tabular-nums">{shortDate(r.at)}</span>
+                  <Tag tone={s.tone} tip={s.tip}>{s.label}</Tag>
+                  <span className="text-[12px] text-muted tabular-nums w-28 text-right">
+                    {r.state === "paid" && r.paidAt ? `paid ${shortDate(r.paidAt)}` : r.state === "pending" && r.payableFrom ? `from ${longDate(new Date(r.payableFrom))}` : ""}
+                  </span>
+                  <span className="w-12 text-right text-[13px] font-semibold tabular-nums text-ink">${r.usd}</span>
+                  {r.status === "earned" && r.state !== "ready" && (
+                    <Btn size="sm" variant="ghost" disabled={pay.isPending} onClick={() => pay.mutate([r.id])} tip="Paid early? Mark just this one.">Mark paid</Btn>
+                  )}
+                </div>
+              );
+            })}
+          </Panel>
+        );
+      })}
+      <div className="text-[12.5px] text-muted">
+        Each booking carries $50 of commission in total, shared with the uni&apos;s ambassador under their agreement (their share is set on the Ambassadors page). It&apos;s earned when the deposit clears, voided if the booking is refunded, and paid by bank transfer once the booking can&apos;t be refunded: 30 days before the trip leaves.
+      </div>
     </div>
   );
 }

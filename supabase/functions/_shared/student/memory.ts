@@ -297,6 +297,10 @@ export class MemoryStore implements GiveawayDeskStore, TripStore {
     for (const c of this.data.commissions) if (c.booking_id === bookingId && c.status === "earned") Object.assign(c, { status: "voided", voided_at: at });
     this.onChange();
   }
+  async markCommissionPaid(id: string, at: string) {
+    for (const c of this.data.commissions) if (c.id === id && c.status === "earned") Object.assign(c, { status: "paid", paid_at: at });
+    this.onChange();
+  }
   async commissions() {
     return this.data.commissions;
   }

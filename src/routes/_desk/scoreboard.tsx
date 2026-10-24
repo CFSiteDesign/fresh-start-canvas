@@ -1,12 +1,14 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
-import { Btn, Empty, Headline, Panel, Pending, SkeletonRows, Tag, Tip, cn } from "@/components/desk/kit";
+import { Btn, Empty, Headline, Panel, Pending, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
+import { weekPlan } from "@/lib/content-ideas";
 import { db } from "@/lib/db";
 import { timeAgo } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
-import { whatsappNumber } from "@/lib/student/shared";
+import { regionOf } from "@/lib/region";
+import { AMBASSADOR_FREE_AT, emailLink, inLaunchWeek, whatsappLink, whatsappNumber } from "@/lib/student/shared";
 
 export const Route = createFileRoute("/_desk/scoreboard")({
   component: Scoreboard,
@@ -21,7 +23,7 @@ type Advisor = {
   university_id: string | null;
   last_active_at: string | null;
   user_id: string | null;
-  universities: { name: string; short_name: string | null } | null;
+  universities: { name: string; short_name: string | null; country: string | null } | null;
 };
 
 type GiveawayStats = { total: number; week: number; mates: number; booked: number };
@@ -62,7 +64,86 @@ function nudge(a: Advisor, state: State, uni: string) {
   return null;
 }
 
+type LeagueRow = { mine: boolean; score: number };
+
+/** Weeks since Monday 5 Jan 2026: the same count Content ideas uses, so the plan matches what they see. */
+const WEEK = () => Math.floor((Date.now() - Date.UTC(2026, 0, 5)) / (7 * DAY));
+const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0] ?? "th"}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Their week in one message: giveaway sign-ups, trip deposits, the free place, the League, the Concierge and this week's posts. */
+function weeklyText(a: Advisor, uni: string, stats: GiveawayStats | null, act: { chats7: number } | undefined, league: LeagueRow[], region: "UK" | "US") {
+  const first = firstName(a.name);
+  const pos = league.findIndex((r) => r.mine);
+  const me = pos >= 0 ? league[pos]! : null;
+  const plan = weekPlan(WEEK(), region);
+  const lines = [`Hey ${first}! Your Mad Monkey week 🐒`, ""];
+  if (stats) {
+    lines.push(`Giveaway at ${uni}: ${plural(stats.week, "new sign-up")} this week, ${stats.total} in total${stats.mates ? `. ${stats.mates} came in on mates' links` : ""}.`);
+    lines.push(`Your trip: ${plural(stats.booked, "deposit")} paid, so ${Math.min(stats.booked, AMBASSADOR_FREE_AT)} of ${AMBASSADOR_FREE_AT} towards your free place.`);
+  }
+  if (me && league.some((r) => r.score > 0)) lines.push(`League: ${ordinal(pos + 1)} of ${league.length}, with ${plural(me.score, "point")}.`);
+  else if (league.length) lines.push(`League: everyone's on 0 so far. The first sign-up takes the lead.`);
+  lines.push(`Concierge: ${plural(act?.chats7 ?? 0, "chat")} this week.`);
+  if (plan.length >= 2) {
+    lines.push("", `This week's posts start with "${plan[0]!.idea}" (${plan[0]!.label.toLowerCase()}) and "${plan[1]!.idea}" (${plan[1]!.label.toLowerCase()}). The full plan is in Content ideas, This week.`);
+  }
+  if (inLaunchWeek()) lines.push("", "It's launch week: every mate who enters on a link is worth double. Push your link everywhere.");
+  lines.push("", `Your portal: ${typeof window === "undefined" ? "" : window.location.origin}/portal`);
+  return lines.join("\n");
+}
+
+function WeeklyUpdate({ a, uni, stats, act }: { a: Advisor; uni: string; stats: GiveawayStats | null; act: { chats7: number } | undefined }) {
+  const region = regionOf(a.universities?.country);
+  const q = useQuery({
+    queryKey: ["weekly-league", a.id],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("ambassador_league", { me: a.id });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as LeagueRow[];
+    },
+  });
+  if (!q.data) {
+    return (
+      <Pending query={q}>
+        <div className="text-[12.5px] text-muted">Putting their week together…</div>
+      </Pending>
+    );
+  }
+  const text = weeklyText(a, uni, stats, act, q.data, region);
+  const mobile = a.phone ? whatsappNumber(a.phone) : null;
+  const send = mobile ? whatsappLink(mobile, text) : a.email ? emailLink(a.email, "Your Mad Monkey week", text) : null;
+  return (
+    <div className="rounded-xl sq bg-surface-2 p-3.5 space-y-2.5">
+      <p className="text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap">{text}</p>
+      <div className="flex gap-2 flex-wrap">
+        <Btn
+          size="sm"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(text);
+              toast.success("Copied. Paste it into WhatsApp.");
+            } catch {
+              toast.error("Couldn't copy. Select the text instead.");
+            }
+          }}
+        >
+          Copy
+        </Btn>
+        {send && (
+          <a href={send} target="_blank" rel="noreferrer">
+            <Btn size="sm" variant="primary">
+              {mobile ? "Send on WhatsApp" : "Send by email"}
+            </Btn>
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Scoreboard() {
+  const [weekly, setWeekly] = useState<string | null>(null);
   useLiveTables(["advisors", "concierge_threads", "leads", "entrants"], [["scoreboard-advisors"], ["scoreboard-activity"]]);
 
   const advisorsQ = useQuery({
@@ -70,7 +151,7 @@ function Scoreboard() {
     queryFn: async () => {
       const { data, error } = await db
         .from("advisors")
-        .select("*, universities!advisors_university_id_fkey(name, short_name)")
+        .select("*, universities!advisors_university_id_fkey(name, short_name, country)")
         .neq("status", "ended")
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -181,7 +262,10 @@ function Scoreboard() {
                   <Stat label="Mates brought" value={stats?.mates} />
                   <Stat label="Booked a trip" value={stats?.booked} />
                   <Stat label="Chats (7d)" value={act?.chats7 ?? 0} sub={`${act?.leads ?? 0} leads`} />
-                  <div className="min-[900px]:text-right">
+                  <div className="min-[900px]:text-right flex min-[900px]:justify-end gap-2 flex-wrap">
+                    <Btn size="sm" variant="ghost" onClick={() => setWeekly(weekly === a.id ? null : a.id)} tip="Their week in one message: sign-ups, deposits, the League, the Concierge and this week's posts.">
+                      {weekly === a.id ? "Close" : "Weekly update"}
+                    </Btn>
                     {n ? (
                       <Tip text={`Opens ${n.via} with a message written for where they're at.`}>
                         <a href={n.href} target="_blank" rel="noreferrer">
@@ -194,6 +278,11 @@ function Scoreboard() {
                       <span className="text-[12px] text-muted">No contact details</span>
                     )}
                   </div>
+                  {weekly === a.id && (
+                    <div className="min-[900px]:col-span-6">
+                      <WeeklyUpdate a={a} uni={uni} stats={stats} act={act} />
+                    </div>
+                  )}
                 </div>
               );
             })}

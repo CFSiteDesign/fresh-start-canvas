@@ -7,7 +7,8 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { tripPage, tripReady, LADDER, type TripStore } from "../_shared/student/trip.ts";
 import { buildSchedule } from "../_shared/student/plans.ts";
-import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, COMMISSION_USD, gbp } from "../_shared/student/money.ts";
+import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../_shared/student/money.ts";
+import { payableFrom } from "../_shared/student/earnings.ts";
 import { finalBalanceDate, longDate } from "../_shared/student/dates.ts";
 import { ENTRY_VALUES, LAUNCH_REFERRAL, TERMLY_PRIZE, monthlyPrize, nextDraws, referralValue, shortUniName } from "../_shared/student/giveaway.ts";
 import { itineraryFor } from "../_shared/student/itineraries.ts";
@@ -116,7 +117,8 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
         : { itinerary: "The day-by-day plan isn't published yet. Describe only the route and inclusions above." }),
       ...(forAmbassador
         ? {
-            ambassador_only: `The uni's trip ambassador earns $${COMMISSION_USD} per booking once the deposit clears, and travels free once ${AMBASSADOR_FREE_AT} spots have been sold to students: ${page.spots.sold} of ${AMBASSADOR_FREE_AT} sold so far. Never put any of this in a DRAFT REPLY.`,
+            // No dollar figure: the commission on a booking is shared with Ewan, so "$50 a booking" would be wrong (Ewan, 24 Oct 2026).
+            ambassador_only: `Every booking at this uni earns the trip ambassador a share of the commission, as set out in their agreement. Never quote a dollar figure per booking, and never put commission in a DRAFT REPLY: their Earnings tab shows what they've earned. Commission is paid by bank transfer once a booking can't be refunded, which is 30 days before departure (${longDate(payableFrom(row.departure_date!))} for this trip). They travel free once ${AMBASSADOR_FREE_AT} spots have been sold to students: ${page.spots.sold} of ${AMBASSADOR_FREE_AT} sold so far.`,
           }
         : {}),
     },

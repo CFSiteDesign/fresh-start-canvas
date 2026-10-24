@@ -231,7 +231,7 @@ import { bookingAlertEmail } from "./notify.ts";
 Deno.test("the booking alert says who, what, which spot and which ambassador", () => {
   const e = bookingAlertEmail({ who: "Ava Smith", uni: "Exeter", destination: "Cambodia", departs: "20 June 2027", plan: "weekly", totalPence: 36500, depositPence: 5000, spot: 4, of: 30, ambassador: "Jack McCallum", commissionUsd: 50, desk: "https://example.test/trips" });
   assert(e.subject.includes("Ava Smith") && e.subject.includes("Exeter Cambodia") && e.subject.includes("4 of 30"));
-  for (const bit of ["£365 in total", "£50", "26 left", "Jack McCallum ($50 commission earned)", "https://example.test/trips", "20 June 2027"]) assert(e.text.includes(bit), bit);
+  for (const bit of ["£365 in total", "£50", "26 left", "Jack McCallum ($50 commission on this booking, shared with them)", "https://example.test/trips", "20 June 2027"]) assert(e.text.includes(bit), bit);
   assert(!/—/.test(e.text), "no em dashes");
   assert(!e.text.includes("@"), "no contact details in the email");
 });

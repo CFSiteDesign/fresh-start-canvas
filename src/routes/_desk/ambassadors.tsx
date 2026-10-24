@@ -44,6 +44,8 @@ type Ambassador = {
   last_active_at: string | null;
   code_status: "none" | "live" | "failed" | "off";
   code_registered_at: string | null;
+  /** Their share of each booking's $50 commission, 0 to 1. Empty: their Earnings tab shows bookings, not amounts. */
+  commission_share?: number | null;
   onboarded_at: string | null;
   created_at: string;
   universities: { name: string; short_name: string | null } | null;
@@ -591,6 +593,8 @@ function Ambassadors() {
                   )}
                 </div>
 
+                <ShareBox key={current.id} advisor={current} />
+
                 <div className="space-y-1.5">
                   <div className="text-[12px] text-muted">Chats</div>
                   {!threads ? (
@@ -639,5 +643,49 @@ function Ambassadors() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** Their share of the $50 commission on each booking. Only they see the result, on their Earnings tab. */
+function ShareBox({ advisor }: { advisor: Ambassador }) {
+  const queryClient = useQueryClient();
+  const current = advisor.commission_share == null ? "" : String(Math.round(advisor.commission_share * 1000) / 10);
+  const [pct, setPct] = useState(current);
+  const save = useMutation({
+    mutationFn: async () => {
+      const raw = pct.trim();
+      const n = raw === "" ? null : Number(raw);
+      if (n !== null && (!Number.isFinite(n) || n < 0 || n > 100)) throw new Error("A percentage from 0 to 100, or leave it blank.");
+      const { error } = await db.from("advisors").update({ commission_share: n === null ? null : n / 100 }).eq("id", advisor.id);
+      if (error) throw error;
+      return n;
+    },
+    onSuccess: (n) => {
+      toast.success(n === null ? "Share cleared: their Earnings tab shows bookings without amounts." : `Saved: ${n}% of each booking's $50.`);
+      void queryClient.invalidateQueries({ queryKey: ["ambassadors"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const first = advisor.name.split(" ")[0];
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+      className="rounded-xl sq bg-surface-2 p-3.5 space-y-2"
+    >
+      <div className="text-[12px] font-medium text-secondary">Commission share</div>
+      <p className="text-[12.5px] text-muted">
+        {first}&apos;s share of the $50 commission on each booking, as agreed. It turns on the amounts on their Earnings tab. Leave it blank to show bookings only.
+      </p>
+      <div className="flex items-center gap-2">
+        <input className="input w-24 tabular-nums" inputMode="decimal" placeholder="e.g. 50" value={pct} onChange={(e) => setPct(e.target.value)} aria-label="Share in percent" />
+        <span className="text-[13px] text-secondary">%</span>
+        <Btn type="submit" size="sm" disabled={save.isPending || pct.trim() === current}>
+          Save
+        </Btn>
+      </div>
+    </form>
   );
 }
