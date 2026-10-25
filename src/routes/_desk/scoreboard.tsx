@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 import { Btn, Empty, Headline, Panel, Pending, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
-import { weekPlan } from "@/lib/content-ideas";
+import { planWeek, weekPlan } from "@/lib/content-ideas";
 import { db } from "@/lib/db";
 import { timeAgo } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
@@ -66,8 +66,8 @@ function nudge(a: Advisor, state: State, uni: string) {
 
 type LeagueRow = { mine: boolean; score: number };
 
-/** Weeks since Monday 5 Jan 2026: the same count Content ideas uses, so the plan matches what they see. */
-const WEEK = () => Math.floor((Date.now() - Date.UTC(2026, 0, 5)) / (7 * DAY));
+/** The same week count Content ideas and the Concierge use, so the plan matches what they see. */
+const WEEK = () => planWeek();
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0] ?? "th"}`;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 

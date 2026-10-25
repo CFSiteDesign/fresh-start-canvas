@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { Btn, Empty, Headline, Icon, Panel, Pending, Skeleton, SkeletonBubbles, SkeletonInline, Tag, toast } from "@/components/desk/kit";
 import { ConciergeReply } from "@/components/concierge/Reply";
-import type { ConciergeMessage, Thread } from "@/lib/concierge";
+import { isShotOnly, shotLabel, type ConciergeMessage, type Thread } from "@/lib/concierge";
 import { db } from "@/lib/db";
 import { shortDate } from "@/lib/desk";
 
@@ -64,7 +64,12 @@ function Transcript() {
           <div className="p-4 space-y-5">
             {data.messages.map((m) =>
               m.role === "user" ? (
-                <div key={m.id} className="flex justify-end"><div className="bubble out">{m.body}</div></div>
+                <div key={m.id} className="flex justify-end">
+                  <div className="bubble out whitespace-pre-wrap">
+                    {!!m.meta?.images && <div className="text-[12px] text-white/75">{shotLabel(m.meta.images)} (not kept)</div>}
+                    {!(m.meta?.images && isShotOnly(m.body)) && m.body}
+                  </div>
+                </div>
               ) : (
                 <div key={m.id} className="flex"><ConciergeReply message={m} /></div>
               ),

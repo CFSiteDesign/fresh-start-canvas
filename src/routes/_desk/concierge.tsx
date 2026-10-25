@@ -16,9 +16,11 @@ const DIRECT_STARTERS = [
 ] as const;
 
 const AMBASSADOR_STARTERS = [
-  ["yo is the exeter trip actually happening?? how much is it", "Uni trip: everything TBC, so it hands to Ewan."],
+  ["yo is the exeter trip actually happening?? how much is it", "A student's question, answered from the live uni trip."],
   ["me and 8 from rugby wanna do vietnam this summer, what's the move", "Group of 9, Squad Leader chance."],
-  ["can I do vietnam leaving 30 dec, 2 of us", "Makes a booking link from a real departure."],
+  ["what should I post this week?", "This week's plan from Content ideas, made for the uni."],
+  ["write me a TikTok script for our uni trip", "Content with the trip's real details, in Copy blocks."],
+  ["how am I doing?", "The ambassador's numbers. Testing as Exeter shows Exeter's."],
 ] as const;
 
 type View = "direct" | "ambassador" | "link";

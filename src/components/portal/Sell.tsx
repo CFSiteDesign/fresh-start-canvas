@@ -171,7 +171,7 @@ function DealCoach({ demo, onOpen }: { demo?: boolean | undefined; onOpen: (id: 
         coach
         starters={COACH_STARTERS}
         intro="Paste what they said"
-        placeholder="Paste what they said, or the whole chat. Add anything useful: who they are, what you've already told them."
+        placeholder="Paste what they said or the whole chat, or add a screenshot. Add anything useful: who they are, what you've told them."
         testUniversity={role === "team" ? (uni?.name ?? undefined) : undefined}
       />
     </div>

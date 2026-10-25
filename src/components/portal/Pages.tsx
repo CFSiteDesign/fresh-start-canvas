@@ -8,12 +8,20 @@ import { useAuth } from "@/lib/auth";
 // The three ambassador pages. /portal shows them for real; /demo shows the same pages as an example ambassador.
 
 const STARTERS = [
-  ["how much is the vietnam one?", "The Concierge checks the live price first."],
+  ["what should I post this week?", "This week's plan from Content ideas, made for your uni."],
+  [
+    "write me a TikTok script for our uni trip",
+    "Hooks, what to film and a caption, with your trip's real details.",
+  ],
+  ["how am I doing?", "Your League place, sign-ups, bookings and your free place."],
+  [
+    "a student says it's too expensive, what do I say?",
+    "A reply to send, using the real payment plans.",
+  ],
   [
     "how much is our uni trip a week?",
     "Reads your uni's trip live: price, weekly plan and spots left.",
   ],
-  ["can 3 of us do bali in december?", "Checks real departures for December."],
 ] as const;
 
 /** `testUniversity`: answer as an ambassador at this uni (the demo, where nobody signed in is one). */
@@ -26,12 +34,12 @@ export function ConciergeTab({ testUniversity }: { testUniversity?: string | und
     <div className="space-y-5">
       <Headline
         title="Concierge"
-        sub="Paste what a student asked you. You get a quick read, a reply to send as yourself, and anything Ewan needs goes straight to him."
+        sub="Ask it anything. A reply for a student, what to post, captions and TikTok scripts, how you're doing, the trips. Paste a message or add a screenshot. Anything Ewan needs goes straight to him."
       />
       <ConciergeChat
         mode="ambassador"
         starters={STARTERS}
-        intro="Paste what a student asked you"
+        intro="What can I help with?"
         testUniversity={asUni}
       />
       <Tip text="Chats are kept so Ewan can help, then deleted." align="left">

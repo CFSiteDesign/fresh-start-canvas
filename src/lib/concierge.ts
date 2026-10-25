@@ -17,7 +17,8 @@ export type ConciergeMessage = {
   thread_id: string;
   role: "user" | "assistant";
   body: string;
-  meta: { links?: string[]; leads?: { kind: string; id: string }[]; blocked?: string[]; rewritten?: boolean; tools?: string[] };
+  /** `images`: how many screenshots came with a question. The pictures themselves aren't kept. */
+  meta: { links?: string[]; leads?: { kind: string; id: string }[]; blocked?: string[]; rewritten?: boolean; tools?: string[]; images?: number };
   created_at: string;
 };
 
@@ -106,6 +107,9 @@ export function parseSections(text: string): Section[] {
 
 function finish(s: { title: string; lines: string[] }): Section {
   const t = s.title.toUpperCase();
+  // "COPY: Caption", "COPY: TikTok script": something to paste somewhere, so it gets a Copy button like a draft reply.
+  const copy = /^COPY:\s*/i.exec(s.title);
+  if (copy) return { title: s.title.slice(copy[0].length) || "Ready to copy", body: s.lines.join("\n").trim(), kind: "draft" };
   const kind: Section["kind"] = t.startsWith("DRAFT REPLY")
     ? "draft"
     : t.startsWith("HANDOFF")
@@ -129,4 +133,46 @@ export function fmtDate(iso: string): string {
 
 export async function copy(text: string) {
   await navigator.clipboard.writeText(text);
+}
+
+/** A screenshot, shrunk on the phone before it's sent: the Concierge reads it once and it isn't kept. */
+export type Shot = { id: string; url: string; media_type: "image/jpeg"; data: string };
+
+export const MAX_SHOTS = 4;
+// Claude reads pictures at up to about this many pixels on the long side; anything bigger is just a slower upload.
+const LONG_SIDE = 1568;
+
+/** Is this text the stand-in for a message that was only a screenshot? */
+export const isShotOnly = (body: string) => /^\[(?:Screenshot|\d+ screenshots)\]$/.test(body.trim());
+
+export function shotLabel(n: number) {
+  return n === 1 ? "1 screenshot" : `${n} screenshots`;
+}
+
+export function shrinkImage(file: File): Promise<Shot> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) return reject(new Error("That isn't a picture. Add a screenshot or a photo."));
+    const src = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(src);
+      const scale = Math.min(1, LONG_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const g = canvas.getContext("2d");
+      if (!g) return reject(new Error("Couldn't read that picture."));
+      // JPEG has no see-through parts: a transparent PNG goes onto white, not black.
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const url = canvas.toDataURL("image/jpeg", 0.85);
+      resolve({ id: crypto.randomUUID(), url, media_type: "image/jpeg", data: url.slice(url.indexOf(",") + 1) });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(src);
+      reject(new Error("Couldn't open that picture. Try a screenshot (JPEG or PNG)."));
+    };
+    img.src = src;
+  });
 }

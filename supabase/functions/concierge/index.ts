@@ -1,7 +1,7 @@
 // The Mad Monkey Concierge, hosted. Ewan's v4.2 brain with live ALL IN data,
 // editable facts, saved leads and a logged conversation per ambassador.
 //
-// POST { action: "chat", thread_id?, message, mode? }   -> the Concierge replies
+// POST { action: "chat", thread_id?, message, images?, mode? } -> the Concierge replies
 // POST { action: "trips" }                               -> live trips + facts, for the link builder
 // POST { action: "link", slug, date, spots }             -> a checked booking link, no model involved
 // POST { action: "conclude", thread_id }                 -> closes a chat
@@ -10,14 +10,19 @@
 // Ambassador mode), ambassadors always get Ambassador mode.
 
 import Anthropic from "npm:@anthropic-ai/sdk@0.71.0";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { bookable, departuresBetween, fromPrice, liveTrips, matchDeparture, pricesByMonth, tripDetails, type LiveTrip } from "./allin.ts";
 import { bookingLink } from "./links.ts";
-import { buildSystem, type Fact, type TripFact, type Who } from "./prompt.ts";
+import { CONTENT_VIEWS, contentIdeas, playbookIndex, salesPlaybook } from "./portal.ts";
+import { buildContext, buildSystem, type Fact, type TripFact, type Who } from "./prompt.ts";
+import { myStats } from "./stats.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
+import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
+import { longDate } from "../_shared/student/dates.ts";
+import { regionOf, type Region } from "../_shared/portal/region.ts";
 import { guide, TOPICS } from "./guide.ts";
-import { findUni, uniView } from "./uni.ts";
+import { findUni, uniView, type UniRow } from "./uni.ts";
 import { addEvidence, check, evidenceFrom, redact, type Evidence, type Violation } from "./verify.ts";
 
 const MODEL = "claude-opus-5-5";
@@ -36,11 +41,15 @@ type Ctx = {
   userId: string;
   role: "team" | "ambassador";
   who: Who;
-  advisor: { id: string; name: string; creator_code: string | null; university: string | null; university_id: string | null } | null;
+  advisor: { id: string; name: string; creator_code: string | null; university: string | null; university_id: string | null; country: string | null } | null;
   settings: Record<string, unknown>;
   facts: Fact[];
   trips: TripFact[];
   threadId: string | null;
+  /** UK or US: which Content ideas and Sell playbooks they see. */
+  region: Region;
+  /** The database as the signed-in person, for the League and giveaway functions their tabs call. */
+  asUser: SupabaseClient;
 };
 
 // Context -------------------------------------------------------------------
@@ -60,13 +69,42 @@ async function loadFacts(): Promise<{ facts: Fact[]; trips: TripFact[] }> {
 
 async function loadAdvisor(advisorId: string | null) {
   if (!advisorId) return null;
-  const { data } = await supabase.from("advisors").select("id, name, status, creator_code, code_status, university_id, universities!advisors_university_id_fkey(name)").eq("id", advisorId).maybeSingle();
+  const { data } = await supabase.from("advisors").select("id, name, status, creator_code, code_status, university_id, universities!advisors_university_id_fkey(name, country)").eq("id", advisorId).maybeSingle();
   // An ambassador whose place has ended keeps a valid session for up to an hour: they don't keep the Concierge.
   if (!data || data.status === "ended") return null;
-  const uni = (data as unknown as { universities: { name: string } | null }).universities;
+  const uni = (data as unknown as { universities: { name: string; country: string | null } | null }).universities;
   // Only a code that's live on the booking site goes on links; anything else would fail at checkout.
   const code = data.code_status === "live" ? ((data.creator_code as string | null) ?? null) : null;
-  return { id: data.id as string, name: data.name as string, creator_code: code, university: uni?.name ?? null, university_id: (data.university_id as string | null) ?? null };
+  return { id: data.id as string, name: data.name as string, creator_code: code, university: uni?.name ?? null, university_id: (data.university_id as string | null) ?? null, country: uni?.country ?? null };
+}
+
+/** The database as the person who sent the request: the League and giveaway functions check who's asking. */
+function asCaller(token: string): SupabaseClient {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+// Screenshots: a DM, a comment, a story they're about to post. Phones send big ones, so the page shrinks them first.
+const MAX_IMAGES = 4;
+const MAX_IMAGE_CHARS = 3_000_000; // base64, about 2.2 MB
+const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+type Image = { media_type: string; data: string };
+
+function readImages(raw: unknown): Image[] | { error: string } {
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) return { error: "Those screenshots didn't come through. Try adding them again." };
+  if (raw.length > MAX_IMAGES) return { error: `Up to ${MAX_IMAGES} screenshots at a time.` };
+  const out: Image[] = [];
+  for (const r of raw as { media_type?: unknown; data?: unknown }[]) {
+    const type = String(r?.media_type ?? "");
+    const data = String(r?.data ?? "");
+    if (!IMAGE_TYPES.has(type) || !/^[A-Za-z0-9+/]+={0,2}$/.test(data.slice(-64)) || data.length < 100) return { error: "That file isn't a picture the Concierge can read. Try a screenshot (JPEG or PNG)." };
+    if (data.length > MAX_IMAGE_CHARS) return { error: "That screenshot is too big. Try a smaller one." };
+    out.push({ media_type: type, data });
+  }
+  return out;
 }
 
 // A pasted chat is a few thousand characters at most. Anything bigger is a mistake, and an expensive one.
@@ -156,6 +194,32 @@ const TOOLS = [
     },
   },
   {
+    name: "content_ideas",
+    description: "The portal's Content ideas library: the same TikTok and Instagram ideas, Instagram story sets and weekly posting plan the ambassador sees on their Content ideas tab, with hooks, steps, captions, hashtags and the Story Studio graphic for each. Call it for anything about what to post, a TikTok, Reel, carousel or story idea, or planning their week, then make it theirs: their uni, their trip, what they're pushing. Views: week (this week's plan, Monday to Sunday, with dates), ideas (feed ideas; filter by for, platform, media or query), stories (story sets; filter by for or query), one (one idea or story set in full, by id).",
+    input_schema: {
+      type: "object",
+      properties: {
+        view: { type: "string", enum: [...CONTENT_VIEWS] },
+        id: { type: "string" },
+        for: { type: "string", enum: ["Giveaway", "Uni trip", "Any trip", "Competition"] },
+        platform: { type: "string", enum: ["tiktok", "instagram"] },
+        media: { type: "string", enum: ["video", "carousel", "photo"] },
+        query: { type: "string", description: "Search words, e.g. mates, price, countdown, parents" },
+        next: { type: "boolean", description: "With view week: next week's plan (worth it from Friday on)" },
+      },
+    },
+  },
+  {
+    name: "sales_playbook",
+    description: `Mad Monkey's sales training for ambassadors, from their Sell tab: lessons with lines to say. Call it for how to sell, start a conversation, ask the right questions, handle an objection, close, follow up or sell to a group. Pass id for one playbook, or query to search. Playbooks: ${playbookIndex()}.`,
+    input_schema: { type: "object", properties: { id: { type: "string" }, query: { type: "string" } } },
+  },
+  {
+    name: "my_stats",
+    description: "The signed-in ambassador's own numbers, live: their place and score in the ambassador League and who's just ahead; their uni giveaway (sign-ups, the last 7 days, mates brought in, which poster or link they came from, the top mate-bringers by first name); their uni trip (spots sold to students, spots left, progress to their free place); their bookings by where the commission is up to (counts only); the students they've handed to Ewan and their questions to Ewan, with his answers. Call it for 'how am I doing', the League, 'has Ewan answered', or 'what should I focus on'.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
     type: "web_search_20260209",
     name: "web_search",
     max_uses: 3,
@@ -195,6 +259,13 @@ function tripView(live: LiveTrip | undefined, fact: TripFact | undefined, ctx: C
     trip_page: `${base}/${live.slug}`,
     ...(fact ? {} : { note: "Live on the site but Ewan hasn't written facts for it yet: describe only what this tool returns." }),
   };
+}
+
+const siteBase = (ctx: Ctx) => String(ctx.settings.student_site_base_url ?? "https://all-in-concierge.lovable.app");
+
+/** Their own uni (a signed-in ambassador), or the one named (a team member testing, or Ewan asking about a uni). */
+function uniOf(ctx: Ctx, name?: string | null): Promise<UniRow | null> {
+  return ctx.advisor?.university_id ? findUni(supabase, { id: ctx.advisor.university_id }) : findUni(supabase, { name: name || ctx.who.university });
 }
 
 async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
@@ -275,12 +346,27 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
     case "travel_guide":
       return guide(input as Record<string, string>);
     case "uni_trip": {
-      const uni = ctx.advisor?.university_id
-        ? await findUni(supabase, { id: ctx.advisor.university_id })
-        : await findUni(supabase, { name: (input.university as string) || ctx.who.university });
+      const uni = await uniOf(ctx, input.university as string | undefined);
       if (!uni) return { error: "Which university? Ask the ambassador, or hand to Ewan." };
-      const site = String(ctx.settings.student_site_base_url ?? "https://all-in-concierge.lovable.app");
-      return await uniView(new SupabaseStudentStore(supabase), uni, site, ctx.who.mode === "ambassador");
+      return await uniView(new SupabaseStudentStore(supabase), uni, siteBase(ctx), ctx.who.mode === "ambassador");
+    }
+    case "content_ideas":
+      return contentIdeas(input as Parameters<typeof contentIdeas>[0], ctx.region);
+    case "sales_playbook":
+      return salesPlaybook(input as Record<string, string>, ctx.region);
+    case "my_stats": {
+      if (ctx.who.mode !== "ambassador") return { error: "my_stats is an ambassador's own numbers. For any uni, use uni_trip; the desk's Scoreboard has every ambassador." };
+      const uni = await uniOf(ctx);
+      let trip: unknown = { note: "No uni trip to show." };
+      if (uni) {
+        const v = (await uniView(new SupabaseStudentStore(supabase), uni, siteBase(ctx), true)) as { trip?: Json };
+        const t = v.trip ?? {};
+        const spots = t.spots as { sold_to_students?: number } | undefined;
+        trip = t.live
+          ? { departs: t.departs, spots: t.spots, free_place: `They travel free once ${AMBASSADOR_FREE_AT} spots are sold to students: ${spots?.sold_to_students ?? 0} of ${AMBASSADOR_FREE_AT} so far.`, trip_page: t.trip_page }
+          : { live: false, note: t.note };
+      }
+      return await myStats({ db: supabase, asUser: ctx.asUser, advisorId: ctx.advisor?.id ?? null, uni, trip });
     }
     case "escalate": {
       const { data, error } = await supabase.from("leads").insert({
@@ -303,7 +389,7 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
 
 type Turn = { text: string; tools: { name: string; input: Json; output: unknown }[]; violations: Violation[]; retried: boolean };
 
-async function converse(system: string, history: Anthropic.MessageParam[], ctx: Ctx, ev: Evidence): Promise<Turn> {
+async function converse(system: string, context: string, history: Anthropic.MessageParam[], ctx: Ctx, ev: Evidence): Promise<Turn> {
   const convo = [...history];
   const tools: Turn["tools"] = [];
   let retried = false;
@@ -314,7 +400,11 @@ async function converse(system: string, history: Anthropic.MessageParam[], ctx: 
       // Opus 5.5 always thinks (thinking can't be disabled, a 400 since 1 Oct 2026); low effort keeps replies quick.
       // The allowance covers the thinking as well as the reply.
       max_tokens: 8000,
-      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      // The rules and facts are the same all day, so they're cached; today's date and who's asking come after them.
+      system: [
+        { type: "text", text: system, cache_control: { type: "ephemeral" } },
+        { type: "text", text: context },
+      ],
       tools: TOOLS,
       messages: convo,
       output_config: { effort: "low" },
@@ -393,7 +483,7 @@ Deno.serve(async (req) => {
     const who: Who = advisor
       ? { mode, name: advisor.name, university: advisor.university, isTeamTest: false }
       : { mode, name: mode === "direct" ? "Ewan" : "a test ambassador", university: typeof body.test_university === "string" ? body.test_university : null, isTeamTest: mode === "ambassador" };
-    const ctx: Ctx = { userId, role, who, advisor, settings, facts, trips, threadId: null };
+    const ctx: Ctx = { userId, role, who, advisor, settings, facts, trips, threadId: null, region: regionOf(advisor?.country), asUser: asCaller(token) };
 
     if (action === "trips") {
       const live = await liveTrips();
@@ -422,10 +512,17 @@ Deno.serve(async (req) => {
     }
 
     // Chat.
+    const images = readImages(body.images);
+    if ("error" in images) return json({ error: images.error }, 400);
     const message = String(body.message ?? "").trim();
-    if (!message) return json({ error: "Paste a message or ask a question first." }, 400);
+    if (!message && !images.length) return json({ error: "Ask a question, paste a message or add a screenshot first." }, 400);
     if (message.length > MAX_MESSAGE) return json({ error: `That's a lot to read at once. Paste the last few messages (under ${MAX_MESSAGE.toLocaleString("en-GB")} characters).` }, 400);
     if (await tooBusy(userId)) return json({ error: "That's a lot of questions in a few minutes. Give it a moment and try again." }, 429);
+    // What's kept of a screenshot: that there was one. The picture itself is read once and not stored.
+    const shown = message || (images.length === 1 ? "[Screenshot]" : `[${images.length} screenshots]`);
+
+    // A team member testing as an ambassador at a uni sees that uni's side of Content ideas and Sell.
+    if (!advisor && who.university) ctx.region = regionOf((await findUni(supabase, { name: who.university }))?.country);
 
     let threadId = typeof body.thread_id === "string" ? body.thread_id : null;
     if (threadId) {
@@ -435,7 +532,7 @@ Deno.serve(async (req) => {
     if (!threadId) {
       const { data: t, error } = await supabase
         .from("concierge_threads")
-        .insert({ user_id: userId, advisor_id: advisor?.id ?? null, mode, title: `${body.coach === true ? "Coach: " : ""}${message}`.slice(0, 80) })
+        .insert({ user_id: userId, advisor_id: advisor?.id ?? null, mode, title: `${body.coach === true ? "Coach: " : ""}${shown}`.slice(0, 80) })
         .select("id")
         .single();
       if (error) return json({ error: error.message }, 500);
@@ -448,12 +545,15 @@ Deno.serve(async (req) => {
     // The window of 20 can start on a reply; the conversation sent to Claude has to start with the person.
     while (history.length && history[0]!.role !== "user") history.shift();
 
-    // Evidence the honesty check accepts: the facts, what people wrote, and what tools returned earlier in this chat.
+    // Evidence the honesty check accepts: the facts, what people wrote, what tools returned earlier in this chat,
+    // and today's date (the Concierge is told it, so it can say it).
+    const now = new Date();
     const ev = evidenceFrom(
       ...facts.map((f) => f.body),
       ...trips.map((t) => [t.route_note, t.highlights, t.best_for, t.aliases, t.tease_note, t.notes].filter(Boolean).join(" ")),
       message,
       ...history.filter((m) => m.role === "user").map((m) => m.body as string),
+      longDate(now),
     );
     for (const m of history) {
       const meta = (m.meta ?? {}) as { evidence?: { amounts?: number[]; dates?: string[] } };
@@ -461,11 +561,21 @@ Deno.serve(async (req) => {
       for (const d of meta.evidence?.dates ?? []) ev.dates.add(d);
     }
 
-    await supabase.from("concierge_messages").insert({ thread_id: threadId, role: "user", body: message });
+    await supabase.from("concierge_messages").insert({ thread_id: threadId, role: "user", body: shown, ...(images.length ? { meta: { images: images.length } } : {}) });
 
     const system = buildSystem(facts, trips, who, settings.allow_live_dates !== false, body.coach === true);
-    const convo: Anthropic.MessageParam[] = [...history.map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.body as string }) as Anthropic.MessageParam), { role: "user", content: message }];
-    const turn = await converse(system, convo, ctx, ev);
+    const context = buildContext(who, { now, region: ctx.region, code: advisor?.creator_code ?? null, images: images.length });
+    const said = (m: { role: string; body: unknown; meta: unknown }) => {
+      const n = ((m.meta ?? {}) as { images?: number }).images ?? 0;
+      // Earlier screenshots aren't kept: the reply after one says what it showed.
+      return m.role === "user" && n ? `[${n === 1 ? "A screenshot was" : `${n} screenshots were`} added here. Only your reply to it is kept.]\n${m.body as string}` : (m.body as string);
+    };
+    const question = message || "No message, just the screenshot. Work out what it is (usually a student's message, a comment, or something they're about to post) and help with it.";
+    const content: Anthropic.MessageParam["content"] = images.length
+      ? [...images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.media_type as "image/jpeg", data: i.data } })), { type: "text" as const, text: question }]
+      : message;
+    const convo: Anthropic.MessageParam[] = [...history.map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: said(m) }) as Anthropic.MessageParam), { role: "user", content }];
+    const turn = await converse(system, context, convo, ctx, ev);
 
     const links = turn.tools.filter((t) => t.name === "booking_link" && (t.output as Json)?.url).map((t) => (t.output as Json).url as string);
     const leadIds = turn.tools.filter((t) => (t.name === "save_lead" || t.name === "escalate") && (t.output as Json)?.id).map((t) => ({ kind: t.name === "escalate" ? "escalation" : "lead", id: (t.output as Json).id }));
@@ -480,9 +590,9 @@ Deno.serve(async (req) => {
     await supabase.from("concierge_messages").insert({ thread_id: threadId, role: "assistant", body: turn.text, meta });
 
     const { count } = await supabase.from("concierge_messages").select("id", { count: "exact", head: true }).eq("thread_id", threadId);
-    const now = new Date().toISOString();
-    await supabase.from("concierge_threads").update({ message_count: count ?? 0, last_message_at: now, status: "open" }).eq("id", threadId);
-    if (advisor) await supabase.from("advisors").update({ last_active_at: now }).eq("id", advisor.id);
+    const done = new Date().toISOString();
+    await supabase.from("concierge_threads").update({ message_count: count ?? 0, last_message_at: done, status: "open" }).eq("id", threadId);
+    if (advisor) await supabase.from("advisors").update({ last_active_at: done }).eq("id", advisor.id);
 
     return json({ ok: true, thread_id: threadId, reply: turn.text, meta });
   } catch (e) {

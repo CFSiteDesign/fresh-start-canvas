@@ -14,11 +14,11 @@ import { ENTRY_VALUES, LAUNCH_REFERRAL, TERMLY_PRIZE, monthlyPrize, nextDraws, r
 import { itineraryFor } from "../_shared/student/itineraries.ts";
 import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
 
-export type UniRow = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean | null };
+export type UniRow = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean | null; country?: string | null };
 
 /** The uni by id (a signed-in ambassador) or by name (a team member testing as an ambassador at that uni). */
 export async function findUni(db: SupabaseClient, by: { id?: string | null; name?: string | null }): Promise<UniRow | null> {
-  const cols = "id, name, short_name, slug, giveaway_live";
+  const cols = "id, name, short_name, slug, giveaway_live, country";
   if (by.id) {
     const { data } = await db.from("universities").select(cols).eq("id", by.id).maybeSingle();
     return data as UniRow | null;

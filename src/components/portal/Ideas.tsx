@@ -9,6 +9,7 @@ import {
   CONTENT_IDEAS,
   STICKER_LABEL,
   STORY_IDEAS,
+  planWeek,
   weekPlan,
   type ContentIdea,
   type IdeaFor,
@@ -39,8 +40,8 @@ function save(m: Marks) {
     // keeps working for this visit
   }
 }
-/** The week we're in, counted from a Monday, so the plan changes every Monday. */
-const WEEK = () => Math.floor((Date.now() - Date.UTC(2026, 0, 5)) / (7 * 86_400_000));
+/** The week we're in, counted from a Monday, so the plan changes every Monday (the Concierge counts the same way). */
+const WEEK = () => planWeek();
 function loadPlan(): string[] {
   try {
     const v = JSON.parse(localStorage.getItem(PLAN_KEY) ?? "null") as {

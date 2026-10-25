@@ -15,7 +15,16 @@ import {
   toast,
 } from "@/components/desk/kit";
 import { ConciergeReply } from "@/components/concierge/Reply";
-import { callConcierge, type ConciergeMessage, type Thread } from "@/lib/concierge";
+import {
+  MAX_SHOTS,
+  callConcierge,
+  isShotOnly,
+  shotLabel,
+  shrinkImage,
+  type ConciergeMessage,
+  type Shot,
+  type Thread,
+} from "@/lib/concierge";
 import { db } from "@/lib/db";
 import { timeAgo, shortDate } from "@/lib/desk";
 import { useAuth } from "@/lib/auth";
@@ -66,9 +75,16 @@ export function ConciergeChat({
     window.history.replaceState(window.history.state, "", url);
   }
   const [text, setText] = useState("");
+  // Screenshots waiting to go with the next message: a student's DM, a comment, a post they want feedback on.
+  const [shots, setShots] = useState<Shot[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
   // The question being answered, and the last message on screen when it was sent. Once that changes the
   // question itself has landed (realtime brings it before the answer), so its stand-in bubble goes.
-  const [pending, setPending] = useState<{ text: string; after: string | null } | null>(null);
+  const [pending, setPending] = useState<{
+    text: string;
+    after: string | null;
+    shots: Shot[];
+  } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const userId = session?.user.id;
 
@@ -104,16 +120,20 @@ export function ConciergeChat({
   }, [messages?.length, pending]);
 
   const send = useMutation({
-    mutationFn: async (message: string) =>
+    mutationFn: async ({ message, shots: images }: { message: string; shots: Shot[] }) =>
       callConcierge<{ thread_id: string; reply: string }>({
         action: "chat",
         mode,
         thread_id: threadId,
         message,
+        ...(images.length
+          ? { images: images.map((i) => ({ media_type: i.media_type, data: i.data })) }
+          : {}),
         ...(coach ? { coach: true } : {}),
         ...(testUniversity ? { test_university: testUniversity } : {}),
       }),
-    onMutate: (message) => setPending({ text: message, after: messages?.at(-1)?.id ?? null }),
+    onMutate: ({ message, shots: images }) =>
+      setPending({ text: message, after: messages?.at(-1)?.id ?? null, shots: images }),
     // Load the conversation with the answer in it (and the chat list with its title) before the
     // "writing" bubble goes, so the chat never blanks between the question and the answer.
     onSuccess: async (r) => {
@@ -126,7 +146,12 @@ export function ConciergeChat({
       ]).catch(() => undefined);
       setThreadId(r.thread_id);
     },
-    onError: (e) => toast.error(e.message),
+    // Nothing typed is lost: the message and its screenshots go back in the box to try again.
+    onError: (e, { message, shots: images }) => {
+      toast.error(e.message);
+      setText((t) => t || message);
+      setShots((s) => (s.length ? s : images));
+    },
     onSettled: () => setPending(null),
   });
 
@@ -135,11 +160,28 @@ export function ConciergeChat({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["cthreads"] }),
   });
 
-  function submit(m: string) {
+  function submit(m: string, withShots = true) {
     const v = m.trim();
-    if (!v || send.isPending) return;
+    const images = withShots ? shots : [];
+    if ((!v && !images.length) || send.isPending) return;
     setText("");
-    send.mutate(v);
+    if (withShots) setShots([]);
+    send.mutate({ message: v, shots: images });
+  }
+
+  async function addShots(files: Iterable<File>) {
+    const list = [...files].filter((f) => f.type.startsWith("image/"));
+    if (!list.length) return;
+    const room = MAX_SHOTS - shots.length;
+    if (room <= 0) return toast.error(`Up to ${MAX_SHOTS} screenshots at a time.`);
+    if (list.length > room)
+      toast.error(`Up to ${MAX_SHOTS} screenshots at a time, so only the first ${room} went in.`);
+    try {
+      const made = await Promise.all(list.slice(0, room).map(shrinkImage));
+      setShots((s) => [...s, ...made].slice(0, MAX_SHOTS));
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   }
 
   function newChat() {
@@ -240,8 +282,10 @@ export function ConciergeChat({
                 text={intro}
                 hint={
                   coach
-                    ? "Paste what they said, or the whole chat. The coach tells you where they are, whether to hold their hand or close, and what to send. It checks every price and date."
-                    : "Paste the message exactly as it came in. The Concierge checks live prices and dates on the Mad Monkey site before it answers."
+                    ? "Paste what they said or the whole chat, or add a screenshot. The coach tells you where they are, whether to hold their hand or close, and what to send. It checks every price and date."
+                    : mode === "direct"
+                      ? "Paste the message exactly as it came in. The Concierge checks live prices and dates on the Mad Monkey site before it answers."
+                      : "Ask anything: a reply for a student, what to post, a caption or a TikTok script, how you're doing. Paste a message or add a screenshot. Every price and date is checked live."
                 }
               />
               <div data-tour="starters" className="flex flex-wrap justify-center gap-2">
@@ -249,7 +293,7 @@ export function ConciergeChat({
                   <Tip key={q} text={tip}>
                     <button
                       type="button"
-                      onClick={() => submit(q)}
+                      onClick={() => submit(q, false)}
                       className="text-[12.5px] text-secondary bg-surface-2 hover:bg-surface-3 rounded-full px-3 h-7"
                     >
                       {q}
@@ -267,7 +311,15 @@ export function ConciergeChat({
           {messages?.map((m) =>
             m.role === "user" ? (
               <div key={m.id} className="flex justify-end">
-                <div className="bubble out">{m.body}</div>
+                <div className="bubble out whitespace-pre-wrap">
+                  {!!m.meta?.images && (
+                    <div className="flex items-center gap-1.5 text-[12px] text-white/75">
+                      <Icon name="image" className="w-3.5 h-3.5" />
+                      {shotLabel(m.meta.images)}
+                    </div>
+                  )}
+                  {!(m.meta?.images && isShotOnly(m.body)) && m.body}
+                </div>
               </div>
             ) : (
               <div key={m.id} className="flex">
@@ -279,7 +331,21 @@ export function ConciergeChat({
             <>
               {(messages?.at(-1)?.id ?? null) === pending.after && (
                 <div className="flex justify-end">
-                  <div className="bubble out">{pending.text}</div>
+                  <div className="bubble out whitespace-pre-wrap space-y-1.5">
+                    {!!pending.shots.length && (
+                      <div className="flex gap-1.5 justify-end">
+                        {pending.shots.map((i) => (
+                          <img
+                            key={i.id}
+                            src={i.url}
+                            alt="Screenshot"
+                            className="h-16 w-12 rounded-md object-cover"
+                          />
+                        ))}
+                      </div>
+                    )}
+                    {pending.text && <div>{pending.text}</div>}
+                  </div>
                 </div>
               )}
               <div className="flex items-center gap-2 text-[12.5px] text-muted">
@@ -287,39 +353,97 @@ export function ConciergeChat({
                   className="h-2 w-2 rounded-full bg-violet-soft"
                   style={{ animation: "breathe 1.4s ease-in-out infinite" }}
                 />
-                {coach ? "Reading the room" : "Checking the live trips and writing"}
+                {coach
+                  ? "Reading the room"
+                  : pending.shots.length
+                    ? "Reading your screenshot"
+                    : "Working on it"}
               </div>
             </>
           )}
         </div>
-        <div className="border-t border-line p-3 flex items-end gap-2">
-          <textarea
-            className="input text-[14px]"
-            rows={3}
-            placeholder={
-              placeholder ??
-              (mode === "direct"
-                ? "Paste the traveller's message, or ask a question"
-                : "Paste what the student said, or ask a question")
-            }
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                submit(text);
+        <div className="border-t border-line p-3 space-y-2">
+          {!!shots.length && (
+            <div className="flex flex-wrap gap-2">
+              {shots.map((i) => (
+                <div key={i.id} className="relative">
+                  <img
+                    src={i.url}
+                    alt="Screenshot to send"
+                    className="h-16 w-12 rounded-lg object-cover border border-line"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove this screenshot"
+                    onClick={() => setShots((s) => s.filter((x) => x.id !== i.id))}
+                    className="absolute -top-1.5 -right-1.5 h-5 w-5 grid place-items-center rounded-full bg-ink text-white"
+                  >
+                    <Icon name="x" className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex items-end gap-2">
+            <textarea
+              className="input text-[14px]"
+              rows={3}
+              placeholder={
+                placeholder ??
+                (mode === "direct"
+                  ? "Paste the traveller's message, or ask a question"
+                  : "Ask anything, paste what a student said, or add a screenshot")
               }
-            }}
-          />
-          <Btn
-            variant="primary"
-            className="h-9"
-            onClick={() => submit(text)}
-            disabled={send.isPending || !text.trim()}
-            tip="Cmd and Enter also sends."
-          >
-            <Icon name="arrow" />
-          </Btn>
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onPaste={(e) => {
+                const files = [...e.clipboardData.files];
+                if (files.some((f) => f.type.startsWith("image/"))) void addShots(files);
+              }}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                if (!e.dataTransfer.files.length) return;
+                e.preventDefault();
+                void addShots(e.dataTransfer.files);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  submit(text);
+                }
+              }}
+            />
+            <div className="flex flex-col gap-1.5">
+              <input
+                ref={picker}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files) void addShots(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              <Btn
+                className="h-9"
+                onClick={() => picker.current?.click()}
+                disabled={send.isPending || shots.length >= MAX_SHOTS}
+                tip="Add a screenshot: a student's DM, a comment, or a post you'd like feedback on. You can also paste one in."
+              >
+                <Icon name="image" />
+              </Btn>
+              <Btn
+                variant="primary"
+                className="h-9"
+                onClick={() => submit(text)}
+                disabled={send.isPending || (!text.trim() && !shots.length)}
+                tip="Cmd and Enter also sends."
+              >
+                <Icon name="arrow" />
+              </Btn>
+            </div>
+          </div>
         </div>
       </Panel>
     </div>

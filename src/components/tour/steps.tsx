@@ -60,8 +60,8 @@ export function portalSteps({ firstName, code, preview, base = "/portal" }: { fi
     { title: firstName ? `Welcome, ${firstName} \u{1F44B}` : "Welcome \u{1F44B}", body: "This is your Mad Monkey toolkit: answers for students, things to post, and training. A few minutes and you'll know where everything is." },
 
     // Talk to students.
-    { route: page(""), target: tab(""), placement: "bottom", title: "Concierge: answers", body: "When a student asks you something, bring it here." },
-    { route: page(""), target: "main textarea", placement: "top", title: "Paste it in", body: "Their message, exactly as it came. You get a quick read and a reply to send as yourself." },
+    { route: page(""), target: tab(""), placement: "bottom", title: "Concierge: ask anything", body: "A student's question, what to post, a caption or a TikTok script, how you're doing. Bring it all here." },
+    { route: page(""), target: "main textarea", placement: "top", title: "Paste it in, or add a screenshot", body: "A student's message exactly as it came, or a screenshot of the DM. You get a quick read and a reply to send as yourself. Captions and scripts come with a Copy button." },
     { title: "It never guesses", body: "Prices and dates are checked live on the Mad Monkey site. Ready to book, big groups or anything tricky goes to Ewan automatically." },
 
     // Your trip and giveaway.

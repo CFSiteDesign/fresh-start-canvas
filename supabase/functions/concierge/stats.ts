@@ -1,0 +1,183 @@
+// "How am I doing?": the signed-in ambassador's own numbers, worked out the way their
+// portal tabs work them out. The League and the giveaway come from the same database
+// functions the League and Giveaway tabs call (as the ambassador, so the same rules apply);
+// bookings, leads and Ewan's answers from the same tables as Earnings and My leads.
+// Counts only: no commission amounts, no contact details, first names only.
+
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+
+import { commissionState, payableFrom, type CommissionState } from "../_shared/student/earnings.ts";
+import { longDate } from "../_shared/student/dates.ts";
+
+export type LeagueRow = { name: string; uni: string; mine: boolean; signups_month: number; signups_total: number; mates: number; deposits: number; score: number };
+export type GiveawayStats = {
+  total: number;
+  week: number;
+  mates: number;
+  booked: number;
+  sources?: { source: string | null; n: number }[];
+  leaders?: { name: string | null; mates: number }[];
+};
+
+const SPOT_LABEL: Record<string, string> = {
+  library: "Library poster",
+  su: "SU poster",
+  halls: "Halls poster",
+  gym: "Gym poster",
+  story: "Their story",
+  bio: "Their bio link",
+  hoodie: "Hoodie",
+  "crew-card": "Crew card",
+  flag: "Flag",
+};
+
+/** Where a sign-up came from, as the Giveaway tab names it. No tag means the plain link, shared anywhere. */
+export function sourceLabel(source: string | null): string {
+  if (!source) return "The plain giveaway link (shared in chats, posts or by mates)";
+  if (SPOT_LABEL[source]) return SPOT_LABEL[source]!;
+  if (source.startsWith("sticker-")) return `Sticker (${source.slice(8).replace(/-/g, " ")})`;
+  return source.replace(/-/g, " ");
+}
+
+/** Their row in the League, the person just ahead and the top three. `uni` finds the row when a team member is testing. */
+export function leagueView(rows: LeagueRow[], uni?: string | null) {
+  const u = (uni ?? "").toLowerCase();
+  const i = rows.findIndex((r) => r.mine);
+  const at = i >= 0 ? i : u ? rows.findIndex((r) => r.uni && (u.includes(r.uni.toLowerCase()) || r.uni.toLowerCase().includes(u))) : -1;
+  const me = at >= 0 ? rows[at]! : null;
+  const place = me ? 1 + rows.filter((r) => r.score > me.score).length : null;
+  const joint = me ? rows.filter((r) => r.score === me.score).length > 1 : false;
+  const ahead = me ? [...rows].reverse().find((r) => r.score > me.score) ?? null : null;
+  return {
+    how_scores_work: "Score = giveaway sign-ups at their uni this month + 10 for every trip deposit paid at their uni. Sign-ups count from 1 November 2026, when the League starts; trip deposits always count.",
+    ambassadors_in_the_league: rows.length,
+    you: me
+      ? {
+          place: `${joint ? "joint " : ""}${place} of ${rows.length}`,
+          score: me.score,
+          signups_this_month: me.signups_month,
+          signups_all_time: me.signups_total,
+          mates_brought_in: me.mates,
+          trip_deposits: me.deposits,
+        }
+      : null,
+    ...(me && ahead ? { next_one_up: { name: ahead.name, uni: ahead.uni, score: ahead.score, points_behind: ahead.score - me.score } } : {}),
+    top_three: rows.slice(0, 3).map((r) => ({ name: r.name, uni: r.uni, score: r.score })),
+    where: "The League tab has the whole table.",
+  };
+}
+
+export function giveawayView(g: GiveawayStats) {
+  return {
+    signups_all_time: g.total,
+    signups_last_7_days: g.week,
+    mates_brought_in: g.mates,
+    trip_deposits_at_the_uni: g.booked,
+    where_signups_came_from: (g.sources ?? []).slice(0, 8).map((s) => `${sourceLabel(s.source)}: ${s.n}`),
+    top_mate_bringers: (g.leaders ?? []).slice(0, 3).map((l) => `${l.name ?? "Someone"}: ${l.mates} mate${l.mates === 1 ? "" : "s"}`),
+    where: "The Giveaway tab has the list and a QR code for every poster spot.",
+  };
+}
+
+type Commission = { status: string; paid_at: string | null };
+
+const STATE_WORDS: Record<CommissionState, string> = {
+  pending: "on its way (can still be refunded)",
+  ready: "being paid (can't be refunded now)",
+  paid: "paid to them",
+  refunded: "refunded (no commission)",
+};
+
+/** Bookings by where their commission is up to. Counts only: the amounts are on the Earnings tab. */
+export function bookingsView(rows: Commission[], departure: string | null, now = new Date()) {
+  const counts: Record<CommissionState, number> = { pending: 0, ready: 0, paid: 0, refunded: 0 };
+  for (const r of rows) counts[commissionState(r, departure, now)]++;
+  return {
+    bookings_earning: rows.length - counts.refunded,
+    by_state: Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0).map(([k, n]) => [STATE_WORDS[k as CommissionState], n])),
+    ...(departure ? { paid_from: longDate(payableFrom(departure)) } : {}),
+    note: "Never quote a commission amount: their share is in their agreement and the amounts are on their Earnings tab. ALL IN bookings made with their code aren't listed here yet.",
+  };
+}
+
+type LeadRow = { kind: string; status: string; name: string | null; interested_in: string | null; question: string | null; answer?: string | null; answered_at?: string | null; created_at: string };
+
+/** Students they've handed to Ewan, and the questions they've sent him, with his answers. */
+export function leadsView(rows: LeadRow[]) {
+  const leads = rows.filter((r) => r.kind === "lead");
+  const questions = rows.filter((r) => r.kind === "escalation");
+  const first = (n: string | null) => (n ?? "").trim().split(/\s+/)[0] || "No name";
+  const day = (iso: string) => longDate(new Date(iso));
+  return {
+    leads: {
+      total: leads.length,
+      by_status: Object.fromEntries([...new Set(leads.map((l) => l.status))].map((s) => [s, leads.filter((l) => l.status === s).length])),
+      latest: leads.slice(0, 5).map((l) => `${first(l.name)}: ${l.interested_in ?? "interest not noted"} (${l.status}, ${day(l.created_at)})`),
+    },
+    questions_to_ewan: questions.slice(0, 5).map((q) => ({
+      asked: day(q.created_at),
+      question: (q.question ?? "").slice(0, 240),
+      ...(q.answer ? { ewan_answered: q.answer.slice(0, 600), answered: q.answered_at ? day(q.answered_at) : undefined } : { status: q.status === "answered" ? "answered" : "waiting for Ewan" }),
+    })),
+    where: "The My leads tab has them all, and Ewan's answers.",
+  };
+}
+
+type StatsCtx = {
+  /** The service client: bookings and leads. */
+  db: SupabaseClient;
+  /** The same database as the ambassador, for the League and giveaway functions. */
+  asUser: SupabaseClient;
+  advisorId: string | null;
+  uni: { id: string; name: string; slug: string | null; giveaway_live: boolean | null } | null;
+  /** The uni trip's spots, from uni_trip's own view of it. */
+  trip: unknown;
+};
+
+/** Everything "how am I doing?" needs, in one call. Each part fails on its own, so one slow table doesn't sink the rest. */
+export async function myStats(c: StatsCtx) {
+  const safe = async <T>(f: () => Promise<T>): Promise<T | { error: string }> => {
+    try {
+      return await f();
+    } catch (e) {
+      return { error: `Couldn't read this just now (${String((e as Error).message ?? e).slice(0, 120)}).` };
+    }
+  };
+  const [league, giveaway, bookings, leads] = await Promise.all([
+    safe(async () => {
+      const { data, error } = await c.asUser.rpc("ambassador_league");
+      if (error) throw error;
+      return leagueView((data ?? []) as LeagueRow[], c.uni?.name);
+    }),
+    c.uni?.giveaway_live
+      ? safe(async () => {
+          const { data, error } = await c.asUser.rpc("ambassador_giveaway", { uni: c.uni!.id });
+          if (error) throw error;
+          return giveawayView(data as GiveawayStats);
+        })
+      : Promise.resolve({ note: "Their uni's giveaway isn't open yet." }),
+    c.advisorId
+      ? safe(async () => {
+          const [{ data: rows, error }, { data: u }] = await Promise.all([
+            c.db.from("trip_commissions").select("status, paid_at").eq("advisor_id", c.advisorId!),
+            c.uni ? c.db.from("universities").select("departure_date").eq("id", c.uni.id).maybeSingle() : Promise.resolve({ data: null }),
+          ]);
+          if (error) throw error;
+          return bookingsView((rows ?? []) as Commission[], ((u as { departure_date?: string | null } | null)?.departure_date ?? null));
+        })
+      : Promise.resolve({ note: "A team member testing: no ambassador bookings to show." }),
+    c.advisorId
+      ? safe(async () => {
+          const { data, error } = await c.db
+            .from("leads")
+            .select("kind, status, name, interested_in, question, answer, answered_at, created_at")
+            .eq("advisor_id", c.advisorId!)
+            .order("created_at", { ascending: false })
+            .limit(40);
+          if (error) throw error;
+          return leadsView((data ?? []) as LeadRow[]);
+        })
+      : Promise.resolve({ note: "A team member testing: no ambassador leads to show." }),
+  ]);
+  return { university: c.uni?.name ?? null, league, giveaway, uni_trip: c.trip, bookings, leads_and_questions: leads };
+}

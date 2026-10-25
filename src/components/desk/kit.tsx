@@ -332,6 +332,8 @@ export function Icon({ name, className }: { name: string; className?: Maybe<stri
     gift: <><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8a1 1 0 001 1h12a1 1 0 001-1v-8M12 8v13" /><path d="M12 8S10.5 3 8 3a2.5 2.5 0 000 5h4zM12 8s1.5-5 4-5a2.5 2.5 0 010 5h-4z" /></>,
     plane: <><path d="M10.5 13.5L3 11l1.5-1.5 8 1 4-4.5a1.8 1.8 0 012.5 2.5l-4.5 4 1 8L14 22l-2.5-7.5" /></>,
     qr: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" /></>,
+    image: <><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="8.5" cy="9.5" r="1.5" /><path d="M21 15.5l-4.5-4.5L7 20" /></>,
+    x: <><path d="M6 6l12 12M18 6L6 18" /></>,
   };
   return <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>{p[name]}</svg>;
 }
