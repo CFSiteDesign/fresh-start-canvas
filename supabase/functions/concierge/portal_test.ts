@@ -77,3 +77,41 @@ Deno.test("playbooks: by id, by search, and only the ambassador's own region", (
   assert("playbook" in salesPlaybook({ id: usOnly.id }, "US"));
   assert(playbookIndex().includes("objections ("));
 });
+
+Deno.test("the launch plan: the countdown before it, today's job during it, and done after it", async () => {
+  const { launchPlan } = await import("./portal.ts");
+  const who = { uni: "Exeter", link: "https://all-in-concierge.lovable.app/win/exeter" };
+  const before = launchPlan(new Date("2026-10-26T09:00:00Z"), who) as { where_it_is_up_to: string; today?: unknown };
+  assertEquals(before.where_it_is_up_to.startsWith("The plan starts on Friday 30 October, in 4 days"), true);
+  assert(!before.today);
+  const launch = launchPlan(new Date("2026-11-01T08:00:00Z"), who) as { today: { job: string; words_to_paste: { text: string }[] } };
+  assertEquals(launch.today.job, "Launch day");
+  assert(launch.today.words_to_paste.some((w) => w.text.includes("https://all-in-concierge.lovable.app/win/exeter")));
+  assert(launch.today.words_to_paste.every((w) => !w.text.includes("{uni}") && !w.text.includes("{link}")));
+  const after = launchPlan(new Date("2026-11-08T08:00:00Z"), who) as { where_it_is_up_to: string };
+  assert(after.where_it_is_up_to.startsWith("Launch week is over"));
+  const noLink = launchPlan(new Date("2026-11-01T08:00:00Z"), { uni: "York", link: null }) as { no_link_yet?: string; today: { words_to_paste: { text: string }[] } };
+  assert(noLink.no_link_yet);
+  assert(noLink.today.words_to_paste.some((w) => w.text.includes("[your giveaway link]")));
+});
+
+Deno.test("the launch words follow the brand rules: #ad and the Instagram line on public posts, 1 to 3 emojis, no dashes", async () => {
+  const { LAUNCH_DAYS, NOT_INSTAGRAM } = await import("../_shared/portal/launch.ts");
+  assertEquals(LAUNCH_DAYS.length, 9);
+  assertEquals(LAUNCH_DAYS[0]!.date, "2026-10-30");
+  assertEquals(LAUNCH_DAYS.at(-1)!.date, "2026-11-07");
+  const emoji = /\p{Extended_Pictographic}/gu;
+  for (const d of LAUNCH_DAYS) {
+    for (const c of d.copy) {
+      const where = `${d.date} ${c.label}`;
+      assert(!/[–—]/.test(c.text), `${where}: no en or em dashes`);
+      const n = (c.text.match(emoji) ?? []).length;
+      assert(n <= 3, `${where}: ${n} emojis`);
+      // Public posts and stories about the giveaway carry the ad label; giveaway ones carry the Instagram line too.
+      if (/story|post|caption/i.test(`${c.label} ${c.where}`) && c.label !== "Bio") {
+        assert(c.text.includes("#ad"), `${where}: #ad`);
+        if (/giveaway/i.test(c.text) || d.date >= "2026-11-01") assert(c.text.includes(NOT_INSTAGRAM), `${where}: Instagram line`);
+      }
+    }
+  }
+});

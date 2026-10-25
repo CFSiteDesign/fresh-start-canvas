@@ -19,7 +19,9 @@ import { buildContext, buildSystem, type Fact, type TripFact, type Who } from ".
 import { myStats } from "./stats.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
 import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
+import { shortUniName } from "../_shared/student/giveaway.ts";
 import { longDate } from "../_shared/student/dates.ts";
+import { LAUNCH_DAYS, launchDayLabel } from "../_shared/portal/launch.ts";
 import { regionOf, type Region } from "../_shared/portal/region.ts";
 import { guide, TOPICS } from "./guide.ts";
 import { findUni, uniView, type UniRow } from "./uni.ts";
@@ -195,7 +197,7 @@ const TOOLS = [
   },
   {
     name: "content_ideas",
-    description: "The portal's Content ideas library: the same TikTok and Instagram ideas, Instagram story sets and weekly posting plan the ambassador sees on their Content ideas tab, with hooks, steps, captions, hashtags and the Story Studio graphic for each. Call it for anything about what to post, a TikTok, Reel, carousel or story idea, or planning their week, then make it theirs: their uni, their trip, what they're pushing. Views: week (this week's plan, Monday to Sunday, with dates), ideas (feed ideas; filter by for, platform, media or query), stories (story sets; filter by for or query), one (one idea or story set in full, by id).",
+    description: "The portal's Content ideas library: the same TikTok and Instagram ideas, Instagram story sets and weekly posting plan the ambassador sees on their Content ideas tab, with hooks, steps, captions, hashtags and the Story Studio graphic for each. Call it for anything about what to post, a TikTok, Reel, carousel or story idea, or planning their week, then make it theirs: their uni, their trip, what they're pushing. Views: launch (the giveaway's launch plan, one job a day from Friday 30 October to Saturday 7 November 2026, with the words to paste, filled in with their uni and link), week (this week's plan, Monday to Sunday, with dates), ideas (feed ideas; filter by for, platform, media or query), stories (story sets; filter by for or query), one (one idea or story set in full, by id).",
     input_schema: {
       type: "object",
       properties: {
@@ -350,8 +352,12 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
       if (!uni) return { error: "Which university? Ask the ambassador, or hand to Ewan." };
       return await uniView(new SupabaseStudentStore(supabase), uni, siteBase(ctx), ctx.who.mode === "ambassador");
     }
-    case "content_ideas":
-      return contentIdeas(input as Parameters<typeof contentIdeas>[0], ctx.region);
+    case "content_ideas": {
+      // The launch plan's words carry their own uni's name and giveaway link.
+      const uni = input.view === "launch" ? await uniOf(ctx) : null;
+      const who = uni ? { uni: shortUniName(uni), link: uni.slug && uni.giveaway_live ? `${siteBase(ctx).replace(/\/$/, "")}/win/${uni.slug}` : null } : undefined;
+      return contentIdeas(input as Parameters<typeof contentIdeas>[0], ctx.region, new Date(), who);
+    }
     case "sales_playbook":
       return salesPlaybook(input as Record<string, string>, ctx.region);
     case "my_stats": {
@@ -546,7 +552,7 @@ Deno.serve(async (req) => {
     while (history.length && history[0]!.role !== "user") history.shift();
 
     // Evidence the honesty check accepts: the facts, what people wrote, what tools returned earlier in this chat,
-    // and today's date (the Concierge is told it, so it can say it).
+    // today's date and the giveaway's launch days (the Concierge is told both, so it can say them).
     const now = new Date();
     const ev = evidenceFrom(
       ...facts.map((f) => f.body),
@@ -554,6 +560,7 @@ Deno.serve(async (req) => {
       message,
       ...history.filter((m) => m.role === "user").map((m) => m.body as string),
       longDate(now),
+      ...LAUNCH_DAYS.map((d) => launchDayLabel(d.date)),
     );
     for (const m of history) {
       const meta = (m.meta ?? {}) as { evidence?: { amounts?: number[]; dates?: string[] } };

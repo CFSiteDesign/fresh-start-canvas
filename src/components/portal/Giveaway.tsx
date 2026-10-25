@@ -319,6 +319,14 @@ function Posters({
                 Download
               </Btn>
             </Tip>
+            <a
+              href={`/win/${slug}/poster${src ? `?src=${src}` : ""}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-base border-line-strong bg-surface text-ink hover:bg-surface-2 h-7 px-2.5 text-[12.5px]"
+            >
+              Print poster <Icon name="external" className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </div>

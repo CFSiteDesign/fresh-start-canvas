@@ -61,6 +61,7 @@ import { Route as MmTripUniBookedRouteImport } from './routes/_mm/trip/$uni/book
 import { Route as MmTripUniCheckoutRouteImport } from './routes/_mm/trip/$uni/checkout'
 import { Route as MmWinUniIndexRouteImport } from './routes/_mm/win/$uni/index'
 import { Route as MmWinUniMeRouteImport } from './routes/_mm/win/$uni/me'
+import { Route as MmWinUniPosterRouteImport } from './routes/_mm/win/$uni/poster'
 
 const DeskRoute = DeskRouteImport.update({
   id: '/_desk',
@@ -320,6 +321,11 @@ const MmWinUniMeRoute = MmWinUniMeRouteImport.update({
   path: '/win/$uni/me',
   getParentRoute: () => MmRoute,
 } as any)
+const MmWinUniPosterRoute = MmWinUniPosterRouteImport.update({
+  id: '/win/$uni/poster',
+  path: '/win/$uni/poster',
+  getParentRoute: () => MmRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof DeskIndexRoute
@@ -370,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/trip/$uni/booked': typeof MmTripUniBookedRoute
   '/trip/$uni/checkout': typeof MmTripUniCheckoutRoute
   '/win/$uni/me': typeof MmWinUniMeRoute
+  '/win/$uni/poster': typeof MmWinUniPosterRoute
   '/trip/$uni/': typeof MmTripUniIndexRoute
   '/win/$uni/': typeof MmWinUniIndexRoute
 }
@@ -419,6 +426,7 @@ export interface FileRoutesByTo {
   '/trip/$uni/booked': typeof MmTripUniBookedRoute
   '/trip/$uni/checkout': typeof MmTripUniCheckoutRoute
   '/win/$uni/me': typeof MmWinUniMeRoute
+  '/win/$uni/poster': typeof MmWinUniPosterRoute
   '/trip/$uni': typeof MmTripUniIndexRoute
   '/win/$uni': typeof MmWinUniIndexRoute
 }
@@ -474,6 +482,7 @@ export interface FileRoutesById {
   '/_mm/trip/$uni/booked': typeof MmTripUniBookedRoute
   '/_mm/trip/$uni/checkout': typeof MmTripUniCheckoutRoute
   '/_mm/win/$uni/me': typeof MmWinUniMeRoute
+  '/_mm/win/$uni/poster': typeof MmWinUniPosterRoute
   '/_mm/trip/$uni/': typeof MmTripUniIndexRoute
   '/_mm/win/$uni/': typeof MmWinUniIndexRoute
 }
@@ -528,6 +537,7 @@ export interface FileRouteTypes {
     | '/trip/$uni/booked'
     | '/trip/$uni/checkout'
     | '/win/$uni/me'
+    | '/win/$uni/poster'
     | '/trip/$uni/'
     | '/win/$uni/'
   fileRoutesByTo: FileRoutesByTo
@@ -577,6 +587,7 @@ export interface FileRouteTypes {
     | '/trip/$uni/booked'
     | '/trip/$uni/checkout'
     | '/win/$uni/me'
+    | '/win/$uni/poster'
     | '/trip/$uni'
     | '/win/$uni'
   id:
@@ -631,6 +642,7 @@ export interface FileRouteTypes {
     | '/_mm/trip/$uni/booked'
     | '/_mm/trip/$uni/checkout'
     | '/_mm/win/$uni/me'
+    | '/_mm/win/$uni/poster'
     | '/_mm/trip/$uni/'
     | '/_mm/win/$uni/'
   fileRoutesById: FileRoutesById
@@ -1011,6 +1023,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MmWinUniMeRouteImport
       parentRoute: typeof MmRoute
     }
+    '/_mm/win/$uni/poster': {
+      id: '/_mm/win/$uni/poster'
+      path: '/win/$uni/poster'
+      fullPath: '/win/$uni/poster'
+      preLoaderRoute: typeof MmWinUniPosterRouteImport
+      parentRoute: typeof MmRoute
+    }
   }
 }
 
@@ -1057,6 +1076,7 @@ interface MmRouteChildren {
   MmTripUniBookedRoute: typeof MmTripUniBookedRoute
   MmTripUniCheckoutRoute: typeof MmTripUniCheckoutRoute
   MmWinUniMeRoute: typeof MmWinUniMeRoute
+  MmWinUniPosterRoute: typeof MmWinUniPosterRoute
   MmTripUniIndexRoute: typeof MmTripUniIndexRoute
   MmWinUniIndexRoute: typeof MmWinUniIndexRoute
 }
@@ -1068,6 +1088,7 @@ const MmRouteChildren: MmRouteChildren = {
   MmTripUniBookedRoute: MmTripUniBookedRoute,
   MmTripUniCheckoutRoute: MmTripUniCheckoutRoute,
   MmWinUniMeRoute: MmWinUniMeRoute,
+  MmWinUniPosterRoute: MmWinUniPosterRoute,
   MmTripUniIndexRoute: MmTripUniIndexRoute,
   MmWinUniIndexRoute: MmWinUniIndexRoute,
 }

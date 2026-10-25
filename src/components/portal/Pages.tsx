@@ -2,6 +2,7 @@ import { ConciergeChat } from "@/components/concierge/ConciergeChat";
 import { LeadsView, type LeadRow } from "@/components/concierge/Leads";
 import { LinkBuilder } from "@/components/concierge/LinkBuilder";
 import { Headline, Tip } from "@/components/desk/kit";
+import { LaunchCard } from "@/components/portal/LaunchWeek";
 import { useMyUni } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
 
@@ -36,6 +37,7 @@ export function ConciergeTab({ testUniversity }: { testUniversity?: string | und
         title="Concierge"
         sub="Ask it anything. A reply for a student, what to post, captions and TikTok scripts, how you're doing, the trips. Paste a message or add a screenshot. Anything Ewan needs goes straight to him."
       />
+      <LaunchCard />
       <ConciergeChat
         mode="ambassador"
         starters={STARTERS}

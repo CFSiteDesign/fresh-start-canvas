@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { CopyBtn } from "@/components/concierge/Reply";
 import { Btn, Headline, Panel, PanelHeader, Segmented, Tag, cn } from "@/components/desk/kit";
+import { LaunchWeek } from "@/components/portal/LaunchWeek";
 import { RegionSwitch } from "@/components/portal/RegionSwitch";
 import { StoryStudio } from "@/components/portal/StoryStudio";
 import { useRegion } from "@/components/portal/useMyUni";
@@ -16,6 +17,7 @@ import {
   type Platform,
   type StoryIdea,
 } from "@/lib/content-ideas";
+import { launchState } from "@/lib/launch";
 import { MM_EVENTS } from "@/lib/mm-events";
 import { startTour } from "@/lib/tours";
 import { forRegion } from "@/lib/region";
@@ -61,7 +63,7 @@ function savePlan(done: string[]) {
   }
 }
 
-type View = "ideas" | "studio" | "plan";
+type View = "launch" | "ideas" | "studio" | "plan";
 type IgKind = "feed" | "stories";
 type Filter = "all" | IdeaFor | "saved";
 const KINDS: IdeaFor[] = ["Giveaway", "Uni trip", "Competition", "Any trip"];
@@ -78,7 +80,9 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
     setMarks(load());
     setDone(loadPlan());
   }, []);
-  const [view, setView] = useState<View>("ideas");
+  // Until the giveaway's launch week is over, its plan is the first thing they see.
+  const launching = launchState().phase !== "over";
+  const [view, setView] = useState<View>(launching ? "launch" : "ideas");
   const [platform, setPlatform] = useState<Platform>("instagram");
   const [igKind, setIgKind] = useState<IgKind>("feed");
   const [filter, setFilter] = useState<Filter>("all");
@@ -153,6 +157,15 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
             setOpen(null);
           }}
           options={[
+            ...(launching
+              ? [
+                  {
+                    value: "launch" as const,
+                    label: "Launch week",
+                    tip: "The giveaway's launch: one job a day from 30 October to 7 November, with the words ready.",
+                  },
+                ]
+              : []),
             { value: "ideas", label: "Ideas" },
             {
               value: "studio",
@@ -165,6 +178,15 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
       </div>
     </div>
   );
+
+  if (view === "launch") {
+    return (
+      <div className="space-y-5">
+        {header}
+        <LaunchWeek demo={demo} onGraphic={makeGraphic} />
+      </div>
+    );
+  }
 
   if (view === "studio") {
     return (

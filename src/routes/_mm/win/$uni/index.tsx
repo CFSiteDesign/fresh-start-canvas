@@ -6,6 +6,7 @@ import { Footer, Header, Skel } from "@/components/mm/Chrome";
 import { HeroPhoto, PrizeDuo, StackEntries, Ticker, TripCarousel } from "@/components/mm/Giveaway";
 import { studentApi } from "@/lib/student/api";
 import { firstTouch, myToken, rememberMe, rememberTouch } from "@/lib/student/local";
+import { referralValue } from "@/lib/student/shared";
 
 type Search = { r?: string | undefined; src?: string | undefined };
 
@@ -41,7 +42,7 @@ function GiveawaySignup() {
       <section className="mm-rays pb-14">
         <div className="mx-auto max-w-md px-4">
           <Header eyebrow={name ? `${name} × Mad Monkey` : <Skel w="9rem" />} />
-          {data?.referrer && !data.alreadyIn && <p className="mm-bubble mt-2 bg-mm-lime text-sm">{data.referrer.name} sent you. Get in and they get +5.</p>}
+          {data?.referrer && !data.alreadyIn && <p className="mm-bubble mt-2 bg-mm-lime text-sm">{data.referrer.name} sent you. Get in and they get +{referralValue()}.</p>}
           {data?.alreadyIn && (
             <p className="mt-2">
               <Link to="/win/$uni/me" params={{ uni: slug }} search={{}} className="mm-bubble bg-mm-cyan text-sm">You&apos;re already in. See my entries →</Link>

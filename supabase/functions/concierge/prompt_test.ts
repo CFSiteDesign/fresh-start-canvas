@@ -37,8 +37,16 @@ Deno.test("the context line: today in UK time, who's asking, their code, their s
     "Today is Sunday 25 October 2026 (UK time).",
     "Charlie Smith is a UK ambassador at University of Exeter.",
     "Their booking code is CHARLIE10, and booking links carry it.",
+    "The giveaway opens on Sunday 1 November. Its launch plan (content_ideas, view launch) starts on Friday 30 October, in 5 days: help them get ready.",
     "They've added 2 screenshots to this message.",
   ]);
   const e = buildContext(EWAN, { now: new Date("2026-10-26T09:00:00Z"), region: "UK", code: null, images: 0 });
   assertEquals(e, "# RIGHT NOW\nToday is Monday 26 October 2026 (UK time).");
+});
+
+Deno.test("in launch week the context names today's job, and after it, nothing", () => {
+  const on = buildContext(AMB, { now: new Date("2026-11-01T10:00:00Z"), region: "UK", code: null, images: 0 });
+  assert(on.includes('day 3 of 9, and today\'s job is "Launch day"'));
+  const over = buildContext(AMB, { now: new Date("2026-11-08T10:00:00Z"), region: "UK", code: null, images: 0 });
+  assert(!over.includes("launch"));
 });

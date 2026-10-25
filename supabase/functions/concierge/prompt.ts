@@ -5,6 +5,7 @@
 //   - The mode is set by who is signed in (Ewan: direct; ambassadors: ambassador), not guessed.
 //   - Lead cards and escalations are saved through tools as well as printed.
 
+import { LAUNCH_DAYS, launchDayLabel, launchState } from "../_shared/portal/launch.ts";
 import type { Region } from "../_shared/portal/region.ts";
 
 export type TripFact = {
@@ -359,6 +360,13 @@ export function buildContext(who: Who, o: { now: Date; region: Region; code: str
   if (who.mode === "ambassador") {
     lines.push(`${who.isTeamTest ? "A team member is testing as" : `${who.name} is`} ${o.region === "US" ? "a US" : "a UK"} ambassador${who.university ? ` at ${who.university}` : ""}.`);
     lines.push(o.code ? `Their booking code is ${o.code}, and booking links carry it.` : "Their booking code isn't live on the booking site yet.");
+    // The giveaway's launch: before it, the countdown; during it, today's job leads anything about what to do or post.
+    const launch = launchState(o.now);
+    if (launch.phase === "before") {
+      lines.push(`The giveaway opens on Sunday 1 November. Its launch plan (content_ideas, view launch) starts on ${launchDayLabel(LAUNCH_DAYS[0]!.date)}, in ${launch.days_to_go} day${launch.days_to_go === 1 ? "" : "s"}: help them get ready.`);
+    } else if (launch.phase === "on") {
+      lines.push(`It's the giveaway's launch: day ${launch.index + 1} of ${LAUNCH_DAYS.length}, and today's job is "${launch.day.title}". When they ask what to do or post, start with today's job (content_ideas, view launch).`);
+    }
   }
   if (o.images) lines.push(`They've added ${o.images === 1 ? "a screenshot" : `${o.images} screenshots`} to this message.`);
   return lines.join("\n");

@@ -1,13 +1,15 @@
-// What the portal teaches, for the Concierge: the Content ideas library (ideas, story sets and
-// this week's plan) and the Sell tab's playbooks. Read from the same files the tabs read
-// (../_shared/portal), so the Concierge never suggests something the portal doesn't show.
+// What the portal teaches, for the Concierge: the Content ideas library (ideas, story sets,
+// this week's plan and the giveaway's launch plan) and the Sell tab's playbooks. Read from the
+// same files the tabs read (../_shared/portal), so the Concierge never suggests something the
+// portal doesn't show.
 
 import { CONTENT_IDEAS, STICKER_LABEL, STORY_IDEAS, planWeek, weekPlan, type ContentIdea, type StoryIdea } from "../_shared/portal/content-ideas.ts";
+import { LAUNCH_DAYS, fillLaunch, launchDayLabel, launchState } from "../_shared/portal/launch.ts";
 import { PLAYBOOKS, type Playbook } from "../_shared/portal/sales.ts";
 import { forRegion, type Region } from "../_shared/portal/region.ts";
 import { longDate } from "../_shared/student/dates.ts";
 
-export const CONTENT_VIEWS = ["week", "ideas", "stories", "one"] as const;
+export const CONTENT_VIEWS = ["launch", "week", "ideas", "stories", "one"] as const;
 
 // Story Studio's designs (src/lib/story-templates.ts), by the name the ambassador sees on the button.
 const STUDIO: Record<string, string> = {
@@ -82,11 +84,41 @@ function storyView(s: StoryIdea) {
 
 type ContentInput = { view?: string; id?: string; for?: string; platform?: string; media?: string; query?: string; next?: boolean };
 
-/** The Content ideas tab, as data: this week's plan, feed ideas, story sets, or one of them in full. */
-export function contentIdeas(input: ContentInput, region: Region, now = new Date()) {
+/** The giveaway's launch plan: where it's up to, today's job, and every day, with their uni and link in. */
+export function launchPlan(now: Date, who: { uni: string; link: string | null }) {
+  const state = launchState(now);
+  const fill = (t: string) => fillLaunch(t, who);
+  const view = (d: (typeof LAUNCH_DAYS)[number]) => ({
+    day: launchDayLabel(d.date),
+    job: d.title,
+    why: d.why,
+    steps: d.steps.map(fill),
+    words_to_paste: d.copy.map((c) => ({ label: c.label, where: c.where, text: fill(c.text) })),
+    ...(d.template ? { graphic: studio(d.template) } : {}),
+    ...(d.idea ? { content_idea: d.idea } : {}),
+  });
+  return {
+    giveaway_opens: "Sunday 1 November 2026. Mates count double (+10 instead of +5) from 1 to 7 November.",
+    where_it_is_up_to:
+      state.phase === "on"
+        ? `Day ${state.index + 1} of ${LAUNCH_DAYS.length}: ${launchDayLabel(state.day.date)}, "${state.day.title}".`
+        : state.phase === "before"
+          ? `The plan starts on ${launchDayLabel(LAUNCH_DAYS[0]!.date)}, in ${state.days_to_go} day${state.days_to_go === 1 ? "" : "s"}. Before then: get ready (link in bio, posters printed, group chats lined up).`
+          : "Launch week is over: use this week's plan instead (view week).",
+    ...(who.link ? {} : { no_link_yet: "Their uni's giveaway isn't open yet, so the words show [your giveaway link]. Tell them Ewan will switch it on; don't make a link up." }),
+    ...(state.phase === "on" ? { today: view(state.day) } : {}),
+    days: LAUNCH_DAYS.map((d) => (state.phase === "on" && d.date === state.day.date ? { day: launchDayLabel(d.date), job: d.title, today: true } : view(d))),
+    where: "The same plan is on their Content ideas tab, under Launch week, with a Copy button on every piece.",
+  };
+}
+
+/** The Content ideas tab, as data: the launch plan, this week's plan, feed ideas, story sets, or one of them in full. */
+export function contentIdeas(input: ContentInput, region: Region, now = new Date(), who: { uni: string; link: string | null } = { uni: "your uni", link: null }) {
   const ideas = forRegion(CONTENT_IDEAS, region);
   const stories = forRegion(STORY_IDEAS, region);
   const view = CONTENT_VIEWS.includes(input.view as (typeof CONTENT_VIEWS)[number]) ? input.view : input.id ? "one" : input.query ? "ideas" : "week";
+
+  if (view === "launch") return launchPlan(now, who);
 
   if (view === "one" || input.id) {
     const id = String(input.id ?? "");
