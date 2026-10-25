@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { Btn, Empty, Headline, Panel, Pending, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
 import { planWeek, weekPlan } from "@/lib/content-ideas";
+import { LAUNCH_GROUP_MESSAGES, launchDayLabel, nextGroupMessage } from "@/lib/launch";
 import { db } from "@/lib/db";
 import { timeAgo } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
@@ -65,6 +66,47 @@ function nudge(a: Advisor, state: State, uni: string) {
 }
 
 type LeagueRow = { mine: boolean; score: number };
+
+/** Until the giveaway's launch is over: today's message for the ambassador WhatsApp group, or the next one. */
+function LaunchMessage() {
+  const m = nextGroupMessage();
+  if (!m) return null;
+  const n = LAUNCH_GROUP_MESSAGES.findIndex((x) => x.date === m.date) + 1;
+  return (
+    <Panel>
+      <div className="p-4 space-y-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <div className="text-[14px] font-semibold text-ink">Launch week: message the ambassador group</div>
+            <div className="text-[12.5px] text-muted">
+              {m.today ? `Send it today (${m.when.toLowerCase()})` : `Next: ${launchDayLabel(m.date)}, ${m.when.toLowerCase()}`} · {n} of {LAUNCH_GROUP_MESSAGES.length}
+            </div>
+          </div>
+          {m.today && <Tag tone="violet">Today</Tag>}
+        </div>
+        <p className="rounded-xl sq bg-surface-2 p-3.5 text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap">{m.text}</p>
+        <div className="flex gap-2 flex-wrap">
+          <Btn
+            size="sm"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(m.text);
+                toast.success("Copied. Paste it into the group.");
+              } catch {
+                toast.error("Couldn't copy. Select the text and copy it instead.");
+              }
+            }}
+          >
+            Copy
+          </Btn>
+          <a href={`https://wa.me/?text=${encodeURIComponent(m.text)}`} target="_blank" rel="noreferrer" className="btn-base border-line-strong bg-surface text-ink hover:bg-surface-2 h-7 px-2.5 text-[12.5px]">
+            Open WhatsApp
+          </a>
+        </div>
+      </div>
+    </Panel>
+  );
+}
 
 /** The same week count Content ideas and the Concierge use, so the plan matches what they see. */
 const WEEK = () => planWeek();
@@ -232,6 +274,8 @@ function Scoreboard() {
         <Tile label="Need a nudge" value={totals.needs} tone={totals.needs ? "gold" : undefined} />
         <Tile label="Sign-ups this week" value={totals.week} sub={`${totals.booked} booked a trip`} />
       </div>
+
+      <LaunchMessage />
 
       <Panel>
         {!advisors ? (

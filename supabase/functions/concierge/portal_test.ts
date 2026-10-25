@@ -115,3 +115,16 @@ Deno.test("the launch words follow the brand rules: #ad and the Instagram line o
     }
   }
 });
+
+Deno.test("Ewan's group messages: the next one to send, 1 to 3 emojis, no dashes, gone after the launch", async () => {
+  const { LAUNCH_GROUP_MESSAGES, nextGroupMessage } = await import("../_shared/portal/launch.ts");
+  assertEquals(nextGroupMessage(new Date("2026-10-26T09:00:00Z"))?.date, "2026-10-30");
+  assertEquals(nextGroupMessage(new Date("2026-11-01T08:00:00Z"))?.today, true);
+  assertEquals(nextGroupMessage(new Date("2026-11-02T08:00:00Z"))?.date, "2026-11-04");
+  assertEquals(nextGroupMessage(new Date("2026-11-08T08:00:00Z")), null);
+  for (const m of LAUNCH_GROUP_MESSAGES) {
+    assert(!/[–—]/.test(m.text), `${m.date}: no dashes`);
+    const n = (m.text.match(/\p{Extended_Pictographic}/gu) ?? []).length;
+    assert(n >= 1 && n <= 3, `${m.date}: ${n} emojis`);
+  }
+});

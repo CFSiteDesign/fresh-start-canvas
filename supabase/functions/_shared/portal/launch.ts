@@ -188,3 +188,39 @@ export function fillLaunch(text: string, o: { uni: string; link: string | null }
 export function launchDayLabel(date: string) {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" }).replace(",", "");
 }
+
+/** Ewan's messages to the ambassador WhatsApp group through the launch, on the day to send each. */
+export const LAUNCH_GROUP_MESSAGES: { date: string; when: string; text: string }[] = [
+  {
+    date: "2026-10-30",
+    when: "Friday morning",
+    text: "Morning team 🐒 The giveaway goes live this Sunday, 1 November!\nYour launch plan is in the portal now: Content ideas → Launch week. One job a day, with the words ready to copy and your link already in.\nToday's job: tease it with a countdown story. Stuck on anything? Ask the Concierge.",
+  },
+  {
+    date: "2026-10-31",
+    when: "Saturday afternoon",
+    text: "Tomorrow's the big one 🎃 Share your countdown story again, and tonight tell everyone you're out with: free trip giveaway tomorrow, you'll send them the link. Get your group chats ready for the morning.",
+  },
+  {
+    date: "2026-11-01",
+    when: "Sunday, around 9am",
+    text: "WE'RE LIVE 🚨 The Mad Monkey giveaway is open!\nToday: giveaway link in your bio, launch post up, story with a link sticker, and the link in every group chat. The words are all in Content ideas → Launch week.\nAll week, every mate who gets in on someone's link counts double. And the League starts today 🏆",
+  },
+  {
+    date: "2026-11-04",
+    when: "Wednesday",
+    text: "Halfway through launch week 🔥 Have a look at the League to see where you're at.\nToday's job: November's winner takes a mate, so ask people who they'd take. Posters up yet? Each spot's QR code shows you which one's working.",
+  },
+  {
+    date: "2026-11-07",
+    when: "Saturday morning",
+    text: "Last day of double mates 🚨 Every mate who gets in on a link today is +10, tomorrow it's back to +5.\nOne last story, one last push in your group chats. Proud of you lot 🐒",
+  },
+];
+
+/** Today's message for the group, or the next one coming up. Null once the launch is over. */
+export function nextGroupMessage(now = new Date()) {
+  const today = ukDay(now);
+  const m = LAUNCH_GROUP_MESSAGES.find((x) => x.date >= today);
+  return m ? { ...m, today: m.date === today } : null;
+}
