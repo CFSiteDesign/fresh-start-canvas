@@ -162,19 +162,19 @@ export const PLAYBOOKS: Playbook[] = [
   },
   {
     id: "tbc-trips",
-    title: "Laos (coming soon) and Thailand (private)",
-    sub: "Two trips you handle differently: one isn't on sale yet, one is sold privately.",
+    title: "Laos (new) and Thailand (private)",
+    sub: "Laos has just gone on sale; Thailand is only sold in private chats.",
     group: "Trips",
     sections: [
       {
-        heading: "Laos Ultimate: coming soon",
+        heading: "Laos Ultimate: now on sale",
         points: [
           "Laos Ultimate is 10 days: Luang Prabang → Nong Khiaw → Muang Ngoi → Luang Prabang → Vang Vieng.",
-          "Prices and dates aren't confirmed, so never quote either.",
-          "Tease the route and the vibe, then hand them to Ewan with the Concierge so he can come back to them first.",
-          "In the meantime, offer a Mad Monkey stay in Luang Prabang or Vang Vieng.",
+          "Highlights: Kuang Si Falls, a mountain-top camp above Nong Khiaw, a river village homestay in Muang Ngoi, a sunset paramotor flight and tubing in Vang Vieng.",
+          "It leaves every week. The live dates and price are on the Booking link tab and in the Concierge: never quote one from memory.",
+          "It's the one for people who've done Thailand or Bali, or want somewhere off the usual route.",
         ],
-        say: "Laos is coming: Luang Prabang, a mountain camp, a river village and Vang Vieng. They're finalising prices and dates, so I'll get Ewan to message you first. If you're going before then, Mad Monkey have hostels in Luang Prabang and Vang Vieng you can base yourself in.",
+        say: "Laos Ultimate's just gone on sale: 10 days from Luang Prabang to Vang Vieng, with Kuang Si Falls, a mountain camp, a river village homestay and a sunset paramotor flight. It leaves every week. What dates are you thinking? I'll send you a link with your spot ready.",
       },
       {
         heading: "Thailand: private chats only",
