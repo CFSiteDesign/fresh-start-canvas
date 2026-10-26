@@ -17,7 +17,7 @@ import {
   type Platform,
   type StoryIdea,
 } from "@/lib/content-ideas";
-import { launchState } from "@/lib/launch";
+import { LAUNCH_DAYS, launchDayLabel, launchState } from "@/lib/launch";
 import { MM_EVENTS } from "@/lib/mm-events";
 import { startTour } from "@/lib/tours";
 import { forRegion } from "@/lib/region";
@@ -162,7 +162,7 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
                   {
                     value: "launch" as const,
                     label: "Launch week",
-                    tip: "The giveaway's launch: one job a day from 30 October to 7 November, with the words ready.",
+                    tip: `The giveaway's launch: one job a day from ${launchDayLabel(LAUNCH_DAYS[0]!.date)} to ${launchDayLabel(LAUNCH_DAYS.at(-1)!.date)}, with the words ready.`,
                   },
                 ]
               : []),

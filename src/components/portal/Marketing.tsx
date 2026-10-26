@@ -11,6 +11,7 @@ import {
   SkeletonLines,
   Tag,
 } from "@/components/desk/kit";
+import { AnnounceVideo } from "@/components/portal/AnnounceVideo";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { tripApi } from "@/lib/student/api";
 import {
@@ -163,6 +164,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           </a>
         </div>
       </Panel>
+
+      <AnnounceVideo uni={short} />
 
       <p className="text-[12.5px] text-muted">
         Keep the &quot;#ad&quot; on anything you post: it&apos;s the law for paid promotion.

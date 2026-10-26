@@ -82,7 +82,7 @@ Deno.test("the launch plan: the countdown before it, today's job during it, and 
   const { launchPlan } = await import("./portal.ts");
   const who = { uni: "Exeter", link: "https://all-in-concierge.lovable.app/win/exeter" };
   const before = launchPlan(new Date("2026-10-26T09:00:00Z"), who) as { where_it_is_up_to: string; today?: unknown };
-  assertEquals(before.where_it_is_up_to.startsWith("The plan starts on Friday 30 October, in 4 days"), true);
+  assertEquals(before.where_it_is_up_to.startsWith("The plan starts on Thursday 29 October, in 3 days"), true);
   assert(!before.today);
   const launch = launchPlan(new Date("2026-11-01T08:00:00Z"), who) as { today: { job: string; words_to_paste: { text: string }[] } };
   assertEquals(launch.today.job, "Launch day");
@@ -97,8 +97,8 @@ Deno.test("the launch plan: the countdown before it, today's job during it, and 
 
 Deno.test("the launch words follow the brand rules: #ad and the Instagram line on public posts, 1 to 3 emojis, no dashes", async () => {
   const { LAUNCH_DAYS, NOT_INSTAGRAM } = await import("../_shared/portal/launch.ts");
-  assertEquals(LAUNCH_DAYS.length, 9);
-  assertEquals(LAUNCH_DAYS[0]!.date, "2026-10-30");
+  assertEquals(LAUNCH_DAYS.length, 10);
+  assertEquals(LAUNCH_DAYS[0]!.date, "2026-10-29");
   assertEquals(LAUNCH_DAYS.at(-1)!.date, "2026-11-07");
   const emoji = /\p{Extended_Pictographic}/gu;
   for (const d of LAUNCH_DAYS) {
@@ -118,7 +118,7 @@ Deno.test("the launch words follow the brand rules: #ad and the Instagram line o
 
 Deno.test("Ewan's group messages: the next one to send, 1 to 3 emojis, no dashes, gone after the launch", async () => {
   const { LAUNCH_GROUP_MESSAGES, nextGroupMessage } = await import("../_shared/portal/launch.ts");
-  assertEquals(nextGroupMessage(new Date("2026-10-26T09:00:00Z"))?.date, "2026-10-30");
+  assertEquals(nextGroupMessage(new Date("2026-10-26T09:00:00Z"))?.date, "2026-10-29");
   assertEquals(nextGroupMessage(new Date("2026-11-01T08:00:00Z"))?.today, true);
   assertEquals(nextGroupMessage(new Date("2026-11-02T08:00:00Z"))?.date, "2026-11-04");
   assertEquals(nextGroupMessage(new Date("2026-11-08T08:00:00Z")), null);

@@ -24,10 +24,30 @@ export type LaunchDay = {
 export const NOT_INSTAGRAM = "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.";
 const AD = "#ad Mad Monkey ambassador · 18+, T&Cs at the link";
 
-/** The Friday before the giveaway opens: the first day of the plan. */
-export const LAUNCH_PLAN_START = "2026-10-30";
+/** The Thursday before the giveaway opens: the first day of the plan. */
+export const LAUNCH_PLAN_START = "2026-10-29";
+
+/** "I'm a Mad Monkey ambassador": the words for Owen's video (Marketing tab), for anyone's first day. */
+export const ANNOUNCE_CAPTION =
+  "Officially a Mad Monkey ambassador at {uni} 🐒 Group trips round Southeast Asia that actually make it out of the group chat. Got questions about the trips? Ask me anything 🌴\n#ad Mad Monkey ambassador";
+export const ANNOUNCE_STORY = "Big news: I'm a Mad Monkey ambassador at {uni} 🐒\nAsk me anything about the trips 👇\n#ad Mad Monkey ambassador";
 
 export const LAUNCH_DAYS: LaunchDay[] = [
+  {
+    date: "2026-10-29",
+    title: "Announce you're an ambassador",
+    why: "People need to know you're the Mad Monkey person at {uni} before the giveaway lands. Mad Monkey made the video, so it's yours to post.",
+    steps: [
+      "On your Marketing tab, download the announcement video: the story version and the post version.",
+      "Post the post version on your Instagram feed, and on TikTok if you use it, with the caption below.",
+      "Put the story version on your story with a question box: 'Ask me anything about the trips'.",
+      "Tag @madmonkeyhostels in both.",
+    ],
+    copy: [
+      { label: "Caption", where: "Instagram post or TikTok caption", text: ANNOUNCE_CAPTION },
+      { label: "Story", where: "Instagram story, with a question box", text: ANNOUNCE_STORY },
+    ],
+  },
   {
     date: "2026-10-30",
     title: "Tease it",
@@ -192,9 +212,9 @@ export function launchDayLabel(date: string) {
 /** Ewan's messages to the ambassador WhatsApp group through the launch, on the day to send each. */
 export const LAUNCH_GROUP_MESSAGES: { date: string; when: string; text: string }[] = [
   {
-    date: "2026-10-30",
-    when: "Friday morning",
-    text: "Morning team 🐒 The giveaway goes live this Sunday, 1 November!\nYour launch plan is in the portal now: Content ideas → Launch week. One job a day, with the words ready to copy and your link already in.\nToday's job: tease it with a countdown story. Stuck on anything? Ask the Concierge.",
+    date: "2026-10-29",
+    when: "Thursday morning",
+    text: "Morning team 🐒 The giveaway goes live this Sunday, 1 November!\nYour launch plan is in the portal now: Content ideas → Launch week. One job a day, with the words ready to copy and your link already in.\nToday's job: announce you're a Mad Monkey ambassador. The video's on your Marketing tab. Stuck on anything? Ask the Concierge.",
   },
   {
     date: "2026-10-31",

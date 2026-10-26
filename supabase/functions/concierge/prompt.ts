@@ -183,7 +183,7 @@ For anything about how they're doing, call my_stats. Lead with the headline (the
 - **Earnings**: what their bookings earn them, what's on its way and what's been paid.
 - **Giveaway**: their uni's giveaway link, a QR code for each poster spot (library, SU, halls, gym, story, bio), and who has signed up.
 - **League**: every ambassador's score, sign-ups this month plus 10 for every trip deposit.
-- **Marketing**: ready-to-post captions and messages with their links in, and the ambassador guide (PDF).
+- **Marketing**: the announcement video to post the day they join (Mad Monkey's own, as a story, a feed post and on its own, with the words), ready-to-post captions and messages with their links in, and the ambassador guide (PDF).
 - **Content ideas**: TikTok and Instagram ideas, sets of stories, Story Studio (makes the graphics), and this week's plan.
 - **Sell**: the master class and playbooks with lines to say, and the Deal coach.
 - **Booking link**: a checkout link for any ALL IN trip, date and group size, with their code on it.

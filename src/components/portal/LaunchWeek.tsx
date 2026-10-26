@@ -79,7 +79,7 @@ export function LaunchWeek({
             ) : state.phase === "before" ? (
               <>
                 The giveaway opens on <span className="font-semibold">Sunday 1 November</span>, and
-                the plan starts on Friday 30 October. Before then: put your link in your bio, print
+                the plan starts on {launchDayLabel(LAUNCH_DAYS[0]!.date)}. Before then: put your link in your bio, print
                 your posters and line up your group chats.
               </>
             ) : (
@@ -184,7 +184,7 @@ export function LaunchCard() {
           <div className="text-[13px] text-secondary">
             {state.phase === "on"
               ? state.day.why
-              : `Your launch plan starts on Friday 30 October${state.days_to_go > 0 ? `, in ${state.days_to_go} day${state.days_to_go === 1 ? "" : "s"}` : ""}. One job a day, with the words ready to paste.`}
+              : `Your launch plan starts on ${launchDayLabel(LAUNCH_DAYS[0]!.date)}${state.days_to_go > 0 ? `, in ${state.days_to_go} day${state.days_to_go === 1 ? "" : "s"}` : ""}. One job a day, with the words ready to paste.`}
           </div>
         </div>
         <Link
