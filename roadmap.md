@@ -10,3 +10,4 @@
 - [x] Redeploy concierge from 49b579c so the live giveaway data states the launch-week mate value (10).
 - [x] c5a31a4: applied 20261023120000_review_hardening, redeployed concierge/giveaway/giveaway-admin/trip/trip-admin, published
 - [x] e4d391f: redeployed giveaway (combined WhatsApp-or-email box verified live), published
+- [x] 3b9c75c: redeployed concierge (launch plan now starts Thu 29 Oct with the announcement), published with the three Marketing videos verified live
