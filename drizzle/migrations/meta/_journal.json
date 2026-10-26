@@ -155,6 +155,20 @@
       "when": 1792821818909,
       "tag": "0021_ambassador_earnings",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793018703130,
+      "tag": "0022_refunds_stop_at_35_percent",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793018719198,
+      "tag": "0023_content_trends",
+      "breakpoints": true
     }
   ]
 }
