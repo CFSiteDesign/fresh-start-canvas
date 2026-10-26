@@ -4,12 +4,14 @@
 // portal doesn't show.
 
 import { CONTENT_IDEAS, STICKER_LABEL, STORY_IDEAS, planWeek, weekPlan, type ContentIdea, type StoryIdea } from "../_shared/portal/content-ideas.ts";
+import { giveawayStoriesIndex } from "../_shared/portal/giveaway-stories.ts";
 import { LAUNCH_DAYS, fillLaunch, launchDayLabel, launchState } from "../_shared/portal/launch.ts";
+import { libraryIndex } from "../_shared/portal/library.ts";
 import { PLAYBOOKS, type Playbook } from "../_shared/portal/sales.ts";
 import { forRegion, type Region } from "../_shared/portal/region.ts";
 import { longDate } from "../_shared/student/dates.ts";
 
-export const CONTENT_VIEWS = ["launch", "week", "ideas", "stories", "one"] as const;
+export const CONTENT_VIEWS = ["launch", "week", "ideas", "stories", "one", "videos", "giveaway_stories"] as const;
 
 // Story Studio's designs (src/lib/story-templates.ts), by the name the ambassador sees on the button.
 const STUDIO: Record<string, string> = {
@@ -119,6 +121,9 @@ export function contentIdeas(input: ContentInput, region: Region, now = new Date
   const view = CONTENT_VIEWS.includes(input.view as (typeof CONTENT_VIEWS)[number]) ? input.view : input.id ? "one" : input.query ? "ideas" : "week";
 
   if (view === "launch") return launchPlan(now, who);
+  // The Marketing tab's videos (US ambassadors don't get the ones with drinks in shot) and the Giveaway tab's stories.
+  if (view === "videos") return libraryIndex(region === "US");
+  if (view === "giveaway_stories") return giveawayStoriesIndex();
 
   if (view === "one" || input.id) {
     const id = String(input.id ?? "");

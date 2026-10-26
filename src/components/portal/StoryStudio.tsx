@@ -15,30 +15,34 @@ import {
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
 import { callConcierge, type TripView } from "@/lib/concierge";
 import { db } from "@/lib/db";
+import { GIVEAWAY_KINDS, GIVEAWAY_STORIES } from "@/lib/giveaway-stories";
 import {
   ACCENTS,
   BRAND,
   PHOTOS,
   canvasToBlob,
   photoFor,
+  posterThumb,
   renderPoster,
   type Accent,
   type Format,
+  type Photo,
+  type Poster,
 } from "@/lib/story-art";
+import { TEMPLATES, missing, type Opts, type StudioData, type Template } from "@/lib/story-templates";
+import { studentApi, tripApi } from "@/lib/student/api";
 import {
-  TEMPLATES,
-  missing,
-  templateById,
-  type Opts,
-  type StudioData,
-} from "@/lib/story-templates";
-import { tripApi } from "@/lib/student/api";
-import {
+  LAUNCH_WEEK,
   daysUntil,
   drawDate,
+  drawMonth,
+  endOfMonth,
   gbp,
+  inLaunchWeek,
   itineraryFor,
+  monthlyPrize,
   nextDraws,
+  referralValue,
   termDrawDate,
   termFor,
 } from "@/lib/student/shared";
@@ -51,43 +55,72 @@ const readHandle = () => {
     return "";
   }
 };
-const GROUPS = ["Uni trip", "Giveaway", "Ambassador", "ALL IN"] as const;
 
-/** Makes branded stories and posts from Mad Monkey's own photos and the ambassador's live details. */
-export function StoryStudio({
-  demo,
-  template,
-  onTemplate,
-}: {
-  demo?: boolean | undefined;
-  template: string;
-  onTemplate: (id: string) => void;
-}) {
+/** Everything the studio can make: the trip, ambassador and ALL IN designs, and the giveaway's forty-odd stories. */
+export const ALL_TEMPLATES: Template[] = [...TEMPLATES, ...GIVEAWAY_STORIES];
+const byId = (id: string) => ALL_TEMPLATES.find((t) => t.id === id);
+const GROUPS = ["Uni trip", "Giveaway", "Ambassador", "ALL IN"] as const;
+const shown = (t: Template, d: StudioData) => !t.show || t.show(d);
+
+type Row = { title: string; items: Template[] };
+/** The gallery's rows: by kind for the giveaway, by group for everything else. */
+function rowsFor(set: "all" | "giveaway"): Row[] {
+  const giveaway = ALL_TEMPLATES.filter((t) => t.group === "Giveaway");
+  if (set === "giveaway")
+    return GIVEAWAY_KINDS.map((k) => ({ title: k, items: giveaway.filter((t) => t.kind === k) })).filter(
+      (r) => r.items.length,
+    );
+  return GROUPS.map((g) => ({ title: g, items: ALL_TEMPLATES.filter((t) => t.group === g) }));
+}
+
+const DESTINATIONS = ["Indonesia", "Vietnam", "Cambodia", "Thailand", "Laos"];
+function guessDestination(label: string, slug: string) {
+  return (
+    DESTINATIONS.find(
+      (d) =>
+        label.toLowerCase().includes(d.toLowerCase()) ||
+        slug.startsWith(d.toLowerCase().slice(0, 4)),
+    ) ?? "Any"
+  );
+}
+
+/** The photos a design starts with: its own picks, else one from the trip's destination. */
+function startingPhotos(t: Template, d: StudioData, pool: Photo[], avoidDrinks: boolean, allInSlug: string) {
+  const allIn = d.allIn.find((x) => x.slug === allInSlug) ?? d.allIn[0];
+  const dest = t.id === "allin" ? allIn?.destination : (d.trip?.destination ?? "Any");
+  const has = (id: string | undefined) => !!id && pool.some((p) => p.id === id);
+  const photo = has(t.photo) ? t.photo! : photoFor(dest, avoidDrinks).id;
+  const photoB = has(t.photoB)
+    ? t.photoB!
+    : (pool.find((p) => p.id !== photo && p.dest !== photoFor(dest, avoidDrinks).dest)?.id ??
+      pool[1]!.id);
+  return { photo, photoB };
+}
+
+/** One design, built into a poster, or the reason it can't be. */
+function build(t: Template, d: StudioData, o: Opts, extra: { handle?: string; ad: boolean }) {
+  try {
+    const b = t.build(d, o);
+    const poster: Poster = {
+      accent: o.accent,
+      format: o.format,
+      blocks: b.blocks,
+      ...(b.burst ? { burst: b.burst } : {}),
+      footer: b.footer,
+      ...(extra.handle ? { handle: extra.handle } : {}),
+      ad: extra.ad,
+    };
+    return { poster, caption: b.caption, error: null as string | null };
+  } catch (e) {
+    return { poster: null, caption: "", error: e instanceof Error ? e.message : "Couldn't build this one." };
+  }
+}
+
+/** The ambassador's live details, as every design reads them. */
+function useStudioData(demo?: boolean) {
   const { uni, advisorId } = useMyUni(demo);
   const { region } = useRegion(demo);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [format, setFormat] = useState<Format>("story");
-  const [accent, setAccent] = useState<Accent | null>(null);
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [photoB, setPhotoB] = useState<string | null>(null);
-  const [day, setDay] = useState(1);
-  const [allInSlug, setAllInSlug] = useState("");
-  const [qr, setQr] = useState(false);
-  const [ad, setAd] = useState(true);
-  const [showDrinks, setShowDrinks] = useState(region === "UK");
-  const [handle, setHandle] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => setHandle(readHandle()), []);
-  useEffect(() => setShowDrinks(region === "UK"), [region]);
-  useEffect(() => {
-    try {
-      localStorage.setItem(HANDLE_KEY, handle);
-    } catch {
-      // not saved this visit
-    }
-  }, [handle]);
+  const live = !!uni?.slug && !!uni.giveaway_live;
 
   const tripQ = useQuery({
     queryKey: ["my-trip-page", uni?.slug],
@@ -111,9 +144,26 @@ export function StoryStudio({
       return data as { name: string; creator_code: string | null; code_status: string } | null;
     },
   });
+  // The same queries as the Giveaway tab, so they share one fetch.
+  const statsQ = useQuery({
+    queryKey: ["my-giveaway", uni?.id],
+    enabled: live && !demo,
+    queryFn: async () => {
+      const { data, error } = await db.rpc("ambassador_giveaway", { uni: uni!.id });
+      if (error) throw new Error(error.message);
+      return data as { total: number };
+    },
+  });
+  const standingsQ = useQuery({
+    queryKey: ["uni-standings"],
+    enabled: live,
+    queryFn: () => studentApi.standings(),
+    refetchInterval: 120_000,
+  });
 
   const data: StudioData | null = useMemo(() => {
     if (uni === undefined) return null;
+    const slug = uni?.slug ?? null;
     const origin = typeof window === "undefined" ? "" : window.location.origin;
     const tp = tripQ.data;
     const it = tp?.trip
@@ -122,6 +172,13 @@ export function StoryStudio({
     const departs = tp?.trip ? new Date(`${tp.trip.departs}T00:00:00Z`) : null;
     const draws = nextDraws();
     const term = termFor();
+    const month = drawMonth();
+    const [dy = 2026, dm = 11] = month.split("-").map(Number);
+    const [ly = 2026, lm = 11, ld = 7] = LAUNCH_WEEK.end.split("-").map(Number);
+    const now = new Date();
+    const nowMonth = Number(
+      now.toLocaleDateString("en-GB", { month: "numeric", timeZone: "Europe/London" }),
+    );
     return {
       region,
       uniName: uni?.name ?? "your uni",
@@ -143,10 +200,10 @@ export function StoryStudio({
               spotsTotal: tp.spots.tiles,
               flights: tp.trip.flights_included,
               daysToGo: daysUntil(departs),
-              itinerary: (it?.days ?? []).map((d) => ({
-                day: d.day,
-                place: d.place,
-                line: d.line,
+              itinerary: (it?.days ?? []).map((x) => ({
+                day: x.day,
+                place: x.place,
+                line: x.line,
               })),
               url: `${origin}/trip/${tp.trip.slug}`,
             }
@@ -160,6 +217,24 @@ export function StoryStudio({
               termLabel: draws.termLabel,
               daysToMonthDraw: daysUntil(drawDate()),
               daysToTermDraw: daysUntil(termDrawDate(term.key)),
+              hoursToMonthClose: Math.max(0, (endOfMonth(month).getTime() - now.getTime()) / 3_600_000),
+              monthName: draws.monthName,
+              drawYear: dy,
+              drawMonthNum: dm,
+              drawDay: new Date(Date.UTC(dy, dm, 0)).getUTCDate(),
+              withMate: monthlyPrize().includes("mate"),
+              perMate: referralValue(),
+              launchWeek: inLaunchWeek(),
+              // Launch week ends at midnight after its last day; UK time is UTC in November.
+              launchAhead: now.getTime() < Date.UTC(ly, lm - 1, ld + 1),
+              newYear: now.getUTCFullYear() + (nowMonth === 12 ? 1 : 0),
+              nowMonth,
+              signups: statsQ.data?.total ?? null,
+              standings: (standingsQ.data?.rows ?? []).map((r) => ({
+                label: r.short,
+                value: r.signups,
+                me: r.slug === slug,
+              })),
             }
           : null,
       allIn: (allInQ.data?.trips ?? [])
@@ -173,22 +248,104 @@ export function StoryStudio({
           destination: guessDestination(t.label, t.slug),
         })),
     };
-  }, [uni, tripQ.data, allInQ.data, advisorQ.data, region]);
+  }, [uni, tripQ.data, allInQ.data, advisorQ.data, statsQ.data, standingsQ.data, region]);
 
-  const t = templateById(template) ?? TEMPLATES[0]!;
-  const problem = data ? missing(t, data) : null;
+  return { data, region };
+}
+
+/** Small previews of every design in the rows, drawn one after another once the live details are in. */
+function useThumbs(rows: Row[], data: StudioData | null, avoidDrinks: boolean) {
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  // What each preview was drawn from: when the live details refresh, only the designs that changed redraw.
+  const drawn = useRef(new Map<string, string>());
+  const pool = useMemo(() => PHOTOS.filter((p) => !(avoidDrinks && p.drinks)), [avoidDrinks]);
+  useEffect(() => {
+    if (!data) return;
+    let live = true;
+    void (async () => {
+      for (const t of rows.flatMap((r) => r.items)) {
+        if (!live) return;
+        if (missing(t, data) || !shown(t, data)) continue;
+        const { photo, photoB } = startingPhotos(t, data, pool, avoidDrinks, "");
+        const o: Opts = { photo, photoB, accent: t.accent, format: "story", qr: false, day: 1, allInSlug: "" };
+        const { poster } = build(t, data, o, { ad: true });
+        if (!poster) continue;
+        const key = JSON.stringify(poster);
+        if (drawn.current.get(t.id) === key) continue;
+        try {
+          const url = await posterThumb(poster, 216);
+          if (!live) return;
+          drawn.current.set(t.id, key);
+          setThumbs((m) => ({ ...m, [t.id]: url }));
+        } catch {
+          // That one stays a blank card.
+        }
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [rows, data, pool, avoidDrinks]);
+  return thumbs;
+}
+
+/** Makes branded stories and posts from Mad Monkey's own photos and the ambassador's live details. */
+export function StoryStudio({
+  demo,
+  template,
+  onTemplate,
+  set = "all",
+}: {
+  demo?: boolean | undefined;
+  template: string;
+  onTemplate: (id: string) => void;
+  /** "giveaway": just the giveaway stories, in rows by kind (the Giveaway tab). */
+  set?: "all" | "giveaway";
+}) {
+  const { data, region } = useStudioData(demo);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
+  const [format, setFormat] = useState<Format>("story");
+  const [accent, setAccent] = useState<Accent | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [photoB, setPhotoB] = useState<string | null>(null);
+  const [day, setDay] = useState(1);
+  const [allInSlug, setAllInSlug] = useState("");
+  const [qr, setQr] = useState(false);
+  const [ad, setAd] = useState(true);
+  const [showDrinks, setShowDrinks] = useState(region === "UK");
+  const [handle, setHandle] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => setHandle(readHandle()), []);
+  useEffect(() => setShowDrinks(region === "UK"), [region]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(HANDLE_KEY, handle);
+    } catch {
+      // not saved this visit
+    }
+  }, [handle]);
+  // A new design starts from its own photos and colour, so it looks like its preview.
+  useEffect(() => {
+    setPhoto(null);
+    setPhotoB(null);
+    setAccent(null);
+  }, [template]);
+
+  const rows = useMemo(() => rowsFor(set), [set]);
   const avoidDrinks = !showDrinks;
+  const thumbs = useThumbs(rows, data, avoidDrinks);
   const pool = PHOTOS.filter((p) => !(avoidDrinks && p.drinks));
+  const first = rows.flatMap((r) => r.items).find((x) => !data || (!missing(x, data) && shown(x, data)));
+  const picked = byId(template);
+  const t = picked && rows.some((r) => r.items.includes(picked)) ? picked : (first ?? ALL_TEMPLATES[0]!);
+  const problem = data ? (missing(t, data) ?? (shown(t, data) ? null : "That one isn't right for today")) : null;
   const allInPick = data?.allIn.find((x) => x.slug === allInSlug) ?? data?.allIn[0];
-  const defaultDest =
-    t.id === "allin" ? allInPick?.destination : (data?.trip?.destination ?? "Any");
-  const photoId =
-    photo && pool.some((p) => p.id === photo) ? photo : photoFor(defaultDest, avoidDrinks).id;
-  const photoBId =
-    photoB && pool.some((p) => p.id === photoB)
-      ? photoB
-      : (pool.find((p) => p.id !== photoId && p.dest !== photoFor(defaultDest, avoidDrinks).dest)
-          ?.id ?? pool[1]!.id);
+  const start = data ? startingPhotos(t, data, pool, avoidDrinks, allInPick?.slug ?? "") : null;
+  const photoId = photo && pool.some((p) => p.id === photo) ? photo : (start?.photo ?? pool[0]!.id);
+  const photoBId = photoB && pool.some((p) => p.id === photoB) ? photoB : (start?.photoB ?? pool[1]!.id);
   const color = accent ?? t.accent;
 
   const built = useMemo(() => {
@@ -202,36 +359,28 @@ export function StoryStudio({
       day,
       allInSlug: allInPick?.slug ?? "",
     };
-    try {
-      return { ...t.build(data, o), error: null as string | null };
-    } catch (e) {
-      return {
-        blocks: [],
-        footer: { cta: "" },
-        caption: "",
-        error: e instanceof Error ? e.message : "Couldn't build this one.",
-      };
-    }
-  }, [data, problem, t, photoId, photoBId, color, format, qr, day, allInPick?.slug]);
+    return build(t, data, o, { ...(handle.trim() ? { handle: handle.trim() } : {}), ad });
+  }, [data, problem, t, photoId, photoBId, color, format, qr, day, allInPick?.slug, handle, ad]);
 
   useEffect(() => {
     const el = canvas.current;
-    if (!el || !built || built.error) return;
+    if (!el || !built?.poster) return;
     let live = true;
     setError(null);
-    renderPoster(el, {
-      accent: color,
-      format,
-      blocks: built.blocks,
-      ...(built.burst ? { burst: built.burst } : {}),
-      footer: built.footer,
-      ...(handle.trim() ? { handle: handle.trim() } : {}),
-      ad,
-    }).catch((e) => live && setError(e instanceof Error ? e.message : "Couldn't draw that."));
+    renderPoster(el, built.poster).catch(
+      (e) => live && setError(e instanceof Error ? e.message : "Couldn't draw that."),
+    );
     return () => {
       live = false;
     };
-  }, [built, color, format, handle, ad]);
+  }, [built]);
+
+  function pick(id: string) {
+    onTemplate(id);
+    // On a phone the preview is below the gallery: bring it into view.
+    if (typeof window !== "undefined" && window.innerWidth < 1000)
+      setTimeout(() => preview.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }
 
   const fileName = `mad-monkey-${(data?.uniShort ?? "story").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${t.id}-${format}.png`;
   async function save() {
@@ -259,46 +408,78 @@ export function StoryStudio({
   }
 
   const dayCount = data?.trip?.itinerary.length ?? 0;
+  const count = data
+    ? rows.flatMap((r) => r.items).filter((x) => !missing(x, data) && shown(x, data)).length
+    : null;
 
   return (
-    <div className="grid grid-cols-1 min-[1000px]:grid-cols-[minmax(0,420px)_1fr] gap-6 items-start">
-      <div className="space-y-4 order-2 min-[1000px]:order-1">
+    <div className="grid grid-cols-1 min-[1000px]:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start">
+      <div className="space-y-4 min-w-0">
         <Panel tour="studio-templates">
           <PanelHeader
-            title="Pick a design"
-            tip="Each one fills itself from your live trip, giveaway and code."
+            title={count ? `Pick a design · ${count} ready` : "Pick a design"}
+            tip="Each one fills itself in from your live trip, giveaway and code. Swipe each row for more."
           />
-          <div className="p-3 space-y-3">
-            {GROUPS.map((g) => (
-              <div key={g}>
-                <div className="px-1 pb-1 text-[11.5px] uppercase tracking-wide text-muted">
-                  {g}
+          <div className="p-3 space-y-4">
+            {rows.map((r) => {
+              const items = data ? r.items.filter((x) => shown(x, data)) : r.items;
+              if (!items.length) return null;
+              return (
+                <div key={r.title}>
+                  <div className="px-1 pb-1.5 flex items-baseline justify-between gap-2">
+                    <span className="text-[11.5px] uppercase tracking-wide text-muted">{r.title}</span>
+                    <span className="text-[11.5px] text-muted tabular-nums">{items.length}</span>
+                  </div>
+                  <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">
+                    {items.map((x) => {
+                      const off = data ? missing(x, data) : null;
+                      const on = x.id === t.id;
+                      return (
+                        <button
+                          key={x.id}
+                          type="button"
+                          disabled={!!off}
+                          title={off ?? x.desc}
+                          onClick={() => pick(x.id)}
+                          aria-pressed={on}
+                          className={cn(
+                            "snap-start shrink-0 w-[108px] text-left disabled:opacity-40",
+                            on ? "" : "opacity-90 hover:opacity-100",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "block h-[192px] w-[108px] rounded-lg overflow-hidden bg-ink border-2",
+                              on ? "border-ink ring-2 ring-gold" : "border-transparent",
+                            )}
+                          >
+                            {thumbs[x.id] ? (
+                              <img
+                                src={thumbs[x.id]}
+                                alt=""
+                                width={108}
+                                height={192}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <span className="block h-full w-full skeleton" />
+                            )}
+                          </span>
+                          <span
+                            className={cn(
+                              "mt-1 block text-[12px] leading-tight",
+                              on ? "font-semibold text-ink" : "text-secondary",
+                            )}
+                          >
+                            {x.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {TEMPLATES.filter((x) => x.group === g).map((x) => {
-                    const off = data ? missing(x, data) : null;
-                    return (
-                      <button
-                        key={x.id}
-                        type="button"
-                        disabled={!!off}
-                        title={off ?? x.desc}
-                        onClick={() => onTemplate(x.id)}
-                        className={cn(
-                          "text-[12.5px] rounded-full px-3 h-8 disabled:opacity-40",
-                          x.id === t.id
-                            ? "bg-ink text-white"
-                            : "bg-surface-2 text-secondary hover:bg-surface-3",
-                        )}
-                      >
-                        {x.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-            <p className="text-[12.5px] text-muted">{t.desc}</p>
+              );
+            })}
           </div>
         </Panel>
 
@@ -337,9 +518,9 @@ export function StoryStudio({
                   value={day}
                   onChange={(e) => setDay(Number(e.target.value))}
                 >
-                  {data?.trip?.itinerary.map((d) => (
-                    <option key={d.day} value={d.day}>
-                      Day {d.day}: {d.place}
+                  {data?.trip?.itinerary.map((x) => (
+                    <option key={x.day} value={x.day}>
+                      Day {x.day}: {x.place}
                     </option>
                   ))}
                 </select>
@@ -415,7 +596,10 @@ export function StoryStudio({
         </Panel>
       </div>
 
-      <div className="space-y-3 order-1 min-[1000px]:order-2 min-[1000px]:sticky min-[1000px]:top-28">
+      <div
+        ref={preview}
+        className="space-y-3 scroll-mt-24 min-[1000px]:sticky min-[1000px]:top-28"
+      >
         {problem ? (
           <Panel>
             <div className="p-6 text-center text-[13.5px] text-muted">
@@ -428,7 +612,11 @@ export function StoryStudio({
           </Panel>
         ) : (
           <>
-            <div data-tour="studio-preview" className="mx-auto w-full" style={{ maxWidth: format === "story" ? 360 : 440 }}>
+            <div
+              data-tour="studio-preview"
+              className="mx-auto w-full"
+              style={{ maxWidth: format === "story" ? 340 : 400 }}
+            >
               <canvas
                 ref={canvas}
                 className="w-full h-auto rounded-xl border border-line shadow-[0_8px_30px_oklch(0.2_0.02_300/0.18)] bg-ink"
@@ -438,7 +626,7 @@ export function StoryStudio({
             </div>
             {error && <p className="text-center text-[12.5px] text-danger">{error}</p>}
             <div className="flex justify-center gap-2">
-              <Btn variant="primary" onClick={save} disabled={busy || !built}>
+              <Btn variant="primary" onClick={save} disabled={busy || !built?.poster}>
                 {typeof navigator !== "undefined" && "canShare" in navigator
                   ? "Share or save"
                   : "Save as image"}
@@ -449,7 +637,23 @@ export function StoryStudio({
             </div>
           </>
         )}
-        {built && !built.error && built.caption && (
+        {built?.poster && (t.sticker || t.when) && (
+          <Panel>
+            <div className="p-4 space-y-1.5 text-[13px] leading-[1.5]">
+              {t.sticker && (
+                <p className="text-ink">
+                  <span className="font-semibold">Add:</span> {t.sticker}
+                </p>
+              )}
+              {t.when && (
+                <p className="text-secondary">
+                  <span className="font-semibold text-ink">Best:</span> {t.when}
+                </p>
+              )}
+            </div>
+          </Panel>
+        )}
+        {built?.poster && built.caption && (
           <Panel tour="studio-caption">
             <PanelHeader title="Caption to post with it" right={<CopyBtn text={built.caption} />} />
             <p className="p-4 text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap">
@@ -496,16 +700,5 @@ function PhotoPicker({
         </button>
       ))}
     </div>
-  );
-}
-
-const DESTINATIONS = ["Indonesia", "Vietnam", "Cambodia", "Thailand", "Laos"];
-function guessDestination(label: string, slug: string) {
-  return (
-    DESTINATIONS.find(
-      (d) =>
-        label.toLowerCase().includes(d.toLowerCase()) ||
-        slug.startsWith(d.toLowerCase().slice(0, 4)),
-    ) ?? "Any"
   );
 }

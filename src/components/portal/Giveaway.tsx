@@ -18,6 +18,7 @@ import {
 } from "@/components/desk/kit";
 import { download } from "@/components/giveaway/common";
 import { QrCode, qrSvg } from "@/components/mm/QrCode";
+import { StoryStudio } from "@/components/portal/StoryStudio";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
 import { studentApi } from "@/lib/student/api";
@@ -67,7 +68,7 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
   const header = (
     <Headline
       title="Giveaway"
-      sub="Your uni's giveaway link, a QR code for every poster spot, and who's signed up through it."
+      sub="Your uni's giveaway link, over 40 ready-made stories, a QR code for every poster spot, and who's signed up through it."
     />
   );
 
@@ -151,6 +152,8 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
           </div>
         )}
       </Panel>
+
+      <GiveawayStories demo={demo} />
 
       <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-5 items-start">
         <div className="space-y-5">
@@ -257,6 +260,23 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The giveaway's ready-made stories: a gallery in rows by kind, each filled in with their uni, link and draw dates. */
+function GiveawayStories({ demo }: { demo?: boolean | undefined }) {
+  const [story, setStory] = useState("gw-its-live");
+  return (
+    <section className="space-y-3">
+      <div>
+        <h2 className="text-[15px] font-semibold text-ink">Stories for your giveaway</h2>
+        <p className="text-[13px] text-secondary">
+          Ready to post, with your link and the draw dates already in. Tap one, change the photo if
+          you like, save it and post it with the sticker it says. Swipe each row for more.
+        </p>
+      </div>
+      <StoryStudio demo={demo} template={story} onTemplate={setStory} set="giveaway" />
+    </section>
   );
 }
 

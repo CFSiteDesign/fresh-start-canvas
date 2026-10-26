@@ -132,3 +132,12 @@ Deno.test("Ewan's group messages: the next one to send, 1 to 3 emojis, no dashes
     assert(n >= 1 && n <= 3, `${m.date}: ${n} emojis`);
   }
 });
+
+Deno.test("the Concierge reads the video library and the giveaway stories from the same lists as the tabs", () => {
+  const uk = contentIdeas({ view: "videos" }, "UK", SUNDAY) as { videos: { title: string }[]; this_week: string[] };
+  const us = contentIdeas({ view: "videos" }, "US", SUNDAY) as { videos: { title: string }[] };
+  assert(uk.videos.length > us.videos.length, "US ambassadors don't get the videos with drinks in shot");
+  assertEquals(uk.this_week.length, 3);
+  const g = contentIdeas({ view: "giveaway_stories" }, "UK", SUNDAY) as { rows: { row: string; stories: string[] }[] };
+  assert(g.rows.flatMap((r) => r.stories).length >= 40);
+});

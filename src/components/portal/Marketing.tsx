@@ -12,7 +12,8 @@ import {
   Tag,
 } from "@/components/desk/kit";
 import { AnnounceVideo } from "@/components/portal/AnnounceVideo";
-import { uniShort, useMyUni } from "@/components/portal/useMyUni";
+import { VideoLibrary } from "@/components/portal/VideoLibrary";
+import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
 import { tripApi } from "@/lib/student/api";
 import {
   DEPOSIT_PENCE,
@@ -34,6 +35,7 @@ type Post = { title: string; where: string; text: string };
 /** Ready-to-post copy for the giveaway and the uni trip, filled in with their uni's links and numbers, plus the guide. */
 export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
   const { q: uniQ, uni, signedIn } = useMyUni(demo);
+  const { region } = useRegion(demo);
   const tripQ = useQuery({
     queryKey: ["my-trip-page", uni?.slug],
     enabled: !!uni?.slug,
@@ -43,7 +45,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
   const header = (
     <Headline
       title="Marketing"
-      sub="Posts, stories and messages ready to go, with your links already in. Copy, paste, post."
+      sub="Videos, posts, stories and messages ready to go, with your links already in. Save, copy, post."
     />
   );
   if (!signedIn)
@@ -166,6 +168,13 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
       </Panel>
 
       <AnnounceVideo uni={short} />
+
+      <VideoLibrary
+        uni={short}
+        win={win}
+        trip={trip ? { url: trip.url, destination: trip.destination, weekly: trip.weekly.hook } : null}
+        region={region}
+      />
 
       <p className="text-[12.5px] text-muted">
         Keep the &quot;#ad&quot; on anything you post: it&apos;s the law for paid promotion.

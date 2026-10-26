@@ -33,6 +33,27 @@ export type StudioData = {
     termLabel: string;
     daysToMonthDraw: number;
     daysToTermDraw: number;
+    /** Hours until this month's draw closes (23:59 UK time on its last day). */
+    hoursToMonthClose: number;
+    monthName: string;
+    /** The draw month and its last day, for the calendar. */
+    drawYear: number;
+    drawMonthNum: number;
+    drawDay: number;
+    /** November 2026's 7 nights are for the winner and a mate. */
+    withMate: boolean;
+    /** Entries for each mate who gets in on a link right now: 5, or 10 in launch week. */
+    perMate: number;
+    launchWeek: boolean;
+    /** Launch week hasn't finished yet (it's on, or still to come). */
+    launchAhead: boolean;
+    /** The year a new-year story should say. */
+    newYear: number;
+    /** The calendar month now, 1 to 12, for seasonal designs. */
+    nowMonth: number;
+    /** Their uni's giveaway numbers and the uni-vs-uni table, when they've loaded. */
+    signups: number | null;
+    standings: { label: string; value: number; me: boolean }[];
   };
   allIn: {
     slug: string;
@@ -69,21 +90,31 @@ export type Template = {
   uses: ("photo" | "photoB" | "day" | "allin")[];
   accent: Accent;
   build: (d: StudioData, o: Opts) => Built;
+  /** The giveaway gallery's row: what sort of story it is. */
+  kind?: string;
+  /** The Instagram sticker to add on top, and when it works best. */
+  sticker?: string;
+  when?: string;
+  /** The photos it starts with, so the gallery shows each design at its best. */
+  photo?: string;
+  photoB?: string;
+  /** False hides it: a design whose facts only hold some of the time (launch week, the last three days). */
+  show?: (d: StudioData) => boolean;
 };
 
-const AD = "#ad Mad Monkey ambassador";
-const IG_LINE =
+export const AD = "#ad Mad Monkey ambassador";
+export const IG_LINE =
   "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.";
-const GIVEAWAY_FINE = `Free to enter, no purchase necessary. 18+ students at participating UK unis. ${IG_LINE}`;
+export const GIVEAWAY_FINE = `Free to enter, no purchase necessary. 18+ students at participating UK unis. ${IG_LINE}`;
 const dayMonth = (d: Date) => shortDate(d);
 
-function footer(o: Opts, url: string | null, d: StudioData, forAllIn = false): Poster["footer"] {
+export function footer(o: Opts, url: string | null, d: StudioData, forAllIn = false): Poster["footer"] {
   const cta = o.format === "story" ? "Tap the link sticker" : "Link in my bio";
   const sub = forAllIn && d.creatorCode ? `Book with my code ${d.creatorCode}` : undefined;
   return { cta, ...(sub ? { sub } : {}), ...(o.qr && url ? { qr: url } : {}) };
 }
 
-const need = <T>(v: T | null): T => {
+export const need = <T>(v: T | null): T => {
   if (!v) throw new Error("This template needs live details that aren't available yet.");
   return v;
 };
@@ -266,6 +297,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "giveaway",
+    kind: "The prizes",
+    sticker: "Link sticker with your giveaway link",
+    when: "Any time",
     label: "Win a free trip",
     group: "Giveaway",
     desc: "The giveaway: prizes, next draw dates and the entry link, with the required disclaimers.",
@@ -296,6 +330,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "draw",
+    kind: "Countdowns",
+    sticker: "Countdown sticker set to the draw",
+    when: "The week before a draw",
     label: "Draw countdown",
     group: "Giveaway",
     desc: "Days until the next draw. Post it in the last week before each one.",
@@ -324,6 +361,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "enter",
+    kind: "How to enter",
+    sticker: "Link sticker with your giveaway link",
+    when: "Any time",
     label: "How to enter",
     group: "Giveaway",
     desc: "The four ways to get entries: +1, +5, +1, +3.",
