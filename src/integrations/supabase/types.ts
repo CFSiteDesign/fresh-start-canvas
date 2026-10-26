@@ -433,6 +433,27 @@ export type Database = {
         }
         Relationships: []
       }
+      content_trends: {
+        Row: {
+          id: string
+          items: Json
+          published_at: string
+          published_by: string | null
+        }
+        Insert: {
+          id?: string
+          items?: Json
+          published_at?: string
+          published_by?: string | null
+        }
+        Update: {
+          id?: string
+          items?: Json
+          published_at?: string
+          published_by?: string | null
+        }
+        Relationships: []
+      }
       conversations: {
         Row: {
           archived: boolean
