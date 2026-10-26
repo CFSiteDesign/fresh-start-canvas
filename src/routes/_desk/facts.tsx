@@ -246,8 +246,11 @@ function AddFact({ sort, onSaved }: { sort: number; onSaved: () => void }) {
 
 function FactEditor({ fact, onSaved }: { fact: Fact; onSaved: () => void }) {
   const [body, setBody] = useState(fact.body);
+  const [label, setLabel] = useState(fact.label);
   useEffect(() => setBody(fact.body), [fact.body]);
+  useEffect(() => setLabel(fact.label), [fact.label]);
   const added = fact.key.startsWith(ADDED);
+  const changed = body !== fact.body || label.trim() !== fact.label;
   const remove = useMutation({
     mutationFn: async () => {
       const { error } = await db.from("concierge_facts").delete().eq("key", fact.key);
@@ -258,10 +261,10 @@ function FactEditor({ fact, onSaved }: { fact: Fact; onSaved: () => void }) {
   });
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await db.from("concierge_facts").update({ body, updated_at: new Date().toISOString() }).eq("key", fact.key);
+      const { error } = await db.from("concierge_facts").update({ body, label: label.trim() || fact.label, updated_at: new Date().toISOString() }).eq("key", fact.key);
       if (error) throw error;
     },
-    onSuccess: () => { toast.success(`${fact.label} saved.`); onSaved(); },
+    onSuccess: () => { toast.success(`${label.trim() || fact.label} saved.`); onSaved(); },
     onError: (e) => toast.error(e.message),
   });
   return (
@@ -275,13 +278,14 @@ function FactEditor({ fact, onSaved }: { fact: Fact; onSaved: () => void }) {
           </span>
         }
       />
-      <div className="p-4">
+      <div className="p-4 space-y-3">
+        <Labelled label="Title"><input className="input text-[13.5px]" value={label} onChange={(e) => setLabel(e.target.value)} /></Labelled>
         <textarea className="input text-[13.5px]" rows={Math.min(14, Math.max(3, body.split("\n").length + 1))} value={body} onChange={(e) => setBody(e.target.value)} />
       </div>
-      {body !== fact.body && (
+      {changed && (
         <div className="border-t border-line px-4 py-3 flex gap-2">
           <Btn variant="primary" size="sm" onClick={() => save.mutate()} disabled={save.isPending}>Save</Btn>
-          <Btn variant="ghost" size="sm" onClick={() => setBody(fact.body)}>Undo</Btn>
+          <Btn variant="ghost" size="sm" onClick={() => { setBody(fact.body); setLabel(fact.label); }}>Undo</Btn>
         </div>
       )}
     </Panel>
