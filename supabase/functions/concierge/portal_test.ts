@@ -88,6 +88,10 @@ Deno.test("the launch plan: the countdown before it, today's job during it, and 
   assertEquals(launch.today.job, "Launch day");
   assert(launch.today.words_to_paste.some((w) => w.text.includes("https://all-in-concierge.lovable.app/win/exeter")));
   assert(launch.today.words_to_paste.every((w) => !w.text.includes("{uni}") && !w.text.includes("{link}")));
+  // Every line of every day is filled in, the reasons and steps too, not only the words to paste.
+  const thursday = launchPlan(new Date("2026-10-29T08:00:00Z"), who) as { today: { why: string; steps: string[] } };
+  assert(thursday.today.why.includes("Exeter"));
+  assert(!JSON.stringify(launchPlan(new Date("2026-10-26T08:00:00Z"), who)).match(/\{uni\}|\{link\}/), "no placeholder left anywhere");
   const after = launchPlan(new Date("2026-11-08T08:00:00Z"), who) as { where_it_is_up_to: string };
   assert(after.where_it_is_up_to.startsWith("Launch week is over"));
   const noLink = launchPlan(new Date("2026-11-01T08:00:00Z"), { uni: "York", link: null }) as { no_link_yet?: string; today: { words_to_paste: { text: string }[] } };

@@ -127,7 +127,7 @@ export function LaunchWeek({
               </div>
               {!closed && (
                 <>
-                  <p className="text-[13.5px] leading-[1.55] text-secondary">{d.why}</p>
+                  <p className="text-[13.5px] leading-[1.55] text-secondary">{fill(d.why)}</p>
                   <ol className="list-decimal pl-5 space-y-1 text-[13.5px] leading-[1.55] text-ink">
                     {d.steps.map((s) => (
                       <li key={s}>{fill(s)}</li>
@@ -166,6 +166,7 @@ export function LaunchWeek({
 
 /** A line at the top of the Concierge tab until launch week's over: the countdown, then today's job. */
 export function LaunchCard() {
+  const words = useWords();
   const state = launchState();
   if (state.phase === "over") return null;
   const to =
@@ -183,7 +184,7 @@ export function LaunchCard() {
           </div>
           <div className="text-[13px] text-secondary">
             {state.phase === "on"
-              ? state.day.why
+              ? fillLaunch(state.day.why, words)
               : `Your launch plan starts on ${launchDayLabel(LAUNCH_DAYS[0]!.date)}${state.days_to_go > 0 ? `, in ${state.days_to_go} day${state.days_to_go === 1 ? "" : "s"}` : ""}. One job a day, with the words ready to paste.`}
           </div>
         </div>

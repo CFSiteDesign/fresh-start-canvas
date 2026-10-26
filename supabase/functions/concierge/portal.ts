@@ -91,7 +91,7 @@ export function launchPlan(now: Date, who: { uni: string; link: string | null })
   const view = (d: (typeof LAUNCH_DAYS)[number]) => ({
     day: launchDayLabel(d.date),
     job: d.title,
-    why: d.why,
+    why: fill(d.why),
     steps: d.steps.map(fill),
     words_to_paste: d.copy.map((c) => ({ label: c.label, where: c.where, text: fill(c.text) })),
     ...(d.template ? { graphic: studio(d.template) } : {}),
