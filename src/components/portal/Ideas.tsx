@@ -5,6 +5,7 @@ import { Btn, Headline, Panel, PanelHeader, Segmented, Tag, cn } from "@/compone
 import { LaunchWeek } from "@/components/portal/LaunchWeek";
 import { RegionSwitch } from "@/components/portal/RegionSwitch";
 import { StoryStudio } from "@/components/portal/StoryStudio";
+import { TrendsPanel } from "@/components/portal/Trends";
 import { useRegion } from "@/components/portal/useMyUni";
 import {
   CONTENT_IDEAS,
@@ -259,6 +260,7 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
             })}
           </div>
         </Panel>
+        <TrendsPanel />
         <Hooks onMake={makeGraphic} region={region} />
         <p className="text-[12.5px] text-muted">
           Can&apos;t do seven? Do four: two story sets, one video, one carousel. Posting steadily
@@ -295,6 +297,7 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
   return (
     <div className="space-y-5">
       {header}
+      <TrendsPanel />
       <div className="flex items-center gap-2 flex-wrap">
         <Segmented
           id="ideas-platform"

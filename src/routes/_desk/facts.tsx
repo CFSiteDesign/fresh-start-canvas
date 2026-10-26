@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { Btn, Headline, Labelled, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonFields, SkeletonLines, SkeletonText, Tag, Tip, Toggle, toast } from "@/components/desk/kit";
+import { TrendsEditor } from "@/components/desk/TrendsEditor";
 import { callConcierge, fmtDate, type TripView } from "@/lib/concierge";
 import { db } from "@/lib/db";
 import { timeAgo } from "@/lib/desk";
@@ -79,6 +80,10 @@ function Facts() {
   return (
     <div className="space-y-10">
       {headline}
+
+      <Section title="This week's trends" sub="What ambassadors see on Content ideas under Trending now, and what the Concierge says is trending. Draft it with AI, check it, publish.">
+        <TrendsEditor />
+      </Section>
 
       <Section title="Trips" sub="The words around each trip. Tease-only means the Concierge never quotes a price or date for it, offers a stay instead and hands to Ewan.">
         {!data || (!live && !siteDown) ? (
