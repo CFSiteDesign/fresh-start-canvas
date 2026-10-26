@@ -12,3 +12,4 @@
 - [x] e4d391f: redeployed giveaway (combined WhatsApp-or-email box verified live), published
 - [x] 3b9c75c: redeployed concierge (launch plan now starts Thu 29 Oct with the announcement), published with the three Marketing videos verified live
 - [x] 3ea2206: redeployed concierge and giveaway (no database change), published with the video library and giveaway story designs verified live
+- [x] bbdcead: applied refunds_stop_at_35_percent (ambassador_commissions fn) + content_trends; redeployed concierge/trip/trip-admin/trip-charge/trip-payment-relay; published.

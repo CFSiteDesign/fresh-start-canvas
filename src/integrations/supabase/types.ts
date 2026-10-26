@@ -433,6 +433,27 @@ export type Database = {
         }
         Relationships: []
       }
+      content_trends: {
+        Row: {
+          id: string
+          items: Json
+          published_at: string
+          published_by: string | null
+        }
+        Insert: {
+          id?: string
+          items?: Json
+          published_at?: string
+          published_by?: string | null
+        }
+        Update: {
+          id?: string
+          items?: Json
+          published_at?: string
+          published_by?: string | null
+        }
+        Relationships: []
+      }
       conversations: {
         Row: {
           archived: boolean
@@ -1594,6 +1615,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ambassador_commissions: {
+        Args: { advisor?: string }
+        Returns: {
+          amount_usd: number
+          earned_at: string
+          id: string
+          paid_at: string
+          paid_pence: number
+          price_pence: number
+          status: string
+        }[]
+      }
       ambassador_giveaway: { Args: { uni: string }; Returns: Json }
       ambassador_league: { Args: { me?: string }; Returns: Json }
       giveaway_leaders: {
