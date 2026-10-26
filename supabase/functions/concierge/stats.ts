@@ -6,6 +6,7 @@
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
+import { RACE, bonusProgress, raceState } from "../_shared/student/bonuses.ts";
 import { commissionState, payableFrom, type CommissionState } from "../_shared/student/earnings.ts";
 import { longDate } from "../_shared/student/dates.ts";
 
@@ -100,6 +101,29 @@ export function bookingsView(rows: Commission[], departure: string | null, now =
   };
 }
 
+/** Their rung on the bonus ladder and the race to 20. Never a total: whether the bonuses add up isn't decided. */
+export function bonusesView(sold: number | null, league: LeagueRow[], uni?: string | null) {
+  if (sold == null) return { note: "Their uni trip isn't on sale yet, so no spots are sold." };
+  const b = bonusProgress(sold);
+  const r = raceState(league);
+  const u = (uni ?? "").toLowerCase();
+  const me = league.find((x) => x.mine) ?? league.find((x) => u && x.uni && (u.includes(x.uni.toLowerCase()) || x.uni.toLowerCase().includes(u)));
+  return {
+    spots_sold: b.sold,
+    reached: b.reached.map((m) => `${m.spots} spots: ${m.reward}`),
+    next: b.next ? `${b.next.spots} spots: ${b.next.reward}, ${b.toGo} to go` : "They're at the top of the ladder.",
+    free_nights_so_far: b.freeNights,
+    race_to_20: r.winner
+      ? `${r.winner === me ? "They" : `${r.winner.name} (${r.winner.uni})`} got to ${RACE.spots} first.`
+      : r.there.length > 1
+        ? `${r.there.length} ambassadors have hit ${RACE.spots}: Ewan confirms who got there first.`
+        : r.leader
+          ? `${r.leader === me ? "They lead" : `${r.leader.name} (${r.leader.uni}) leads`} on ${r.leader.deposits}${me && r.leader !== me ? `; they're on ${me.deposits}` : ""}. First to ${RACE.spots} gets ${RACE.reward}.`
+          : `Nobody has sold a spot yet. First to ${RACE.spots} gets ${RACE.reward}.`,
+    note: "Don't add the bonuses together into a total, and never put them in a reply to a student: Ewan confirms how bonuses are paid.",
+  };
+}
+
 type LeadRow = { kind: string; status: string; name: string | null; interested_in: string | null; question: string | null; answer?: string | null; answered_at?: string | null; created_at: string };
 
 /** Students they've handed to Ewan, and the questions they've sent him, with his answers. */
@@ -132,6 +156,8 @@ type StatsCtx = {
   uni: { id: string; name: string; slug: string | null; giveaway_live: boolean | null } | null;
   /** The uni trip's spots, from uni_trip's own view of it. */
   trip: unknown;
+  /** Spots sold to students on their uni trip, for the bonus ladder. Null while the trip isn't on sale. */
+  sold?: number | null;
 };
 
 /** Everything "how am I doing?" needs, in one call. Each part fails on its own, so one slow table doesn't sink the rest. */
@@ -143,11 +169,13 @@ export async function myStats(c: StatsCtx) {
       return { error: `Couldn't read this just now (${String((e as Error).message ?? e).slice(0, 120)}).` };
     }
   };
+  let rows: LeagueRow[] = [];
   const [league, giveaway, bookings, leads] = await Promise.all([
     safe(async () => {
       const { data, error } = await c.asUser.rpc("ambassador_league");
       if (error) throw error;
-      return leagueView((data ?? []) as LeagueRow[], c.uni?.name);
+      rows = (data ?? []) as LeagueRow[];
+      return leagueView(rows, c.uni?.name);
     }),
     c.uni?.giveaway_live
       ? safe(async () => {
@@ -179,5 +207,5 @@ export async function myStats(c: StatsCtx) {
         })
       : Promise.resolve({ note: "A team member testing: no ambassador leads to show." }),
   ]);
-  return { university: c.uni?.name ?? null, league, giveaway, uni_trip: c.trip, bookings, leads_and_questions: leads };
+  return { university: c.uni?.name ?? null, league, bonuses: bonusesView(c.sold ?? null, rows, c.uni?.name), giveaway, uni_trip: c.trip, bookings, leads_and_questions: leads };
 }

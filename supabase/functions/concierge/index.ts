@@ -20,6 +20,7 @@ import { myStats } from "./stats.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
 import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
 import { shortUniName } from "../_shared/student/giveaway.ts";
+import { bonusFacts } from "../_shared/student/bonuses.ts";
 import { longDate } from "../_shared/student/dates.ts";
 import { LAUNCH_DAYS, launchDayLabel } from "../_shared/portal/launch.ts";
 import { regionOf, type Region } from "../_shared/portal/region.ts";
@@ -218,7 +219,7 @@ const TOOLS = [
   },
   {
     name: "my_stats",
-    description: "The signed-in ambassador's own numbers, live: their place and score in the ambassador League and who's just ahead; their uni giveaway (sign-ups, the last 7 days, mates brought in, which poster or link they came from, the top mate-bringers by first name); their uni trip (spots sold to students, spots left, progress to their free place); their bookings by where the commission is up to (counts only); the students they've handed to Ewan and their questions to Ewan, with his answers. Call it for 'how am I doing', the League, 'has Ewan answered', or 'what should I focus on'.",
+    description: "The signed-in ambassador's own numbers, live: their place and score in the ambassador League and who's just ahead; their uni giveaway (sign-ups, the last 7 days, mates brought in, which poster or link they came from, the top mate-bringers by first name); their uni trip (spots sold to students, spots left, progress to their free place); their bonus ladder (spots sold, what they've reached, the next rung and how far it is, free nights so far, the race to 20); their bookings by where the commission is up to (counts only); the students they've handed to Ewan and their questions to Ewan, with his answers. Call it for 'how am I doing', the League, bonuses, 'has Ewan answered', or 'what should I focus on'.",
     input_schema: { type: "object", properties: {} },
   },
   {
@@ -364,6 +365,7 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
       if (ctx.who.mode !== "ambassador") return { error: "my_stats is an ambassador's own numbers. For any uni, use uni_trip; the desk's Scoreboard has every ambassador." };
       const uni = await uniOf(ctx);
       let trip: unknown = { note: "No uni trip to show." };
+      let sold: number | null = null;
       if (uni) {
         const v = (await uniView(new SupabaseStudentStore(supabase), uni, siteBase(ctx), true)) as { trip?: Json };
         const t = v.trip ?? {};
@@ -371,8 +373,9 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
         trip = t.live
           ? { departs: t.departs, spots: t.spots, free_place: `They travel free once ${AMBASSADOR_FREE_AT} spots are sold to students: ${spots?.sold_to_students ?? 0} of ${AMBASSADOR_FREE_AT} so far.`, trip_page: t.trip_page }
           : { live: false, note: t.note };
+        if (t.live) sold = spots?.sold_to_students ?? 0;
       }
-      return await myStats({ db: supabase, asUser: ctx.asUser, advisorId: ctx.advisor?.id ?? null, uni, trip });
+      return await myStats({ db: supabase, asUser: ctx.asUser, advisorId: ctx.advisor?.id ?? null, uni, trip, sold });
     }
     case "escalate": {
       const { data, error } = await supabase.from("leads").insert({
@@ -561,6 +564,7 @@ Deno.serve(async (req) => {
       ...history.filter((m) => m.role === "user").map((m) => m.body as string),
       longDate(now),
       ...LAUNCH_DAYS.map((d) => launchDayLabel(d.date)),
+      ...(who.mode === "ambassador" ? [bonusFacts()] : []),
     );
     for (const m of history) {
       const meta = (m.meta ?? {}) as { evidence?: { amounts?: number[]; dates?: string[] } };

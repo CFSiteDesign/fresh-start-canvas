@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 
 import { Btn, Empty, Headline, Panel, Pending, SkeletonRows, Tag, Tip, cn, toast } from "@/components/desk/kit";
 import { planWeek, weekPlan } from "@/lib/content-ideas";
+import { RaceTo20 } from "@/components/portal/Bonuses";
 import { LAUNCH_GROUP_MESSAGES, launchDayLabel, nextGroupMessage } from "@/lib/launch";
 import { db } from "@/lib/db";
 import { timeAgo } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 import { regionOf } from "@/lib/region";
-import { AMBASSADOR_FREE_AT, emailLink, inLaunchWeek, whatsappLink, whatsappNumber } from "@/lib/student/shared";
+import { bonusProgress, emailLink, inLaunchWeek, whatsappLink, whatsappNumber } from "@/lib/student/shared";
 
 export const Route = createFileRoute("/_desk/scoreboard")({
   component: Scoreboard,
@@ -67,6 +68,12 @@ function nudge(a: Advisor, state: State, uni: string) {
 
 type LeagueRow = { mine: boolean; score: number };
 
+/** "next: $250 at 20": the next rung of their bonus ladder. */
+function nextBonus(sold: number) {
+  const b = bonusProgress(sold);
+  return b.next ? `next: ${b.next.short} at ${b.next.spots}` : "top of the ladder";
+}
+
 /** Until the giveaway's launch is over: today's message for the ambassador WhatsApp group, or the next one. */
 function LaunchMessage() {
   const m = nextGroupMessage();
@@ -122,7 +129,8 @@ function weeklyText(a: Advisor, uni: string, stats: GiveawayStats | null, act: {
   const lines = [`Hey ${first}! Your Mad Monkey week 🐒`, ""];
   if (stats) {
     lines.push(`Giveaway at ${uni}: ${plural(stats.week, "new sign-up")} this week, ${stats.total} in total${stats.mates ? `. ${stats.mates} came in on mates' links` : ""}.`);
-    lines.push(`Your trip: ${plural(stats.booked, "deposit")} paid, so ${Math.min(stats.booked, AMBASSADOR_FREE_AT)} of ${AMBASSADOR_FREE_AT} towards your free place.`);
+    const b = bonusProgress(stats.booked);
+    lines.push(`Your trip: ${plural(stats.booked, "spot")} sold${b.next ? `. ${b.toGo} more for ${b.next.reward}` : ". You're at the top of the bonus ladder"}.`);
   }
   if (me && league.some((r) => r.score > 0)) lines.push(`League: ${ordinal(pos + 1)} of ${league.length}, with ${plural(me.score, "point")}.`);
   else if (league.length) lines.push(`League: everyone's on 0 so far. The first sign-up takes the lead.`);
@@ -277,6 +285,10 @@ function Scoreboard() {
 
       <LaunchMessage />
 
+      {rows.length > 0 && rows.every((r) => r.stats) && (
+        <RaceTo20 rows={rows.map((r) => ({ name: firstName(r.a.name), uni: r.uni, mine: false, deposits: r.stats!.booked }))} />
+      )}
+
       <Panel>
         {!advisors ? (
           <Pending query={advisorsQ}>
@@ -297,6 +309,11 @@ function Scoreboard() {
                       <Tag tone={s.tone} tip={s.tip}>
                         {s.label}
                       </Tag>
+                      {stats && bonusProgress(stats.booked).reached.length > 0 && (
+                        <Tag tone="success" tip="The highest rung of the bonus ladder they've reached.">
+                          {`Reached ${bonusProgress(stats.booked).reached.at(-1)!.short} at ${bonusProgress(stats.booked).reached.at(-1)!.spots}`}
+                        </Tag>
+                      )}
                     </div>
                     <div className="text-[12.5px] text-muted truncate">
                       {uni} · {last ? `last seen ${timeAgo(last)}` : "never signed in"}
@@ -304,7 +321,7 @@ function Scoreboard() {
                   </div>
                   <Stat label="Sign-ups (7d)" value={stats?.week} sub={stats ? `${stats.total} total` : undefined} />
                   <Stat label="Mates brought" value={stats?.mates} />
-                  <Stat label="Booked a trip" value={stats?.booked} />
+                  <Stat label="Spots sold" value={stats?.booked} sub={stats ? nextBonus(stats.booked) : undefined} />
                   <Stat label="Chats (7d)" value={act?.chats7 ?? 0} sub={`${act?.leads ?? 0} leads`} />
                   <div className="min-[900px]:text-right flex min-[900px]:justify-end gap-2 flex-wrap">
                     <Btn size="sm" variant="ghost" onClick={() => setWeekly(weekly === a.id ? null : a.id)} tip="Their week in one message: sign-ups, deposits, the League, the Concierge and this week's posts.">

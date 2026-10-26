@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { Empty, Headline, Panel, PanelHeader, Pending, SkeletonRows, SkeletonStats, Stat, Tag } from "@/components/desk/kit";
+import { BonusLadder } from "@/components/portal/Bonuses";
 import { DEMO_AMBASSADOR } from "@/components/portal/demo";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
 import { shortDate } from "@/lib/desk";
 import { tripApi } from "@/lib/student/api";
 import {
-  AMBASSADOR_FREE_AT,
   ambassadorAmount,
   commissionState,
   longDate,
@@ -179,19 +179,7 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
             )}
           </Panel>
 
-          {sold != null && (
-            <Panel>
-              <div className="p-4 text-[13.5px] text-ink">
-                {sold >= AMBASSADOR_FREE_AT ? (
-                  <span className="font-semibold">You&apos;re going free 🎉</span>
-                ) : (
-                  <>
-                    <span className="font-semibold tabular-nums">{sold} of {AMBASSADOR_FREE_AT}</span> spots sold towards your free place on the trip.
-                  </>
-                )}
-              </div>
-            </Panel>
-          )}
+          {sold != null && <BonusLadder sold={sold} short={short} />}
         </div>
 
         <div className="space-y-5">

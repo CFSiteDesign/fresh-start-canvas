@@ -1,7 +1,7 @@
 // deno test --no-lock supabase/functions/concierge/
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
-import { bookingsView, giveawayView, leadsView, leagueView, myStats, sourceLabel, type LeagueRow } from "./stats.ts";
+import { bonusesView, bookingsView, giveawayView, leadsView, leagueView, myStats, sourceLabel, type LeagueRow } from "./stats.ts";
 
 const row = (name: string, uni: string, score: number, mine = false): LeagueRow => ({ name, uni, mine, signups_month: score, signups_total: score + 3, mates: 1, deposits: 0, score });
 const LEAGUE = [row("Kylie", "Bristol", 30), row("Izzy", "Leeds", 22), row("Charlie", "Exeter", 22, true), row("Poppy", "York", 9)];
@@ -92,4 +92,19 @@ Deno.test("my_stats for a team member testing: uni numbers, no ambassador's book
   const s = await myStats({ db: fakeDb({}), asUser, advisorId: null, uni: { id: "u1", name: "University of Exeter", slug: "exeter", giveaway_live: false }, trip: null });
   assertEquals((s.league as { you: { place: string } }).you.place, "joint 2 of 4");
   assert("note" in (s.giveaway as object) && "note" in (s.bookings as object) && "note" in (s.leads_and_questions as object));
+});
+
+Deno.test("bonuses: their rung, the next one, free nights, and the race, never a total", () => {
+  const rows = [{ ...row("Kylie", "Bristol", 30), deposits: 12 }, { ...row("Charlie", "Exeter", 22, true), deposits: 7 }];
+  const v = bonusesView(7, rows) as { spots_sold: number; reached: string[]; next: string; free_nights_so_far: number; race_to_20: string; note: string };
+  assertEquals(v.spots_sold, 7);
+  assertEquals(v.reached, []);
+  assertEquals(v.next, "10 spots: a free uni trip, 3 to go");
+  assertEquals(v.free_nights_so_far, 7);
+  assertEquals(v.race_to_20, "Kylie (Bristol) leads on 12; they're on 7. First to 20 gets an extra $500.");
+  const won = bonusesView(21, [{ ...row("Charlie", "Exeter", 22, true), deposits: 21 }]) as { reached: string[]; race_to_20: string };
+  assertEquals(won.reached, ["10 spots: a free uni trip", "20 spots: a $250 bonus"]);
+  assertEquals(won.race_to_20, "They got to 20 first.");
+  assert(!JSON.stringify(won).includes("$1,750") && !JSON.stringify(won).includes("total of"));
+  assert("note" in bonusesView(null, rows), "no trip on sale, no ladder");
 });

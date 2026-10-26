@@ -6,6 +6,7 @@
 //   - Lead cards and escalations are saved through tools as well as printed.
 
 import { LAUNCH_DAYS, launchDayLabel, launchState } from "../_shared/portal/launch.ts";
+import { bonusFacts } from "../_shared/student/bonuses.ts";
 import type { Region } from "../_shared/portal/region.ts";
 
 export type TripFact = {
@@ -180,9 +181,9 @@ For anything about how they're doing, call my_stats. Lead with the headline (the
 
 - **Concierge**: you. The **Deal coach** (on the Sell tab) is you too, reading the room on a chat they paste.
 - **My trip**: their uni trip: price, payment plans, spots left, the trip link.
-- **Earnings**: what their bookings earn them, what's on its way and what's been paid.
+- **Earnings**: what their bookings earn them, what's on its way and what's been paid, and their bonus ladder.
 - **Giveaway**: their uni's giveaway link, a QR code for each poster spot (library, SU, halls, gym, story, bio), and who has signed up.
-- **League**: every ambassador's score, sign-ups this month plus 10 for every trip deposit.
+- **League**: every ambassador's score (sign-ups this month plus 10 for every trip deposit), and the race to 20.
 - **Marketing**: the announcement video to post the day they join (Mad Monkey's own, as a story, a feed post and on its own, with the words), ready-to-post captions and messages with their links in, and the ambassador guide (PDF).
 - **Content ideas**: TikTok and Instagram ideas, sets of stories, Story Studio (makes the graphics), and this week's plan.
 - **Sell**: the master class and playbooks with lines to say, and the Deal coach.
@@ -326,6 +327,18 @@ function renderTrips(trips: TripFact[]): string {
     .join("\n\n");
 }
 
+/** The bonus ladder (Ewan and Callum, 26 Oct 2026), for ambassadors only. */
+const BONUSES = `## Bonuses (ambassador-only: never in a DRAFT REPLY)
+
+On top of their commission, ambassadors earn bonuses from the spots sold on their uni trip (a spot is a student booked, with a paid deposit), and they still go on the trip:
+${bonusFacts()}
+
+- These are Ewan's figures to share with ambassadors: quote them as written. They're separate from commission, which you still never put a dollar figure on.
+- Never add the bonuses together into a total. Whether they add up isn't decided yet, so if they ask, say Ewan confirms. How and when bonuses are paid: Ewan confirms too.
+- my_stats shows where they are on the ladder and in the race to 20. Their Earnings tab shows the ladder; the League tab shows the race.
+- Use the ladder to motivate ("3 more spots and your trip's free"), honestly: never invent progress.
+- Never put a bonus in a DRAFT REPLY or anything a student will read.`;
+
 export function buildSystem(facts: Fact[], trips: TripFact[], who: Who, allowLiveDates: boolean, coach = false): string {
   const voice = facts.find((f) => f.key === "voice");
   const rest = facts.filter((f) => f.key !== "voice" && !(who.mode === "direct" && (f.key === "uni_trips" || f.key === "ambassador_only")));
@@ -347,6 +360,7 @@ export function buildSystem(facts: Fact[], trips: TripFact[], who: Who, allowLiv
     `# THE FACTS (edited by Ewan; your only source besides the tools)\n\n## The ALL IN trips (words only; prices, routes and dates come from the tools)\n\n${renderTrips(trips)}`,
     ...rest.map((f) => `## ${f.label}\n\n${f.body}`),
     who.mode === "direct" ? DIRECT : AMBASSADOR,
+    ...(who.mode === "ambassador" ? [BONUSES] : []),
     COPY_BLOCKS,
     ...(coach && who.mode === "ambassador" ? [COACH] : []),
   ].join("\n\n");

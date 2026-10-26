@@ -12,7 +12,7 @@ const EWAN: Who = { mode: "direct", name: "Ewan", university: null, isTeamTest: 
 
 Deno.test("ambassadors get the whole job: content, numbers, screenshots, the portal and COPY blocks", () => {
   const s = buildSystem(FACTS, [], AMB, true);
-  for (const part of ["Content and marketing", "## Screenshots", "## Their numbers", "THE PORTAL", "COPY blocks", "content_ideas", "my_stats", "sales_playbook"]) {
+  for (const part of ["Content and marketing", "## Screenshots", "## Their numbers", "THE PORTAL", "COPY blocks", "content_ideas", "my_stats", "sales_playbook", "## Bonuses", "$1,000 bonus", "six months of free travel"]) {
     assert(s.includes(part), `missing: ${part}`);
   }
   assert(s.includes("Ambassador-only information"), "ambassadors keep their own facts");
@@ -22,6 +22,7 @@ Deno.test("Ewan's direct mode keeps its format, gets COPY blocks, and not the po
   const s = buildSystem(FACTS, [], EWAN, true);
   assert(s.includes("DIRECT MODE") && s.includes("COPY blocks"));
   assert(!s.includes("THE PORTAL") && !s.includes("Ambassador-only information"));
+  assert(!s.includes("## Bonuses"), "the bonus ladder is for ambassadors");
 });
 
 Deno.test("the coach still reads the room", () => {

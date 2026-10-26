@@ -10,6 +10,7 @@ import {
   Tag,
   cn,
 } from "@/components/desk/kit";
+import { RaceTo20 } from "@/components/portal/Bonuses";
 import { useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
 
@@ -127,6 +128,8 @@ export function LeagueTab({ demo }: { demo?: boolean | undefined }) {
                 : `Level with ${ahead.name}. One more sign-up takes it.`}
             </p>
           )}
+
+          <RaceTo20 rows={rows} />
 
           <Panel>
             <PanelHeader
