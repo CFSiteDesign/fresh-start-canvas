@@ -1,14 +1,11 @@
-# Launch week PDF
+# Launch week PDF, for ambassadors
 
-`../Mad-Monkey-Launch-Week.pdf`: the giveaway's launch week (Thursday 29 October to Saturday 7 November 2026), day by day,
-for Ewan. The days, the words and the group messages come from the portal's own plan
-(`supabase/functions/_shared/portal/launch.ts`), filled in for Exeter as the example, so the PDF matches the portal.
+`../Mad-Monkey-Launch-Week.pdf`, three A4 pages: the cover, their week (one job a day, Thursday 29 October to
+Saturday 7 November 2026), and what they get (the bonus ladder, the race to 20, the perks). The jobs follow the portal's
+plan in `supabase/functions/_shared/portal/launch.ts`; the bonuses are Ewan and Callum's (26 Oct 2026).
 
-To remake it after the plan changes, from this folder:
+To remake it after a change, edit `launch.html`, then from this folder:
+`node print.cjs "$PWD/launch.html" "$PWD/../Mad-Monkey-Launch-Week.pdf"` (Playwright and Chrome; it reports any page that runs over).
 
-1. `deno run --no-lock data.ts > days.json`
-2. `python3 build.py` (writes `launch-week.html`)
-3. `node print.cjs "$PWD/launch-week.html" "$PWD/../Mad-Monkey-Launch-Week.pdf"` (Playwright and Chrome; it reports any page that runs over)
-
-The pictures in `img/` are stills from the announcement videos, the A4 poster, the Exeter giveaway page on a phone, and two
-portal screenshots.
+Photos in `img/` are Mad Monkey's own (the Trip Builder gallery), plus a still from the announcement video, the A4 poster
+and the Exeter giveaway page on a phone.
