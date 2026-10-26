@@ -11,3 +11,4 @@
 - [x] c5a31a4: applied 20261023120000_review_hardening, redeployed concierge/giveaway/giveaway-admin/trip/trip-admin, published
 - [x] e4d391f: redeployed giveaway (combined WhatsApp-or-email box verified live), published
 - [x] 3b9c75c: redeployed concierge (launch plan now starts Thu 29 Oct with the announcement), published with the three Marketing videos verified live
+- [x] 3ea2206: redeployed concierge and giveaway (no database change), published with the video library and giveaway story designs verified live
