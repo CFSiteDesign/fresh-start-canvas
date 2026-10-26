@@ -4,7 +4,7 @@ import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 import { cleanShareCode, shareCode, SHARE_CODE_PATTERN } from "./codes.ts";
 import { drawMonth, endOfMonth, termFor, weekStart } from "./dates.ts";
 import { pickWinner } from "./draw.ts";
-import { addInstagram, claimStory, enter, entriesInDraw, mePage, proveDraw, redraw, runDraw, tally, ukMobile, type Entry } from "./giveaway.ts";
+import { ENTRIES_PER_IP_PER_HOUR, addInstagram, claimStory, enter, entriesInDraw, mePage, proveDraw, redraw, runDraw, tally, ukMobile, type Entry } from "./giveaway.ts";
 import { deskEntrant, voidEntry, welcomeMessage } from "./desk.ts";
 import { MemoryStore, blankTrip, emptyData } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
@@ -92,12 +92,12 @@ Deno.test("one entry per number, nobody refers themselves, and bad input is caug
   assertEquals((await enter(store, { slug: "bristol", instagram: "leo0012", first_name: "Leo", whatsapp: "07700900012" })).ok, false);
 });
 
-Deno.test("five entries an hour per connection, localhost exempt", async () => {
+Deno.test("a busy campus Wi-Fi gets 30 entries an hour per connection, localhost exempt", async () => {
   const store = freshStore();
-  for (let i = 0; i < 5; i++) assert((await enter(store, { slug: "exeter", instagram: `sam10${i}`, first_name: "Sam", whatsapp: `0770090010${i}` }, { ip: "9.9.9.9" })).ok);
-  const sixth = await enter(store, { slug: "exeter", instagram: "sam0109", first_name: "Sam", whatsapp: "07700900109" }, { ip: "9.9.9.9" });
-  assert(!sixth.ok);
-  assert((await enter(store, { slug: "exeter", instagram: "sam0108", first_name: "Sam", whatsapp: "07700900108" }, { ip: "127.0.0.1" })).ok);
+  for (let i = 0; i < ENTRIES_PER_IP_PER_HOUR; i++) assert((await enter(store, { slug: "exeter", instagram: `sam${100 + i}`, first_name: "Sam", whatsapp: `07700900${100 + i}` }, { ip: "9.9.9.9" })).ok);
+  const next = await enter(store, { slug: "exeter", instagram: "sam0199", first_name: "Sam", whatsapp: "07700900199" }, { ip: "9.9.9.9" });
+  assert(!next.ok && "error" in next && next.error.includes("mobile data"));
+  assert((await enter(store, { slug: "exeter", instagram: "sam0198", first_name: "Sam", whatsapp: "07700900198" }, { ip: "127.0.0.1" })).ok);
 });
 
 Deno.test("standing entries count everywhere, earned ones only in their period", () => {

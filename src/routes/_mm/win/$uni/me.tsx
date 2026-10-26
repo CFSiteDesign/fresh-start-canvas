@@ -97,6 +97,8 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
         </div>
       </section>
 
+      <KeepLink token={token} slug={slug} />
+
       <section className="mt-12">
         <h2 className="mm-display text-3xl">{data.uni?.short} top ten</h2>
         <p className="mt-1 text-sm text-mm-bone/70">Most mates brought in this term.</p>
@@ -135,6 +137,38 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
 }
 
 /** Optional, after entering: their Instagram for the follow entry and the weekly story entry. */
+/** Their page is remembered on this phone only. This private link opens it anywhere: in Safari after entering inside Instagram, or on a new phone. */
+function KeepLink({ token, slug }: { token: string; slug: string }) {
+  const url = `${window.location.origin}/win/${slug}/me?t=${encodeURIComponent(token)}`;
+  const [note, setNote] = useState<string | null>(null);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setNote("Copied. Save it in your notes.");
+    } catch {
+      setNote("Couldn't copy. Press and hold the button, or send it to yourself.");
+    }
+  };
+  return (
+    <section className="mt-10 border-3 border-mm-bone/40 p-5">
+      <p className="mm-eyebrow">Just for you</p>
+      <h2 className="mm-display mt-2 text-2xl">Save your page.</h2>
+      <p className="mt-2 text-sm font-medium">
+        Your entries are remembered on this phone. This link opens them anywhere: another browser, or a new phone. Keep it to yourself: your mates get the link above.
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <button type="button" onClick={copy} className="mm-btn mm-btn-sm mm-btn-outline">
+          Copy my page
+        </button>
+        <a href={`https://wa.me/?text=${encodeURIComponent(`My Mad Monkey giveaway page (just for me): ${url}`)}`} target="_blank" rel="noreferrer" className="mm-btn mm-btn-sm mm-btn-outline">
+          Send to myself
+        </a>
+      </div>
+      <p aria-live="polite" className={`mt-3 h-5 text-sm font-bold ${note ? "" : "invisible"}`}>{note ?? "·"}</p>
+    </section>
+  );
+}
+
 function AddInstagram({ token }: { token: string }) {
   const queryClient = useQueryClient();
   const [handle, setHandle] = useState("");

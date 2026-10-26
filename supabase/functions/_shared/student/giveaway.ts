@@ -31,7 +31,9 @@ export function referralValue(now = new Date()) {
 // Standing entries count in every draw. Earned ones count in the month and term they were earned.
 const STANDING: readonly string[] = ["entered", "follow"];
 
-const ENTRIES_PER_IP_PER_HOUR = 5;
+/** Sign-ups an hour from one internet connection. Campus Wi-Fi puts hundreds of students behind one address,
+ *  so this only stops floods; one entry per person is enforced by number, email and Instagram. */
+export const ENTRIES_PER_IP_PER_HOUR = 30;
 
 // ---------------------------------------------------------------------------
 // Rows, as the database holds them
@@ -327,7 +329,7 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
   const now = ctx.now ?? new Date();
   if (!isLoopback(ctx.ip)) {
     const recent = await store.entrantsFromIpSince(ctx.ip!, new Date(now.getTime() - 3_600_000));
-    if (recent >= ENTRIES_PER_IP_PER_HOUR) return { ok: false, error: "Too many entries from this connection. Give it an hour." };
+    if (recent >= ENTRIES_PER_IP_PER_HOUR) return { ok: false, error: "Loads of people are entering on this Wi-Fi right now. Switch to mobile data, or try again in a bit." };
   }
 
   // Their mate's link. Nobody refers themselves.
