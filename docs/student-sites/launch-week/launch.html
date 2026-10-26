@@ -82,6 +82,19 @@ header img { width: 32mm; }
 .pol2 { background: var(--paper); padding: 2mm 2mm 7mm; position: relative; box-shadow: 0 3mm 7mm rgba(0,0,0,0.45); }
 .pol2 img { display: block; width: 100%; height: 33mm; object-fit: cover; }
 .pol2 figcaption { position: absolute; left: 0; right: 0; bottom: 1.6mm; text-align: center; font-weight: 800; font-size: 6.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+
+.p3 .ladder { height: 60mm; margin-top: 7mm; }
+.race { margin-top: 5mm; padding: 2.5mm 4mm; }
+.burst2 { width: 26mm; height: 26mm; }
+.perks.two { grid-template-columns: 1fr 1fr; margin-top: 5mm; }
+.bigone { position: relative; margin-top: 8mm; display: grid; grid-template-columns: 72mm 1fr; min-height: 66mm; background: var(--lime); color: var(--ink); border: 1mm solid var(--ink); box-shadow: 3mm 3mm 0 0 var(--pink); }
+.bigone img { display: block; width: 100%; height: 100%; object-fit: cover; border-right: 1mm solid var(--ink); }
+.bigone .txt { padding: 6mm 7mm; display: flex; flex-direction: column; justify-content: center; }
+.bigone .eyebrow { font-size: 9pt; }
+.bigone .display { font-size: 31pt; line-height: 0.9; margin-top: 2mm; }
+.bigone .sub { font-weight: 700; font-size: 11pt; margin-top: 3mm; }
+.burst3 { position: absolute; right: -6mm; top: -12mm; width: 34mm; height: 34mm; display: grid; place-content: center; text-align: center; background: var(--pink); color: var(--ink); transform: rotate(12deg); clip-path: polygon(50% 0%, 61% 14%, 79% 6%, 79% 24%, 97% 27%, 88% 42%, 100% 55%, 84% 63%, 89% 81%, 71% 80%, 63% 97%, 50% 86%, 37% 97%, 29% 80%, 11% 81%, 16% 63%, 0% 55%, 12% 42%, 3% 27%, 21% 24%, 21% 6%, 39% 14%); }
+.burst3 b { font-weight: 900; font-size: 10pt; line-height: 1; text-transform: uppercase; }
 </style></head><body>
 
 <!-- 1: cover -->
@@ -137,15 +150,18 @@ header img { width: 32mm; }
     <div class="step s4"><span class="s">40 spots</span><span class="v">$1,000</span><span class="w">Bonus</span></div>
   </div>
   <div class="race"><span class="burst2"><b>+$500</b></span><p><b>The race to 20.</b> The first ambassador to sell 20 spots gets an extra $500.</p></div>
-  <div class="perks">
+  <div class="perks two">
     <div class="perk"><b>A free night for every mate</b><span>A night at any Mad Monkey for every person you bring on the trip. 21 people booked = 21 nights on us.</span></div>
-    <div class="perk" style="background:var(--lime)"><b>Your content on our channels</b><span>Make great content on the trip and we'll share the best of it on Mad Monkey's channels.</span></div>
-    <div class="perk" style="background:var(--cyan)"><b>Ambassador of the year</b><span>The top ambassador wins six months of free travel.</span></div>
+    <div class="perk" style="background:var(--cyan)"><b>Your content on our channels</b><span>Make great content on the trip and we'll share the best of it on Mad Monkey's channels.</span></div>
   </div>
-  <div class="photos">
-    <figure class="pol2" style="transform:rotate(-3deg)"><img src="img/siem-reap-1.jpg" alt="A Mad Monkey group at Angkor Wat"><figcaption>Angkor Wat</figcaption></figure>
-    <figure class="pol2" style="transform:rotate(2.5deg)"><img src="img/nusa-lembongan-4.jpg" alt="Cocktails at Mad Monkey Nusa Lembongan"><figcaption>Nusa Lembongan</figcaption></figure>
-    <figure class="pol2" style="transform:rotate(-1.5deg)"><img src="img/vang-vieng-4.jpg" alt="Friends at Mad Monkey Vang Vieng"><figcaption>Vang Vieng</figcaption></figure>
+  <div class="bigone">
+    <img src="img/koh-rong-0.jpg" alt="Paddleboarding off Koh Rong">
+    <div class="txt">
+      <span class="eyebrow">Ambassador of the year</span>
+      <p class="display">Six months<br>of free<br>travel.</p>
+      <p class="sub">The top ambassador of the year wins it.</p>
+    </div>
+    <span class="burst3"><b>The<br>big one</b></span>
   </div>
   <p class="small">All on top of your commission on every booking. Spots = students booked on your uni's trip. Bonuses come from real sales, so the further past 10 you go, the more you get.</p>
 </div>
