@@ -1,4 +1,4 @@
-// Tells Ewan when someone books, and nothing else: questions and leads go to the ambassadors' own list.
+// Tells Ewan when someone books, and when the Concierge sends him a question it couldn't answer. Leads go to the Leads page.
 // Email through Resend (https://resend.com). Without RESEND_API_KEY it does nothing, so a booking is never held up.
 //
 // Secrets (Lovable -> Project Settings -> Secrets):
@@ -76,6 +76,48 @@ export async function sendBookingAlert(store: TripStore, bookingId: string): Pro
       commissionUsd: advisor ? 50 : null,
       desk: site ? `${site}/trips` : null,
     });
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: Deno.env.get("BOOKING_ALERT_FROM")?.trim() || "Mad Monkey bookings <onboarding@resend.dev>",
+        to: [Deno.env.get("BOOKING_ALERT_TO")?.trim() || "ewan@madmonkeyhostels.com"],
+        subject,
+        text,
+      }),
+    });
+    if (!res.ok) return { sent: false, reason: `Resend said ${res.status}: ${(await res.text()).slice(0, 200)}` };
+    return { sent: true };
+  } catch (e) {
+    return { sent: false, reason: String(e) };
+  }
+}
+
+/** A question the Concierge couldn't answer, sent to Ewan with everything he needs to reply. */
+export type QuestionAlert = { ambassador: string; uni: string | null; question: string; context: string | null; told: string | null; chat: string | null };
+
+export function questionAlertEmail(q: QuestionAlert): { subject: string; text: string } {
+  return {
+    subject: `Question from ${q.ambassador}${q.uni ? ` (${q.uni})` : ""}: ${q.question.slice(0, 70)}`,
+    text: [
+      `${q.ambassador}${q.uni ? ` at ${q.uni}` : ""} asked the Concierge something it couldn't answer.`,
+      "",
+      `What they asked: ${q.question}`,
+      ...(q.context ? [`Context: ${q.context}`] : []),
+      ...(q.told ? [`What they were told: ${q.told}`] : []),
+      "",
+      "Answer it on the desk's Leads page and the ambassador sees your answer in My leads.",
+      ...(q.chat ? [`The whole chat: ${q.chat}`] : []),
+    ].join("\n"),
+  };
+}
+
+/** Emails Ewan the question. Never throws: a failed email must not fail the Concierge's reply. */
+export async function sendQuestionAlert(q: QuestionAlert): Promise<{ sent: boolean; reason?: string }> {
+  try {
+    const key = Deno.env.get("RESEND_API_KEY")?.trim();
+    if (!key) return { sent: false, reason: "RESEND_API_KEY isn't set" };
+    const { subject, text } = questionAlertEmail(q);
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

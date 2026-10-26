@@ -21,7 +21,7 @@ type Me = { commission_share: number | null; creator_code: string | null; code_s
 
 const STATE: Record<CommissionState, { label: string; tone: "gold" | "success" | "violet" | "muted"; tip: string }> = {
   pending: { label: "On its way", tone: "gold", tip: "The booking can still be refunded, so it's paid once that window closes." },
-  ready: { label: "Being paid", tone: "success", tip: "It can't be refunded any more. Ewan pays it by bank transfer." },
+  ready: { label: "Being paid", tone: "success", tip: "It can't be refunded any more. Mad Monkey pays it by bank transfer." },
   paid: { label: "Paid", tone: "violet", tip: "Sent to you by bank transfer." },
   refunded: { label: "Refunded", tone: "muted", tip: "The student was refunded, so this one doesn't earn commission." },
 };
@@ -131,7 +131,7 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
             value={money ? usd(sum("ready")) : count("ready")}
             suffix={money ? undefined : count("ready") === 1 ? "booking" : "bookings"}
             tone="success"
-            tip="Can't be refunded any more. Ewan sends it by bank transfer."
+            tip="Can't be refunded any more. Mad Monkey sends it by bank transfer."
           />
           <Stat
             label="Paid to you"
@@ -162,7 +162,7 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
                             : r.state === "pending" && payFrom
                               ? `Paid from ${longDate(payFrom)}`
                               : r.state === "ready"
-                                ? "Ewan is sending it"
+                                ? "Mad Monkey is sending it"
                                 : r.state === "refunded"
                                   ? "No commission"
                                   : ""}
@@ -184,20 +184,24 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
 
         <div className="space-y-5">
           <Panel>
-            <PanelHeader title="ALL IN trips with your code" right={<Tag tone="gold">Coming soon</Tag>} />
+            <PanelHeader title="Other ALL IN trips with your code" right={<Tag tone="gold">Coming soon</Tag>} />
             <div className="p-4 space-y-2 text-[13.5px] leading-[1.55] text-ink">
               <p>
-                Every ALL IN trip booked with your code{code ? <> (<span className="mono">{code}</span>)</> : ""} or your booking links earns you commission too.
+                Anyone who books an ALL IN trip (any trip that isn&apos;t {short}&apos;s uni trip) with your code
+                {code ? <> (<span className="mono">{code}</span>)</> : ""} or your booking links earns you commission too.
                 Those bookings will show here as soon as the booking site starts sharing them.
               </p>
-              <p className="text-[12.5px] text-muted">Until then they&apos;re still counted: Ewan sees every booking made with your code.</p>
+              <p>
+                Your uni trip bookings are separate: they&apos;re on the left, and they count towards your commission and your bonuses.
+              </p>
+              <p className="text-[12.5px] text-muted">Until then they&apos;re still counted: Mad Monkey sees every booking made with your code.</p>
             </div>
           </Panel>
 
           <Panel>
             <PanelHeader title="How you get paid" />
             <ul className="p-4 list-disc pl-8 space-y-1.5 text-[13.5px] leading-[1.55] text-ink">
-              <li>By bank transfer, from Ewan.</li>
+              <li>By bank transfer, from Mad Monkey.</li>
               <li>
                 Once a booking can&apos;t be refunded any more: 30 days before the trip leaves
                 {payFrom ? `, so from ${longDate(payFrom)} for ${short}'s trip` : ""}.

@@ -153,9 +153,14 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
           />
           <Stat
             label="Booked"
-            value={spots.booked}
+            value={spots.sold}
             tone="violet"
-            tip="Deposits that have cleared."
+            hint={
+              spots.booked > spots.sold
+                ? `+ ${spots.booked - spots.sold} reserved: ${viewKind === "uni" ? "the trip ambassador's place" : "your place"}`
+                : undefined
+            }
+            tip={`Students whose £50 deposit has cleared. The reserved spot is the trip ambassador's own place, held for them for when they hit ${AMBASSADOR_FREE_AT} bookings.`}
           />
           <Stat
             label="Departs in"

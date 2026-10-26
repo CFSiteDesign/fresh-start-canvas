@@ -21,6 +21,7 @@ import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
 import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
 import { shortUniName } from "../_shared/student/giveaway.ts";
 import { bonusFacts } from "../_shared/student/bonuses.ts";
+import { sendQuestionAlert } from "../_shared/student/notify.ts";
 import { longDate } from "../_shared/student/dates.ts";
 import { LAUNCH_DAYS, launchDayLabel } from "../_shared/portal/launch.ts";
 import { regionOf, type Region } from "../_shared/portal/region.ts";
@@ -388,7 +389,17 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
         notes: (input.context as string) ?? null,
         told_them: (input.told_them as string) ?? null,
       }).select("id").single();
-      return error ? { error: error.message } : { sent_to_ewan: true, id: data.id };
+      if (error) return { error: error.message };
+      // Ewan hears about it straight away, by email, with the whole chat a click away (once email is set up).
+      await sendQuestionAlert({
+        ambassador: ctx.advisor?.name ?? (ctx.who.isTeamTest ? "A team member testing" : ctx.who.name),
+        uni: ctx.advisor?.university ?? ctx.who.university,
+        question: String(input.question),
+        context: (input.context as string) ?? null,
+        told: (input.told_them as string) ?? null,
+        chat: ctx.threadId ? `${siteBase(ctx).replace(/\/$/, "")}/transcripts/${ctx.threadId}` : null,
+      });
+      return { sent_to_ewan: true, id: data.id };
     }
   }
   return { error: `unknown tool ${name}` };

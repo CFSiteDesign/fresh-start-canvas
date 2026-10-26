@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 
 import { Btn, Icon, Tag, Tip, cn, toast } from "@/components/desk/kit";
+import { EWAN } from "@/components/portal/AskEwan";
 import { copy, parseSections, plain, type ConciergeMessage } from "@/lib/concierge";
 
 /** Bold (**x**) and line breaks, nothing else. */
@@ -76,11 +77,23 @@ export function ConciergeReply({ message }: { message: ConciergeMessage }) {
             <div key={i} className="rounded-xl sq bg-surface-2 p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[12px] font-medium text-secondary">{s.title}</span>
-                {saved ? (
-                  <Tip text={s.kind === "lead" ? "Saved on Ewan's Leads page." : "Already on Ewan's list. No need to forward it."}><Tag tone="success">{s.kind === "lead" ? "Saved to leads" : "Sent to Ewan"}</Tag></Tip>
-                ) : (
-                  <CopyBtn text={s.body} />
-                )}
+                <div className="flex items-center gap-2">
+                  {saved ? (
+                    <Tip text={s.kind === "lead" ? "Saved on Ewan's Leads page." : "On Ewan's list, and he's emailed it. WhatsApp it too if it's urgent."}><Tag tone="success">{s.kind === "lead" ? "Saved to leads" : "Sent to Ewan"}</Tag></Tip>
+                  ) : (
+                    <CopyBtn text={s.body} />
+                  )}
+                  {s.kind === "escalate" && (
+                    <a
+                      href={`https://wa.me/${EWAN.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(`${plain(s.body)}\n\nThe chat: ${typeof window === "undefined" ? "" : window.location.origin}/transcripts/${message.thread_id}`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-base border-line-strong bg-surface text-ink hover:bg-surface-2 h-7 px-2.5 text-[12.5px]"
+                    >
+                      WhatsApp Ewan
+                    </a>
+                  )}
+                </div>
               </div>
               <pre className="mono text-ink whitespace-pre-wrap leading-[1.55]">{plain(s.body)}</pre>
             </div>
