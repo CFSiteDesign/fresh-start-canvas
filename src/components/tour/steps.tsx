@@ -47,7 +47,7 @@ export function studentSteps(name: string): TourStep[] {
     { route: "/trips", target: [tr("bookings"), nav("/trips")], placement: "bottom", title: "6. Bookings", body: "£50 holds a spot. The rest comes off their card weekly or monthly on its own. If a card fails they show as Behind and get a pay link." },
     { route: "/trips", target: [tr("bookings"), nav("/trips")], placement: "bottom", title: "Refunds", body: "Refund here and the money goes back to their card: what the terms allow if they cancelled, or everything if we did. The spot frees up." },
     { route: "/trips", target: [tr("ladders"), nav("/trips")], placement: "bottom", title: "Ladders", body: "Every mate who books on someone's link gets £15 off, and the booker climbs. Most mates at each uni goes free." },
-    { route: "/trips", target: [tr("commission"), nav("/trips")], placement: "bottom", title: "Commission", body: "Each booking carries $50 of commission, shared with the uni's ambassador. It's paid by bank transfer once the booking can't be refunded (30 days before the trip). Mark it paid here and the ambassador sees it on their Earnings tab." },
+    { route: "/trips", target: [tr("commission"), nav("/trips")], placement: "bottom", title: "Commission", body: "Each booking carries $50 of commission, shared with the uni's ambassador. It's paid by bank transfer once the booking can't be refunded: when the student's paid 35% of their trip, or 30 days before it. Mark it paid here and the ambassador sees it on their Earnings tab." },
     { target: [at("students-replay")], placement: "bottom", title: "That's it", body: "Replay this from the Tour button on either page." },
   ];
 }
@@ -66,7 +66,7 @@ export function portalSteps({ firstName, code, preview, base = "/portal" }: { fi
 
     // Your trip and giveaway.
     { route: page("/trip"), target: tab("/trip"), placement: "bottom", title: "My trip", body: "Your uni's trip: the dates, the price, how many spots are left, and the link that books students on it." },
-    { route: page("/earnings"), target: tab("/earnings"), placement: "bottom", title: "Earnings", body: "What your bookings earn you: what's on its way, what's being paid and what's paid. Commission is paid by bank transfer once a booking can't be refunded any more." },
+    { route: page("/earnings"), target: tab("/earnings"), placement: "bottom", title: "Earnings", body: "What your bookings earn you: what's on its way, what's being paid and what's paid. Commission is paid by bank transfer once a booking can't be refunded any more: when the student's paid 35% of their trip." },
     { route: page("/giveaway"), target: tab("/giveaway"), placement: "bottom", title: "Giveaway", body: "Your uni's giveaway link, a QR code for every poster spot, and who has signed up through it. Every sign-up is someone to talk to about the trip." },
 
     { route: page("/league"), target: tab("/league"), placement: "bottom", title: "League", body: "How every ambassador is doing: who's first, second and third, with sign-ups and trip deposits. Score is your giveaway sign-ups this month plus 10 for every trip deposit paid. Nothing motivates like seeing the table." },

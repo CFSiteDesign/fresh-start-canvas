@@ -73,7 +73,7 @@ export const PLAYBOOKS: Playbook[] = [
         points: [
           "Flights aren't included (unless My trip says they are for your uni).",
           "A spot only counts once the deposit clears. Until then it isn't held, so don't tell anyone it is.",
-          "Refunds: the £50 deposit isn't refundable. What they've paid on top is fully refundable up to 60 days before departure, 50% between 60 and 30 days, and not within 30 days. Actually cancelling or changing a booking goes to Ewan.",
+          "Refunds: the £50 deposit isn't refundable. What they've paid on top is fully refundable until they've paid 35% of the trip (the deposit counts), and never within 30 days of departure. After 35%, nothing's refundable. Actually cancelling or changing a booking goes to Ewan.",
         ],
       },
       {
@@ -232,7 +232,7 @@ export const PLAYBOOKS: Playbook[] = [
           "ALL IN trips: the $99 deposit isn't refundable. The balance is fully refundable up to 60 days before departure, 50% between 60 and 30 days, and not within 30 days.",
           "Or they can transfer the whole spot to someone else for free, up to the day before.",
           "Hostel stays have their own cancellation rules: check the hostel's page.",
-          "Your uni trip: the same rule. The £50 deposit isn't refundable; the rest is fully refundable up to 60 days before departure, 50% between 60 and 30 days, and not within 30 days.",
+          "Your uni trip is different: the £50 deposit isn't refundable, and the rest is fully refundable only until they've paid 35% of the trip (the deposit counts), never within 30 days of departure. After 35%, nothing's refundable.",
           "To actually cancel or change a booking, it goes to Ewan.",
         ],
       },

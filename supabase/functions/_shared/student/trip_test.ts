@@ -258,8 +258,10 @@ function paid(kind: Payment["kind"], amount: number, pi: string | null, extra: P
   return { id: crypto.randomUUID(), booking_id: "b1", kind, amount_pence: amount, due_date: NOW.toISOString(), paid_at: NOW.toISOString(), status: "paid", stripe_payment_intent_id: pi, attempts: 0, last_error: null, created_at: NOW.toISOString(), ...extra };
 }
 
-Deno.test("refunds follow the terms: full to 60 days, half to 30, then none, and the deposit is kept", () => {
-  assertEquals([refundShare(200), refundShare(60), refundShare(59), refundShare(30), refundShare(29), refundShare(0)], [1, 1, 0.5, 0.5, 0, 0]);
+Deno.test("refunds follow the terms: balance payments back in full until 35% of the trip's paid or 30 days out, and the deposit is kept", () => {
+  assertEquals([refundShare(200), refundShare(60), refundShare(30), refundShare(29), refundShare(0)], [1, 1, 1, 0, 0]);
+  // 35% of a £400 trip is £140, deposit included.
+  assertEquals([refundShare(90, 13999, 40000), refundShare(90, 14000, 40000)], [1, 0]);
   const payments = [
     paid("deposit", 5000, "pi_dep"),
     paid("instalment", 1046, "pi_w1"),
@@ -271,20 +273,22 @@ Deno.test("refunds follow the terms: full to 60 days, half to 30, then none, and
   assertEquals(early.amount_pence, 2093);
   assertEquals(early.paid_pence, 7093);
   assertEquals(early.lines, [{ payment_intent_id: "pi_w1", amount_pence: 1046 }, { payment_intent_id: "pi_w2", amount_pence: 1047 }]);
-  const middle = refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 45 * DAY));
-  assertEquals([middle.share, middle.amount_pence], [0.5, 523 + 523]);
-  assertEquals(refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 10 * DAY)).amount_pence, 0);
+  // £70.93 paid on a £400 trip is under 35%: still all back 45 days out (there's no half-refund band any more).
+  const middle = refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 45 * DAY), 40000);
+  assertEquals([middle.share, middle.amount_pence], [1, 2093]);
+  // The same payments on a £200 trip are past 35% (£70): nothing back, however early.
+  assertEquals(refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 90 * DAY), 20000).amount_pence, 0);
+  assertEquals(refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 10 * DAY), 40000).amount_pence, 0);
   // Mad Monkey calls it off: everything back, the deposit too, whenever it is.
   const ours = refundQuote(payments, DEPARTS, "mad_monkey", new Date(DEPARTS.getTime() - 10 * DAY));
   assertEquals(ours.amount_pence, 7093);
   assertEquals(ours.lines.length, 3);
 });
 
-Deno.test("paid in full is one Stripe payment: the refund goes back on it once", () => {
+Deno.test("paid in full is one Stripe payment: past 35% straight away, so only Mad Monkey cancelling refunds it, once", () => {
   const payments = [paid("deposit", 5000, "pi_full"), paid("instalment", 34500, "pi_full")];
-  const q = refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 100 * DAY));
-  assertEquals(q.lines, [{ payment_intent_id: "pi_full", amount_pence: 34500 }]);
-  assertEquals(refundQuote(payments, DEPARTS, "mad_monkey", NOW).lines, [{ payment_intent_id: "pi_full", amount_pence: 39500 }]);
+  assertEquals(refundQuote(payments, DEPARTS, "student", new Date(DEPARTS.getTime() - 100 * DAY), 39500).lines, []);
+  assertEquals(refundQuote(payments, DEPARTS, "mad_monkey", NOW, 39500).lines, [{ payment_intent_id: "pi_full", amount_pence: 39500 }]);
 });
 
 Deno.test("a refund records what went back and who cancelled, and the desk shows it", async () => {

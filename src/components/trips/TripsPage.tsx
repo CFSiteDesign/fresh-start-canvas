@@ -271,7 +271,7 @@ function RefundChoice({ id, name, busy, onPick, onClose }: { id: string; name: s
             <div className="min-w-0 flex-1">
               <div className="text-[13px] text-ink"><span className="font-medium">{name} cancelled</span>: {gbp(d.student.amount_pence, { exact: true })} back to their card</div>
               <div className="text-[12px] text-muted">
-                {d.student.paid_pence <= DEPOSIT_PENCE ? "Deposit kept, and nothing's been paid towards the balance yet." : `Deposit kept. ${d.student.share === 1 ? "Their balance payments in full" : d.student.share === 0.5 ? "Half their balance payments" : "No balance payments"} at ${d.student.daysToGo} days before departure (the terms: full to 60 days, half to 30, then none).`}
+                {d.student.paid_pence <= DEPOSIT_PENCE ? "Deposit kept, and nothing's been paid towards the balance yet." : `Deposit kept. ${d.student.share === 1 ? "Their balance payments in full" : "No balance payments"}: they've paid ${gbp(d.student.paid_pence, { exact: true })}, ${d.student.daysToGo} days before departure (the terms: in full until they've paid 35% of the trip, never inside 30 days).`}
               </div>
             </div>
             <Btn size="sm" variant="danger" disabled={busy} onClick={() => onPick("student")}>{d.student.amount_pence ? `Refund ${gbp(d.student.amount_pence, { exact: true })}` : "Refund, nothing back"}</Btn>
@@ -318,8 +318,8 @@ function Ladders() {
 }
 
 const STATE_TAG = {
-  pending: { tone: "gold", label: "Pending", tip: "Can still be refunded. Payable 30 days before the trip leaves." },
-  ready: { tone: "success", label: "Ready to pay", tip: "Can't be refunded any more. Send the ambassador's share by bank transfer, then mark it paid." },
+  pending: { tone: "gold", label: "Pending", tip: "Can still be refunded. Payable once the student's paid 35% of their trip, or 30 days before it leaves." },
+  ready: { tone: "success", label: "Ready to pay", tip: "Past 35% paid (or inside 30 days), so it can't be refunded. Send the ambassador's share by bank transfer, then mark it paid." },
   paid: { tone: "violet", label: "Paid", tip: "Marked as paid. The ambassador sees it on their Earnings tab." },
   refunded: { tone: "muted", label: "Refunded", tip: "The booking was refunded, so there's no commission." },
 } as const;
@@ -373,7 +373,7 @@ function Commission() {
         );
       })}
       <div className="text-[12.5px] text-muted">
-        Each booking carries $50 of commission in total, shared with the uni&apos;s ambassador under their agreement (their share is set on the Ambassadors page). It&apos;s earned when the deposit clears, voided if the booking is refunded, and paid by bank transfer once the booking can&apos;t be refunded: 30 days before the trip leaves.
+        Each booking carries $50 of commission in total, shared with the uni&apos;s ambassador under their agreement (their share is set on the Ambassadors page). It&apos;s earned when the deposit clears, voided if the booking is refunded, and paid by bank transfer once the booking can&apos;t be refunded: as soon as the student has paid 35% of their trip, or 30 days before it leaves.
       </div>
     </div>
   );

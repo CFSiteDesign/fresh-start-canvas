@@ -80,11 +80,11 @@ export function giveawayView(g: GiveawayStats) {
   };
 }
 
-type Commission = { status: string; paid_at: string | null };
+type Commission = { status: string; paid_at: string | null; paid_pence?: number; price_pence?: number };
 
 const STATE_WORDS: Record<CommissionState, string> = {
-  pending: "on its way (can still be refunded)",
-  ready: "being paid (can't be refunded now)",
+  pending: "on its way (paid once the student has paid 35% of their trip)",
+  ready: "being paid (the student's past 35%, so it can't be refunded)",
   paid: "paid to them",
   refunded: "refunded (no commission)",
 };
@@ -92,11 +92,11 @@ const STATE_WORDS: Record<CommissionState, string> = {
 /** Bookings by where their commission is up to. Counts only: the amounts are on the Earnings tab. */
 export function bookingsView(rows: Commission[], departure: string | null, now = new Date()) {
   const counts: Record<CommissionState, number> = { pending: 0, ready: 0, paid: 0, refunded: 0 };
-  for (const r of rows) counts[commissionState(r, departure, now)]++;
+  for (const r of rows) counts[commissionState(r, departure, now, r.price_pence ? { paid_pence: r.paid_pence ?? 0, price_pence: r.price_pence } : null)]++;
   return {
     bookings_earning: rows.length - counts.refunded,
     by_state: Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0).map(([k, n]) => [STATE_WORDS[k as CommissionState], n])),
-    ...(departure ? { paid_from: longDate(payableFrom(departure)) } : {}),
+    when_paid: `Commission on a booking is paid as soon as the student has paid 35% of their trip (the deposit counts)${departure ? `, and at the latest on ${longDate(payableFrom(departure))}` : ""}.`,
     note: "Never quote a commission amount: their share is in their agreement and the amounts are on their Earnings tab. ALL IN bookings made with their code aren't listed here yet.",
   };
 }
@@ -187,11 +187,23 @@ export async function myStats(c: StatsCtx) {
     c.advisorId
       ? safe(async () => {
           const [{ data: rows, error }, { data: u }] = await Promise.all([
-            c.db.from("trip_commissions").select("status, paid_at").eq("advisor_id", c.advisorId!),
+            c.db.from("trip_commissions").select("status, paid_at, booking_id").eq("advisor_id", c.advisorId!),
             c.uni ? c.db.from("universities").select("departure_date").eq("id", c.uni.id).maybeSingle() : Promise.resolve({ data: null }),
           ]);
           if (error) throw error;
-          return bookingsView((rows ?? []) as Commission[], ((u as { departure_date?: string | null } | null)?.departure_date ?? null));
+          // What each student has paid and their trip price, for the 35% rule.
+          const ids = ((rows ?? []) as { booking_id: string }[]).map((r) => r.booking_id);
+          const [{ data: books }, { data: pays }] = ids.length
+            ? await Promise.all([
+                c.db.from("trip_bookings").select("id, total_pence, friend_discount_pence").in("id", ids),
+                c.db.from("trip_payments").select("booking_id, amount_pence").in("booking_id", ids).eq("status", "paid").not("paid_at", "is", null),
+              ])
+            : [{ data: [] }, { data: [] }];
+          const price = new Map(((books ?? []) as { id: string; total_pence: number; friend_discount_pence: number }[]).map((b) => [b.id, b.total_pence - b.friend_discount_pence]));
+          const paid = new Map<string, number>();
+          for (const p of (pays ?? []) as { booking_id: string; amount_pence: number }[]) paid.set(p.booking_id, (paid.get(p.booking_id) ?? 0) + p.amount_pence);
+          const withPaid = ((rows ?? []) as (Commission & { booking_id: string })[]).map((r) => ({ ...r, paid_pence: paid.get(r.booking_id) ?? 0, price_pence: price.get(r.booking_id) ?? 0 }));
+          return bookingsView(withPaid, ((u as { departure_date?: string | null } | null)?.departure_date ?? null));
         })
       : Promise.resolve({ note: "A team member testing: no ambassador bookings to show." }),
     c.advisorId

@@ -96,7 +96,7 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
         extra_spots_released: page.spots.released,
         note: "Quote 'left' as it is. For how many people have booked, use sold_to_students: the held place is the trip ambassador's, not a booking.",
       },
-      refunds: "The £50 deposit is non-refundable. Payments towards the balance are fully refundable up to 60 days before departure, 50% refundable between 60 and 30 days before, and non-refundable within 30 days. If Mad Monkey cancels the trip, a full refund. Instead of cancelling, a spot can be transferred to someone else for free up to the day before departure. Actually cancelling, transferring or changing a booking always goes to Ewan.",
+      refunds: "The £50 deposit is non-refundable. Payments towards the balance are fully refundable until the student has paid 35% of their trip price (the deposit counts towards the 35%), and never within 30 days of departure. Once they have paid 35%, nothing they have paid is refundable. If Mad Monkey cancels the trip, a full refund. Instead of cancelling, a spot can be transferred to someone else for free up to the day before departure. Actually cancelling, transferring or changing a booking always goes to Ewan.",
       mates: {
         friend_discount: `${gbp(FRIEND_DISCOUNT_PENCE)} off for every mate who books on someone's link`,
         ladder_for_the_booker: LADDER.map((r) => `${r.mates} mate${r.mates === 1 ? "" : "s"} book: ${r.you}`),

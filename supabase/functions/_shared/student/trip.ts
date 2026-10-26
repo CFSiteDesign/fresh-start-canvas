@@ -14,7 +14,7 @@ import { ITINERARY_KEYS, itineraryFor } from "./itineraries.ts";
 import { COMMISSION_USD, DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "./money.ts";
 import { buildSchedule, PLANS, type Plan } from "./plans.ts";
 import { spotsState, type Spots } from "./spots.ts";
-import { commissionState, payableFrom, type CommissionState } from "./earnings.ts";
+import { commissionState, pastRefunds, payableFrom, type CommissionState } from "./earnings.ts";
 
 // ---------------------------------------------------------------------------
 // Rows
@@ -885,28 +885,36 @@ export async function deskBookings(store: TripStore, universityId?: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Refunds: the same schedule as ALL IN (see /terms). The £50 deposit is kept;
-// payments towards the balance come back in full up to 60 days before departure,
-// half between 60 and 30 days, and none inside 30 days. If Mad Monkey cancels,
+// Refunds (see /terms; Ewan, 26 Oct 2026). The £50 deposit is kept. Payments towards the balance come back in
+// full until the student has paid 35% of their trip (the deposit counts), and never inside 30 days of departure.
+// Past either, nothing comes back, and that's when the ambassador's commission is paid. If Mad Monkey cancels,
 // everything comes back.
 
-/** How much of the balance payments a student who cancels gets back, by days to go. */
-export function refundShare(daysToGo: number) {
-  return daysToGo >= 60 ? 1 : daysToGo >= 30 ? 0.5 : 0;
+/** How much of the balance payments a student who cancels gets back: all of it, or nothing once they're past
+ *  35% of their trip or inside 30 days. */
+export function refundShare(daysToGo: number, paidPence = 0, pricePence = 0) {
+  if (daysToGo < 30) return 0;
+  return pastRefunds(paidPence, pricePence) ? 0 : 1;
 }
+
+/** The price a booking's 35% is worked out on: the trip price less a mate's discount, as at checkout. */
+export const refundPrice = (b: Pick<Booking, "total_pence" | "friend_discount_pence">) => b.total_pence - b.friend_discount_pence;
+
+/** What a booking's student has paid so far, in pence. */
+export const paidSoFar = (payments: Payment[]) =>
+  payments.filter((p) => p.paid_at && p.status === "paid").reduce((s, p) => s + p.amount_pence, 0);
 
 export type RefundLine = { payment_intent_id: string; amount_pence: number };
 export type RefundQuote = { reason: RefundReason; amount_pence: number; paid_pence: number; share: number; daysToGo: number; lines: RefundLine[] };
 
 /** What goes back to the card, one Stripe payment at a time. Pure: the desk shows it and the refund does it. */
-export function refundQuote(payments: Payment[], departure: Date, reason: RefundReason, now = new Date()): RefundQuote {
+export function refundQuote(payments: Payment[], departure: Date, reason: RefundReason, now = new Date(), pricePence = 0): RefundQuote {
   const daysToGo = daysUntil(departure, now);
-  const share = reason === "mad_monkey" ? 1 : refundShare(daysToGo);
+  const paid = paidSoFar(payments);
+  const share = reason === "mad_monkey" ? 1 : refundShare(daysToGo, paid, pricePence);
   const byIntent = new Map<string, number>();
-  let paid = 0;
   for (const p of payments) {
     if (!p.paid_at || p.status !== "paid") continue;
-    paid += p.amount_pence;
     // The deposit only comes back when Mad Monkey cancels.
     const back = p.kind === "deposit" && reason === "student" ? 0 : Math.floor(p.amount_pence * share);
     if (back > 0 && p.stripe_payment_intent_id) byIntent.set(p.stripe_payment_intent_id, (byIntent.get(p.stripe_payment_intent_id) ?? 0) + back);
@@ -923,7 +931,8 @@ export async function refundQuotes(store: TripStore, bookingId: string, now = ne
   if (!u?.departure_date) return { ok: false as const, error: "That trip isn't set up." };
   const payments = await store.paymentsFor(b.id);
   const departure = departureOf({ departure_date: u.departure_date });
-  return { ok: true as const, student: refundQuote(payments, departure, "student", now), mad_monkey: refundQuote(payments, departure, "mad_monkey", now) };
+  const price = refundPrice(b);
+  return { ok: true as const, student: refundQuote(payments, departure, "student", now, price), mad_monkey: refundQuote(payments, departure, "mad_monkey", now, price) };
 }
 
 /**
@@ -938,7 +947,7 @@ export async function refundBooking(store: TripStore, bookingId: string, reason:
   const u = await store.tripUniById(b.university_id);
   const at = now.toISOString();
   const payments = await store.paymentsFor(b.id);
-  const quote = u?.departure_date ? refundQuote(payments, departureOf({ departure_date: u.departure_date }), reason, now) : null;
+  const quote = u?.departure_date ? refundQuote(payments, departureOf({ departure_date: u.departure_date }), reason, now, refundPrice(b)) : null;
   await store.updateBooking(b.id, { status: "refunded", refunded_pence: quote?.amount_pence ?? 0, refund_reason: reason });
   for (const p of payments) if (!p.paid_at) await store.updatePayment(p.id, { status: "cancelled" });
   await store.voidCommission(b.id, at);
@@ -975,7 +984,10 @@ export async function deskLadders(store: TripStore) {
  *  with the ambassador), when each becomes payable, and what's been paid. */
 export async function deskCommissions(store: TripStore, now = new Date()) {
   const [all, advisors, unis] = await Promise.all([store.commissions(), store.advisors(), store.tripUnis()]);
-  const bookings = await Promise.all(all.map((c) => store.bookingById(c.booking_id)));
+  const [bookings, payments] = await Promise.all([
+    Promise.all(all.map((c) => store.bookingById(c.booking_id))),
+    Promise.all(all.map((c) => store.paymentsFor(c.booking_id))),
+  ]);
   const people = await store.entrantsById(bookings.filter((b): b is Booking => !!b).map((b) => b.entrant_id));
   type Row = { id: string; student: string; at: string; status: Commission["status"]; state: CommissionState; payableFrom: string | null; paidAt: string | null; usd: number };
   const byAdvisor = new Map<string, { name: string; uni: string; earned: number; usd: number; ready: number; paid: number; rows: Row[] }>();
@@ -985,7 +997,8 @@ export async function deskCommissions(store: TripStore, now = new Date()) {
     const b = bookings[i];
     const p = b ? people.find((x) => x.id === b.entrant_id) : undefined;
     const row = byAdvisor.get(c.advisor_id) ?? { name: a?.name ?? "Ambassador", uni: u ? shortUniName(u) : "", earned: 0, usd: 0, ready: 0, paid: 0, rows: [] };
-    const state = commissionState(c, u?.departure_date ?? null, now);
+    // Payable once the student's past 35% of their trip, or 30 days out, whichever comes first.
+    const state = commissionState(c, u?.departure_date ?? null, now, b ? { paid_pence: paidSoFar(payments[i] ?? []), price_pence: refundPrice(b) } : null);
     if (c.status !== "voided") {
       row.earned += 1;
       row.usd += c.amount_usd;

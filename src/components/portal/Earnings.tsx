@@ -10,18 +10,29 @@ import { tripApi } from "@/lib/student/api";
 import {
   ambassadorAmount,
   commissionState,
+  gbp,
   longDate,
+  noRefundFrom,
   payableFrom,
   usd,
   type CommissionState,
 } from "@/lib/student/shared";
 
-type CommissionRow = { id: string; amount_usd: number; status: "earned" | "voided" | "paid"; earned_at: string; paid_at: string | null };
+/** paid_pence and price_pence: what the student's paid and the price their 35% is worked out on. */
+type CommissionRow = {
+  id: string;
+  amount_usd: number;
+  status: "earned" | "voided" | "paid";
+  earned_at: string;
+  paid_at: string | null;
+  paid_pence?: number | null;
+  price_pence?: number | null;
+};
 type Me = { commission_share: number | null; creator_code: string | null; code_status: string | null };
 
 const STATE: Record<CommissionState, { label: string; tone: "gold" | "success" | "violet" | "muted"; tip: string }> = {
-  pending: { label: "On its way", tone: "gold", tip: "The booking can still be refunded, so it's paid once that window closes." },
-  ready: { label: "Being paid", tone: "success", tip: "It can't be refunded any more. Mad Monkey pays it by bank transfer." },
+  pending: { label: "On its way", tone: "gold", tip: "The student can still get a refund. It's paid once they've paid 35% of their trip, or 30 days before it leaves." },
+  ready: { label: "Being paid", tone: "success", tip: "The student's paid 35% of their trip, so it can't be refunded. Mad Monkey pays it by bank transfer." },
   paid: { label: "Paid", tone: "violet", tip: "Sent to you by bank transfer." },
   refunded: { label: "Refunded", tone: "muted", tip: "The student was refunded, so this one doesn't earn commission." },
 };
@@ -51,6 +62,9 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
     queryKey: ["earnings-rows", advisorId],
     enabled: !demo && !!advisorId,
     queryFn: async () => {
+      // With how much each student has paid, for the 35% rule. Until that function is on the database, the plain rows.
+      const withPaid = await db.rpc("ambassador_commissions", { advisor: advisorId });
+      if (!withPaid.error) return (withPaid.data ?? []) as CommissionRow[];
       const { data, error } = await db
         .from("trip_commissions")
         .select("id, amount_usd, status, earned_at, paid_at")
@@ -101,7 +115,10 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
   }
 
   const share = me.commission_share;
-  const shown = rows.map((r) => ({ ...r, state: commissionState(r, departure), amount: ambassadorAmount(r.amount_usd, share) }));
+  const shown = rows.map((r) => {
+    const paid = r.paid_pence != null && r.price_pence ? { paid_pence: r.paid_pence, price_pence: r.price_pence } : null;
+    return { ...r, paid, state: commissionState(r, departure, new Date(), paid), amount: ambassadorAmount(r.amount_usd, share) };
+  });
   const counting = shown.filter((r) => r.state !== "refunded");
   const sum = (st: CommissionState) => shown.filter((r) => r.state === st).reduce((s, r) => s + (r.amount ?? 0), 0);
   const count = (st: CommissionState) => shown.filter((r) => r.state === st).length;
@@ -123,15 +140,15 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
             value={money ? usd(sum("pending")) : count("pending")}
             suffix={money ? undefined : count("pending") === 1 ? "booking" : "bookings"}
             tone="gold"
-            hint={payFrom ? `Paid from ${longDate(payFrom)}` : undefined}
-            tip="Earned, but the booking can still be refunded."
+            hint="Paid once they've paid 35%"
+            tip="Earned. Paid as soon as the student has paid 35% of their trip, or 30 days before it leaves."
           />
           <Stat
             label="Being paid"
             value={money ? usd(sum("ready")) : count("ready")}
             suffix={money ? undefined : count("ready") === 1 ? "booking" : "bookings"}
             tone="success"
-            tip="Can't be refunded any more. Mad Monkey sends it by bank transfer."
+            tip="The student's past 35%, so it can't be refunded. Mad Monkey sends it by bank transfer."
           />
           <Stat
             label="Paid to you"
@@ -159,8 +176,10 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
                         <div className="text-[12px] text-muted">
                           {r.state === "paid" && r.paid_at
                             ? `Paid ${shortDate(r.paid_at)}`
-                            : r.state === "pending" && payFrom
-                              ? `Paid from ${longDate(payFrom)}`
+                            : r.state === "pending" && r.paid
+                              ? `Paid once they've paid ${gbp(noRefundFrom(r.paid.price_pence), { exact: true })}, 35% of their trip`
+                              : r.state === "pending" && payFrom
+                                ? `Paid once they've paid 35%, or from ${longDate(payFrom)}`
                               : r.state === "ready"
                                 ? "Mad Monkey is sending it"
                                 : r.state === "refunded"
@@ -203,8 +222,9 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
             <ul className="p-4 list-disc pl-8 space-y-1.5 text-[13.5px] leading-[1.55] text-ink">
               <li>By bank transfer, from Mad Monkey.</li>
               <li>
-                Once a booking can&apos;t be refunded any more: 30 days before the trip leaves
-                {payFrom ? `, so from ${longDate(payFrom)} for ${short}'s trip` : ""}.
+                As soon as the student has paid 35% of their trip (their deposit counts), because after that it
+                can&apos;t be refunded. At the latest, 30 days before the trip leaves
+                {payFrom ? `: ${longDate(payFrom)} for ${short}'s trip` : ""}.
               </li>
               <li>A booking that gets refunded doesn&apos;t earn commission.</li>
               <li>Make sure Ewan has your bank details: send them with Ask Ewan at the top.</li>

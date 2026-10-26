@@ -29,12 +29,23 @@ Deno.test("giveaway: poster spots and stickers by name, top mate-bringers by fir
   assertEquals(sourceLabel("crew-card"), "Crew card");
 });
 
-Deno.test("bookings: counts by state and the payout date, never an amount", () => {
-  const rows = [{ status: "earned", paid_at: null }, { status: "earned", paid_at: null }, { status: "paid", paid_at: "2027-06-01T10:00:00Z" }, { status: "voided", paid_at: null }];
+Deno.test("bookings: counts by state (35% paid is payable) and when they're paid, never an amount", () => {
+  const rows = [
+    { status: "earned", paid_at: null, paid_pence: 5000, price_pence: 39500 },
+    { status: "earned", paid_at: null, paid_pence: 14000, price_pence: 39500 },
+    { status: "earned", paid_at: null },
+    { status: "paid", paid_at: "2027-06-01T10:00:00Z" },
+    { status: "voided", paid_at: null },
+  ];
   const v = bookingsView(rows, "2027-06-26", new Date("2026-10-25T12:00:00Z"));
-  assertEquals(v.bookings_earning, 3);
-  assertEquals(v.by_state, { "on its way (can still be refunded)": 2, "paid to them": 1, "refunded (no commission)": 1 });
-  assertEquals(v.paid_from, "27 May 2027");
+  assertEquals(v.bookings_earning, 4);
+  assertEquals(v.by_state, {
+    "on its way (paid once the student has paid 35% of their trip)": 2,
+    "being paid (the student's past 35%, so it can't be refunded)": 1,
+    "paid to them": 1,
+    "refunded (no commission)": 1,
+  });
+  assert(v.when_paid.includes("35%") && v.when_paid.includes("27 May 2027"));
   assert(!JSON.stringify(v).includes("$"), "no dollar figure anywhere");
 });
 
@@ -58,6 +69,8 @@ function fakeDb(answers: Record<string, unknown>) {
     const q = {
       select: () => q,
       eq: () => q,
+      in: () => q,
+      not: () => q,
       order: () => q,
       limit: () => q,
       maybeSingle: () => Promise.resolve({ data: answers[`${table}.one`] ?? null, error: null }),

@@ -1,9 +1,21 @@
 // deno test supabase/functions/_shared/student/
 import { assertEquals } from "jsr:@std/assert@1";
 
-import { allinCommissionUsd, ambassadorAmount, commissionState, payableFrom, usd } from "./earnings.ts";
+import { allinCommissionUsd, ambassadorAmount, commissionState, noRefundFrom, pastRefunds, payableFrom, usd } from "./earnings.ts";
 
-Deno.test("commission becomes payable once the trip can't be refunded: 30 days out", () => {
+Deno.test("commission is payable as soon as the student has paid 35% of their trip, deposit included", () => {
+  assertEquals(noRefundFrom(39500), 13825);
+  assertEquals([pastRefunds(13824, 39500), pastRefunds(13825, 39500), pastRefunds(5000, 0)], [false, true, false]);
+  const earned = { status: "earned" };
+  const early = new Date("2026-11-10T12:00:00Z");
+  assertEquals(commissionState(earned, "2027-06-20", early, { paid_pence: 5000, price_pence: 39500 }), "pending");
+  assertEquals(commissionState(earned, "2027-06-20", early, { paid_pence: 13825, price_pence: 39500 }), "ready");
+  // Whatever's been paid, 30 days out it's payable; and paid or refunded stays that way.
+  assertEquals(commissionState(earned, "2027-06-20", new Date("2027-05-21T12:00:00Z"), { paid_pence: 5000, price_pence: 39500 }), "ready");
+  assertEquals(commissionState({ status: "voided" }, "2027-06-20", early, { paid_pence: 39500, price_pence: 39500 }), "refunded");
+});
+
+Deno.test("commission becomes payable at the latest 30 days out", () => {
   assertEquals(payableFrom("2027-06-20").toISOString().slice(0, 10), "2027-05-21");
   const earned = { status: "earned" };
   assertEquals(commissionState(earned, "2027-06-20", new Date("2027-05-20T12:00:00Z")), "pending");
