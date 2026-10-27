@@ -77,30 +77,39 @@
   .week span { display: block; margin-top: 1.5mm; font-size: 8.5pt; font-weight: 700; line-height: 1.2; }
   .week .vid { background: var(--ink); color: var(--bone); border-color: var(--ink); }
   .week .car { background: var(--lime); border-color: var(--lime); }
+  /* The cover's photo grid: one tall shot and four smaller ones, each with a label. */
+  .bento { display: grid; grid-template-columns: 1.15fr 1fr 1fr; grid-template-rows: 50mm 46mm 46mm; gap: 2.6mm; }
+  .tile { position: relative; border-radius: 3.5mm; background-size: cover; background-position: center; overflow: hidden; }
+  .tile.a { grid-column: 1; grid-row: 1 / 4; } .tile.b { grid-column: 2 / 4; grid-row: 1; }
+  .tile.c { grid-column: 2; grid-row: 2; } .tile.d { grid-column: 3; grid-row: 2; } .tile.e { grid-column: 2 / 4; grid-row: 3; }
+  .tile span { position: absolute; left: 2.5mm; bottom: 2.5mm; background: var(--bone); color: var(--ink); font-weight: 900; font-size: 7pt; letter-spacing: .1em; text-transform: uppercase; padding: 1.1mm 2.4mm; border-radius: 99mm; }
+  .tile.a span { background: var(--lime); }
 </style>
 </head>
 <body>
 
-<!-- 1. COVER -->
-<section class="page" style="padding:0">
-  <div class="photo" style="position:absolute;inset:0;border-radius:0;background-image:url(../../public/stories/cambodia-2.jpg);background-position:center 30%"></div>
-  <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.75) 0%,rgba(10,10,10,.15) 32%,rgba(10,10,10,.92) 72%,#0a0a0a 100%)"></div>
-  <div style="position:relative;padding:16mm 15mm 14mm;display:flex;flex-direction:column;height:100%">
-    <div class="top"><img src="../../public/stories/logo-white.png" alt="Mad Monkey"><span>Ambassador programme 26/27</span></div>
-    <div class="seal"><div>Founding<b>AMBASSADOR</b>first intake</div></div>
-    <div style="margin-top:auto" class="stack">
-      <div class="eyebrow">The invite</div>
-      <h1>You've been<br><span class="hl">picked.</span></h1>
-      <p class="lead" style="max-width:135mm">We're choosing a handful of students to be the face of Mad Monkey at their uni. Not a rep. A founding ambassador: one per uni, first in, and what you build is what the programme becomes for everyone after you.</p>
-      <div class="stats">
-        <div class="stat"><b>24+</b><span>locations</span></div>
-        <div class="stat"><b>9.5/10</b><span>on Hostelworld</span></div>
-        <div class="stat"><b>120k</b><span>travellers a year</span></div>
-        <div class="stat"><b>1</b><span>ambassador per uni</span></div>
-      </div>
-      <div class="track" style="color:var(--bone)"><span>1 The plan</span><span>2 Your part</span><span>3 How</span><span>4 What you get</span><span>5 Your kit</span></div>
-      <div class="banner">Sleep is optional. Stories are guaranteed.</div>
+<!-- 1. COVER: five things you'll do, not one night out. Stills from Mad Monkey's brand films (assets/cover). -->
+<section class="page rays" style="padding-top:14mm">
+  <div class="top"><img src="../../public/stories/logo-white.png" alt="Mad Monkey"><span>Ambassador programme 26/27</span></div>
+  <div class="bento" style="margin-top:7mm">
+    <div class="tile a" style="background-image:url(assets/cover/sunset-backflip.jpg);background-position:center 42%"><span>Sunset backflips</span></div>
+    <div class="tile b" style="background-image:url(assets/cover/crew.jpg);background-position:center 45%"><span>The whole crew</span></div>
+    <div class="tile c" style="background-image:url(assets/cover/under-the-sea.jpg);background-position:center 40%"><span>Under the sea</span></div>
+    <div class="tile d" style="background-image:url(assets/cover/waterfall.jpg);background-position:center 60%"><span>Waterfall days</span></div>
+    <div class="tile e" style="background-image:url(assets/cover/pool-party.jpg);background-position:center 55%"><span>Pool parties</span></div>
+  </div>
+  <div class="seal" style="top:24mm;right:10mm"><div>Founding<b>AMBASSADOR</b>first intake</div></div>
+  <div style="margin-top:8mm" class="stack">
+    <div class="eyebrow">The invite</div>
+    <h1 style="font-size:48pt">You've been <span class="hl">picked.</span></h1>
+    <p class="lead" style="max-width:170mm">We're choosing a handful of students to be the face of Mad Monkey at their uni. Not a rep. A founding ambassador: one per uni, first in, and what you build is what the programme becomes for everyone after you.</p>
+    <div class="stats">
+      <div class="stat"><b>24+</b><span>locations</span></div>
+      <div class="stat"><b>9.5/10</b><span>on Hostelworld</span></div>
+      <div class="stat"><b>120k</b><span>travellers a year</span></div>
+      <div class="stat"><b>1</b><span>ambassador per uni</span></div>
     </div>
+    <div class="banner">Sleep is optional. Stories are guaranteed.</div>
   </div>
 </section>
 
