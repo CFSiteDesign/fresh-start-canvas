@@ -7,7 +7,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Montserrat:wght@500;600;700;800;900&display=swap">
 <style>
-  /* Mad Monkey core brand tokens. A4, one section per page; print to PDF from Chrome (see scripts/build-welcome-pack.sh). */
+  /* Mad Monkey core brand tokens. A4, one section per page. build-welcome-pack.sh prints this and slots in the launch week pages.
+     It reads as a story in five chapters: the plan, your part, how, what you get, your kit. The track in each header shows where you are. */
   :root { --ink:#0a0a0a; --bone:#f5efe2; --lime:#ccff01; --orange:#ff6600; --yellow:#ffc000; --pink:#ff01aa; --cyan:#00fef3; }
   @page { size: 210mm 297mm; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -19,10 +20,18 @@
   .rays { background-image: repeating-conic-gradient(from 0deg at 50% 118%, #0a0a0a 0deg 7deg, #151515 7deg 14deg); }
   .top { display: flex; justify-content: space-between; align-items: center; font-size: 8pt; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
   .top img { height: 8mm; }
+  /* The chapter track: five steps, the one you're on filled in. */
+  .track { display: flex; gap: 1.4mm; letter-spacing: .08em; }
+  .track span { font-size: 6.4pt; font-weight: 800; padding: 1.1mm 2.3mm; border-radius: 99mm; border: .3mm solid currentColor; opacity: .45; }
+  .track span.on { opacity: 1; background: var(--lime); color: var(--ink); border-color: var(--lime); }
+  .lime .track span.on, .orange .track span.on { background: var(--ink); color: var(--lime); border-color: var(--ink); }
+  .bone .track span.on { background: var(--ink); color: var(--bone); border-color: var(--ink); }
   .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 7.5pt; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .7; padding-top: 6mm; }
   .eyebrow { font-weight: 800; font-size: 8.5pt; letter-spacing: .2em; text-transform: uppercase; color: var(--orange); }
   .bone .eyebrow { color: #d94f00; }
   .orange .eyebrow, .lime .eyebrow { color: var(--ink); }
+  .chapter { font-family: "Bungee", sans-serif; font-size: 9pt; letter-spacing: .04em; color: var(--lime); }
+  .bone .chapter { color: #d94f00; } .lime .chapter, .orange .chapter { color: var(--ink); }
   h1, h2 { font-family: "Montserrat", sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: -.025em; line-height: .9; }
   h1 { font-size: 52pt; } h2 { font-size: 31pt; }
   .hl { color: var(--lime); } .bone .hl { color: #d94f00; } .or { color: var(--orange); }
@@ -48,15 +57,26 @@
   th { text-align: left; background: var(--ink); color: var(--bone); font-size: 8pt; letter-spacing: .12em; text-transform: uppercase; padding: 2.4mm 3mm; }
   td { padding: 2.4mm 3mm; border-bottom: .3mm solid #e3dac5; font-weight: 600; }
   td.e { font-family: "Bungee", sans-serif; color: #d94f00; font-size: 12pt; font-weight: 400; white-space: nowrap; }
-  .step { display: grid; grid-template-columns: 17mm 1fr; gap: 4mm; align-items: start; padding: 3.6mm 0; border-bottom: .3mm solid #2a2a2a; }
+  .step { display: grid; grid-template-columns: 19mm 1fr; gap: 4mm; align-items: start; padding: 3.4mm 0; border-bottom: .3mm solid #2a2a2a; }
   .bone .step { border-color: #e3dac5; }
   .step .when { font-family: "Bungee", sans-serif; font-size: 11pt; color: var(--orange); line-height: 1.1; }
+  .bone .step .when { color: #d94f00; }
   .step h3 { font-size: 10.5pt; font-weight: 900; text-transform: uppercase; }
-  .quote { font-size: 10.5pt; font-weight: 700; line-height: 1.35; }
   .small { font-size: 8.5pt; opacity: .8; font-weight: 600; }
   .stack > * + * { margin-top: 5mm; }
   .page > div, .page > section, .page > .stack { flex-shrink: 0; }
-  .big .card p { font-size: 10.5pt; } .big .card h3 { font-size: 12pt; } .big .card .num { font-size: 22pt; } .photo { flex-shrink: 0; }
+  .big .card p { font-size: 10.5pt; } .big .card h3 { font-size: 12pt; } .photo { flex-shrink: 0; }
+  /* The year at a glance on the plan page. */
+  .year { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .year div { border-top: 1.2mm solid var(--lime); padding-top: 3mm; }
+  .year b { display: block; font-family: "Bungee", sans-serif; font-size: 10pt; color: var(--lime); font-weight: 400; margin-bottom: 1.5mm; }
+  .year p { font-size: 9.5pt; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2mm; }
+  .week div { border-radius: 3mm; padding: 3mm 2mm; text-align: center; background: #fff; border: .3mm solid #e3dac5; }
+  .week b { display: block; font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase; font-weight: 900; }
+  .week span { display: block; margin-top: 1.5mm; font-size: 8.5pt; font-weight: 700; line-height: 1.2; }
+  .week .vid { background: var(--ink); color: var(--bone); border-color: var(--ink); }
+  .week .car { background: var(--lime); border-color: var(--lime); }
 </style>
 </head>
 <body>
@@ -78,38 +98,44 @@
         <div class="stat"><b>120k</b><span>travellers a year</span></div>
         <div class="stat"><b>1</b><span>ambassador per uni</span></div>
       </div>
+      <div class="track" style="color:var(--bone)"><span>1 The plan</span><span>2 Your part</span><span>3 How</span><span>4 What you get</span><span>5 Your kit</span></div>
       <div class="banner">Sleep is optional. Stories are guaranteed.</div>
     </div>
   </div>
 </section>
 
-<!-- 2. THE JOB -->
-<section class="page rays">
-  <div class="top"><span>Mad Monkey</span><span>01 · The job</span></div>
-  <div class="stack" style="margin-top:12mm">
-    <div class="eyebrow">Your job, in one line</div>
-    <h2>Be the person at your uni <span class="hl">who gets everyone to Southeast Asia.</span></h2>
-    <p class="lead">No content quotas. No scripts. No standing in the rain with a clipboard. Realistically it's a few hours a week, and most of it is stuff you'd do anyway: posting, chatting, getting your mates to say yes.</p>
+<!-- CHAPTER 1: THE PLAN. The uni trip. -->
+<section class="page">
+  <div class="top"><span>Mad Monkey</span><div class="track"><span class="on">1 The plan</span><span>2 Your part</span><span>3 How</span><span>4 What you get</span><span>5 Your kit</span></div></div>
+  <div class="photo" style="height:66mm;margin-top:8mm;background-image:url(../../public/stories/cambodia-kohrong.jpg);background-position:center 55%"></div>
+  <div class="stack" style="margin-top:7mm">
+    <div class="chapter">Chapter 1 · The plan</div>
+    <h2>Every uni has a ski trip.<br><span class="hl">Yours is getting this.</span></h2>
+    <p class="lead">At the end of the year your uni gets its own trip through Southeast Asia, and <b class="hl">you pick where it goes.</b> Not a public departure with a few mates on it: your uni's trip, with your uni's name on it, and strictly limited spots. Everything in this pack is about filling it.</p>
   </div>
-  <div class="grid2" style="margin-top:10mm">
-    <div class="card"><div class="num">01</div><h3>Run the giveaway</h3><p>Every month we give away 7 free nights at any Mad Monkey. Every term, a whole trip. You announce it and hype it. We run the draw.</p></div>
-    <div class="card"><div class="num">02</div><h3>Sell your uni's trip</h3><p>Your uni gets its own Mad Monkey trip to Southeast Asia, and you pick where it goes. You rally the spots.</p></div>
-    <div class="card"><div class="num">03</div><h3>Bring your people in</h3><p>Your team, society, course, flat. One person going turns into ten faster than you'd think. That's how this works.</p></div>
-    <div class="card"><div class="num">04</div><h3>Send the keen ones to Ewan</h3><p>You don't need to know every route and date. Anyone serious goes to Ewan and he closes it. Your tools answer the rest.</p></div>
+  <div class="grid3" style="margin-top:6mm">
+    <div class="card"><div class="num">£50</div><h3>Locks a spot</h3><p>A small deposit holds it. The rest is paid weekly or monthly.</p></div>
+    <div class="card"><div class="num">£15</div><h3>Off for mates</h3><p>A mate who books on a friend's link gets £15 off. Bring the group.</p></div>
+    <div class="card"><div class="num">0</div><h3>Stuck with a spot</h3><p>Can't make it? Hand your spot to a mate for free, right up to the day before.</p></div>
   </div>
-  <div class="photo" style="height:62mm;margin-top:10mm;background-image:url(../../public/stories/vietnam-hero.jpg);background-position:center 45%"></div>
-  <div class="foot"><span>all in.</span><span>02 / 09</span></div>
+  <div class="year" style="margin-top:7mm">
+    <div><b>Now</b><p>The giveaway goes live and your whole uni hears about Mad Monkey.</p></div>
+    <div><b>All year</b><p>You turn that buzz into spots on the trip, one mate at a time.</p></div>
+    <div><b>Summer</b><p>You all go. And if you've sold 10 spots, you go free.</p></div>
+  </div>
+  <div class="banner" style="margin-top:8mm">Sell 10 spots and you go free.</div>
+  <div class="foot"><span>all in.</span><span>02 / 13</span></div>
 </section>
 
-<!-- 2b. THE MAP -->
+<!-- CHAPTER 1: THE PLAN. Where it could go. -->
 <section class="page">
-  <div class="top"><span>Mad Monkey</span><span>02 · The estate</span></div>
-  <div class="stack" style="margin-top:12mm">
-    <div class="eyebrow">Where you're sending them</div>
-    <h2>This is what you're <span class="hl">selling.</span></h2>
-    <p class="lead">Every pin is a Mad Monkey. Twenty-four of them, seven countries, one brand, and every single one is a bed you can put someone in, whether that's one night in Bangkok or a full ALL IN route across three borders.</p>
+  <div class="top"><span>Mad Monkey</span><div class="track"><span class="on">1 The plan</span><span>2 Your part</span><span>3 How</span><span>4 What you get</span><span>5 Your kit</span></div></div>
+  <div class="stack" style="margin-top:11mm">
+    <div class="chapter">Chapter 1 · The plan</div>
+    <h2>And this is the <span class="hl">playground.</span></h2>
+    <p class="lead">The trip runs through Mad Monkey's own hostels. Every pin is one: twenty-four of them, seven countries, one brand. Anyone who can't make your uni's trip can still go, and a stay, tour or ALL IN trip booked with your code counts for you too.</p>
   </div>
-  <img src="assets/mad-monkey-map.png" alt="Mad Monkey around the world" style="width:100%;margin-top:9mm;border-radius:4mm;display:block">
+  <img src="assets/mad-monkey-map.png" alt="Mad Monkey around the world" style="width:100%;margin-top:8mm;border-radius:4mm;display:block">
   <div class="stats" style="margin-top:8mm;justify-content:space-between">
     <div class="stat"><b>7</b><span>countries</span></div>
     <div class="stat"><b>24+</b><span>locations</span></div>
@@ -118,70 +144,38 @@
   </div>
   <p class="lead" style="margin-top:8mm">Worth knowing the map. When someone asks you at pre-drinks, being able to say <b class="hl">“Koh Rong? We've got one right on the beach”</b> does more than any poster will. Your Concierge knows the rest.</p>
   <div class="banner" style="margin-top:7mm">Every pin on that map is a booking with your name on it.</div>
-  <div class="foot"><span>all in.</span><span>03 / 09</span></div>
+  <div class="foot"><span>all in.</span><span>03 / 13</span></div>
 </section>
 
-<!-- 3. WHAT YOU GET -->
-<section class="page lime">
-  <div class="top"><span>Mad Monkey</span><span>03 · The rewards</span></div>
-  <div class="stack" style="margin-top:12mm">
-    <div class="eyebrow">What's in it for you</div>
-    <h2>Everything you earn,<br>and then some.</h2>
-  </div>
-  <div class="grid2" style="margin-top:9mm">
-    <div class="card" style="background:var(--ink);color:var(--bone)"><div class="num" style="color:var(--lime)">$</div><h3>Paid on everything</h3><p>Every stay, tour and trip booked through your code earns you commission, and it pays more the more you sell. Your share is in your agreement, and it&apos;s paid by bank transfer once a booking can&apos;t be refunded.</p></div>
-    <div class="card" style="background:var(--ink);color:var(--bone)"><div class="num" style="color:var(--lime)">✈</div><h3>Your uni trip, free</h3><p>Sell 10 spots on your uni's trip and you go completely free. Not discounted. Free.</p></div>
-    <div class="card" style="background:var(--ink);color:var(--bone)"><div class="num" style="color:var(--lime)">★</div><h3>Six months of free travel</h3><p>The top ambassador of the year travels with us for six months, whenever they want, including after graduating.</p></div>
-    <div class="card" style="background:var(--ink);color:var(--bone)"><div class="num" style="color:var(--lime)">♪</div><h3>A party, in your name</h3><p>Every uni goes head to head. The winning uni gets a budget from us to throw a proper party on campus.</p></div>
-  </div>
-  <div class="photo" style="height:70mm;margin-top:9mm;background-image:url(../../public/stories/laos-vangvieng.jpg);background-position:center 50%"></div>
-  <p class="lead" style="margin-top:7mm;font-weight:800">Everything here is earned, not given. And nobody who does this properly goes unrewarded.</p>
-  <div class="foot"><span>all in.</span><span>04 / 09</span></div>
-</section>
-
-<!-- 4. UNI TRIP -->
-<section class="page">
-  <div class="top"><span>Mad Monkey</span><span>04 · The big one</span></div>
-  <div class="photo" style="height:70mm;margin-top:9mm;background-image:url(../../public/stories/cambodia-kohrong.jpg);background-position:center 55%"></div>
-  <div class="stack" style="margin-top:8mm">
-    <div class="eyebrow">Mad Monkey × your uni</div>
-    <h2>Every uni has a ski trip.<br><span class="hl">Yours is getting this.</span></h2>
-    <p class="lead">At the end of the year your uni gets its own trip through Southeast Asia, and <b class="hl">you pick where it goes.</b> Not a public departure with a few mates on it: your uni's trip, with your uni's name on it, and strictly limited spots.</p>
-  </div>
-  <div class="grid3" style="margin-top:7mm">
-    <div class="card"><div class="num">£50</div><h3>Locks a spot</h3><p>A small deposit holds it. The rest is paid weekly or monthly.</p></div>
-    <div class="card"><div class="num">£15</div><h3>Off for mates</h3><p>A mate who books on a friend's link gets £15 off. Bring the group.</p></div>
-    <div class="card"><div class="num">0</div><h3>Stuck with a spot</h3><p>Can't make it? Hand your spot to a mate for free, right up to the day before.</p></div>
-  </div>
-  <div class="banner" style="margin-top:7mm">Sell 10 spots and you go free.</div>
-  <div class="foot"><span>all in.</span><span>05 / 09</span></div>
-</section>
-
-<!-- 5. COMEBACKS -->
-<section class="page bone">
-  <div class="top"><span>Mad Monkey</span><span>05 · Straight answers</span></div>
-  <div class="stack" style="margin-top:12mm">
-    <div class="eyebrow">Know what to say</div>
-    <h2>When someone says&hellip;</h2>
-  </div>
-  <div class="stack big" style="margin-top:8mm">
-    <div class="card"><div class="num">“</div><h3>I'd be going on my own</h3><p>That's most people on these trips. You join a crew of about twenty and nobody stays solo past day one. This is the single best thing to lead with.</p></div>
-    <div class="card"><div class="num">“</div><h3>It's too expensive</h3><p>It's less than it looks: beds, transfers, boats, activities and most food are in. Flights and insurance aren't. A small deposit holds a spot and the rest is paid off in instalments.</p></div>
-    <div class="card"><div class="num">“</div><h3>I'll ask my mates and get back to you</h3><p>Perfect, bring them. Mates who book on your link get £15 off, so the group saves money. Get their name down now so their spot's held while they decide.</p></div>
-    <div class="card"><div class="num">“</div><h3>What if I can't go?</h3><p>The £50 deposit isn't refundable. After that, payments are fully refundable up to 60 days before departure, 50% up to 30 days, then not refundable. Or hand your spot to a mate for free.</p></div>
-  </div>
-  <div class="photo" style="height:40mm;margin-top:6mm;background-image:url(../../public/stories/indonesia-gili.jpg);background-position:center 55%"></div>
-  <p class="small" style="margin-top:5mm">Never promise a spot until the deposit has cleared, and never freestyle a price or date. Paste the question into your Concierge and it gives you the real answer.</p>
-  <div class="foot"><span>all in.</span><span>06 / 09</span></div>
-</section>
-
-<!-- 6. GIVEAWAY -->
+<!-- CHAPTER 2: YOUR PART. The job. -->
 <section class="page rays">
-  <div class="top"><span>Mad Monkey</span><span>06 · The giveaway</span></div>
-  <div class="stack" style="margin-top:10mm">
-    <div class="eyebrow">Starts 1 November · first draw 30 November</div>
-    <h2>One entry is the floor.<br><span class="hl">Not the ceiling.</span></h2>
-    <p class="lead">Signing up gets someone into the draw once. Everything after that multiplies their odds, so they share it because it genuinely helps them win, not because you asked nicely.</p>
+  <div class="top"><span>Mad Monkey</span><div class="track"><span>1 The plan</span><span class="on">2 Your part</span><span>3 How</span><span>4 What you get</span><span>5 Your kit</span></div></div>
+  <div class="stack" style="margin-top:12mm">
+    <div class="chapter">Chapter 2 · Your part</div>
+    <h2>Be the person at your uni <span class="hl">who gets everyone to Southeast Asia.</span></h2>
+    <p class="lead">No content quotas. No scripts. No standing in the rain with a clipboard. Realistically it's a few hours a week, and most of it is stuff you'd do anyway: posting, chatting, getting your mates to say yes.</p>
+  </div>
+  <div class="grid2" style="margin-top:10mm">
+    <div class="card"><div class="num">01</div><h3>Fill your uni's trip</h3><p>That's the goal. Every spot you sell earns you commission and climbs you up the bonus ladder.</p></div>
+    <div class="card"><div class="num">02</div><h3>Run the giveaway</h3><p>It's how your whole uni hears about Mad Monkey. You announce it and hype it. We run the draw. More on it over the page.</p></div>
+    <div class="card"><div class="num">03</div><h3>Bring your people in</h3><p>Your team, society, course, flat. One person going turns into ten faster than you'd think. That's how this works.</p></div>
+    <div class="card"><div class="num">04</div><h3>Send the keen ones to Ewan</h3><p>You don't need to know every route and date. Anyone serious goes to Ewan and he closes it. Your tools answer the rest.</p></div>
+  </div>
+  <div class="photo" style="height:60mm;margin-top:10mm;background-image:url(../../public/stories/vietnam-hero.jpg);background-position:center 45%"></div>
+  <div class="foot"><span>all in.</span><span>04 / 13</span></div>
+</section>
+
+<!-- CHAPTER 2: YOUR PART. The giveaway. -->
+<section class="page rays">
+  <div class="top"><span>Mad Monkey</span><div class="track"><span>1 The plan</span><span class="on">2 Your part</span><span>3 How</span><span>4 What you get</span><span>5 Your kit</span></div></div>
+  <div class="stack" style="margin-top:11mm">
+    <div class="chapter">Chapter 2 · Your part · Starts 1 November</div>
+    <h2>The giveaway gets<br><span class="hl">your uni talking.</span></h2>
+    <p class="lead">It's free to enter, so everyone does, and every sign-up is someone at your uni who wants to see Southeast Asia: exactly who you tell about the trip. One entry is the floor, not the ceiling. Everything after that multiplies their odds, so they share it because it helps them win, not because you asked nicely.</p>
+  </div>
+  <div class="grid2" style="margin-top:7mm">
+    <div class="card"><h3>Every month</h3><p>7 free nights at any Mad Monkey hostel. One winner per uni. November: the winner takes a mate, so it's 7 nights for two.</p></div>
+    <div class="card"><h3>Every term</h3><p>A free Mad Monkey trip of the winner's choice.</p></div>
   </div>
   <div style="margin-top:7mm;border-radius:3mm;overflow:hidden;color:var(--ink);background:var(--bone)">
     <table>
@@ -192,45 +186,105 @@
       <tr><td>A mate signs up on their link (+10 in launch week, 1 to 7 Nov)</td><td class="e">+5 each</td></tr>
     </table>
   </div>
-  <div class="grid2" style="margin-top:7mm">
-    <div class="card"><h3>Every month</h3><p>7 free nights at any Mad Monkey hostel. One winner per uni. November: the winner takes a mate, so it's 7 nights for two.</p></div>
-    <div class="card"><h3>Every term</h3><p>A free Mad Monkey trip of the winner's choice.</p></div>
+  <div class="photo" style="height:46mm;margin-top:7mm;background-image:url(../../public/stories/volleyball.jpg);background-position:center 50%"></div>
+  <div class="banner lime" style="margin-top:7mm">First draw: 30 November. Here's how you launch it.</div>
+  <div class="foot"><span>all in.</span><span>05 / 13</span></div>
+</section>
+
+<!-- Launch week pages 1 and 2 go here (pages 6 and 7). -->
+
+<!-- CHAPTER 3: HOW. Then, every week. -->
+<section class="page bone">
+  <div class="top"><span>Mad Monkey</span><div class="track"><span>1 The plan</span><span>2 Your part</span><span class="on">3 How</span><span>4 What you get</span><span>5 Your kit</span></div></div>
+  <div class="stack" style="margin-top:11mm">
+    <div class="chapter">Chapter 3 · How</div>
+    <h2>Then, <span class="hl">every week.</span></h2>
+    <p class="lead">After launch week it settles into a rhythm. Seven posts a week, and a plan that changes every Monday in your Content ideas tab. Can't do seven? Do four: posting steadily beats posting perfectly.</p>
   </div>
-  <div class="eyebrow" style="margin-top:8mm">Your first month, week by week</div>
+  <div class="week" style="margin-top:7mm">
+    <div><b>Mon</b><span>Stories</span></div>
+    <div class="vid"><b>Tue</b><span>TikTok or Reel</span></div>
+    <div><b>Wed</b><span>Stories</span></div>
+    <div class="car"><b>Thu</b><span>Carousel or post</span></div>
+    <div><b>Fri</b><span>Stories</span></div>
+    <div class="vid"><b>Sat</b><span>TikTok or Reel</span></div>
+    <div><b>Sun</b><span>Stories</span></div>
+  </div>
+  <div class="eyebrow" style="margin-top:9mm">The rest of November</div>
   <div>
-    <div class="step"><div class="when">1–7 Nov</div><div><h3>Launch week: mates are worth double</h3><p>Posters up with your QR codes, launch story set, drop the link in every group chat you're in. Every mate on a link is +10, not +5.</p></div></div>
     <div class="step"><div class="when">8–14 Nov</div><div><h3>Show the leaderboards</h3><p>Post who's ahead, and how your uni ranks against the others in your portal. Nothing makes someone share faster than being two entries off first.</p></div></div>
     <div class="step"><div class="when">15–22 Nov</div><div><h3>Weekly story share</h3><p>Post the weekly graphic. Everyone who shares and tags us gets +3.</p></div></div>
     <div class="step"><div class="when">23–30 Nov</div><div><h3>Countdown, then the reveal</h3><p>Count down in your stories. We run the draw on the 30th, you get to tell your uni who won.</p></div></div>
+    <div class="step"><div class="when">All year</div><div><h3>Turn sign-ups into spots</h3><p>Talk about the trip as much as the giveaway. Every sign-up is someone who already wants to go.</p></div></div>
   </div>
-  <div class="foot"><span>all in.</span><span>07 / 09</span></div>
+  <div class="photo" style="height:34mm;margin-top:7mm;background-image:url(../../public/stories/indonesia-gili.jpg);background-position:center 55%"></div>
+  <div class="foot"><span>all in.</span><span>08 / 13</span></div>
 </section>
 
-<!-- 7. TOOLKIT -->
-<section class="page orange">
-  <div class="top"><span>Mad Monkey</span><span>07 · Your toolkit</span></div>
+<!-- CHAPTER 3: HOW. What to say. -->
+<section class="page bone">
+  <div class="top"><span>Mad Monkey</span><div class="track"><span>1 The plan</span><span>2 Your part</span><span class="on">3 How</span><span>4 What you get</span><span>5 Your kit</span></div></div>
   <div class="stack" style="margin-top:12mm">
-    <div class="eyebrow">Sign in, press Tour</div>
-    <h2>You will never have to guess.</h2>
+    <div class="chapter">Chapter 3 · How</div>
+    <h2>When someone says&hellip;</h2>
+  </div>
+  <div class="stack big" style="margin-top:8mm">
+    <div class="card"><div class="num">“</div><h3>I'd be going on my own</h3><p>That's most people on these trips. You join a crew of about twenty and nobody stays solo past day one. This is the single best thing to lead with.</p></div>
+    <div class="card"><div class="num">“</div><h3>It's too expensive</h3><p>It's less than it looks: beds, transfers, boats, activities and most food are in. Flights and insurance aren't. A small deposit holds a spot and the rest is paid off in instalments.</p></div>
+    <div class="card"><div class="num">“</div><h3>I'll ask my mates and get back to you</h3><p>Perfect, bring them. Mates who book on your link get £15 off, so the group saves money. Get their name down now so their spot's held while they decide.</p></div>
+    <div class="card"><div class="num">“</div><h3>What if I can't go?</h3><p>The £50 deposit isn't refundable. The rest is fully refundable until they've paid 35% of the trip (the deposit counts), and never within 30 days of departure. After 35%, nothing is. Or hand your spot to a mate for free.</p></div>
+  </div>
+  <p class="small" style="margin-top:6mm">Never promise a spot until the deposit has cleared, and never freestyle a price or date. Paste the question into your Concierge, or open Quick replies on the Sell tab, and you get the real answer.</p>
+  <div class="foot"><span>all in.</span><span>09 / 13</span></div>
+</section>
+
+<!-- CHAPTER 4: WHAT YOU GET. -->
+<section class="page lime">
+  <div class="top"><span>Mad Monkey</span><div class="track"><span>1 The plan</span><span>2 Your part</span><span>3 How</span><span class="on">4 What you get</span><span>5 Your kit</span></div></div>
+  <div class="stack" style="margin-top:12mm">
+    <div class="chapter">Chapter 4 · What you get</div>
+    <h2>Everything you earn,<br>and then some.</h2>
+  </div>
+  <div class="grid2" style="margin-top:9mm">
+    <div class="card" style="background:var(--ink);color:var(--bone)"><div class="num" style="color:var(--lime)">$</div><h3>Paid on everything</h3><p>Every stay, tour and trip booked through your code earns you commission, and it pays more the more you sell. Your share is in your agreement, and it&apos;s paid by bank transfer as soon as the student has paid 35% of their trip.</p></div>
+    <div class="card" style="background:var(--ink);color:var(--bone)"><div class="num" style="color:var(--lime)">✈</div><h3>Your uni trip, free</h3><p>Sell 10 spots on your uni's trip and you go completely free. Not discounted. Free.</p></div>
+    <div class="card" style="background:var(--ink);color:var(--bone)"><div class="num" style="color:var(--lime)">+</div><h3>Bonuses on top</h3><p>$250 at 20 spots, $500 at 30 and $1,000 at 40, plus an extra $500 for the first ambassador to reach 20. The full ladder is over the page.</p></div>
+    <div class="card" style="background:var(--ink);color:var(--bone)"><div class="num" style="color:var(--lime)">♪</div><h3>A party, in your name</h3><p>Every uni goes head to head. The winning uni gets a budget from us to throw a proper party on campus.</p></div>
+  </div>
+  <div class="photo" style="height:70mm;margin-top:9mm;background-image:url(../../public/stories/laos-vangvieng.jpg);background-position:center 50%"></div>
+  <p class="lead" style="margin-top:7mm;font-weight:800">Everything here is earned, not given. And nobody who does this properly goes unrewarded.</p>
+  <div class="foot"><span>all in.</span><span>10 / 13</span></div>
+</section>
+
+<!-- Launch week page 3, the bonus ladder, goes here (page 11). -->
+
+<!-- CHAPTER 5: YOUR KIT. The portal. -->
+<section class="page orange">
+  <div class="top"><span>Mad Monkey</span><div class="track"><span>1 The plan</span><span>2 Your part</span><span>3 How</span><span>4 What you get</span><span class="on">5 Your kit</span></div></div>
+  <div class="stack" style="margin-top:11mm">
+    <div class="chapter">Chapter 5 · Your kit</div>
+    <h2>You will never<br>have to guess.</h2>
     <p class="lead">Everything lives in your ambassador portal. Open it, press <b>Tour</b> in the top bar, and it walks you round every tab in a few minutes.</p>
   </div>
-  <div class="grid2" style="margin-top:8mm">
-    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Concierge</h3><p>Paste any question a student sent you. You get a reply to send, with real prices and dates. It never makes anything up.</p></div>
-    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Sell + Deal coach</h3><p>Short lessons on how to sell, plus a coach that reads the room: push, hold their hand, or close, and exactly what to send.</p></div>
-    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Marketing</h3><p>The guide, and ready-made posts, stories and messages with your own links already in.</p></div>
-    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Content ideas</h3><p>TikTok and Instagram ideas with hooks, a Story studio that makes the graphics for you, and a plan for every week.</p></div>
-    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">My trip + Giveaway</h3><p>Your uni's trip, spots left, your giveaway link, poster QR codes and who's signed up through you.</p></div>
+  <div class="grid2" style="margin-top:7mm;gap:4mm">
+    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Concierge</h3><p>Paste any question a student sent you, or a screenshot. You get a reply to send, with real prices and dates. It never makes anything up.</p></div>
+    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Sell</h3><p>Short lessons, a Deal coach that reads the room, and Quick replies: the questions everyone asks, answered with your trip's live numbers.</p></div>
+    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Giveaway</h3><p>Your link, a QR code for every poster spot, who's signed up, and over 40 ready-made stories with your link and the draw dates already in.</p></div>
+    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Marketing</h3><p>A Video library cut from Mad Monkey's own films, plus posts, stories and messages with your links already in.</p></div>
+    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Content ideas</h3><p>What's trending this week, TikTok and Instagram ideas, a Story studio that makes the graphics, and your weekly plan.</p></div>
+    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">My trip + Earnings</h3><p>Your uni's trip and spots left, what you've earned, what's on its way, and where you are on the bonus ladder.</p></div>
+    <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">League</h3><p>Every ambassador's score and the race to 20 spots, with a pot of gold at the finish.</p></div>
     <div class="card" style="background:var(--ink);color:var(--bone)"><h3 style="color:var(--lime)">Booking link + My leads</h3><p>Make a checkout link for any trip, and track everyone you've handed to Ewan.</p></div>
   </div>
-  <div class="banner lime" style="margin-top:8mm;font-size:13pt">Three rules: Concierge first. Never freestyle a price or a date. It's yours, so don't hand it to students.</div>
-  <div class="foot"><span>all in.</span><span>08 / 09</span></div>
+  <div class="banner lime" style="margin-top:7mm;font-size:13pt">Three rules: Concierge first. Never freestyle a price or a date. It's yours, so don't hand it to students.</div>
+  <div class="foot"><span>all in.</span><span>12 / 13</span></div>
 </section>
 
-<!-- 8. CHEAT SHEET -->
+<!-- CHAPTER 5: YOUR KIT. Keep this page. -->
 <section class="page bone">
-  <div class="top"><span>Mad Monkey</span><span>08 · Keep this page</span></div>
+  <div class="top"><span>Mad Monkey</span><div class="track"><span>1 The plan</span><span>2 Your part</span><span>3 How</span><span>4 What you get</span><span class="on">5 Your kit</span></div></div>
   <div class="stack" style="margin-top:10mm">
-    <div class="eyebrow">Cheat sheet</div>
+    <div class="chapter">Chapter 5 · Keep this page</div>
     <h2>The only things you actually need to know.</h2>
   </div>
   <div style="margin-top:7mm;border-radius:3mm;overflow:hidden;border:.3mm solid #e3dac5;background:#fff">
@@ -238,10 +292,10 @@
       <tr><th>Trip</th><th>Route</th><th>Days</th></tr>
       <tr><td>Vietnam Adventure</td><td>Hanoi → Ha Giang Loop</td><td>7</td></tr>
       <tr><td>Indonesia Short</td><td>Gili T → Kuta Lombok</td><td>7</td></tr>
-      <tr><td>Cambodia Coast to Coast</td><td>Phnom Penh → Siem Reap → Koh Rong → Koh Sdach</td><td>14</td></tr>
+      <tr><td>Laos Ultimate</td><td>Luang Prabang → Nong Khiaw → Muang Ngoi → Vang Vieng</td><td>10</td></tr>
       <tr><td>Indonesia Island Hopping</td><td>Bali → Gili T → Lombok → Uluwatu</td><td>12</td></tr>
+      <tr><td>Cambodia Coast to Coast</td><td>Phnom Penh → Siem Reap → Koh Rong → Koh Sdach</td><td>14</td></tr>
       <tr><td>Vietnam North to Central</td><td>Hanoi → Lan Ha Bay → Ha Giang → Hoi An</td><td>14</td></tr>
-      <tr><td>Laos</td><td>Luang Prabang → Nong Khiaw → Vang Vieng</td><td>coming soon</td></tr>
     </table>
   </div>
   <p class="small" style="margin-top:3mm">Always say “from”, never a flat price, and ask your Concierge for today's figure. Flights and insurance are never included. Thailand: ask Ewan.</p>
@@ -252,7 +306,7 @@
   <div class="photo" style="height:42mm;margin-top:7mm;background-image:url(../../public/stories/indonesia-boat.jpg);background-position:center 35%"></div>
   <div class="banner lime" style="margin-top:7mm;font-size:20pt;text-align:center">Go and be a legend.</div>
   <p class="small" style="margin-top:4mm"><b>Ewan McIntyre</b> · Global Trip Manager, Mad Monkey · Head of the University Ambassador Programme<br>ewan@madmonkeyhostels.com · WhatsApp +44 7507 789985</p>
-  <div class="foot" style="padding-top:2mm"><span>all in.</span><span>09 / 09</span></div>
+  <div class="foot" style="padding-top:2mm"><span>all in.</span><span>13 / 13</span></div>
 </section>
 </body>
 </html>
