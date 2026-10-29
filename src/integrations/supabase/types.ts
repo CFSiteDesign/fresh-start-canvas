@@ -113,6 +113,38 @@ export type Database = {
           },
         ]
       }
+      ambassador_posts: {
+        Row: {
+          advisor_id: string
+          created_at: string
+          id: string
+          item: string
+          posted_on: string
+        }
+        Insert: {
+          advisor_id?: string
+          created_at?: string
+          id?: string
+          item?: string
+          posted_on: string
+        }
+        Update: {
+          advisor_id?: string
+          created_at?: string
+          id?: string
+          item?: string
+          posted_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ambassador_posts_advisor_id_fkey"
+            columns: ["advisor_id"]
+            isOneToOne: false
+            referencedRelation: "advisors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ambassador_question_messages: {
         Row: {
           created_at: string
