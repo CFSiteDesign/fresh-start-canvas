@@ -2,9 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 
 import { CopyBtn } from "@/components/concierge/Reply";
 import { Btn, Headline, Panel, PanelHeader, Segmented, Tag, cn } from "@/components/desk/kit";
+import { DownloadWeek } from "@/components/portal/DownloadWeek";
+import { HookGenerator } from "@/components/portal/HookGenerator";
 import { LaunchWeek } from "@/components/portal/LaunchWeek";
+import { ReadyToPost } from "@/components/portal/ReadyToPost";
 import { RegionSwitch } from "@/components/portal/RegionSwitch";
-import { StoryStudio } from "@/components/portal/StoryStudio";
+import { StoryStudio, useStudioData } from "@/components/portal/StoryStudio";
+import { StreakBar, usePostLog } from "@/components/portal/Streak";
+import { SwipeIdeas } from "@/components/portal/SwipeIdeas";
 import { TrendsPanel } from "@/components/portal/Trends";
 import { useRegion } from "@/components/portal/useMyUni";
 import {
@@ -22,6 +27,7 @@ import { LAUNCH_DAYS, launchDayLabel, launchState } from "@/lib/launch";
 import { MM_EVENTS } from "@/lib/mm-events";
 import { startTour } from "@/lib/tours";
 import { forRegion } from "@/lib/region";
+import type { StudioData } from "@/lib/story-templates";
 import { daysUntil, drawDate, nextDraws } from "@/lib/student/shared";
 
 // Saved, posted and this week's ticks live in this browser only, like a bookmark. Wrapped: storage can be blocked.
@@ -64,7 +70,7 @@ function savePlan(done: string[]) {
   }
 }
 
-type View = "launch" | "ideas" | "studio" | "plan";
+type View = "launch" | "swipe" | "ideas" | "studio" | "plan";
 type IgKind = "feed" | "stories";
 type Filter = "all" | IdeaFor | "saved";
 const KINDS: IdeaFor[] = ["Giveaway", "Uni trip", "Competition", "Any trip"];
@@ -72,9 +78,12 @@ const MEDIA_LABEL = { video: "Video", carousel: "Carousel", photo: "Photo post" 
 const igLabel = (i: ContentIdea) =>
   i.media === "video" ? "Reel" : i.media === "carousel" ? "Carousel" : "Photo post";
 
-/** Content ideas: TikTok, Instagram posts and reels, Instagram stories, a studio that makes the graphics, and a weekly plan. */
+/** Content ideas: a posting streak, Swipe (one idea at a time), TikTok, Instagram posts and reels, Instagram stories,
+ *  each ready to post with a video and a design, a studio that makes the graphics, and a weekly plan to download. */
 export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
   const { region, setRegion, canSwitch } = useRegion(demo);
+  const { data } = useStudioData(demo);
+  const posts = usePostLog(demo);
   const [marks, setMarks] = useState<Marks>({ saved: [], posted: [] });
   const [done, setDone] = useState<string[]>([]);
   useEffect(() => {
@@ -83,25 +92,34 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
   }, []);
   // Until the giveaway's launch week is over, its plan is the first thing they see.
   const launching = launchState().phase !== "over";
-  const [view, setView] = useState<View>(launching ? "launch" : "ideas");
+  const [view, setView] = useState<View>(launching ? "launch" : "swipe");
   const [platform, setPlatform] = useState<Platform>("instagram");
   const [igKind, setIgKind] = useState<IgKind>("feed");
   const [filter, setFilter] = useState<Filter>("all");
   const [open, setOpen] = useState<string | null>(null);
   const [studioTemplate, setStudioTemplate] = useState("trip-live");
 
+  function setMark(list: keyof Marks, id: string, on: boolean) {
+    setMarks((m) => {
+      const next = {
+        ...m,
+        [list]: on ? [...m[list].filter((x) => x !== id), id] : m[list].filter((x) => x !== id),
+      };
+      save(next);
+      return next;
+    });
+    // Marking an idea posted counts towards today's streak.
+    if (list === "posted") void (on ? posts.log(`idea:${id}`) : posts.unlog(`idea:${id}`));
+  }
   function toggle(list: keyof Marks, id: string) {
-    const next = {
-      ...marks,
-      [list]: marks[list].includes(id) ? marks[list].filter((x) => x !== id) : [...marks[list], id],
-    };
-    setMarks(next);
-    save(next);
+    setMark(list, id, !marks[list].includes(id));
   }
   function tick(id: string) {
-    const next = done.includes(id) ? done.filter((x) => x !== id) : [...done, id];
+    const on = !done.includes(id);
+    const next = on ? [...done, id] : done.filter((x) => x !== id);
     setDone(next);
     savePlan(next);
+    void (on ? posts.log(`plan:${id}`) : posts.unlog(`plan:${id}`));
   }
   function makeGraphic(template: string) {
     setStudioTemplate(template);
@@ -115,6 +133,19 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
   const plan = useMemo(() => weekPlan(week, region), [week, region]);
   const idea = feed.find((i) => i.id === open) ?? null;
   const story = stories.find((i) => i.id === open) ?? null;
+  // Swipe's deck: posts and story sets taken in turn, starting somewhere new each week, the picks first.
+  const deck = useMemo(() => {
+    const turn = <T,>(list: T[]) => {
+      const at = list.length ? (week * 5) % list.length : 0;
+      return [...list.slice(at), ...list.slice(0, at)];
+    };
+    const a = turn(feed);
+    const b = turn(stories);
+    const mixed = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]])
+      .flat()
+      .filter((x) => !!x) as (ContentIdea | StoryIdea)[];
+    return [...mixed.filter((i) => i.is_pick), ...mixed.filter((i) => !i.is_pick)];
+  }, [feed, stories, week]);
 
   const showStories = platform === "instagram" && igKind === "stories";
   const list: (ContentIdea | StoryIdea)[] = showStories
@@ -130,53 +161,61 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
   );
 
   const header = (
-    <div className="flex items-end justify-between gap-4 flex-wrap">
-      <Headline
-        title="Content ideas"
-        sub="What to post, how to make it, and the graphics to post it with. Always portrait: film vertical, and stories, Reels and TikToks are full screen (1080 × 1920). An active page is a good page."
-      />
-      <div className="flex items-center gap-2 flex-wrap">
-        <Btn size="sm" variant="ghost" onClick={() => startTour("ideas-deep-dive")}>
-          Deep dive
-        </Btn>
-        {canSwitch && (
-          <RegionSwitch
-            id="ideas"
-            region={region}
-            onChange={(r) => {
-              setRegion(r);
-              setFilter("all");
-            }}
-          />
-        )}
-        <Segmented
-          id="ideas-view"
-          tour="ideas-views"
-          value={view}
-          onChange={(v) => {
-            setView(v);
-            setOpen(null);
-          }}
-          options={[
-            ...(launching
-              ? [
-                  {
-                    value: "launch" as const,
-                    label: "Launch week",
-                    tip: `The giveaway's launch: one job a day from ${launchDayLabel(LAUNCH_DAYS[0]!.date)} to ${launchDayLabel(LAUNCH_DAYS.at(-1)!.date)}, with the words ready.`,
-                  },
-                ]
-              : []),
-            { value: "ideas", label: "Ideas" },
-            {
-              value: "studio",
-              label: "Story studio",
-              tip: "Make branded story and post graphics from your live trip, giveaway and code.",
-            },
-            { value: "plan", label: "This week", tip: "A posting plan that changes every Monday." },
-          ]}
+    <div className="space-y-4">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <Headline
+          title="Content ideas"
+          sub="What to post, how to make it, and the graphics to post it with. Always portrait: film vertical, and stories, Reels and TikToks are full screen (1080 × 1920). An active page is a good page."
         />
+        <div className="flex items-center gap-2 flex-wrap">
+          <Btn size="sm" variant="ghost" onClick={() => startTour("ideas-deep-dive")}>
+            Deep dive
+          </Btn>
+          {canSwitch && (
+            <RegionSwitch
+              id="ideas"
+              region={region}
+              onChange={(r) => {
+                setRegion(r);
+                setFilter("all");
+              }}
+            />
+          )}
+          <Segmented
+            id="ideas-view"
+            tour="ideas-views"
+            value={view}
+            onChange={(v) => {
+              setView(v);
+              setOpen(null);
+            }}
+            options={[
+              ...(launching
+                ? [
+                    {
+                      value: "launch" as const,
+                      label: "Launch week",
+                      tip: `The giveaway's launch: one job a day from ${launchDayLabel(LAUNCH_DAYS[0]!.date)} to ${launchDayLabel(LAUNCH_DAYS.at(-1)!.date)}, with the words ready.`,
+                    },
+                  ]
+                : []),
+              { value: "swipe", label: "Swipe", tip: "One idea at a time: save it or skip it." },
+              { value: "ideas", label: "Ideas" },
+              {
+                value: "studio",
+                label: "Story studio",
+                tip: "Make branded story and post graphics from your live trip, giveaway and code.",
+              },
+              {
+                value: "plan",
+                label: "This week",
+                tip: "A posting plan that changes every Monday, ready to download.",
+              },
+            ]}
+          />
+        </div>
       </div>
+      <StreakBar log={posts} />
     </div>
   );
 
@@ -260,6 +299,8 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
             })}
           </div>
         </Panel>
+        <DownloadWeek plan={plan} data={data} week={week} />
+        <HookGenerator data={data} />
         <TrendsPanel />
         <Hooks onMake={makeGraphic} region={region} />
         <p className="text-[12.5px] text-muted">
@@ -274,6 +315,8 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
     return (
       <IdeaDetail
         t={idea}
+        data={data}
+        backLabel={view === "swipe" ? "← Back to swipe" : "← All ideas"}
         platform={platform}
         marks={marks}
         toggle={toggle}
@@ -286,6 +329,8 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
     return (
       <StoryDetail
         t={story}
+        data={data}
+        backLabel={view === "swipe" ? "← Back to swipe" : "← All ideas"}
         marks={marks}
         toggle={toggle}
         back={() => setOpen(null)}
@@ -294,10 +339,31 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
       />
     );
 
+  if (view === "swipe")
+    return (
+      <div className="space-y-5">
+        {header}
+        <SwipeIdeas
+          deck={deck}
+          saved={marks.saved}
+          onSave={(id) => setMark("saved", id, true)}
+          onUnsave={(id) => setMark("saved", id, false)}
+          onOpen={setOpen}
+          onSeeSaved={() => {
+            setView("ideas");
+            setFilter("saved");
+          }}
+          data={data}
+        />
+        <HookGenerator data={data} />
+      </div>
+    );
+
   return (
     <div className="space-y-5">
       {header}
       <TrendsPanel />
+      <HookGenerator data={data} />
       <div className="flex items-center gap-2 flex-wrap">
         <Segmented
           id="ideas-platform"
@@ -358,7 +424,10 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
           </div>
         </Panel>
       ) : (
-        <div data-tour="ideas-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div
+          data-tour="ideas-grid"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
           {shown.map((t) =>
             "frames" in t ? (
               <StoryCard
@@ -570,16 +639,23 @@ function StoryCard({
   );
 }
 
-function Back({ onClick }: { onClick: () => void }) {
+function Back({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button type="button" data-tour="idea-back" onClick={onClick} className="text-[13px] text-secondary hover:text-ink">
-      ← All ideas
+    <button
+      type="button"
+      data-tour="idea-back"
+      onClick={onClick}
+      className="text-[13px] text-secondary hover:text-ink"
+    >
+      {label}
     </button>
   );
 }
 
 function IdeaDetail({
   t,
+  data,
+  backLabel,
   platform,
   marks,
   toggle,
@@ -588,6 +664,8 @@ function IdeaDetail({
   header,
 }: {
   t: ContentIdea;
+  data: StudioData | null;
+  backLabel: string;
   platform: Platform;
   back: () => void;
   onMake: (template: string) => void;
@@ -599,7 +677,7 @@ function IdeaDetail({
     <div className="space-y-5">
       {header}
       <div className="space-y-5 max-w-[760px]">
-        <Back onClick={back} />
+        <Back onClick={back} label={backLabel} />
         <div data-tour="idea-head" className="space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11.5px] uppercase tracking-wide text-muted">
@@ -624,6 +702,8 @@ function IdeaDetail({
           <h2 className="text-[24px] font-semibold leading-tight text-ink">{t.name}</h2>
           <p className="text-[14px] leading-[1.6] text-secondary">{t.why_it_works}</p>
         </div>
+
+        <ReadyToPost idea={t} data={data} />
 
         {note && (
           <Panel>
@@ -714,6 +794,8 @@ function IdeaDetail({
 
 function StoryDetail({
   t,
+  data,
+  backLabel,
   marks,
   toggle,
   back,
@@ -721,6 +803,8 @@ function StoryDetail({
   header,
 }: {
   t: StoryIdea;
+  data: StudioData | null;
+  backLabel: string;
   back: () => void;
   onMake: (template: string) => void;
   header: React.ReactNode;
@@ -729,7 +813,7 @@ function StoryDetail({
     <div className="space-y-5">
       {header}
       <div className="space-y-5 max-w-[760px]">
-        <Back onClick={back} />
+        <Back onClick={back} label={backLabel} />
         <div data-tour="story-head" className="space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11.5px] uppercase tracking-wide text-muted">
@@ -745,6 +829,8 @@ function StoryDetail({
           <p className="text-[14px] leading-[1.6] text-secondary">{t.goal}</p>
           <p className="text-[13px] text-muted">Best time: {t.when}.</p>
         </div>
+
+        <ReadyToPost idea={t} data={data} />
 
         {t.template && (
           <Panel tour="story-make">

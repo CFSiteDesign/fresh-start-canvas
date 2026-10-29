@@ -7,6 +7,7 @@ import { CONTENT_IDEAS, STICKER_LABEL, STORY_IDEAS, planWeek, weekPlan, type Con
 import { giveawayStoriesIndex } from "../_shared/portal/giveaway-stories.ts";
 import { LAUNCH_DAYS, fillLaunch, launchDayLabel, launchState } from "../_shared/portal/launch.ts";
 import { libraryIndex } from "../_shared/portal/library.ts";
+import { kitFor } from "../_shared/portal/post-kit.ts";
 import { PLAYBOOKS, type Playbook } from "../_shared/portal/sales.ts";
 import { forRegion, type Region } from "../_shared/portal/region.ts";
 import { longDate } from "../_shared/student/dates.ts";
@@ -32,6 +33,15 @@ const STUDIO: Record<string, string> = {
   "winter-break": "Winter break: A or B",
 };
 const studio = (id?: string) => (id ? `Content ideas → Story Studio → "${STUDIO[id] ?? id}"` : undefined);
+/** The video and design that come with an idea on its page (and in Swipe), made for them and ready to save. */
+function readyToPost(id: string, region: Region) {
+  const k = kitFor(id, { avoidDrinks: region === "US" });
+  return {
+    video: k.videos[0]?.title,
+    design: STUDIO[k.designs[0]!] ?? k.designs[0],
+    where: "On the idea's page and in Swipe, under Ready to post: the video and the design with their uni, link and trip in, each with a Save button. If a design needs something that isn't live yet (their trip on sale, their giveaway), the next one is used.",
+  };
+}
 
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9£$]+/).filter((w) => w.length > 2);
 
@@ -48,7 +58,7 @@ function storyText(s: StoryIdea) {
   return [s.name, s.goal, s.when, s.tip, ...s.frames.map((f) => f.text), s.for.join(" ")].join(" ");
 }
 
-function ideaView(i: ContentIdea) {
+function ideaView(i: ContentIdea, region: Region) {
   return {
     id: i.id,
     name: i.name,
@@ -67,10 +77,11 @@ function ideaView(i: ContentIdea) {
     ...(i.tt ? { on_tiktok: i.tt } : {}),
     ...(i.ig ? { on_instagram: i.ig } : {}),
     ...(i.template ? { graphic: studio(i.template) } : {}),
+    ready_to_post: readyToPost(i.id, region),
   };
 }
 
-function storyView(s: StoryIdea) {
+function storyView(s: StoryIdea, region: Region) {
   return {
     id: s.id,
     name: s.name,
@@ -81,6 +92,7 @@ function storyView(s: StoryIdea) {
     frames: s.frames.map((f, n) => `${n + 1}. ${f.text}${f.sticker ? ` [${STICKER_LABEL[f.sticker]}]` : ""}${f.note ? ` (${f.note})` : ""}`),
     tip: s.tip,
     ...(s.template ? { graphic: studio(s.template) } : {}),
+    ready_to_post: readyToPost(s.id, region),
   };
 }
 
@@ -128,9 +140,9 @@ export function contentIdeas(input: ContentInput, region: Region, now = new Date
   if (view === "one" || input.id) {
     const id = String(input.id ?? "");
     const idea = ideas.find((i) => i.id === id);
-    if (idea) return { idea: ideaView(idea) };
+    if (idea) return { idea: ideaView(idea, region) };
     const story = stories.find((s) => s.id === id);
-    if (story) return { story_set: storyView(story) };
+    if (story) return { story_set: storyView(story, region) };
     return { error: "No idea with that id. Call content_ideas with view ideas or stories to see what there is." };
   }
 
@@ -147,7 +159,7 @@ export function contentIdeas(input: ContentInput, region: Region, now = new Date
       days: plan.map((d, n) => {
         const date = new Date(monday.getTime() + n * 86_400_000);
         const full = d.story ? stories.find((s) => s.id === d.id) : ideas.find((i) => i.id === d.id);
-        const detail = full && "frames" in full ? storyView(full) : full ? ideaView(full as ContentIdea) : null;
+        const detail = full && "frames" in full ? storyView(full, region) : full ? ideaView(full as ContentIdea, region) : null;
         return { day: `${d.day} ${longDate(date)}`, post: d.label, idea: d.idea, ...(detail ? { detail } : {}) };
       }),
       rhythm: "Stories on Monday, Wednesday, Friday and Sunday; a TikTok or Reel on Tuesday and Saturday; a carousel or post on Thursday.",
@@ -166,7 +178,7 @@ export function contentIdeas(input: ContentInput, region: Region, now = new Date
 
   if (view === "stories") {
     const list = filtered(stories, storyText);
-    return { story_sets: list.slice(0, 4).map(storyView), more: Math.max(0, list.length - 4), where: "All of them are on the Content ideas tab, under Instagram stories." };
+    return { story_sets: list.slice(0, 4).map((x) => storyView(x, region)), more: Math.max(0, list.length - 4), where: "All of them are on the Content ideas tab, under Instagram stories." };
   }
 
   let list = filtered(ideas, ideaText);
@@ -174,7 +186,7 @@ export function contentIdeas(input: ContentInput, region: Region, now = new Date
   if (input.media) list = list.filter((i) => i.media === input.media);
   // The picks first when nothing narrows it down: they're the ones to make first.
   if (!input.query) list = [...list].sort((a, b) => Number(!!b.is_pick) - Number(!!a.is_pick));
-  return { ideas: list.slice(0, 4).map(ideaView), more: Math.max(0, list.length - 4), where: "All of them are on the Content ideas tab, with a filter for TikTok and Instagram." };
+  return { ideas: list.slice(0, 4).map((x) => ideaView(x, region)), more: Math.max(0, list.length - 4), where: "All of them are on the Content ideas tab, with a filter for TikTok and Instagram." };
 }
 
 function playbookView(p: Playbook) {

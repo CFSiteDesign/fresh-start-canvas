@@ -8,6 +8,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { RACE, bonusProgress, raceState } from "../_shared/student/bonuses.ts";
 import { commissionState, payableFrom, type CommissionState } from "../_shared/student/earnings.ts";
+import { streakView } from "../_shared/portal/streaks.ts";
 import { longDate } from "../_shared/student/dates.ts";
 
 export type LeagueRow = { name: string; uni: string; mine: boolean; signups_month: number; signups_total: number; mates: number; deposits: number; score: number };
@@ -174,7 +175,7 @@ export async function myStats(c: StatsCtx) {
     }
   };
   let rows: LeagueRow[] = [];
-  const [league, giveaway, bookings, leads] = await Promise.all([
+  const [league, giveaway, bookings, leads, posting] = await Promise.all([
     safe(async () => {
       const { data, error } = await c.asUser.rpc("ambassador_league");
       if (error) throw error;
@@ -227,6 +228,20 @@ export async function myStats(c: StatsCtx) {
           return leadsView((data ?? []) as LeadRow[]);
         })
       : Promise.resolve({ note: "A team member testing: no ambassador leads to show." }),
+    c.advisorId
+      ? safe(async () => {
+          const { data, error } = await c.db
+            .from("ambassador_posts")
+            .select("posted_on")
+            .eq("advisor_id", c.advisorId!)
+            .order("posted_on", { ascending: false })
+            .limit(400);
+          if (error) throw error;
+          // Their own date: UK time is close enough for a streak (a US ambassador's evening may read as tomorrow).
+          const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+          return streakView(((data ?? []) as { posted_on: string }[]).map((r) => r.posted_on), today);
+        })
+      : Promise.resolve({ note: "A team member testing: no posting streak to show." }),
   ]);
-  return { university: c.uni?.name ?? null, league, bonuses: bonusesView(c.sold ?? null, rows, c.uni?.name), giveaway, uni_trip: c.trip, bookings, leads_and_questions: leads };
+  return { university: c.uni?.name ?? null, league, bonuses: bonusesView(c.sold ?? null, rows, c.uni?.name), giveaway, uni_trip: c.trip, bookings, leads_and_questions: leads, posting_streak: posting };
 }

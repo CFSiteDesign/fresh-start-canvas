@@ -20,6 +20,8 @@ function dismissedRecently() {
 export function InstallApp() {
   const [show, setShow] = useState(false);
   const [ios, setIos] = useState(false);
+  // Instagram, TikTok and the like open links in their own browser, which can't add to the home screen.
+  const [inApp, setInApp] = useState(false);
   const [prompt, setPrompt] = useState<InstallEvent | null>(null);
 
   useEffect(() => {
@@ -28,6 +30,7 @@ export function InstallApp() {
     const phone = /iPhone|iPad|iPod|Android/i.test(ua);
     if (standalone || !phone || dismissedRecently()) return;
     setIos(/iPhone|iPad|iPod/i.test(ua));
+    setInApp(/Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|Snapchat|LinkedInApp|GSA\//i.test(ua));
     setShow(true);
     const onPrompt = (e: Event) => {
       e.preventDefault();
@@ -60,7 +63,9 @@ export function InstallApp() {
         <div className="text-[12.5px] text-secondary leading-[1.5]">
           {prompt
             ? "One tap and your portal sits on your home screen, like any other app."
-            : ios
+            : inApp
+              ? <>Open this page in {ios ? "Safari" : "Chrome"} first: tap <b className="text-ink">⋯</b> and choose <b className="text-ink">Open in {ios ? "Safari" : "browser"}</b>. Then add it to your home screen from there.</>
+              : ios
               ? <>In Safari, tap <b className="text-ink">Share</b> <Icon name="external" className="inline w-3 h-3 -mt-0.5" />, then <b className="text-ink">Add to Home Screen</b>. You&apos;ll sign in once more inside the app.</>
               : <>Open your browser menu (⋮), then <b className="text-ink">Install app</b> or <b className="text-ink">Add to Home screen</b>.</>}
         </div>
