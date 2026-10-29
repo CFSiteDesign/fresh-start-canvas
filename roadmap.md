@@ -14,3 +14,5 @@
 - [x] 3ea2206: redeployed concierge and giveaway (no database change), published with the video library and giveaway story designs verified live
 - [x] bbdcead: applied refunds_stop_at_35_percent (ambassador_commissions fn) + content_trends; redeployed concierge/trip/trip-admin/trip-charge/trip-payment-relay; published.
 - [x] 061159f: no database change, no function redeploy (desk Facts title editing only); published.
+- [x] dd6060e: applied league_anonymous + marketing_pushes; redeployed concierge; published.
+- [x] bd2915c: applied ambassador_posts (posting streaks); redeployed concierge; published.
