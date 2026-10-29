@@ -1085,6 +1085,45 @@ export type Database = {
           },
         ]
       }
+      marketing_pushes: {
+        Row: {
+          created_at: string
+          destination: string | null
+          ends_on: string | null
+          id: string
+          item: string
+          kind: string
+          note: string
+          sort: number
+          starts_on: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          destination?: string | null
+          ends_on?: string | null
+          id?: string
+          item: string
+          kind: string
+          note?: string
+          sort?: number
+          starts_on?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          destination?: string | null
+          ends_on?: string | null
+          id?: string
+          item?: string
+          kind?: string
+          note?: string
+          sort?: number
+          starts_on?: string
+          title?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           body: string | null
