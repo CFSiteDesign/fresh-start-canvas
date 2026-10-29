@@ -11,7 +11,7 @@ import { PLAYBOOKS, type Playbook } from "../_shared/portal/sales.ts";
 import { forRegion, type Region } from "../_shared/portal/region.ts";
 import { longDate } from "../_shared/student/dates.ts";
 
-export const CONTENT_VIEWS = ["launch", "week", "ideas", "stories", "one", "videos", "giveaway_stories", "trends"] as const;
+export const CONTENT_VIEWS = ["launch", "week", "ideas", "stories", "one", "videos", "giveaway_stories", "trends", "pushes"] as const;
 
 // Story Studio's designs (src/lib/story-templates.ts), by the name the ambassador sees on the button.
 const STUDIO: Record<string, string> = {

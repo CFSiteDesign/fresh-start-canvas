@@ -15,6 +15,7 @@ import {
 } from "@/components/desk/kit";
 import { useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
+import { factOfTheWeek, routeFacts } from "@/lib/fun-facts";
 import { tripApi } from "@/lib/student/api";
 import {
   AMBASSADOR_FREE_AT,
@@ -215,6 +216,14 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
         </Panel>
       )}
 
+      <FunFacts
+        destination={trip.destination}
+        route={it ? it.stops.map((x) => x.name) : trip.route}
+        short={trip.short}
+        daysToGo={daysUntil(departs)}
+        url={url}
+      />
+
       <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-5 items-start">
         <div className="space-y-5">
           <Panel>
@@ -302,6 +311,56 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A new fact every Monday about where the trip goes, ready to post, and one for each stop on the route. */
+function FunFacts({
+  destination,
+  route,
+  short,
+  daysToGo,
+  url,
+}: {
+  destination: string;
+  route: string[];
+  short: string;
+  daysToGo: number;
+  url: string;
+}) {
+  const week = factOfTheWeek(destination, route);
+  const stops = routeFacts(route);
+  if (!week) return null;
+  const post = `Fun fact: ${week.fact} 🌴 ${short}'s trip to ${destination} leaves in ${daysToGo} days. Spots: ${url}`;
+  return (
+    <div className="grid grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5 items-start">
+      <Panel className="bg-gold-tint border-gold">
+        <PanelHeader
+          title="Fun fact of the week"
+          tip="A new one every Monday. Post it on your story with your trip link: it's an easy way to keep the trip on people's minds."
+          right={<CopyBtn text={post} />}
+        />
+        <div className="p-4 space-y-2">
+          <div className="text-[11.5px] uppercase tracking-wide text-gold-ink">{week.place}</div>
+          <p className="text-[16px] font-semibold leading-[1.45] text-ink">{week.fact}</p>
+          <p className="text-[12.5px] text-muted">Copy gives you a ready-made story caption with your trip link.</p>
+        </div>
+      </Panel>
+      {stops.length > 0 && (
+        <Panel>
+          <PanelHeader title="On your route" tip="One for every stop. Drop them into captions, stories and DMs." />
+          <ul className="divide-y divide-line">
+            {stops.map((x) => (
+              <li key={x.place} className="px-4 py-2.5 flex items-start gap-3">
+                <span className="w-28 shrink-0 text-[12.5px] font-semibold text-ink">{x.place}</span>
+                <span className="flex-1 text-[13px] leading-[1.5] text-secondary">{x.fact}</span>
+                <CopyBtn text={x.fact} />
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
     </div>
   );
 }

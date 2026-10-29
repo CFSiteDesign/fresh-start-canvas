@@ -114,14 +114,16 @@ function PotOfGold({ className }: { className?: string }) {
 const initials = (name: string) => name.trim().slice(0, 2).toUpperCase();
 
 /** The race to 20 as a track: everyone's runner on a lane, a flag at the free trip, and a pot of gold at the finish. */
-export function RaceTo20({ rows }: { rows: Row[] }) {
+/** `hideOthers`: an ambassador looking, so the other runners are anonymous (the desk shows names). */
+export function RaceTo20({ rows, hideOthers = false }: { rows: Row[]; hideOthers?: boolean }) {
   const r = raceState(rows);
+  const anon = (x: Row) => hideOthers && !x.mine;
   const head = r.winner
-    ? `${r.winner.mine ? "You" : `${r.winner.name} (${r.winner.uni})`} got to ${RACE.spots} first and took the pot.`
+    ? `${r.winner.mine ? "You" : anon(r.winner) ? "Another ambassador" : `${r.winner.name} (${r.winner.uni})`} got to ${RACE.spots} first and took the pot.`
     : r.there.length > 1
       ? `${r.there.length} ambassadors have hit ${RACE.spots}. Ewan confirms who got there first.`
       : r.leader
-        ? `${r.leader.mine ? "You're" : `${r.leader.name} is`} out in front on ${r.leader.deposits}. First to ${RACE.spots} takes the pot.`
+        ? `${r.leader.mine ? "You're" : anon(r.leader) ? "Someone's" : `${r.leader.name} is`} out in front on ${r.leader.deposits}. First to ${RACE.spots} takes the pot.`
         : `Everyone's on the start line. First to ${RACE.spots} spots takes the pot: ${RACE.reward}.`;
   const at = (n: number) => `${Math.min(100, (n / RACE.spots) * 100)}%`;
   return (
@@ -135,7 +137,7 @@ export function RaceTo20({ rows }: { rows: Row[] }) {
         <p className="text-[14px] font-medium text-ink">{head}</p>
         <div className="grid grid-cols-[minmax(0,7.5rem)_1fr_4.5rem] gap-x-3 gap-y-3 items-center pt-4">
           {r.standings.map((x, i) => (
-            <div key={`${x.name}-${x.uni}`} className="contents">
+            <div key={`${i}-${x.name}-${x.uni}`} className="contents">
               <div className="min-w-0">
                 <div
                   className={cn(
@@ -143,11 +145,11 @@ export function RaceTo20({ rows }: { rows: Row[] }) {
                     x.mine ? "font-semibold text-ink" : "text-ink",
                   )}
                 >
-                  {x.name}
+                  {anon(x) ? <span className="blur-[4px] select-none">Ambassador</span> : x.name}
                   {x.mine ? " (you)" : ""}
                 </div>
                 <div className="text-[11.5px] text-muted truncate">
-                  {x.uni} · {x.deposits}
+                  {anon(x) ? "Another uni" : x.uni} · {x.deposits}
                 </div>
               </div>
               <div className="relative h-9 rounded-full bg-surface-2 border border-line">
@@ -185,9 +187,9 @@ export function RaceTo20({ rows }: { rows: Row[] }) {
                     x.mine ? "bg-ink text-white" : "bg-magenta text-white",
                   )}
                   style={{ left: `max(14px, min(calc(100% - 14px), ${at(x.deposits)}))` }}
-                  title={`${x.name}: ${x.deposits} of ${RACE.spots}`}
+                  title={`${anon(x) ? "Another ambassador" : x.name}: ${x.deposits} of ${RACE.spots}`}
                 >
-                  {initials(x.name)}
+                  {anon(x) ? "?" : initials(x.name)}
                 </span>
               </div>
               {i === 0 ? (

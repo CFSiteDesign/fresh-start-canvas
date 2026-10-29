@@ -10,8 +10,10 @@ Deno.test("the League: their place, a joint place, and who's just ahead", () => 
   const v = leagueView(LEAGUE);
   assertEquals(v.you?.place, "joint 2 of 4");
   assertEquals(v.you?.score, 22);
-  assertEquals(v.next_one_up, { name: "Kylie", uni: "Bristol", score: 30, points_behind: 8 });
-  assertEquals(v.top_three.map((r) => r.name), ["Kylie", "Izzy", "Charlie"]);
+  // Other ambassadors are anonymous to an ambassador, as on the League tab: their numbers, never their name.
+  assertEquals(v.next_one_up, { name: "Another ambassador", score: 30, points_behind: 8 });
+  assertEquals(v.top_three.map((r) => r.name), ["Another ambassador", "Another ambassador", "Charlie"]);
+  assert(!JSON.stringify(v).includes("Kylie") && !JSON.stringify(v).includes("Bristol"));
   const top = leagueView([row("Kylie", "Bristol", 30, true), row("Izzy", "Leeds", 22)]);
   assertEquals(top.you?.place, "1 of 2");
   assert(!("next_one_up" in top), "nobody is ahead of first place");
@@ -114,7 +116,7 @@ Deno.test("bonuses: their rung, the next one, free nights, and the race, never a
   assertEquals(v.reached, []);
   assertEquals(v.next, "10 spots: a free uni trip, 3 to go");
   assertEquals(v.free_nights_so_far, 7);
-  assertEquals(v.race_to_20, "Kylie (Bristol) leads on 12; they're on 7. First to 20 gets an extra $500.");
+  assertEquals(v.race_to_20, "Another ambassador leads on 12; they're on 7. First to 20 gets an extra $500.");
   const won = bonusesView(21, [{ ...row("Charlie", "Exeter", 22, true), deposits: 21 }]) as { reached: string[]; race_to_20: string };
   assertEquals(won.reached, ["10 spots: a free uni trip", "20 spots: a $250 bonus"]);
   assertEquals(won.race_to_20, "They got to 20 first.");

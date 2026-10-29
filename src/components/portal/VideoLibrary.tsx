@@ -13,7 +13,28 @@ import {
 const NOT_INSTAGRAM =
   "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.";
 type Filter = "all" | "edit" | "clip" | "film";
-type Purpose = "giveaway" | "trip" | "allin";
+export type Purpose = "giveaway" | "trip" | "allin";
+export type CaptionCtx = { uni: string; win: string | null; trip: { url: string; destination: string; weekly: string } | null };
+
+/** What a video can be posted for, given what's live at their uni: the giveaway, their trip, ALL IN. */
+export function videoPurposes(c: CaptionCtx) {
+  return (["giveaway", "trip", "allin"] as const).filter((p) => (p !== "giveaway" || c.win) && (p !== "trip" || c.trip));
+}
+
+/** The purpose a video suits best, out of the ones open to them. */
+export function bestPurpose(item: LibraryItem, c: CaptionCtx): Purpose {
+  const options = videoPurposes(c);
+  return item.for.find((f): f is Purpose => f !== "any" && options.includes(f as Purpose)) ?? options[0] ?? "allin";
+}
+
+/** A caption for a video, with their uni, link and trip in. */
+export function videoCaption(item: LibraryItem, purpose: Purpose, c: CaptionCtx) {
+  return purpose === "giveaway" && c.win
+    ? `${item.hook} Mad Monkey are giving ${c.uni} students a free trip every term, plus 7 free nights every month. Free to enter: ${c.win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`
+    : purpose === "trip" && c.trip
+      ? `${item.hook} ${c.uni}'s trip to ${c.trip.destination}: £50 holds your spot, the rest is ${c.trip.weekly}. ${c.trip.url}\n#ad Mad Monkey ambassador`
+      : `${item.hook} ALL IN trips: a crew of about 20, everything in, zero planning. DM me for dates.\n#ad Mad Monkey ambassador`;
+}
 
 const KIND_LABEL = { edit: "Our edit", clip: "Clip", film: "Full film" } as const;
 
@@ -168,20 +189,12 @@ function Detail({
   win: string | null;
   trip: { url: string; destination: string; weekly: string } | null;
 }) {
-  const options = (["giveaway", "trip", "allin"] as const).filter(
-    (p) => (p !== "giveaway" || win) && (p !== "trip" || trip),
-  );
-  const preferred =
-    item.for.find((f): f is Purpose => f !== "any" && options.includes(f as Purpose)) ?? options[0];
-  const [purpose, setPurpose] = useState<Purpose>(preferred ?? "allin");
-  useEffect(() => setPurpose(preferred ?? "allin"), [item.id, preferred]);
-
-  const caption =
-    purpose === "giveaway" && win
-      ? `${item.hook} Mad Monkey are giving ${uni} students a free trip every term, plus 7 free nights every month. Free to enter: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`
-      : purpose === "trip" && trip
-        ? `${item.hook} ${uni}'s trip to ${trip.destination}: £50 holds your spot, the rest is ${trip.weekly}. ${trip.url}\n#ad Mad Monkey ambassador`
-        : `${item.hook} ALL IN trips: a crew of about 20, everything in, zero planning. DM me for dates.\n#ad Mad Monkey ambassador`;
+  const ctx = { uni, win, trip };
+  const options = videoPurposes(ctx);
+  const preferred = bestPurpose(item, ctx);
+  const [purpose, setPurpose] = useState<Purpose>(preferred);
+  useEffect(() => setPurpose(preferred), [item.id, preferred]);
+  const caption = videoCaption(item, purpose, ctx);
 
   // The file's fetched when they open it, so tapping Save opens the share sheet straight away (a phone needs that).
   const src = libraryFile(item);

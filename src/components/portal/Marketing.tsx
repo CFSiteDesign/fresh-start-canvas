@@ -12,6 +12,7 @@ import {
   Tag,
 } from "@/components/desk/kit";
 import { AnnounceVideo } from "@/components/portal/AnnounceVideo";
+import { PushCarousel } from "@/components/portal/PushCarousel";
 import { VideoLibrary } from "@/components/portal/VideoLibrary";
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
 import { tripApi } from "@/lib/student/api";
@@ -147,6 +148,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
   return (
     <div className="space-y-5">
       {header}
+
+      <PushCarousel demo={demo} />
 
       <Panel tour="guide-pdf">
         <div className="p-4 flex items-center gap-4 flex-wrap">

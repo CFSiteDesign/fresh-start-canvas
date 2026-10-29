@@ -12,6 +12,7 @@ import { payableFrom } from "../_shared/student/earnings.ts";
 import { finalBalanceDate, longDate } from "../_shared/student/dates.ts";
 import { ENTRY_VALUES, LAUNCH_REFERRAL, TERMLY_PRIZE, monthlyPrize, nextDraws, referralValue, shortUniName } from "../_shared/student/giveaway.ts";
 import { itineraryFor } from "../_shared/student/itineraries.ts";
+import { funFactsFor } from "../_shared/portal/fun-facts.ts";
 import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
 
 export type UniRow = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean | null; country?: string | null };
@@ -73,6 +74,8 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
       destination: t.destination,
       route: t.route.join(" → "),
       days: t.days,
+      // The My trip tab's fun facts: one a week, and one per stop. Good for captions and DMs.
+      fun_facts: funFactsFor(t.destination, it ? it.stops.map((x) => x.name) : t.route),
       departs: longDate(departs),
       returns: returns ? longDate(returns) : null,
       price: gbp(t.price_pence),

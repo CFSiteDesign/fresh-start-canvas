@@ -58,9 +58,10 @@ const readHandle = () => {
 
 /** Everything the studio can make: the trip, ambassador and ALL IN designs, and the giveaway's forty-odd stories. */
 export const ALL_TEMPLATES: Template[] = [...TEMPLATES, ...GIVEAWAY_STORIES];
-const byId = (id: string) => ALL_TEMPLATES.find((t) => t.id === id);
+export const templateFor = (id: string) => ALL_TEMPLATES.find((t) => t.id === id);
+const byId = templateFor;
 const GROUPS = ["Uni trip", "Giveaway", "Ambassador", "ALL IN"] as const;
-const shown = (t: Template, d: StudioData) => !t.show || t.show(d);
+export const shown = (t: Template, d: StudioData) => !t.show || t.show(d);
 
 type Row = { title: string; items: Template[] };
 /** The gallery's rows: by kind for the giveaway, by group for everything else. */
@@ -85,7 +86,7 @@ function guessDestination(label: string, slug: string) {
 }
 
 /** The photos a design starts with: its own picks, else one from the trip's destination. */
-function startingPhotos(t: Template, d: StudioData, pool: Photo[], avoidDrinks: boolean, allInSlug: string) {
+export function startingPhotos(t: Template, d: StudioData, pool: Photo[], avoidDrinks: boolean, allInSlug: string) {
   const allIn = d.allIn.find((x) => x.slug === allInSlug) ?? d.allIn[0];
   const dest = t.id === "allin" ? allIn?.destination : (d.trip?.destination ?? "Any");
   const has = (id: string | undefined) => !!id && pool.some((p) => p.id === id);
@@ -98,7 +99,7 @@ function startingPhotos(t: Template, d: StudioData, pool: Photo[], avoidDrinks: 
 }
 
 /** One design, built into a poster, or the reason it can't be. */
-function build(t: Template, d: StudioData, o: Opts, extra: { handle?: string; ad: boolean }) {
+export function build(t: Template, d: StudioData, o: Opts, extra: { handle?: string; ad: boolean }) {
   try {
     const b = t.build(d, o);
     const poster: Poster = {
@@ -117,7 +118,7 @@ function build(t: Template, d: StudioData, o: Opts, extra: { handle?: string; ad
 }
 
 /** The ambassador's live details, as every design reads them. */
-function useStudioData(demo?: boolean) {
+export function useStudioData(demo?: boolean) {
   const { uni, advisorId } = useMyUni(demo);
   const { region } = useRegion(demo);
   const live = !!uni?.slug && !!uni.giveaway_live;

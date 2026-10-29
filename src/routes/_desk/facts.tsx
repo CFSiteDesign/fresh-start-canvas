@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { Btn, Headline, Labelled, Panel, PanelHeader, Pending, Section, Skeleton, SkeletonFields, SkeletonLines, SkeletonText, Tag, Tip, Toggle, toast } from "@/components/desk/kit";
+import { PushesEditor } from "@/components/desk/PushesEditor";
 import { TrendsEditor } from "@/components/desk/TrendsEditor";
 import { callConcierge, fmtDate, type TripView } from "@/lib/concierge";
 import { db } from "@/lib/db";
@@ -83,6 +84,10 @@ function Facts() {
 
       <Section title="This week's trends" sub="What ambassadors see on Content ideas under Trending now, and what the Concierge says is trending. Draft it with AI, check it, publish.">
         <TrendsEditor />
+      </Section>
+
+      <Section title="What ambassadors should post" sub="The carousel at the top of every ambassador's Marketing tab. Pick a video or a story design: each ambassador sees it made for their uni, link and trip.">
+        <PushesEditor />
       </Section>
 
       <Section title="Trips" sub="The words around each trip. Tease-only means the Concierge never quotes a price or date for it, offers a stay instead and hands to Ewan.">

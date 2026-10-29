@@ -40,6 +40,10 @@ export function sourceLabel(source: string | null): string {
   return source.replace(/-/g, " ");
 }
 
+/** Other ambassadors stay anonymous to an ambassador, as on their League tab: real numbers, no name or uni. */
+const anonName = (r: LeagueRow, me: LeagueRow | null) => (r === me ? r.name : "Another ambassador");
+const anonUni = (r: LeagueRow, me: LeagueRow | null) => (r === me ? r.uni : "another uni");
+
 /** Their row in the League, the person just ahead and the top three. `uni` finds the row when a team member is testing. */
 export function leagueView(rows: LeagueRow[], uni?: string | null) {
   const u = (uni ?? "").toLowerCase();
@@ -62,9 +66,9 @@ export function leagueView(rows: LeagueRow[], uni?: string | null) {
           trip_deposits: me.deposits,
         }
       : null,
-    ...(me && ahead ? { next_one_up: { name: ahead.name, uni: ahead.uni, score: ahead.score, points_behind: ahead.score - me.score } } : {}),
-    top_three: rows.slice(0, 3).map((r) => ({ name: r.name, uni: r.uni, score: r.score })),
-    where: "The League tab has the whole table.",
+    ...(me && ahead ? { next_one_up: { name: anonName(ahead, me), score: ahead.score, points_behind: ahead.score - me.score } } : {}),
+    top_three: rows.slice(0, 3).map((r) => ({ name: anonName(r, me), uni: anonUni(r, me), score: r.score })),
+    where: "The League tab has the whole table. Other ambassadors are anonymous there: never name them.",
   };
 }
 
@@ -114,11 +118,11 @@ export function bonusesView(sold: number | null, league: LeagueRow[], uni?: stri
     next: b.next ? `${b.next.spots} spots: ${b.next.reward}, ${b.toGo} to go` : "They're at the top of the ladder.",
     free_nights_so_far: b.freeNights,
     race_to_20: r.winner
-      ? `${r.winner === me ? "They" : `${r.winner.name} (${r.winner.uni})`} got to ${RACE.spots} first.`
+      ? `${r.winner === me ? "They" : "Another ambassador"} got to ${RACE.spots} first.`
       : r.there.length > 1
         ? `${r.there.length} ambassadors have hit ${RACE.spots}: Ewan confirms who got there first.`
         : r.leader
-          ? `${r.leader === me ? "They lead" : `${r.leader.name} (${r.leader.uni}) leads`} on ${r.leader.deposits}${me && r.leader !== me ? `; they're on ${me.deposits}` : ""}. First to ${RACE.spots} gets ${RACE.reward}.`
+          ? `${r.leader === me ? "They lead" : "Another ambassador leads"} on ${r.leader.deposits}${me && r.leader !== me ? `; they're on ${me.deposits}` : ""}. First to ${RACE.spots} gets ${RACE.reward}.`
           : `Nobody has sold a spot yet. First to ${RACE.spots} gets ${RACE.reward}.`,
     note: "Don't add the bonuses together into a total, and never put them in a reply to a student: Ewan confirms how bonuses are paid.",
   };
@@ -174,7 +178,12 @@ export async function myStats(c: StatsCtx) {
     safe(async () => {
       const { data, error } = await c.asUser.rpc("ambassador_league");
       if (error) throw error;
-      rows = (data ?? []) as LeagueRow[];
+      // Other ambassadors' names and unis come back empty for an ambassador: they stay anonymous.
+      rows = ((data ?? []) as (Omit<LeagueRow, "name" | "uni"> & { name: string | null; uni: string | null })[]).map((r) => ({
+        ...r,
+        name: r.name ?? "Another ambassador",
+        uni: r.uni ?? "",
+      }));
       return leagueView(rows, c.uni?.name);
     }),
     c.uni?.giveaway_live

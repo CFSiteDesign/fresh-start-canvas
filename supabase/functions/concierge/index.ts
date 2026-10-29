@@ -18,6 +18,7 @@ import { bookingLink } from "./links.ts";
 import { CONTENT_VIEWS, contentIdeas, playbookIndex, salesPlaybook } from "./portal.ts";
 import { draftTrends } from "./trends.ts";
 import { currentTrends } from "../_shared/portal/trends.ts";
+import { pushesView, type Push } from "../_shared/portal/pushes.ts";
 import { buildContext, buildSystem, type Fact, type TripFact, type Who } from "./prompt.ts";
 import { myStats } from "./stats.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
@@ -202,7 +203,7 @@ const TOOLS = [
   },
   {
     name: "content_ideas",
-    description: `The portal's Content ideas library: the same TikTok and Instagram ideas, Instagram story sets and weekly posting plan the ambassador sees on their Content ideas tab, with hooks, steps, captions, hashtags and the Story Studio graphic for each. Call it for anything about what to post, a TikTok, Reel, carousel or story idea, or planning their week, then make it theirs: their uni, their trip, what they're pushing. Views: launch (the giveaway's launch plan, one job a day from ${launchDayLabel(LAUNCH_DAYS[0]!.date)} to ${launchDayLabel(LAUNCH_DAYS.at(-1)!.date)} 2026, with the words to paste, filled in with their uni and link), week (this week's plan, Monday to Sunday, with dates), ideas (feed ideas; filter by for, platform, media or query), stories (story sets; filter by for or query), one (one idea or story set in full, by id), videos (the Marketing tab's video library: Mad Monkey's brand films as clips, edits and full films, this week's picks, and the words to put on each), giveaway_stories (the Giveaway tab's 40-odd ready-made giveaway stories by row, with the sticker to add and when to post each), trends (this week's trends on TikTok and Instagram as the team published them, each with how to do it for Mad Monkey; call it for "what's trending" or a trend to jump on)`,
+    description: `The portal's Content ideas library: the same TikTok and Instagram ideas, Instagram story sets and weekly posting plan the ambassador sees on their Content ideas tab, with hooks, steps, captions, hashtags and the Story Studio graphic for each. Call it for anything about what to post, a TikTok, Reel, carousel or story idea, or planning their week, then make it theirs: their uni, their trip, what they're pushing. Views: launch (the giveaway's launch plan, one job a day from ${launchDayLabel(LAUNCH_DAYS[0]!.date)} to ${launchDayLabel(LAUNCH_DAYS.at(-1)!.date)} 2026, with the words to paste, filled in with their uni and link), week (this week's plan, Monday to Sunday, with dates), ideas (feed ideas; filter by for, platform, media or query), stories (story sets; filter by for or query), one (one idea or story set in full, by id), videos (the Marketing tab's video library: Mad Monkey's brand films as clips, edits and full films, this week's picks, and the words to put on each), giveaway_stories (the Giveaway tab's 40-odd ready-made giveaway stories by row, with the sticker to add and when to post each), trends (this week's trends on TikTok and Instagram as the team published them, each with how to do it for Mad Monkey; call it for "what's trending" or a trend to jump on), pushes (what Ewan wants ambassadors to post right now: the Marketing tab's carousel; call it for "what should I post" alongside week)`,
     input_schema: {
       type: "object",
       properties: {
@@ -363,6 +364,15 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
         const { data } = await supabase.from("content_trends").select("items, published_at").order("published_at", { ascending: false }).limit(1).maybeSingle();
         const t = currentTrends(data as { items: unknown; published_at: string } | null);
         return { ...t, where: "The Content ideas tab, under Trending now. Videos for them are in the Marketing tab's Video library.", ...(t.fresh ? {} : { note: "No trends list is published this week, so these are formats that always work. Don't call them trending." }) };
+      }
+      // What Ewan is pushing in the Marketing tab's carousel, for their trip's destination.
+      if (input.view === "pushes") {
+        const uni = await uniOf(ctx);
+        const [{ data: rows }, { data: u }] = await Promise.all([
+          supabase.from("marketing_pushes").select("*"),
+          uni ? supabase.from("universities").select("destination").eq("id", uni.id).maybeSingle() : Promise.resolve({ data: null }),
+        ]);
+        return pushesView((rows ?? []) as Push[], ((u as { destination?: string | null } | null)?.destination ?? null));
       }
       // The launch plan's words carry their own uni's name and giveaway link.
       const uni = input.view === "launch" ? await uniOf(ctx) : null;
