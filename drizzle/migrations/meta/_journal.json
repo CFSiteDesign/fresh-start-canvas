@@ -183,6 +183,13 @@
       "when": 1793297495897,
       "tag": "0025_marketing_pushes",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793299521400,
+      "tag": "0026_ambassador_posts",
+      "breakpoints": true
     }
   ]
 }
