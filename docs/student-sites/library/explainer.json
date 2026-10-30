@@ -1,0 +1,69 @@
+{
+  "unis": {
+    "exeter": {
+      "uni": "Exeter",
+      "own": "Exeter's",
+      "trip": "cambodia"
+    },
+    "liverpool": {
+      "uni": "Liverpool",
+      "own": "Liverpool's",
+      "trip": "indonesia"
+    },
+    "loughborough": {
+      "uni": "Loughborough",
+      "own": "Loughborough's",
+      "trip": "indonesia"
+    }
+  },
+  "trips": {
+    "cambodia": {
+      "country": "Cambodia",
+      "days": 14,
+      "price": 365,
+      "notIncluded": "flights, insurance, Angkor Wat pass",
+      "stops": [
+        [
+          "Phnom Penh",
+          "Pool party"
+        ],
+        [
+          "Siem Reap",
+          "Angkor Wat at sunrise"
+        ],
+        [
+          "Koh Rong",
+          "Boat party + beach rave"
+        ],
+        [
+          "Koh Sdach",
+          "Your own private beach"
+        ]
+      ]
+    },
+    "indonesia": {
+      "country": "Indonesia",
+      "days": 12,
+      "price": 395,
+      "notIncluded": "flights, insurance",
+      "stops": [
+        [
+          "Uluwatu",
+          "Sunrise hike up Mt Batur"
+        ],
+        [
+          "Nusa Lembongan",
+          "Snorkel with manta rays"
+        ],
+        [
+          "Gili Trawangan",
+          "Boat party + foam party"
+        ],
+        [
+          "Kuta Lombok",
+          "3-day surf camp"
+        ]
+      ]
+    }
+  }
+}

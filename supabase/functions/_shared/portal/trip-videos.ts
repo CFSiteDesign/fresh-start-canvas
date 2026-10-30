@@ -1,0 +1,55 @@
+// "How the trip works" on the Marketing tab: a 24-second video that explains an ambassador's uni trip and how booking
+// works, with their uni's name in. The files are in public/ambassador/trip, one set per uni; how they're made is in
+// docs/student-sites/library. Shared with the Concierge, so it can point an ambassador at theirs.
+//
+// The words are burned into the picture, so a video only shows while the trip still says the same thing: change a
+// trip's days, route or price on the desk and its video goes away until it's remade. No dates in the videos, on purpose.
+
+import { DEPOSIT_PENCE, gbp } from "../student/money.ts";
+
+type Facts = { days: number; price_pence: number; route: string[]; flag: string };
+
+const TRIPS: Record<string, Facts> = {
+  Cambodia: { days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flag: "🇰🇭" },
+  Indonesia: { days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flag: "🇮🇩" },
+};
+
+/** The unis with a video, by link name, and the trip it explains. */
+export const TRIP_VIDEOS: Record<string, keyof typeof TRIPS> = {
+  exeter: "Cambodia",
+  liverpool: "Indonesia",
+  loughborough: "Indonesia",
+};
+
+type LiveTrip = {
+  slug: string;
+  destination: string;
+  days: number;
+  price_pence: number;
+  route: string[];
+  flights_included: boolean;
+};
+
+export type TripVideoKind = "story" | "bio";
+
+/** The video set for a live trip, or null if it has none yet or the trip has changed since it was made. */
+export function tripVideoFor(t: LiveTrip) {
+  const made = TRIP_VIDEOS[t.slug];
+  const facts = made ? TRIPS[made] : undefined;
+  const same =
+    !!facts &&
+    made === t.destination &&
+    facts.days === t.days &&
+    facts.price_pence === t.price_pence &&
+    facts.route.join("|") === t.route.join("|") &&
+    !t.flights_included;
+  if (!same) return null;
+  const file = (kind: TripVideoKind) => `/ambassador/trip/${t.slug}-${kind}.mp4`;
+  const poster = (kind: TripVideoKind) => `/ambassador/trip/${t.slug}-${kind}.jpg`;
+  return { file, poster, flag: facts.flag };
+}
+
+/** The caption for TikTok and Reels. The weekly price climbs as departure nears, so it's only ever here. */
+export function tripVideoCaption(t: LiveTrip & { short: string; weeklyHook: string }, flag: string) {
+  return `${t.short} is going to ${t.destination} ${flag} ${t.days} days, ${t.route.length} stops, zero planning. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${t.weeklyHook}. Flights not included. Link in my bio.\n#ad Mad Monkey ambassador`;
+}

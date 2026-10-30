@@ -1,0 +1,42 @@
+// deno test --no-lock supabase/functions/_shared/portal/
+import { assert, assertEquals } from "jsr:@std/assert@1";
+
+import { TRIP_VIDEOS, tripVideoCaption, tripVideoFor } from "./trip-videos.ts";
+
+const exeter = { slug: "exeter", destination: "Cambodia", days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flights_included: false };
+const liverpool = { slug: "liverpool", destination: "Indonesia", days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flights_included: false };
+
+Deno.test("every uni with a video has its files in the public folder", async () => {
+  for (const slug of Object.keys(TRIP_VIDEOS)) {
+    for (const kind of ["story", "bio"]) {
+      for (const ext of ["mp4", "jpg"]) {
+        const path = new URL(`../../../../public/ambassador/trip/${slug}-${kind}.${ext}`, import.meta.url);
+        assert((await Deno.stat(path)).size > 0, `${slug}-${kind}.${ext}`);
+      }
+    }
+  }
+});
+
+Deno.test("each uni gets its own files", () => {
+  assertEquals(tripVideoFor(exeter)!.file("story"), "/ambassador/trip/exeter-story.mp4");
+  assertEquals(tripVideoFor(liverpool)!.file("bio"), "/ambassador/trip/liverpool-bio.mp4");
+  assertEquals(tripVideoFor(exeter)!.poster("bio"), "/ambassador/trip/exeter-bio.jpg");
+  assertEquals(tripVideoFor({ ...exeter, slug: "bristol" }), null);
+});
+
+Deno.test("the video goes away if the trip no longer says what's on it", () => {
+  assertEquals(tripVideoFor({ ...exeter, price_pence: 37500 }), null);
+  assertEquals(tripVideoFor({ ...exeter, days: 15 }), null);
+  assertEquals(tripVideoFor({ ...exeter, destination: "Indonesia" }), null);
+  assertEquals(tripVideoFor({ ...exeter, route: ["Phnom Penh", "Siem Reap", "Koh Rong"] }), null);
+  assertEquals(tripVideoFor({ ...exeter, flights_included: true }), null);
+});
+
+Deno.test("the caption has the live price, says flights aren't in, carries #ad and has no dates", () => {
+  const caption = tripVideoCaption({ ...exeter, short: "Exeter", weeklyHook: "£11.25 a week" }, "🇰🇭");
+  assert(caption.startsWith("Exeter is going to Cambodia 🇰🇭 14 days, 4 stops, zero planning."));
+  assert(caption.includes("£50 holds your spot, the rest is £11.25 a week."));
+  assert(caption.includes("Flights not included."));
+  assert(caption.includes("#ad Mad Monkey ambassador"));
+  assert(!/20\d\d|June|July|January/.test(caption));
+});

@@ -12,6 +12,9 @@ The list the portal and the Concierge read is `supabase/functions/_shared/portal
 - `public/ambassador/library/films`: the whole films with their own sound (`films.mjs`).
 - `public/ambassador/library/edits`: our own edits, several films cut together with words on screen and an end
   card (`edits.mjs`, words drawn by `overlays.cjs`).
+- `public/ambassador/trip`: "How the trip works" on the Marketing tab, one set per uni: `<slug>-story` (ends on Tap the
+  link) and `<slug>-bio` (ends on Link in my bio). Words on screen, no sound, no dates (`explainer.mjs`,
+  words drawn by `explainer-layers.cjs`, each uni's and trip's details in `explainer.json`).
 - `public/stories/film`: 31 stills for the Story Studio and the giveaway stories, from the frames in `stills.json`.
 
 ## The films used
@@ -35,6 +38,18 @@ node films.mjs <dir>                 # full films
 node overlays.cjs <dir>/overlays public/stories/logo-white.png
 node edits.mjs <dir>                 # edits (needs the clips and overlays)
 ```
+
+To make a uni's "How the trip works" videos, add it to `explainer.json` and to `TRIP_VIDEOS` in
+`supabase/functions/_shared/portal/trip-videos.ts`, then:
+
+```bash
+node explainer.mjs <dir> <dir>/src public base cambodia       # once per country: the footage
+node explainer-layers.cjs <dir> public/stories/logo-white.png <slug>
+node explainer.mjs <dir> <dir>/src public final <slug> story  # and again with bio
+```
+
+Then copy `<dir>/out/<slug>-*` into `public/ambassador/trip`. A trip's days, route and price are on the video, so if they
+change on the desk the portal hides that video until it's remade with the new details in `trip-videos.ts` and `explainer.json`.
 
 Needs ffmpeg (`brew install ffmpeg`) and Playwright with Chrome for the overlays. Encoding: H.264 high,
 CRF 23 to 25, max 4 Mb/s, +faststart; every file stays under Cloudflare's 25 MiB limit.
