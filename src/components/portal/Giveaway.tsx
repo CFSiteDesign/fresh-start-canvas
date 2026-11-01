@@ -18,6 +18,7 @@ import {
 } from "@/components/desk/kit";
 import { download } from "@/components/giveaway/common";
 import { QrCode, qrSvg } from "@/components/mm/QrCode";
+import { LaunchGraphics } from "@/components/portal/LaunchGraphics";
 import { StoryStudio } from "@/components/portal/StoryStudio";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
@@ -152,6 +153,8 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
           </div>
         )}
       </Panel>
+
+      {inLaunchWeek() && <LaunchGraphics link={base} />}
 
       <GiveawayStories demo={demo} />
 

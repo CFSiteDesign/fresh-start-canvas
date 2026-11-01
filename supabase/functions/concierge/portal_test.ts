@@ -2,6 +2,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
 import { CONTENT_IDEAS, STORY_IDEAS, planWeek, weekPlan } from "../_shared/portal/content-ideas.ts";
+import { LAUNCH_GRAPHICS } from "../_shared/portal/giveaway-stories.ts";
 import { PLAYBOOKS } from "../_shared/portal/sales.ts";
 import { contentIdeas, playbookIndex, salesPlaybook } from "./portal.ts";
 import { addEvidence, check, evidenceFrom } from "./verify.ts";
@@ -140,4 +141,10 @@ Deno.test("the Concierge reads the video library and the giveaway stories from t
   assertEquals(uk.this_week.length, 3);
   const g = contentIdeas({ view: "giveaway_stories" }, "UK", SUNDAY) as { rows: { row: string; stories: string[] }[] };
   assert(g.rows.flatMap((r) => r.stories).length >= 40);
+  assert(!("launch_week_graphics" in g), "the launch week graphics only show in launch week");
+  const week = contentIdeas({ view: "giveaway_stories" }, "UK", new Date("2026-11-03T12:00:00Z")) as { launch_week_graphics: { graphics: string[] } };
+  assertEquals(week.launch_week_graphics.graphics.length, LAUNCH_GRAPHICS.length);
+  for (const g of LAUNCH_GRAPHICS) {
+    assert(Deno.statSync(new URL(`../../../public/ambassador/launch-week/${g.id}.jpg`, import.meta.url)).size > 0, `${g.id} has its image`);
+  }
 });

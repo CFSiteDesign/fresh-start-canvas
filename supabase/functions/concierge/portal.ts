@@ -135,7 +135,7 @@ export function contentIdeas(input: ContentInput, region: Region, now = new Date
   if (view === "launch") return launchPlan(now, who);
   // The Marketing tab's videos (US ambassadors don't get the ones with drinks in shot) and the Giveaway tab's stories.
   if (view === "videos") return libraryIndex(region === "US");
-  if (view === "giveaway_stories") return giveawayStoriesIndex();
+  if (view === "giveaway_stories") return giveawayStoriesIndex(now);
 
   if (view === "one" || input.id) {
     const id = String(input.id ?? "");

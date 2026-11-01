@@ -2,6 +2,8 @@
 // add and when it works best. The designs themselves are drawn in the browser (src/lib/giveaway-stories.ts);
 // this list is shared so the Giveaway tab and the Concierge name them the same way.
 
+import { inLaunchWeek } from "../student/dates.ts";
+
 /** The gallery's rows, in order. */
 export const GIVEAWAY_KINDS = [
   "Launch & announce",
@@ -26,7 +28,7 @@ export const GIVEAWAY_STORY_INFO: GiveawayStoryInfo[] = [
   { id: "gw-boarding-pass", label: "Boarding pass", kind: "Launch & announce", sticker: LINK, when: "Any time",
     desc: "A boarding pass from your uni to Southeast Asia. Fare: £0." },
   { id: "gw-launch-week", label: "Double entries", kind: "Launch & announce", sticker: LINK, when: "1 to 7 November only",
-    desc: "Launch week only: every mate who gets in on your link is worth 10, not 5." },
+    desc: "Launch week only: every entry counts double, and every mate who gets in on your link is worth 10." },
   { id: "gw-two-draws", label: "Two draws", kind: "The prizes", sticker: LINK, when: "Any time",
     desc: "Two draws, two chances: 7 free nights every month, a free trip every term." },
   { id: "gw-seven-nights", label: "7 free nights", kind: "The prizes", sticker: LINK, when: "The second half of each month",
@@ -107,9 +109,29 @@ export const GIVEAWAY_STORY_INFO: GiveawayStoryInfo[] = [
     desc: "A real Mad Monkey traveller's words, with the giveaway link." },
 ];
 
+/**
+ * Ewan's launch week graphics (2 Nov 2026): finished images in public/ambassador/launch-week, with no uni or link on
+ * them, so one set works for everyone and all they add is a link sticker. On the Giveaway tab from 1 to 7 November.
+ */
+export const LAUNCH_GRAPHICS = [
+  { id: "double-entries", label: "Double Entries", when: "Post first", desc: "All four doubled entries: +2 to get in, +2 to follow, +6 to share the post and +10 a mate." },
+  { id: "bring-mates", label: "Bring Mates", when: "Midweek", desc: "+10 a mate, up to +100 for 10 mates." },
+  { id: "stack-it-up", label: "Stack It Up", when: "Midweek", desc: "How to reach 40 entries this week." },
+  { id: "seven-free-nights", label: "7 Free Nights", when: "Any day", desc: "November's prize for the winner and a mate, drawn on 30 November." },
+  { id: "last-chance", label: "Last Chance", when: "Friday and Saturday", desc: "Double entries end at midnight on Saturday 7 November." },
+] as const;
+
 /** The stories in a few lines, for the Concierge. Some only show when their facts hold (launch week, the last three days). */
-export function giveawayStoriesIndex() {
+export function giveawayStoriesIndex(now = new Date()) {
   return {
+    ...(inLaunchWeek(now)
+      ? {
+          launch_week_graphics: {
+            where: "The Giveaway tab, at the top, under Launch week graphics: tap Save, then post it with a link sticker that has their giveaway link. They have no uni or link on them.",
+            graphics: LAUNCH_GRAPHICS.map((g) => `${g.label} (${g.desc} Best: ${g.when}.)`),
+          },
+        }
+      : {}),
     where: "The Giveaway tab, under Stories for your giveaway: tap one, save it, post it with the sticker it says. Each is filled in with their uni, link and the draw dates.",
     rows: GIVEAWAY_KINDS.map((k) => ({
       row: k,
