@@ -204,6 +204,8 @@ html:has(.mm) { background: var(--color-mm-ink); color-scheme: dark; }
 
   /* Bone sections: the warm canvas, with the design system's dot grid. */
   .mm-on-bone { background-color: var(--color-mm-bone); color: var(--color-mm-ink); }
+  /* A bone border can't be seen on the bone canvas, so the empty tick box needs ink here. */
+  .mm-on-bone .mm-check:not(:checked) { border-color: var(--color-mm-ink); }
   .mm-dots { background-image: radial-gradient(rgba(10, 10, 10, 0.13) 1.3px, transparent 1.4px); background-size: 18px 18px; }
   /* Sunburst rays behind the hero, as on the design system's own cover. */
   .mm-rays { background-color: var(--color-mm-ink); background-image: repeating-conic-gradient(from 0deg at 50% 115%, #0a0a0a 0deg 7deg, #161616 7deg 14deg); }
