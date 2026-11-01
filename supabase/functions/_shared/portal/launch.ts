@@ -1,5 +1,5 @@
 // The giveaway's launch, one job a day (Ewan, 22 Oct 2026: the giveaway opens on 1 November and
-// starts with a bang). From the Friday before it opens to the last day mates count double, each
+// starts with a bang). From the Friday before it opens to the last day entries count double, each
 // day has its job, why it works, the steps and the words to paste. {uni} is the ambassador's uni
 // and {link} their uni's giveaway link. Content ideas and the Concierge tab show it, and the
 // Concierge reads the same days, so "what do I post today?" gets today's job.
@@ -74,13 +74,13 @@ export const LAUNCH_DAYS: LaunchDay[] = [
   {
     date: "2026-11-01",
     title: "Launch day",
-    why: "From today until Saturday, every mate who gets in on someone's link counts double. Everything you share this week works twice as hard.",
+    why: "From today until Saturday, every entry counts double: getting in, following, story shares and mates. Everything you share this week works twice as hard.",
     steps: [
       "Put your giveaway link in your Instagram and TikTok bio.",
       "Post the launch post with the Win a free trip graphic from Story Studio.",
       "Story it with a link sticker in the morning, and again in the evening.",
       "Send it to every group chat you're in: flat, course, societies, mates at {uni}.",
-      "Tell everyone mates count double this week.",
+      "Tell everyone all entries count double this week.",
     ],
     copy: [
       { label: "Bio", where: "Instagram and TikTok bio", text: "Win a free trip to Southeast Asia 🌴 Free to enter ↓\n{link}" },
@@ -93,7 +93,7 @@ export const LAUNCH_DAYS: LaunchDay[] = [
       {
         label: "Group chat",
         where: "WhatsApp, flat, course and society chats",
-        text: "It's live!! Mad Monkey are giving {uni} students a free trip to SE Asia every term + 7 free nights every month 🌴 Takes 10 seconds: first name, WhatsApp and email: {link}\nThis week every mate who gets in on your link is +10 entries for you 👀",
+        text: "It's live!! Mad Monkey are giving {uni} students a free trip to SE Asia every term + 7 free nights every month 🌴 Takes 10 seconds: first name, WhatsApp and email: {link}\nEvery entry counts double this week, and every mate who gets in on your link is +10 for you 👀",
       },
     ],
     template: "giveaway",
@@ -159,29 +159,29 @@ export const LAUNCH_DAYS: LaunchDay[] = [
   },
   {
     date: "2026-11-06",
-    title: "Two days of double mates left",
-    why: "A deadline gets people moving. After Saturday, a mate goes back to +5.",
+    title: "Two days of double entries left",
+    why: "A deadline gets people moving. After Saturday, entries go back to normal.",
     steps: [
-      "Story: 48 hours of double mates left.",
+      "Story: 48 hours of double entries left.",
       "Send the link round your group chats again.",
       "Message anyone who said 'later'.",
     ],
     copy: [
-      { label: "Story", where: "Instagram story, with a link sticker", text: `48 hours left 🔥 Every mate who gets in on your link counts double until midnight on Saturday. Not in yet? 👇\n${AD}\n${NOT_INSTAGRAM}` },
-      { label: "Group chat", where: "WhatsApp and group chats", text: "2 days left to get double entries for every mate you bring in 👀 Free trip to SE Asia for {uni} students: {link}" },
+      { label: "Story", where: "Instagram story, with a link sticker", text: `48 hours left 🔥 Every entry counts double until midnight on Saturday. Not in yet? 👇\n${AD}\n${NOT_INSTAGRAM}` },
+      { label: "Group chat", where: "WhatsApp and group chats", text: "2 days left to get double entries, and +10 for every mate you bring in 👀 Free trip to SE Asia for {uni} students: {link}" },
     ],
   },
   {
     date: "2026-11-07",
-    title: "Last day of double mates",
-    why: "Last call. From tomorrow a mate is worth +5 again.",
+    title: "Last day of double entries",
+    why: "Last call. From tomorrow, entries are back to normal.",
     steps: [
       "Story first thing: it's the last day.",
       "One more push in your group chats.",
       "Check your Giveaway tab: see which posters brought people in, and put more up there next week.",
     ],
     copy: [
-      { label: "Story", where: "Instagram story, with a link sticker", text: `Last day 🚨 Mates count double until midnight. Free trip giveaway for {uni} students 👇\n${AD}\n${NOT_INSTAGRAM}` },
+      { label: "Story", where: "Instagram story, with a link sticker", text: `Last day 🚨 Entries count double until midnight. Free trip giveaway for {uni} students 👇\n${AD}\n${NOT_INSTAGRAM}` },
       { label: "Group chat", where: "WhatsApp and group chats", text: "Last day for double entries 🚨 Every mate who gets in on your link today is +10. Free trip to SE Asia: {link}" },
     ],
   },
@@ -224,7 +224,7 @@ export const LAUNCH_GROUP_MESSAGES: { date: string; when: string; text: string }
   {
     date: "2026-11-01",
     when: "Sunday, around 9am",
-    text: "WE'RE LIVE 🚨 The Mad Monkey giveaway is open!\nToday: giveaway link in your bio, launch post up, story with a link sticker, and the link in every group chat. The words are all in Content ideas → Launch week.\nAll week, every mate who gets in on someone's link counts double. And the League starts today 🏆",
+    text: "WE'RE LIVE 🚨 The Mad Monkey giveaway is open!\nToday: giveaway link in your bio, launch post up, story with a link sticker, and the link in every group chat. The words are all in Content ideas → Launch week.\nAll week, every entry counts double, and every mate who gets in on someone's link is +10. And the League starts today 🏆",
   },
   {
     date: "2026-11-04",
@@ -234,7 +234,7 @@ export const LAUNCH_GROUP_MESSAGES: { date: string; when: string; text: string }
   {
     date: "2026-11-07",
     when: "Saturday morning",
-    text: "Last day of double mates 🚨 Every mate who gets in on a link today is +10, tomorrow it's back to +5.\nOne last story, one last push in your group chats. Proud of you lot 🐒",
+    text: "Last day of double entries 🚨 Every entry counts double today and every mate on a link is +10. Tomorrow it's back to normal.\nOne last story, one last push in your group chats. Proud of you lot 🐒",
   },
 ];
 

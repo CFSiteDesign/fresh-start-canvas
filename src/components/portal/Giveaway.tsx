@@ -22,7 +22,7 @@ import { StoryStudio } from "@/components/portal/StoryStudio";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
 import { studentApi } from "@/lib/student/api";
-import { ENTRY_VALUES, cleanSource, inLaunchWeek, nextDraws, referralValue, shortDate } from "@/lib/student/shared";
+import { cleanSource, entryValue, inLaunchWeek, nextDraws, shortDate } from "@/lib/student/shared";
 
 type Stats = {
   total: number;
@@ -175,10 +175,9 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
               </div>
               <p className="pt-1 text-[12.5px] text-muted">
                 Story your link again in the days before each draw. Students get +
-                {ENTRY_VALUES.entered} for getting in, +{referralValue()} for every mate
-                {inLaunchWeek() ? " (launch week: double)" : ""}, +
-                {ENTRY_VALUES.follow} for following us and +{ENTRY_VALUES.story} for sharing the
-                post of the week.
+                {entryValue("entered")} for getting in, +{entryValue("referral")} for every mate, +
+                {entryValue("follow")} for following us and +{entryValue("story")} for sharing the
+                post of the week{inLaunchWeek() ? " (launch week: all doubled)" : ""}.
               </p>
             </div>
           </Panel>

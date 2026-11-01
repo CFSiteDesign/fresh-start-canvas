@@ -22,10 +22,14 @@ export const TERMLY_PRIZE = "A free Mad Monkey trip, any trip you like";
 export const ENTRY_VALUES = { entered: 1, follow: 1, referral: 5, story: 3 } as const;
 export type EntrySource = keyof typeof ENTRY_VALUES;
 
+/** What an entry is worth right now: launch week doubles every entry, not just mates (Ewan, 1 Nov 2026). */
+export function entryValue(source: EntrySource, now = new Date()) {
+  return ENTRY_VALUES[source] * (inLaunchWeek(now) ? 2 : 1);
+}
+
 /** Each mate on your link: 5 entries, or 10 in launch week. */
-export const LAUNCH_REFERRAL = 10;
 export function referralValue(now = new Date()) {
-  return inLaunchWeek(now) ? LAUNCH_REFERRAL : ENTRY_VALUES.referral;
+  return entryValue("referral", now);
 }
 
 // Standing entries count in every draw. Earned ones count in the month and term they were earned.
@@ -409,11 +413,11 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
   return { ok: true, token: created.token, slug: uni.slug };
 }
 
-/** Their +1 for entering, +1 if they ticked the follow box, and +5 to whoever sent them. */
+/** Their entries for entering and for ticking the follow box, and the mate entries for whoever sent them. */
 async function creditEntry(store: GiveawayStore, entrantId: string, referrer: Entrant | null, now: Date, follows = false) {
   const period = periodOf(now);
-  const rows: NewEntry[] = [{ entrant_id: entrantId, source: "entered", count: ENTRY_VALUES.entered, referral_id: null, ...period }];
-  if (follows) rows.push({ entrant_id: entrantId, source: "follow", count: ENTRY_VALUES.follow, referral_id: null, ...period });
+  const rows: NewEntry[] = [{ entrant_id: entrantId, source: "entered", count: entryValue("entered", now), referral_id: null, ...period }];
+  if (follows) rows.push({ entrant_id: entrantId, source: "follow", count: entryValue("follow", now), referral_id: null, ...period });
   if (referrer) {
     const referral = await store.insertReferral({ kind: "giveaway", referrer_id: referrer.id, referee_id: entrantId, status: "confirmed", confirmed_at: now.toISOString() });
     rows.push({ entrant_id: referrer.id, source: "referral", count: referralValue(now), referral_id: referral.id, ...period });
@@ -491,13 +495,13 @@ export async function addInstagram(store: GiveawayStore, token: string, rawHandl
   await store.updateEntrant(me.id, { instagram_handle: handle, declared_follow: follows || me.declared_follow });
   const hasFollow = (await store.liveEntries(me.id)).some((e) => e.source === "follow");
   if (follows && !hasFollow) {
-    await store.insertEntries([{ entrant_id: me.id, source: "follow", count: ENTRY_VALUES.follow, referral_id: null, ...periodOf(now) }]);
+    await store.insertEntries([{ entrant_id: me.id, source: "follow", count: entryValue("follow", now), referral_id: null, ...periodOf(now) }]);
   }
   return { ok: true };
 }
 
 /**
- * +3 for sharing the post to their story, once a week. With no Instagram API
+ * Entries for sharing the post to their story, once a week. With no Instagram API
  * the student says they've done it; Ewan checks the winner against Mad
  * Monkey's story mentions before announcing, and can void it from the desk.
  */
@@ -506,7 +510,7 @@ export async function claimStory(store: GiveawayStore, token: string, now = new 
   if (!me) return { ok: false, error: "We couldn't find your entry." };
   if (!me.instagram_handle) return { ok: false, error: "Add your Instagram first, so we can match your story." };
   if (await sharedStoryThisWeek(store, me.id, now)) return { ok: true, result: "already" };
-  await store.insertEntries([{ entrant_id: me.id, source: "story", count: ENTRY_VALUES.story, referral_id: null, ...periodOf(now), created_at: now.toISOString() }]);
+  await store.insertEntries([{ entrant_id: me.id, source: "story", count: entryValue("story", now), referral_id: null, ...periodOf(now), created_at: now.toISOString() }]);
   return { ok: true, result: "added" };
 }
 

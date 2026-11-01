@@ -4,7 +4,7 @@ import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 import { cleanShareCode, shareCode, SHARE_CODE_PATTERN } from "./codes.ts";
 import { drawMonth, endOfMonth, termFor, weekStart } from "./dates.ts";
 import { pickWinner } from "./draw.ts";
-import { ENTRIES_PER_IP_PER_HOUR, addInstagram, claimStory, enter, entriesInDraw, mePage, proveDraw, redraw, runDraw, tally, ukMobile, type Entry } from "./giveaway.ts";
+import { ENTRIES_PER_IP_PER_HOUR, addInstagram, claimStory, enter, entriesInDraw, entryValue, mePage, proveDraw, redraw, referralValue, runDraw, tally, ukMobile, type Entry } from "./giveaway.ts";
 import { deskEntrant, voidEntry, welcomeMessage } from "./desk.ts";
 import { MemoryStore, blankTrip, emptyData } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
@@ -62,14 +62,14 @@ Deno.test("entering counts straight away, and the mate's link pays +5", async ()
   assertEquals(miaRow.source, "library");
 
   const t = tally(await store.liveEntries(jackRow.id));
-  assertEquals(t.standing, 1);
-  assertEquals(t.month.referral, 5);
-  assertEquals(t.month.total, 6);
-  assertEquals(t.term.total, 6);
+  assertEquals(t.standing, entryValue("entered"));
+  assertEquals(t.month.referral, referralValue());
+  assertEquals(t.month.total, entryValue("entered") + referralValue());
+  assertEquals(t.term.total, entryValue("entered") + referralValue());
 
   const page = await mePage(store, mia.token!);
   assertEquals(page.me?.firstName, "Mia");
-  assertEquals(page.tally?.month.total, 1);
+  assertEquals(page.tally?.month.total, entryValue("entered"));
   const board = (await mePage(store, jack.token!)).board!;
   assertEquals(board[0], { name: "Jack", mates: 1, isMe: true });
 });
@@ -165,7 +165,7 @@ Deno.test("voiding a mate takes the +5 with it", async () => {
   assertEquals(detail.mates?.length, 1);
   const referralEntry = detail.ledger!.find((x) => x.source === "referral")!;
   assert((await voidEntry(store, referralEntry.id)).ok);
-  assertEquals(tally(await store.liveEntries(jackId)).month.total, 1);
+  assertEquals(tally(await store.liveEntries(jackId)).month.total, entryValue("entered"));
   assertEquals((await store.referralById(detail.mates![0]!.referralId))?.status, "voided");
 });
 
@@ -189,12 +189,12 @@ Deno.test("sign-up: stamped with the uni from the link, +1 now, +5 to the mate w
   const miaRow = (await store.entrantBy("token", mia.token!))!;
   assertEquals(miaRow.university_id, "u3");
   const sources = (rows: { source: string; count: number }[]) => rows.map((r) => `${r.source}+${r.count}`).sort();
-  assertEquals(sources(await store.liveEntries(miaRow.id)), ["entered+1"]);
-  assertEquals(sources(await store.liveEntries(jackRow.id)), ["entered+1", "referral+5"]);
+  assertEquals(sources(await store.liveEntries(miaRow.id)), [`entered+${entryValue("entered")}`]);
+  assertEquals(sources(await store.liveEntries(jackRow.id)), [`entered+${entryValue("entered")}`, `referral+${referralValue()}`]);
   // Follow and story are added from their entries page, never at sign-up.
   assert((await addInstagram(store, mia.token!, "mia.travels", true)).ok);
   assert((await claimStory(store, mia.token!)).ok);
-  assertEquals(sources(await store.liveEntries(miaRow.id)), ["entered+1", "follow+1", "story+3"]);
+  assertEquals(sources(await store.liveEntries(miaRow.id)), [`entered+${entryValue("entered")}`, `follow+${entryValue("follow")}`, `story+${entryValue("story")}`]);
 });
 
 Deno.test("the follow tick at sign-up: +1 straight away, with their handle", async () => {
@@ -206,10 +206,10 @@ Deno.test("the follow tick at sign-up: +1 straight away, with their handle", asy
   const row = (await store.entrantBy("token", ruby.token!))!;
   assertEquals(row.instagram_handle, "ruby.rose");
   assertEquals(row.declared_follow, true);
-  assertEquals(tally(await store.liveEntries(row.id)).standing, 2);
+  assertEquals(tally(await store.liveEntries(row.id)).standing, entryValue("entered") + entryValue("follow"));
   // Ticking again later never doubles it.
   assert((await addInstagram(store, ruby.token!, "ruby.rose", true)).ok);
-  assertEquals(tally(await store.liveEntries(row.id)).follow, 1);
+  assertEquals(tally(await store.liveEntries(row.id)).follow, entryValue("follow"));
   // Someone else can't enter again with the same account: one entry per Instagram.
   const copy = await enter(store, { slug: "exeter", first_name: "Max", whatsapp: "07700900302", follows: true, instagram: "ruby.rose" });
   assertEquals(copy, { ok: false, already: true, slug: "exeter" });
@@ -218,7 +218,7 @@ Deno.test("the follow tick at sign-up: +1 straight away, with their handle", asy
   assert(leo.ok);
   const leoRow = (await store.entrantBy("token", leo.token!))!;
   assertEquals([leoRow.instagram_handle, leoRow.declared_follow], ["leo", false]);
-  assertEquals(tally(await store.liveEntries(leoRow.id)).standing, 1);
+  assertEquals(tally(await store.liveEntries(leoRow.id)).standing, entryValue("entered"));
 });
 
 Deno.test("an email works instead of a number, and numbers from anywhere are fine", async () => {
@@ -316,4 +316,27 @@ Deno.test("the giveaway function passes WhatsApp and email through from the curr
   assert(dee.ok);
   const row = (await store.entrantBy("token", dee.token))!;
   assertEquals([row.whatsapp, row.email], ["+447700900621", "dee@exeter.ac.uk"]);
+});
+
+Deno.test("launch week doubles every entry, and from 8 November they're back to normal", async () => {
+  const week = new Date("2026-11-03T12:00:00Z");
+  const after = new Date("2026-11-08T12:00:00Z");
+  assertEquals([entryValue("entered", week), entryValue("follow", week), entryValue("referral", week), entryValue("story", week)], [2, 2, 10, 6]);
+  assertEquals([entryValue("entered", after), entryValue("follow", after), entryValue("referral", after), entryValue("story", after)], [1, 1, 5, 3]);
+  // The last minute of launch week on the UK clock still counts double.
+  assertEquals(entryValue("entered", new Date("2026-11-07T23:59:00Z")), 2);
+
+  const store = freshStore();
+  const eve = await enter(store, { slug: "exeter", first_name: "Eve", instagram: "eve.x", whatsapp: "07700900631", email: "eve@exeter.ac.uk", follows: true }, { now: week });
+  assert(eve.ok);
+  const eveRow = (await store.entrantBy("token", eve.token!))!;
+  const mate = await enter(store, { slug: "exeter", first_name: "Mo", whatsapp: "07700900632", email: "mo@exeter.ac.uk", ref: eveRow.referral_code }, { now: week });
+  assert(mate.ok);
+  assertEquals(await claimStory(store, eve.token!, week), { ok: true, result: "added" });
+  assertEquals((await store.liveEntries(eveRow.id)).map((e) => `${e.source}+${e.count}`).sort(), ["entered+2", "follow+2", "referral+10", "story+6"]);
+
+  const late = await enter(store, { slug: "exeter", first_name: "Lee", whatsapp: "07700900633", email: "lee@exeter.ac.uk", follows: false }, { now: after });
+  assert(late.ok);
+  const lateRow = (await store.entrantBy("token", late.token!))!;
+  assertEquals((await store.liveEntries(lateRow.id)).map((e) => `${e.source}+${e.count}`), ["entered+1"]);
 });

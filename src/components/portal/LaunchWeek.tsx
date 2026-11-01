@@ -34,7 +34,7 @@ function useWords(demo?: boolean) {
   };
 }
 
-/** The giveaway's launch, one job a day from the Friday before it opens to the last day mates count double. */
+/** The giveaway's launch, one job a day from the Friday before it opens to the last day entries count double. */
 export function LaunchWeek({
   demo,
   onGraphic,
@@ -67,7 +67,7 @@ export function LaunchWeek({
         <PanelHeader
           title={`Launch week: ${count} of ${LAUNCH_DAYS.length} done`}
           tip="One job a day. Tick each one off when it's done."
-          right={<Tag tone="magenta">Mates count double 1 to 7 Nov</Tag>}
+          right={<Tag tone="magenta">Entries count double 1 to 7 Nov</Tag>}
         />
         <div className="p-4 space-y-3">
           <p className="text-[13.5px] leading-[1.55] text-ink">

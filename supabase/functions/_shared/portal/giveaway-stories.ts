@@ -25,7 +25,7 @@ export const GIVEAWAY_STORY_INFO: GiveawayStoryInfo[] = [
     desc: "The big announcement: both prizes and the price (free)." },
   { id: "gw-boarding-pass", label: "Boarding pass", kind: "Launch & announce", sticker: LINK, when: "Any time",
     desc: "A boarding pass from your uni to Southeast Asia. Fare: £0." },
-  { id: "gw-launch-week", label: "Double mate entries", kind: "Launch & announce", sticker: LINK, when: "1 to 7 November only",
+  { id: "gw-launch-week", label: "Double entries", kind: "Launch & announce", sticker: LINK, when: "1 to 7 November only",
     desc: "Launch week only: every mate who gets in on your link is worth 10, not 5." },
   { id: "gw-two-draws", label: "Two draws", kind: "The prizes", sticker: LINK, when: "Any time",
     desc: "Two draws, two chances: 7 free nights every month, a free trip every term." },

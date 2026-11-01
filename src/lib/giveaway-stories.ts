@@ -1,6 +1,6 @@
 // The giveaway's ready-made stories: forty-odd designs, every one filled in with the ambassador's uni, link and
 // the live draw dates. All the facts are the terms' (/terms): 7 free nights every month, a free trip every term,
-// +1 to get in, +1 to follow, +3 a week for sharing the post, +5 for every mate (+10 in launch week). Designs
+// +1 to get in, +1 to follow, +3 a week for sharing the post, +5 for every mate (all doubled in launch week). Designs
 // whose facts only hold some of the time (launch week, the last three days, November's "for you and a mate")
 // hide themselves the rest of the time.
 
@@ -15,7 +15,7 @@ import {
   type Template,
 } from "@/lib/story-templates";
 import { GIVEAWAY_STORY_INFO } from "@/lib/giveaway-story-info";
-import { ENTRY_VALUES } from "@/lib/student/shared";
+import { ENTRY_VALUES, entryValue } from "@/lib/student/shared";
 
 export { GIVEAWAY_KINDS } from "@/lib/giveaway-story-info";
 
@@ -122,12 +122,14 @@ export const GIVEAWAY_STORIES: Template[] = [
     build: (g, d, o) => ({
       blocks: [
         { t: "eyebrow", text: g.launchWeek ? "Launch week · ends 7 Nov" : "Launch week · 1 to 7 Nov" },
-        { t: "headline", lines: [{ text: "Double" }, { text: "mate entries.", hl: true }] },
+        { t: "headline", lines: [{ text: "Double" }, { text: "entries.", hl: true }] },
         {
           t: "ladder",
           rungs: [
-            ["+10", "Every mate on your link"],
-            ["+5", "From 8 November"],
+            [`+${ENTRY_VALUES.entered * 2}`, "Get in"],
+            [`+${ENTRY_VALUES.referral * 2}`, "Every mate on your link"],
+            [`+${ENTRY_VALUES.follow * 2}`, "Follow us"],
+            [`+${ENTRY_VALUES.story * 2}`, "Share the post"],
           ],
         },
         { t: "photo", id: o.photo, tilt: -1 },
@@ -135,7 +137,7 @@ export const GIVEAWAY_STORIES: Template[] = [
       ],
       footer: footer(o, g.url, d),
       caption: caption(
-        `LAUNCH WEEK 🚀 ${g.launchWeek ? "Until 7 November" : "From 1 to 7 November"}, every mate who gets in on your link is worth 10 entries instead of 5. Get in first: ${g.url}`,
+        `LAUNCH WEEK 🚀 ${g.launchWeek ? "Until 7 November" : "From 1 to 7 November"}, every entry counts double, and every mate who gets in on your link is worth 10. Get in first: ${g.url}`,
       ),
     }),
   }),
@@ -287,9 +289,9 @@ export const GIVEAWAY_STORIES: Template[] = [
     accent: "yellow",
     photo: "film-river-jump",
     build: (g, d, o) => {
-      const a = ENTRY_VALUES.entered;
-      const b = a + ENTRY_VALUES.follow;
-      const c = b + ENTRY_VALUES.story;
+      const a = entryValue("entered");
+      const b = a + entryValue("follow");
+      const c = b + entryValue("story");
       return {
         blocks: [
           { t: "eyebrow", text: "One entry is the floor" },
@@ -308,7 +310,7 @@ export const GIVEAWAY_STORIES: Template[] = [
         ],
         footer: footer(o, g.url, d),
         caption: caption(
-          `One entry is the floor, not the ceiling 📈 Get in (+${ENTRY_VALUES.entered}), follow @madmonkeyhostels (+${ENTRY_VALUES.follow}), share the weekly post (+${ENTRY_VALUES.story}), and every mate on your link is +${g.perMate}. ${g.url}`,
+          `One entry is the floor, not the ceiling 📈 Get in (+${entryValue("entered")}), follow @madmonkeyhostels (+${entryValue("follow")}), share the weekly post (+${entryValue("story")}), and every mate on your link is +${g.perMate}. ${g.url}`,
         ),
       };
     },
@@ -324,9 +326,9 @@ export const GIVEAWAY_STORIES: Template[] = [
         {
           t: "checks",
           items: [
-            { text: `Get in (+${ENTRY_VALUES.entered})`, done: true },
-            { text: `Follow @madmonkeyhostels (+${ENTRY_VALUES.follow})` },
-            { text: `Share the weekly post (+${ENTRY_VALUES.story})` },
+            { text: `Get in (+${entryValue("entered")})`, done: true },
+            { text: `Follow @madmonkeyhostels (+${entryValue("follow")})` },
+            { text: `Share the weekly post (+${entryValue("story")})` },
             { text: `Send your link round (+${g.perMate} a mate)` },
           ],
         },

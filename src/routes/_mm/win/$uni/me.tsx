@@ -8,7 +8,7 @@ import { ShareTools } from "@/components/mm/ShareTools";
 import { SpotsBoard } from "@/components/mm/SpotsBoard";
 import { studentApi, type MeData } from "@/lib/student/api";
 import { myToken, rememberMe } from "@/lib/student/local";
-import { ENTRY_VALUES, inLaunchWeek, monthlyPrize, referralValue, type Tally } from "@/lib/student/shared";
+import { entryValue, inLaunchWeek, monthlyPrize, referralValue, type Tally } from "@/lib/student/shared";
 
 type Search = { t?: string | undefined };
 
@@ -195,7 +195,7 @@ function AddInstagram({ token }: { token: string }) {
       <p className="mm-eyebrow text-mm-lime">Optional · more entries</p>
       <h2 className="mm-display mt-2 text-3xl">Add your Instagram.</h2>
       <p className="mt-2 font-medium">
-        +{ENTRY_VALUES.follow} if you follow @madmonkeyhostels, and +{ENTRY_VALUES.story} every week you share our post to your story.
+        +{entryValue("follow")} if you follow @madmonkeyhostels, and +{entryValue("story")} every week you share our post to your story.
       </p>
       <form onSubmit={submit} className="mt-4">
         <span className="flex">
@@ -226,7 +226,7 @@ function AddInstagram({ token }: { token: string }) {
   );
 }
 
-/** +3 once a week. With no Instagram API they tell us; we check the winner's stories before announcing. */
+/** Once a week. With no Instagram API they tell us; we check the winner's stories before announcing. */
 function StoryCard({ token, instagram, done }: { token: string; instagram: string; done: boolean }) {
   const queryClient = useQueryClient();
   const [flash, setFlash] = useState<string | null>(null);
@@ -237,7 +237,7 @@ function StoryCard({ token, instagram, done }: { token: string; instagram: strin
     try {
       const r = await studentApi.story(token);
       if (r.ok) {
-        setFlash(r.result === "added" ? `Nice one. +${ENTRY_VALUES.story} entries.` : null);
+        setFlash(r.result === "added" ? `Nice one. +${entryValue("story")} entries.` : null);
         await queryClient.invalidateQueries({ queryKey: ["mm-me", token] });
       } else setFlash(r.error);
     } catch (err) {
@@ -248,7 +248,7 @@ function StoryCard({ token, instagram, done }: { token: string; instagram: strin
 
   return (
     <section className="mm-card mt-10 p-5">
-      <p className="mm-eyebrow">Every week · +{ENTRY_VALUES.story}</p>
+      <p className="mm-eyebrow">Every week · +{entryValue("story")}</p>
       <h2 className="mm-display mt-2 text-3xl">Share the post to your story.</h2>
       <p className="mt-2 font-medium">
         Share your ambassador&apos;s post of the week to your story and tag <b>@madmonkeyhostels</b>, then tap the button. We check the winner&apos;s stories before announcing.

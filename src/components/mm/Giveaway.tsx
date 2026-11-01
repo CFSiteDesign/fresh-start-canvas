@@ -1,5 +1,5 @@
 import { PHOTOS, TRIPS } from "@/lib/student/prizes";
-import { ENTRY_VALUES, drawMonth, FIRST_DRAW_MONTH, inLaunchWeek, nextDraws, referralValue } from "@/lib/student/shared";
+import { drawMonth, entryValue, FIRST_DRAW_MONTH, inLaunchWeek, nextDraws } from "@/lib/student/shared";
 import { Starburst } from "./Starburst";
 
 /** A tilted lime band of scrolling copy. Full-bleed: put it outside the page column. */
@@ -101,11 +101,11 @@ export function TripCarousel() {
 }
 
 const STACK = [
-  { n: ENTRY_VALUES.entered, what: "Get in", how: "Your name, your WhatsApp and your email. That's it.", bg: "bg-mm-lime" },
-  { n: ENTRY_VALUES.referral, what: "Every mate", how: "Who gets in on your link. No limit.", bg: "bg-mm-pink", launch: true },
-  { n: ENTRY_VALUES.follow, what: "Follow us", how: "Tick the box when you enter. We check the winner.", bg: "bg-mm-cyan" },
-  { n: ENTRY_VALUES.story, what: "Every week", how: "Share our post to your story.", bg: "bg-mm-lime" },
-];
+  { source: "entered", what: "Get in", how: "Your name, your WhatsApp and your email. That's it.", bg: "bg-mm-lime" },
+  { source: "referral", what: "Every mate", how: "Who gets in on your link. No limit.", bg: "bg-mm-pink" },
+  { source: "follow", what: "Follow us", how: "Tick the box when you enter. We check the winner.", bg: "bg-mm-cyan" },
+  { source: "story", what: "Every week", how: "Share our post to your story.", bg: "bg-mm-lime" },
+] as const;
 
 /** How to stack up entries, as four loud tiles. */
 export function StackEntries() {
@@ -116,8 +116,8 @@ export function StackEntries() {
       <ul className="mt-6 grid grid-cols-2 gap-4">
         {STACK.map((s) => (
           <li key={s.what} className={`${s.bg} min-w-0 border-3 border-mm-ink p-4 break-words text-mm-ink shadow-[6px_6px_0_0_#f5efe2]`}>
-            <p className="mm-display text-5xl">+{"launch" in s && s.launch ? referralValue() : s.n}</p>
-            {"launch" in s && s.launch && inLaunchWeek() && <p className="mt-1 text-xs font-black uppercase">Launch week: double</p>}
+            <p className="mm-display text-5xl">+{entryValue(s.source)}</p>
+            {inLaunchWeek() && <p className="mt-1 text-xs font-black uppercase">Launch week: double</p>}
             <p className="mt-2 font-black uppercase leading-tight">{s.what}</p>
             <p className="mt-1 text-sm font-medium leading-snug">{s.how}</p>
           </li>

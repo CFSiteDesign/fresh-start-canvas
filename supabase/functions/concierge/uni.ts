@@ -11,7 +11,7 @@ import { buildSchedule } from "../_shared/student/plans.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../_shared/student/money.ts";
 import { payableFrom } from "../_shared/student/earnings.ts";
 import { finalBalanceDate, longDate } from "../_shared/student/dates.ts";
-import { ENTRY_VALUES, LAUNCH_REFERRAL, TERMLY_PRIZE, monthlyPrize, nextDraws, referralValue, shortUniName } from "../_shared/student/giveaway.ts";
+import { ENTRY_VALUES, TERMLY_PRIZE, entryValue, monthlyPrize, nextDraws, referralValue, shortUniName } from "../_shared/student/giveaway.ts";
 import { itineraryFor } from "../_shared/student/itineraries.ts";
 import { funFactsFor } from "../_shared/portal/fun-facts.ts";
 import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
@@ -44,7 +44,8 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
         prizes: { monthly: monthlyPrize(), termly: TERMLY_PRIZE },
         next_draws: { monthly: draws.monthDate, termly: `${draws.termDate} (${draws.termLabel})` },
         how_to_enter: "Free. First name, a WhatsApp number (UK, or any country with its code) and an email, on the uni's giveaway page. Instagram handle is optional, but they need it for the follow and story entries. One entry counts in both draws.",
-        entries: { getting_in: ENTRY_VALUES.entered, each_mate_on_their_link_today: referralValue(), each_mate_on_their_link_in_launch_week_1_to_7_nov_2026: LAUNCH_REFERRAL, following_on_instagram: ENTRY_VALUES.follow, sharing_the_post_of_the_week: ENTRY_VALUES.story },
+        entries_today: { getting_in: entryValue("entered"), each_mate_on_their_link: referralValue(), following_on_instagram: entryValue("follow"), sharing_the_post_of_the_week: entryValue("story") },
+        launch_week: `1 to 7 November 2026: every entry is doubled, and entries earned then keep their doubled value. From 8 November: +${ENTRY_VALUES.entered} to get in, +${ENTRY_VALUES.referral} a mate, +${ENTRY_VALUES.follow} to follow, +${ENTRY_VALUES.story} to share the post.`,
         rules: "18+ and a current student at a participating uni (international students welcome). One entry per person. Free to enter, no purchase necessary. Instagram isn't involved in the promotion.",
         prize_with_a_friend: "Only the first monthly draw (30 November 2026) lets the winner bring a friend, who also gets 7 free nights within the same 12 months. Later monthly prizes and the termly free trip are for the winner only.",
       }

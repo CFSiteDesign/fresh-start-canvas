@@ -112,7 +112,7 @@ export function launchPlan(now: Date, who: { uni: string; link: string | null })
     ...(d.idea ? { content_idea: d.idea } : {}),
   });
   return {
-    giveaway_opens: "Sunday 1 November 2026. Mates count double (+10 instead of +5) from 1 to 7 November.",
+    giveaway_opens: "Sunday 1 November 2026. Every entry counts double from 1 to 7 November: +2 to get in, +10 a mate, +2 to follow, +6 to share the post.",
     where_it_is_up_to:
       state.phase === "on"
         ? `Day ${state.index + 1} of ${LAUNCH_DAYS.length}: ${launchDayLabel(state.day.date)}, "${state.day.title}".`

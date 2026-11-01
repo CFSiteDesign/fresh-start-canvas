@@ -6,7 +6,7 @@ import { Footer, Header, Skel } from "@/components/mm/Chrome";
 import { HeroPhoto, PrizeDuo, StackEntries, Ticker, TripCarousel } from "@/components/mm/Giveaway";
 import { studentApi } from "@/lib/student/api";
 import { firstTouch, myToken, rememberMe, rememberTouch } from "@/lib/student/local";
-import { referralValue } from "@/lib/student/shared";
+import { entryValue, referralValue } from "@/lib/student/shared";
 
 type Search = { r?: string | undefined; src?: string | undefined };
 
@@ -201,7 +201,7 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
       <label className="flex cursor-pointer items-start gap-3 font-medium">
         <input type="checkbox" name="follow" className="mm-check mt-0.5" checked={follows} onChange={(e) => setFollows(e.target.checked)} />
         <span>
-          I follow @madmonkeyhostels <span className="font-black">+1 entry</span>
+          I follow @madmonkeyhostels <span className="font-black">+{entryValue("follow")} {entryValue("follow") === 1 ? "entry" : "entries"}</span>
           <span className="block text-xs text-mm-ink/70">We check the winner.</span>
         </span>
       </label>

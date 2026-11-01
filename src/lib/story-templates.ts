@@ -3,7 +3,7 @@
 // number: every figure comes in through StudioData from the live trip and giveaway.
 
 import type { Accent, Block, Format, Poster } from "@/lib/story-art";
-import { ENTRY_VALUES, LADDER, longDate, shortDate } from "@/lib/student/shared";
+import { entryValue, LADDER, longDate, shortDate } from "@/lib/student/shared";
 
 export type StudioData = {
   region: "UK" | "US";
@@ -366,7 +366,7 @@ export const TEMPLATES: Template[] = [
     when: "Any time",
     label: "How to enter",
     group: "Giveaway",
-    desc: "The four ways to get entries: +1, +5, +1, +3.",
+    desc: "The four ways to get entries.",
     needs: "giveaway",
     uses: ["photo"],
     accent: "lime",
@@ -379,17 +379,17 @@ export const TEMPLATES: Template[] = [
           {
             t: "ladder",
             rungs: [
-              [`+${ENTRY_VALUES.entered}`, "Get in: name, WhatsApp + email"],
-              [`+${ENTRY_VALUES.referral}`, "Every mate who gets in"],
-              [`+${ENTRY_VALUES.follow}`, "Follow us on Instagram"],
-              [`+${ENTRY_VALUES.story}`, "Share the post to your story"],
+              [`+${entryValue("entered")}`, "Get in: name, WhatsApp + email"],
+              [`+${entryValue("referral")}`, "Every mate who gets in"],
+              [`+${entryValue("follow")}`, "Follow us on Instagram"],
+              [`+${entryValue("story")}`, "Share the post to your story"],
             ],
           },
           { t: "photo", id: o.photo, tilt: -1 },
           { t: "fine", text: GIVEAWAY_FINE },
         ],
         footer: footer(o, g.url, d),
-        caption: `How to enter the free trip draw: 1) your first name, WhatsApp and email (+${ENTRY_VALUES.entered}), 2) every mate who gets in on your link (+${ENTRY_VALUES.referral}), 3) follow Mad Monkey (+${ENTRY_VALUES.follow}), 4) share the post to your story (+${ENTRY_VALUES.story}). Free, link in bio.\n${AD}\n${IG_LINE}`,
+        caption: `How to enter the free trip draw: 1) your first name, WhatsApp and email (+${entryValue("entered")}), 2) every mate who gets in on your link (+${entryValue("referral")}), 3) follow Mad Monkey (+${entryValue("follow")}), 4) share the post to your story (+${entryValue("story")}). Free, link in bio.\n${AD}\n${IG_LINE}`,
       };
     },
   },
