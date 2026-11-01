@@ -16,4 +16,5 @@
 - [x] 061159f: no database change, no function redeploy (desk Facts title editing only); published.
 - [x] dd6060e: applied league_anonymous + marketing_pushes; redeployed concierge; published.
 - [x] bd2915c: applied ambassador_posts (posting streaks); redeployed concierge; published.
-PLACEHOLDER_KEEP
+- [x] b4370b0: no database change; redeployed concierge (How the trip works section); live site verified serving this commit (Marketing chunk has the new wording, all six trip videos serve at exact sizes).
+- [x] dcffe22: applied ambassador_sees_instagram (drizzle 0027) — ambassadors now see each recent sign-up's Instagram handle; verified live as team that recent rows carry `instagram` and no numbers, emails or surnames.
