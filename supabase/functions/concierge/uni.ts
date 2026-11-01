@@ -43,7 +43,7 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
         link: `${site}/win/${uni.slug}`,
         prizes: { monthly: monthlyPrize(), termly: TERMLY_PRIZE },
         next_draws: { monthly: draws.monthDate, termly: `${draws.termDate} (${draws.termLabel})` },
-        how_to_enter: "Free. First name, Instagram handle, and a WhatsApp number (UK, or any country with its code) or an email, on the uni's giveaway page. One entry counts in both draws.",
+        how_to_enter: "Free. First name, a WhatsApp number (UK, or any country with its code) and an email, on the uni's giveaway page. Instagram handle is optional, but they need it for the follow and story entries. One entry counts in both draws.",
         entries: { getting_in: ENTRY_VALUES.entered, each_mate_on_their_link_today: referralValue(), each_mate_on_their_link_in_launch_week_1_to_7_nov_2026: LAUNCH_REFERRAL, following_on_instagram: ENTRY_VALUES.follow, sharing_the_post_of_the_week: ENTRY_VALUES.story },
         rules: "18+ and a current student at a participating uni (international students welcome). One entry per person. Free to enter, no purchase necessary. Instagram isn't involved in the promotion.",
         prize_with_a_friend: "Only the first monthly draw (30 November 2026) lets the winner bring a friend, who also gets 7 free nights within the same 12 months. Later monthly prizes and the termly free trip are for the winner only.",

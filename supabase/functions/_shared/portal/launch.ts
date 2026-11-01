@@ -93,7 +93,7 @@ export const LAUNCH_DAYS: LaunchDay[] = [
       {
         label: "Group chat",
         where: "WhatsApp, flat, course and society chats",
-        text: "It's live!! Mad Monkey are giving {uni} students a free trip to SE Asia every term + 7 free nights every month 🌴 Takes 10 seconds: first name, Insta, and WhatsApp or email: {link}\nThis week every mate who gets in on your link is +10 entries for you 👀",
+        text: "It's live!! Mad Monkey are giving {uni} students a free trip to SE Asia every term + 7 free nights every month 🌴 Takes 10 seconds: first name, WhatsApp and email: {link}\nThis week every mate who gets in on your link is +10 entries for you 👀",
       },
     ],
     template: "giveaway",

@@ -268,7 +268,7 @@ export const GIVEAWAY_STORIES: Template[] = [
           t: "ladder",
           rungs: [
             ["1", "Tap the link"],
-            ["2", "Name, Insta, WhatsApp or email"],
+            ["2", "Name, WhatsApp and email"],
             ["3", "You're in both draws"],
           ],
         },
@@ -277,7 +277,7 @@ export const GIVEAWAY_STORIES: Template[] = [
       ],
       footer: footer(o, g.url, d),
       caption: caption(
-        `How to enter: 1) tap the link 2) your first name, Insta and WhatsApp or email 3) you're in both draws. That's it ✅ ${g.url}`,
+        `How to enter: 1) tap the link 2) your first name, WhatsApp and email 3) you're in both draws. That's it ✅ ${g.url}`,
       ),
     }),
   }),

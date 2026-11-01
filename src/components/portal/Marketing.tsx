@@ -116,7 +116,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         {
           title: "Group chat",
           where: "WhatsApp, society and flat chats",
-          text: `Not a scam I promise 😂 Mad Monkey are giving ${short} students a free trip to SE Asia every term + 7 free nights every month. Takes 10 seconds: your first name, your Insta and your WhatsApp or email: ${win}\nEvery mate who gets in on your link gets you +${referralValue()} entries${inLaunchWeek() ? " this week" : ""}.`,
+          text: `Not a scam I promise 😂 Mad Monkey are giving ${short} students a free trip to SE Asia every term + 7 free nights every month. Takes 10 seconds: your first name, your WhatsApp and your email: ${win}\nEvery mate who gets in on your link gets you +${referralValue()} entries${inLaunchWeek() ? " this week" : ""}.`,
         },
       ]
     : [];
