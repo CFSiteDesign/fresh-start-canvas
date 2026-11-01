@@ -31,7 +31,7 @@ type Stats = {
   booked: number;
   sources: { source: string | null; n: number }[];
   leaders: { name: string | null; mates: number }[];
-  recent: { name: string | null; at: string; source: string | null; booked: boolean }[];
+  recent: { name: string | null; instagram?: string | null; at: string; source: string | null; booked: boolean }[];
 };
 
 const SPOTS = [
@@ -43,7 +43,7 @@ const SPOTS = [
   ["bio", "Your bio"],
 ] as const;
 
-/** The ambassador's uni giveaway: their link, poster codes, and who's signed up (first names only). */
+/** The ambassador's uni giveaway: their link, poster codes, and who's signed up (first names and Instagram). */
 export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
   const { q: uniQ, uni, signedIn } = useMyUni(demo);
   const live = !!uni?.slug && !!uni.giveaway_live;
@@ -234,7 +234,7 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
           <Panel>
             <PanelHeader
               title="Recent sign-ups"
-              tip="First names only. Students signed up to Mad Monkey, so their numbers stay with Ewan."
+              tip="First names and Instagram. Students signed up to Mad Monkey, so their numbers and emails stay with Ewan."
             />
             {!s ? (
               <Pending query={statsQ}>
@@ -246,7 +246,10 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
               <div className="max-h-[480px] overflow-y-auto">
                 {s.recent.map((r, i) => (
                   <div key={i} className="row">
-                    <span className="flex-1 text-[13.5px] text-ink">{r.name ?? "Someone"}</span>
+                    <span className="flex-1 min-w-0 truncate text-[13.5px] text-ink">
+                      {r.name ?? "Someone"}
+                      {r.instagram && <span className="ml-1.5 text-[12px] text-muted">@{r.instagram}</span>}
+                    </span>
                     {r.booked && <Tag tone="success">Booked trip</Tag>}
                     {r.source && <span className="text-[12px] text-muted">{r.source}</span>}
                     <span className="text-[12px] text-muted tabular-nums w-14 text-right">

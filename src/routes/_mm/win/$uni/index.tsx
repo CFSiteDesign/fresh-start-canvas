@@ -196,7 +196,7 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
             className="mm-field text-lg font-bold"
           />
         </span>
-        <span className="mt-1 block text-xs text-mm-ink/70">You'll need it for the follow and story entries.</span>
+        <span className="mt-1 block text-xs text-mm-ink/70">You'll need it for the follow and story entries. Your uni's ambassador can see it.</span>
       </label>
       <label className="flex cursor-pointer items-start gap-3 font-medium">
         <input type="checkbox" name="follow" className="mm-check mt-0.5" checked={follows} onChange={(e) => setFollows(e.target.checked)} />
