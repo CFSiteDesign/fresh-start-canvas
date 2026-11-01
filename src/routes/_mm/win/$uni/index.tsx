@@ -67,7 +67,7 @@ function GiveawaySignup() {
             <h2 className="mm-display text-[2.6rem]">Get in.</h2>
             <span className="mm-bubble mb-2 shrink-0 bg-mm-pink text-sm">free, no catch</span>
           </div>
-          <p className="mt-2 font-medium">Your first name, your Instagram, and your WhatsApp or email. {name ? `For ${name} students, one entry per person.` : "One entry per person."}</p>
+          <p className="mt-2 font-medium">Your first name, your WhatsApp and your email. {name ? `For ${name} students, one entry per person.` : "One entry per person."}</p>
           {name && (
             <p className="mt-1 text-sm font-semibold">
               Not at {name}?{" "}
@@ -102,14 +102,15 @@ function GiveawaySignup() {
   );
 }
 
-/** Three boxes: first name, Instagram, and WhatsApp or email. Plus an optional follow tick that's +1 straight away. */
+/** First name, WhatsApp and email, plus an optional Instagram and a follow tick that's +1 straight away. */
 function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: string | null; src: string | null; ready: boolean }) {
   const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [email, setEmail] = useState("");
   const [instagram, setInstagram] = useState("");
-  const [contact, setContact] = useState("");
   const [follows, setFollows] = useState(false);
-  const [state, setState] = useState<{ error?: string; field?: "first_name" | "contact" | "instagram"; notice?: string }>({});
+  const [state, setState] = useState<{ error?: string; field?: "first_name" | "contact" | "whatsapp" | "email" | "instagram"; notice?: string }>({});
   const [pending, setPending] = useState(false);
 
   const submit = async (e: FormEvent) => {
@@ -117,8 +118,7 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
     setPending(true);
     setState({});
     try {
-      // `whatsapp` too, for a number: until the new giveaway code is live, the old one only reads that field.
-      const result = await studentApi.enter({ slug, first_name: firstName, instagram, contact, ...(contact.includes("@") ? {} : { whatsapp: contact }), ref: refCode, src, token: myToken(), follows });
+      const result = await studentApi.enter({ slug, first_name: firstName, whatsapp, email, instagram, ref: refCode, src, token: myToken(), follows });
       if (result.ok && result.token) {
         rememberMe(result.token);
         await navigate({ to: "/win/$uni/me", params: { uni: result.slug }, search: {} });
@@ -150,7 +150,38 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
         />
       </label>
       <label className="block">
-        <span className="mm-eyebrow">Your Instagram</span>
+        <span className="mm-eyebrow">Your WhatsApp</span>
+        <input
+          name="whatsapp"
+          type="tel"
+          autoComplete="tel"
+          placeholder="07700 900123"
+          value={whatsapp}
+          onChange={(e) => setWhatsapp(e.target.value)}
+          aria-invalid={state.field === "whatsapp"}
+          className="mm-field mt-1.5 text-xl font-bold"
+        />
+        <span className="mt-1 block text-xs text-mm-ink/70">Not from the UK? Add your country code, like +34.</span>
+      </label>
+      <label className="block">
+        <span className="mm-eyebrow">Your email</span>
+        <input
+          name="email"
+          type="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="you@uni.ac.uk"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={state.field === "email"}
+          className="mm-field mt-1.5 text-xl font-bold"
+        />
+        <span className="mt-1 block text-xs text-mm-ink/70">So we can tell you if you win.</span>
+      </label>
+      <label className="block">
+        <span className="mm-eyebrow">Your Instagram (optional)</span>
         <span className="mt-1.5 flex">
           <span className="grid place-content-center border-3 border-r-0 border-mm-ink bg-mm-paper px-3 font-black">@</span>
           <input
@@ -165,24 +196,7 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
             className="mm-field text-lg font-bold"
           />
         </span>
-      </label>
-      <label className="block">
-        <span className="mm-eyebrow">Your WhatsApp or email</span>
-        <input
-          name="contact"
-          type="text"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="07700 900123 or you@uni.ac.uk"
-          value={contact}
-          onChange={(e) => setContact(e.target.value)}
-          aria-invalid={state.field === "contact"}
-          className="mm-field mt-1.5 text-xl font-bold"
-        />
-        <span className="mt-1 block text-xs text-mm-ink/70">So we can tell you if you win. Not from the UK? Add your country code, like +34.</span>
+        <span className="mt-1 block text-xs text-mm-ink/70">You'll need it for the follow and story entries.</span>
       </label>
       <label className="flex cursor-pointer items-start gap-3 font-medium">
         <input type="checkbox" name="follow" className="mm-check mt-0.5" checked={follows} onChange={(e) => setFollows(e.target.checked)} />

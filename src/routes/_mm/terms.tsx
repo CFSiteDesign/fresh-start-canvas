@@ -12,7 +12,7 @@ const DRAW_TERMS = [
   "Two prize draws: monthly (7 free nights at Mad Monkey) and termly (one free Mad Monkey trip of the winner's choice).",
   "Who can enter: 18 and over and a current student at a participating university, including international students. By entering, you confirm you're 18 or over and accept these terms.",
   "Entry is free and no purchase is necessary. The free route is the same route everyone uses.",
-  "To enter, give your first name, your Instagram handle, and your WhatsApp number or email address. You're in both draws straight away. One entry per person, per Instagram account and per WhatsApp number or email.",
+  "To enter, give your first name, your WhatsApp number and your email address. Your Instagram handle is optional, but you need it for the follow and story entries. You're in both draws straight away. One entry per person, per Instagram account, per WhatsApp number and per email.",
   "How entries are earned: 1 for entering, 5 for each friend who enters on your link, 1 for following @madmonkeyhostels (tick the box when you enter, or later), and 3 for sharing the weekly post to your story with @madmonkeyhostels tagged (once a week). Bonus entries may be checked and voided if they cannot be confirmed.",
   "Standing entries (entering and following) count in every draw. Other entries count in the month and term they were earned.",
   "The giveaway opens on 1 November 2026. The first monthly draw is on 30 November 2026, and entries made before 1 November count towards it.",
@@ -62,8 +62,8 @@ function TermsPage() {
       </ol>
       <h2 className="mm-display mt-10 text-2xl text-mm-lime">Your data</h2>
       <p className="mt-4 font-medium">
-        For the giveaway we only ask for your first name, your Instagram handle, and your WhatsApp
-        number or email address. Entering includes messages from Mad Monkey about the giveaway, trips
+        For the giveaway we only ask for your first name, your WhatsApp number and your email address,
+        plus your Instagram handle if you choose to add it. Entering includes messages from Mad Monkey about the giveaway, trips
         and events, on WhatsApp or by email; reply STOP or ask us to stop any time. To ask about or delete your data, email
         ewan@madmonkeyhostels.com. Full privacy policy:{" "}
         <a

@@ -38,17 +38,33 @@ export const DISPOSABLE = new Set(["mailinator.com", "guerrillamail.com", "guerr
 
 export type Contact = { kind: "whatsapp"; whatsapp: string } | { kind: "email"; email: string; emailNormalised: string };
 
-/** One box, either way: anything with an @ is an email, anything else a WhatsApp number. */
+/** The email box on its own. */
+export function parseEmail(raw: string): { email: string; emailNormalised: string } | { error: string } {
+  const v = (raw ?? "").trim();
+  if (!v) return { error: "Add your email, so we can tell you if you win." };
+  if (!isEmail(v)) return { error: "That email doesn't look right." };
+  const emailNormalised = normaliseEmail(v);
+  if (DISPOSABLE.has(emailNormalised.split("@")[1] ?? "")) return { error: "Use your real inbox, that's where we'd tell you if you won." };
+  return { email: v.slice(0, 200), emailNormalised };
+}
+
+/** The WhatsApp box on its own. */
+export function parseWhatsapp(raw: string): { whatsapp: string } | { error: string } {
+  const v = (raw ?? "").trim();
+  if (!v) return { error: "Add your WhatsApp number, so we can tell you if you win." };
+  const whatsapp = whatsappNumber(v);
+  if (!whatsapp) return { error: "That number doesn't look right. A UK mobile like 07700 900123, or your number with its country code, like +34 612 345 678." };
+  return { whatsapp };
+}
+
+/** One box, either way: anything with an @ is an email, anything else a WhatsApp number. Pages cached from before 1 Nov 2026 still send this. */
 export function parseContact(raw: string): Contact | { error: string } {
   const v = (raw ?? "").trim();
   if (!v) return { error: "Add your WhatsApp number or your email, so we can tell you if you win." };
   if (v.includes("@")) {
-    if (!isEmail(v)) return { error: "That email doesn't look right." };
-    const emailNormalised = normaliseEmail(v);
-    if (DISPOSABLE.has(emailNormalised.split("@")[1] ?? "")) return { error: "Use your real inbox, that's where we'd tell you if you won." };
-    return { kind: "email", email: v.slice(0, 200), emailNormalised };
+    const mail = parseEmail(v);
+    return "error" in mail ? mail : { kind: "email", ...mail };
   }
-  const whatsapp = whatsappNumber(v);
-  if (!whatsapp) return { error: "That number doesn't look right. A UK mobile like 07700 900123, or your number with its country code, like +34 612 345 678." };
-  return { kind: "whatsapp", whatsapp };
+  const number = parseWhatsapp(v);
+  return "error" in number ? number : { kind: "whatsapp", ...number };
 }

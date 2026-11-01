@@ -272,3 +272,48 @@ Deno.test("the giveaway function passes the new contact box through (email and n
   const old = (await publicAction(store, "enter", { slug: "exeter", first_name: "Sid", whatsapp: "07700900502" }, ctx)) as { ok: boolean };
   assert(old.ok);
 });
+
+Deno.test("the current page: WhatsApp and email both required, Instagram optional", async () => {
+  const store = freshStore();
+  const noNumber = await enter(store, { slug: "exeter", first_name: "Ana", whatsapp: "", email: "ana@exeter.ac.uk" });
+  assert(!noNumber.ok && "field" in noNumber && noNumber.field === "whatsapp");
+  const noEmail = await enter(store, { slug: "exeter", first_name: "Ana", whatsapp: "07700900601", email: "" });
+  assert(!noEmail.ok && "field" in noEmail && noEmail.field === "email");
+  const badEmail = await enter(store, { slug: "exeter", first_name: "Ana", whatsapp: "07700900601", email: "nope" });
+  assert(!badEmail.ok && "field" in badEmail && badEmail.field === "email");
+
+  // No Instagram is fine, and both details are kept.
+  const ana = await enter(store, { slug: "exeter", first_name: "Ana", whatsapp: "07700900601", email: "ana@exeter.ac.uk" });
+  assert(ana.ok);
+  const row = (await store.entrantBy("token", ana.token!))!;
+  assertEquals([row.whatsapp, row.email_normalised, row.instagram_handle, row.declared_follow], ["+447700900601", "ana@exeter.ac.uk", null, false]);
+
+  // The follow tick still needs a handle to check against.
+  const tick = await enter(store, { slug: "exeter", first_name: "Bo", whatsapp: "07700900602", email: "bo@exeter.ac.uk", follows: true });
+  assert(!tick.ok && "field" in tick && tick.field === "instagram");
+  const bo = await enter(store, { slug: "exeter", first_name: "Bo", instagram: "bo.x", whatsapp: "07700900602", email: "bo@exeter.ac.uk", follows: true });
+  assert(bo.ok);
+  assertEquals((await store.entrantBy("token", bo.token!))!.instagram_handle, "bo.x");
+});
+
+Deno.test("the current page: one entry per number and per email", async () => {
+  const store = freshStore();
+  const first = await enter(store, { slug: "exeter", first_name: "Cy", whatsapp: "07700900611", email: "cy@exeter.ac.uk" });
+  assert(first.ok);
+  const sameNumber = await enter(store, { slug: "exeter", first_name: "Cy", whatsapp: "07700900611", email: "other@exeter.ac.uk" });
+  assert(!sameNumber.ok && "already" in sameNumber);
+  const sameEmail = await enter(store, { slug: "exeter", first_name: "Cy", whatsapp: "07700900612", email: "cy@exeter.ac.uk" });
+  assert(!sameEmail.ok && "already" in sameEmail);
+  // The phone that holds the entry gets its own link back.
+  const mine = await enter(store, { slug: "exeter", first_name: "Cy", whatsapp: "07700900612", email: "cy@exeter.ac.uk", token: first.token });
+  assert(mine.ok && mine.token === first.token);
+});
+
+Deno.test("the giveaway function passes WhatsApp and email through from the current page", async () => {
+  const { publicAction } = await import("./actions.ts");
+  const store = freshStore();
+  const dee = (await publicAction(store, "enter", { slug: "exeter", first_name: "Dee", whatsapp: "07700900621", email: "dee@exeter.ac.uk" }, { ip: "9.9.9.9" })) as { ok: boolean; token: string };
+  assert(dee.ok);
+  const row = (await store.entrantBy("token", dee.token))!;
+  assertEquals([row.whatsapp, row.email], ["+447700900621", "dee@exeter.ac.uk"]);
+});

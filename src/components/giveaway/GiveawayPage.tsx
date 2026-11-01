@@ -29,7 +29,7 @@ export function GiveawayPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <Headline title="Giveaway" sub="Students enter at /win/<uni> with a first name, their Instagram, and a WhatsApp number or email. Message them, run the draws, print poster codes." />
+        <Headline title="Giveaway" sub="Students enter at /win/<uni> with a first name, a WhatsApp number and an email, plus their Instagram if they want. Message them, run the draws, print poster codes." />
         <div className="flex items-center gap-2 flex-wrap">
           <Segmented id="giveaway" tour="gw-tabs" value={tab} onChange={setTab} options={TABS.map(([value, label, tip]) => ({ value, label, tip, ...(value === "message" ? { count: sum("toMessage") } : {}) }))} />
           <Btn size="sm" variant="ghost" data-tour="students-replay" onClick={() => startTour("students")} tip="A walk through the giveaway and the uni trip pages."><Icon name="help" className="w-3.5 h-3.5" />Tour</Btn>
