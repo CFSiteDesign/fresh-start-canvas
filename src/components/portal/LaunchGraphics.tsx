@@ -5,7 +5,8 @@ import { Btn, Panel, PanelHeader, toast } from "@/components/desk/kit";
 import { LAUNCH_GRAPHICS } from "@/lib/giveaway-story-info";
 import { saveFiles } from "@/lib/save-files";
 
-const src = (id: string) => `/ambassador/launch-week/${id}.jpg`;
+// Bump the version when the images change, or phones keep the old ones.
+const src = (id: string) => `/ambassador/launch-week/${id}.jpg?v=2`;
 
 /** Ewan's launch week graphics: finished images with no uni on them, so all they add is a link sticker. */
 export function LaunchGraphics({ link }: { link: string }) {
