@@ -1,5 +1,6 @@
 import { Link, Navigate, Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { PortalFrame } from "@/components/portal/Frame";
@@ -53,6 +54,18 @@ function PortalLayout() {
     },
   });
   const me = meQ.data;
+
+  // Notes the visit for the desk's Last active: people stay signed in for weeks, so a sign-in alone misses most of them.
+  const signedInAmbassador = role === "ambassador" && !!session;
+  useEffect(() => {
+    if (!signedInAmbassador) return;
+    const touch = () => {
+      if (document.visibilityState === "visible") void db.rpc("touch_portal_visit").then(() => undefined);
+    };
+    touch();
+    document.addEventListener("visibilitychange", touch);
+    return () => document.removeEventListener("visibilitychange", touch);
+  }, [signedInAmbassador]);
 
   if (!loading && !session) return <Navigate to="/login" />;
   // The header is on screen from the first frame; the name and uni wait for the ambassador's record,

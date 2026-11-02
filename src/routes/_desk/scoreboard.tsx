@@ -7,7 +7,7 @@ import { planWeek, weekPlan } from "@/lib/content-ideas";
 import { RaceTo20 } from "@/components/portal/Bonuses";
 import { LAUNCH_GROUP_MESSAGES, launchDayLabel, nextGroupMessage } from "@/lib/launch";
 import { db } from "@/lib/db";
-import { timeAgo } from "@/lib/desk";
+import { ambassadorSignIns, latest, timeAgo } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 import { regionOf } from "@/lib/region";
 import { bonusProgress, emailLink, inLaunchWeek, whatsappLink, whatsappNumber } from "@/lib/student/shared";
@@ -214,9 +214,10 @@ function Scoreboard() {
     queryKey: ["scoreboard-activity"],
     queryFn: async () => {
       const since = new Date(Date.now() - 7 * DAY).toISOString();
-      const [{ data: t }, { data: l }] = await Promise.all([
+      const [{ data: t }, { data: l }, signIns] = await Promise.all([
         db.from("concierge_threads").select("advisor_id, last_message_at, created_at").not("advisor_id", "is", null).limit(5000),
         db.from("leads").select("advisor_id").not("advisor_id", "is", null).limit(5000),
+        ambassadorSignIns(),
       ]);
       const out: Activity = {};
       const get = (id: string) => (out[id] ??= { chats7: 0, leads: 0, last: null });
@@ -227,6 +228,10 @@ function Scoreboard() {
         if (!a.last || at > a.last) a.last = at;
       }
       for (const r of l ?? []) get(r.advisor_id as string).leads += 1;
+      for (const [id, r] of signIns) {
+        const a = get(id);
+        a.last = latest(a.last, r.last_sign_in_at, r.last_portal_at);
+      }
       return out;
     },
   });

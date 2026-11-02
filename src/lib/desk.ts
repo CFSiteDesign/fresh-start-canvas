@@ -1,5 +1,6 @@
 import type { Tables } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import type { Tone } from "@/components/desk/kit";
 
 export type Prospect = Tables<"prospects">;
@@ -77,6 +78,23 @@ export const JOB_LABEL: Record<Job["kind"], string> = {
   draft_openers: "Write openers",
   sync: "Check the inbox",
 };
+
+/** When each ambassador last signed in and last opened the portal, by advisor id. Team only; empty if it can't be read. */
+export async function ambassadorSignIns() {
+  const { data } = await db.rpc("ambassador_sign_ins");
+  const rows = (data ?? []) as {
+    advisor_id: string;
+    last_sign_in_at: string | null;
+    last_portal_at: string | null;
+  }[];
+  return new Map(rows.map((r) => [r.advisor_id, r]));
+}
+
+/** The most recent of some timestamps, or null if there are none. */
+export function latest(...at: (string | null | undefined)[]): string | null {
+  const times = at.filter((x): x is string => !!x);
+  return times.length ? times.reduce((a, b) => (Date.parse(a) >= Date.parse(b) ? a : b)) : null;
+}
 
 export function timeAgo(iso: string | null | undefined): string {
   if (!iso) return "never";

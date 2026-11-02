@@ -24,7 +24,7 @@ import {
 } from "@/components/desk/kit";
 import type { Thread } from "@/lib/concierge";
 import { db } from "@/lib/db";
-import { shortDate, timeAgo, type University } from "@/lib/desk";
+import { ambassadorSignIns, latest, shortDate, timeAgo, type University } from "@/lib/desk";
 import { whatsappNumber } from "@/lib/student/shared";
 import { useLiveTables } from "@/lib/realtime";
 
@@ -55,7 +55,15 @@ type Ambassador = {
 
 type Activity = Record<
   string,
-  { chats7: number; chats: number; leads: number; last: string | null }
+  {
+    chats7: number;
+    chats: number;
+    leads: number;
+    /** The latest of a sign-in, a portal visit and a Concierge message. */
+    last: string | null;
+    signedIn: string | null;
+    onPortal: string | null;
+  }
 >;
 
 const EMPTY = { name: "", email: "", ig_username: "", university_id: "", creator_code: "" };
@@ -130,16 +138,18 @@ function Ambassadors() {
     queryKey: ["ambassador-activity"],
     queryFn: async () => {
       const since = new Date(Date.now() - 7 * 86400000).toISOString();
-      const [{ data: t }, { data: l }] = await Promise.all([
+      const [{ data: t }, { data: l }, signIns] = await Promise.all([
         db
           .from("concierge_threads")
           .select("advisor_id, last_message_at, created_at")
           .not("advisor_id", "is", null)
           .limit(5000),
         db.from("leads").select("advisor_id").not("advisor_id", "is", null).limit(5000),
+        ambassadorSignIns(),
       ]);
       const out: Activity = {};
-      const get = (id: string) => (out[id] ??= { chats7: 0, chats: 0, leads: 0, last: null });
+      const get = (id: string) =>
+        (out[id] ??= { chats7: 0, chats: 0, leads: 0, last: null, signedIn: null, onPortal: null });
       for (const r of t ?? []) {
         const a = get(r.advisor_id as string);
         const at = (r.last_message_at ?? r.created_at) as string;
@@ -148,6 +158,12 @@ function Ambassadors() {
         if (!a.last || at > a.last) a.last = at;
       }
       for (const r of l ?? []) get(r.advisor_id as string).leads += 1;
+      for (const [id, r] of signIns) {
+        const a = get(id);
+        a.signedIn = r.last_sign_in_at;
+        a.onPortal = r.last_portal_at;
+        a.last = latest(a.last, r.last_sign_in_at, r.last_portal_at);
+      }
       return out;
     },
   });
@@ -255,7 +271,8 @@ function Ambassadors() {
   const [customCode, setCustomCode] = useState("");
 
   const current = rows?.find((r) => r.id === selected) ?? null;
-  const act = (id: string) => activity?.[id] ?? { chats7: 0, chats: 0, leads: 0, last: null };
+  const act = (id: string) =>
+    activity?.[id] ?? { chats7: 0, chats: 0, leads: 0, last: null, signedIn: null, onPortal: null };
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) =>
     setForm({ ...form, [k]: e.target.value });
 
@@ -344,7 +361,9 @@ function Ambassadors() {
             <Tip text="Leads they've handed to Ewan">
               <span className="w-12 text-right cursor-help">Leads</span>
             </Tip>
-            <span className="w-20 text-right">Last active</span>
+            <Tip text="The last time they signed in, opened the portal or used the Concierge">
+              <span className="w-20 text-right cursor-help">Last active</span>
+            </Tip>
           </div>
           {!rows || !activity ? (
             <Pending query={[rowsQ, activityQ]}>
@@ -438,6 +457,8 @@ function Ambassadors() {
                     value={`${act(current.id).chats} (${act(current.id).chats7} this week)`}
                   />
                   <Field label="Leads" value={act(current.id).leads} />
+                  <Field label="Last signed in" value={timeAgo(act(current.id).signedIn)} />
+                  <Field label="Last on the portal" value={timeAgo(act(current.id).onPortal)} />
                   <Field
                     label="Instagram"
                     value={current.ig_username ? `@${current.ig_username}` : null}
