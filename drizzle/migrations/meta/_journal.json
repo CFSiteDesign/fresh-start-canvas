@@ -197,6 +197,13 @@
       "when": 1793523139466,
       "tag": "0027_ambassador_sees_instagram",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793726287486,
+      "tag": "0028_real_sign_ins",
+      "breakpoints": true
     }
   ]
 }
