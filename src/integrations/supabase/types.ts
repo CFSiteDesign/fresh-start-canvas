@@ -802,6 +802,7 @@ export type Database = {
           token: string
           university_id: string
           user_agent: string | null
+          welcome_emailed_at: string | null
           whatsapp: string | null
           whatsapp_consent: boolean
         }
@@ -825,6 +826,7 @@ export type Database = {
           token: string
           university_id: string
           user_agent?: string | null
+          welcome_emailed_at?: string | null
           whatsapp?: string | null
           whatsapp_consent?: boolean
         }
@@ -848,6 +850,7 @@ export type Database = {
           token?: string
           university_id?: string
           user_agent?: string | null
+          welcome_emailed_at?: string | null
           whatsapp?: string | null
           whatsapp_consent?: boolean
         }
