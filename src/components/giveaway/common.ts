@@ -1,7 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { deskApi } from "@/lib/student/api";
-import { emailLink, welcomeMessage, whatsappLink, type DeskEntrant } from "@/lib/student/shared";
+import { deskApi, tripDeskApi } from "@/lib/student/api";
+import { emailLink, welcomeMessage, welcomeTripFor, whatsappLink, type DeskEntrant, type DeskTrip } from "@/lib/student/shared";
+
+/** Every uni's trip, for the welcome's trip lines. The same list (and cache) as the Uni trips page. */
+export function useWelcomeTrips() {
+  const q = useQuery({ queryKey: ["tr-trips"], queryFn: tripDeskApi.trips });
+  // If the trips can't be read, the welcome still goes, just without the trip lines.
+  return { trips: q.isError ? [] : q.data?.trips, query: q };
+}
 
 export function useGiveawayUnis() {
   return useQuery({ queryKey: ["gw-unis"], queryFn: async () => (await deskApi.unis()).unis });
@@ -29,13 +36,16 @@ export function welcomeVia(e: Pick<DeskEntrant, "whatsapp" | "email">): "WhatsAp
   return e.whatsapp ? "WhatsApp" : e.email ? "email" : null;
 }
 
-export function welcomeFor(e: DeskEntrant) {
-  return welcomeMessage(e, linksFor(e), "Ewan", new Date(), e.whatsapp ? "whatsapp" : "email");
+/** The welcome, with their uni's trip in: the trip that matches the link they signed up on. */
+export function welcomeFor(e: DeskEntrant, trips: DeskTrip[]) {
+  const trip = trips.find((t) => t.slug && t.slug === e.uniSlug);
+  const lines = trip ? welcomeTripFor(trip, window.location.origin) : null;
+  return welcomeMessage(e, linksFor(e), "Ewan", new Date(), e.whatsapp ? "whatsapp" : "email", lines);
 }
 
-export function welcomeLink(e: DeskEntrant) {
-  if (e.whatsapp) return whatsappLink(e.whatsapp, welcomeFor(e));
-  if (e.email) return emailLink(e.email, "You're in the Mad Monkey giveaway 🐒", welcomeFor(e));
+export function welcomeLink(e: DeskEntrant, trips: DeskTrip[]) {
+  if (e.whatsapp) return whatsappLink(e.whatsapp, welcomeFor(e, trips));
+  if (e.email) return emailLink(e.email, "You're in the Mad Monkey giveaway 🐒", welcomeFor(e, trips));
   return null;
 }
 

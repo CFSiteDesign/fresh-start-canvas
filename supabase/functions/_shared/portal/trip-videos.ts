@@ -56,6 +56,18 @@ export function tripVideoFor(t: LiveTrip) {
   return { file, poster, flag: facts.flag };
 }
 
+/** The unis with a trip plan PDF (public/plans, made by docs/student-sites/plans), by link name, and its trip. */
+export const TRIP_PLANS: Record<string, keyof typeof TRIPS> = {
+  exeter: "Cambodia",
+  liverpool: "Indonesia",
+  loughborough: "Indonesia",
+};
+
+/** A live trip's plan PDF, linked from the giveaway welcome; null if it has none or the trip has changed since. */
+export function tripPlanFor(t: LiveTrip) {
+  return madeFacts(TRIP_PLANS[t.slug], t) ? `/plans/${t.slug}.pdf` : null;
+}
+
 /** The caption for TikTok and Reels. The weekly price climbs as departure nears, so it's only ever here. */
 export function tripVideoCaption(t: LiveTrip & { short: string; weeklyHook: string }, flag: string) {
   return `${t.short} is going to ${t.destination} ${flag} ${t.days} days, ${t.route.length} stops, zero planning. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${t.weeklyHook}. Flights not included. Link in my bio.\n#ad Mad Monkey ambassador`;

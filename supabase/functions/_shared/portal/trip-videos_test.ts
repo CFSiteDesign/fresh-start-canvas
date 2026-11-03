@@ -1,7 +1,7 @@
 // deno test --no-lock supabase/functions/_shared/portal/
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
-import { TRIP_VIDEOS, tripVideoCaption, tripVideoFor } from "./trip-videos.ts";
+import { TRIP_PLANS, TRIP_VIDEOS, tripPlanFor, tripVideoCaption, tripVideoFor } from "./trip-videos.ts";
 
 const exeter = { slug: "exeter", destination: "Cambodia", days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flights_included: false };
 const liverpool = { slug: "liverpool", destination: "Indonesia", days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flights_included: false };
@@ -39,4 +39,14 @@ Deno.test("the caption has the live price, says flights aren't in, carries #ad a
   assert(caption.includes("Flights not included."));
   assert(caption.includes("#ad Mad Monkey ambassador"));
   assert(!/20\d\d|June|July|January/.test(caption));
+});
+
+Deno.test("every uni with a trip plan has its PDF, and the link only goes out while the trip still matches it", async () => {
+  for (const slug of Object.keys(TRIP_PLANS)) {
+    const path = new URL(`../../../../public/plans/${slug}.pdf`, import.meta.url);
+    assert((await Deno.stat(path)).size > 0, `${slug}.pdf`);
+  }
+  assertEquals(tripPlanFor(liverpool), "/plans/liverpool.pdf");
+  assertEquals(tripPlanFor({ ...liverpool, days: 13 }), null);
+  assertEquals(tripPlanFor({ ...exeter, slug: "ambers-crew" }), null);
 });

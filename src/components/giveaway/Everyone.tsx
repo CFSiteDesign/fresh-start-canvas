@@ -5,7 +5,7 @@ import { Avatar, Btn, Empty, Field, Icon, Panel, PanelHeader, Pending, Skeleton,
 import { shortDate, timeAgo } from "@/lib/desk";
 import { deskApi } from "@/lib/student/api";
 import { monthName, shortDate as dayMonth, termByKey, type DeskEntrant } from "@/lib/student/shared";
-import { SOURCE_LABEL, contactLine, csv, download, linksFor, ukNumber, useGiveawayUnis, welcomeLink, welcomeVia } from "./common";
+import { SOURCE_LABEL, contactLine, csv, download, linksFor, ukNumber, useGiveawayUnis, useWelcomeTrips, welcomeLink, welcomeVia } from "./common";
 
 /** Everyone on the list: search, filter by uni, open someone to see their ledger and void what wasn't real. */
 export function Everyone() {
@@ -101,6 +101,7 @@ function Detail({ id }: { id: string }) {
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ["gw-entrant", id], queryFn: () => deskApi.entrant(id) });
   const d = q.data;
+  const { trips } = useWelcomeTrips();
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["gw-entrant", id] });
@@ -113,7 +114,8 @@ function Detail({ id }: { id: string }) {
   if (!d) return <Panel><Pending query={q}><div className="p-4 space-y-3" aria-busy><Skeleton className="h-4 w-40" /><Skeleton className="h-3 w-56" /><Skeleton className="h-40 w-full rounded-xl" /></div></Pending></Panel>;
   if (!d.entrant) return <Panel><Empty text="They're not on the list any more" /></Panel>;
   const e = d.entrant;
-  const link = welcomeLink(e);
+  // Until the trips are in, the button waits, so the welcome never goes without its trip lines.
+  const link = trips ? welcomeLink(e, trips) : null;
 
   async function copyLink(url: string, what: string) {
     try {

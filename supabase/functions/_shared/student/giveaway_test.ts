@@ -5,7 +5,7 @@ import { cleanShareCode, shareCode, SHARE_CODE_PATTERN } from "./codes.ts";
 import { drawMonth, endOfMonth, termFor, weekStart } from "./dates.ts";
 import { pickWinner } from "./draw.ts";
 import { ENTRIES_PER_IP_PER_HOUR, addInstagram, claimStory, enter, entriesInDraw, entryValue, mePage, proveDraw, redraw, referralValue, runDraw, tally, ukMobile, type Entry } from "./giveaway.ts";
-import { deskEntrant, voidEntry, welcomeMessage } from "./desk.ts";
+import { deskEntrant, voidEntry, welcomeMessage, welcomeTripFor } from "./desk.ts";
 import { MemoryStore, blankTrip, emptyData } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
 
@@ -174,6 +174,23 @@ Deno.test("the welcome WhatsApp carries both links", () => {
   assert(msg.startsWith("Hi Jack!"));
   assert(msg.includes("https://x/win/exeter/me?t=abc") && msg.includes("?r=JACK7F2"));
   assert(!msg.includes("—"));
+});
+
+Deno.test("the welcome carries the uni's own trip and its day-by-day plan, once the trip's on sale", () => {
+  const uni = { id: "u9", name: "University of Liverpool", short_name: "Liverpool", slug: "liverpool", giveaway_live: true, trip_ambassador_id: null, trip_live: true, flights_included: false };
+  const live = { ...uni, ...blankTrip(), trip_live: true, destination: "Indonesia", route: "Uluwatu, Nusa Lembongan, Gili Trawangan, Kuta Lombok", trip_days: 12, departure_date: "2027-06-26", price_pence: 39500 };
+  const trip = welcomeTripFor(live, "https://x");
+  assertEquals(trip, { short: "Liverpool", destination: "Indonesia", days: 12, url: "https://x/trip/liverpool", plan: "https://x/plans/liverpool.pdf" });
+  const msg = welcomeMessage({ firstName: "Eva" }, { me: "https://x/win/liverpool/me?t=abc", share: "https://x/win/liverpool?r=EVA1" }, "Ewan", new Date("2026-11-04T12:00:00Z"), "whatsapp", trip);
+  assert(msg.includes("Liverpool's uni trip is on sale too: 12 days in Indonesia, and £50 holds your spot: https://x/trip/liverpool"));
+  assert(msg.includes("Everything you'll get up to, day by day: https://x/plans/liverpool.pdf"));
+  assert(msg.endsWith("Reply STOP any time."));
+  assert(!msg.includes("—"));
+  // No trip lines until it's on sale; no plan once the price on it is out of date; never a private-sale trip.
+  assertEquals(welcomeTripFor({ ...live, trip_live: false }, "https://x"), null);
+  assertEquals(welcomeTripFor({ ...live, price_pence: 41000 }, "https://x")?.plan, null);
+  assertEquals(welcomeTripFor({ ...live, slug: "queens", destination: "Thailand", route: "Bangkok, Chiang Mai, Pai", trip_days: 11, price_pence: 40000 }, "https://x"), null);
+  assert(!welcomeMessage({ firstName: "Eva" }, { me: "m", share: "s" }).includes("uni trip"));
 });
 
 Deno.test("sign-up: stamped with the uni from the link, +1 now, +5 to the mate who sent them; follow and story come later", async () => {

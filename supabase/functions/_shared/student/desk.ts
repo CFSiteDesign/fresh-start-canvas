@@ -2,7 +2,10 @@
 // message he sends by hand, voids and uni settings. Runs inside giveaway-admin
 // (and the local demo), on top of the same store as the rules.
 
+import { tripPlanFor } from "../portal/trip-videos.ts";
 import { drawMonth, inLaunchWeek, termFor } from "./dates.ts";
+import { DEPOSIT_PENCE, gbp } from "./money.ts";
+import { tripReady, type UniTrip } from "./trip.ts";
 import {
   confirmDraw,
   displayName,
@@ -283,14 +286,34 @@ export async function deskSources(store: GiveawayDeskStore, universityId: string
   return { sources: await store.sourceCounts(universityId) };
 }
 
+/** Their uni's trip, for the welcome: the trip page, and the day-by-day plan PDF where one's made for it. */
+export type WelcomeTrip = { short: string; destination: string; days: number; url: string; plan: string | null };
+
+// Sold in private chats only for now (Mad Monkey can't advertise it), so it isn't sent to everyone who enters.
+const PRIVATE_SALE = new Set(["Thailand"]);
+
+/** The welcome's trip lines for a uni, or null while its trip isn't on sale (or is private sale only). */
+export function welcomeTripFor(t: UniTrip, origin: string): WelcomeTrip | null {
+  if (!tripReady(t) || PRIVATE_SALE.has(t.destination)) return null;
+  const route = t.route.split(",").map((s) => s.trim()).filter(Boolean);
+  const plan = tripPlanFor({ slug: t.slug, destination: t.destination, days: t.trip_days, price_pence: t.price_pence, route, flights_included: t.flights_included });
+  return { short: shortUniName(t), destination: t.destination, days: t.trip_days, url: `${origin}/trip/${t.slug}`, plan: plan ? `${origin}${plan}` : null };
+}
+
 /** The welcome Ewan sends by hand to someone who just entered, on WhatsApp or by email. */
-export function welcomeMessage(e: { firstName: string | null }, links: { me: string; share: string }, sender = "Ewan", now = new Date(), via: "whatsapp" | "email" = "whatsapp") {
+export function welcomeMessage(e: { firstName: string | null }, links: { me: string; share: string }, sender = "Ewan", now = new Date(), via: "whatsapp" | "email" = "whatsapp", trip: WelcomeTrip | null = null) {
   const nights = monthlyPrize(drawMonth(now)).includes("mate") ? "7 free nights for you and a mate" : "7 free nights";
   return [
     `Hi ${e.firstName ?? "there"}! It's ${sender} from Mad Monkey 🐒`,
     `You're in both draws: ${nights} this month, and a free trip this term.`,
     `See your entries: ${links.me}`,
     `Every mate who enters on your link is +${referralValue(now)} entries${inLaunchWeek(now) ? " this week (launch week: double)" : ""}, no limit: ${links.share}`,
+    ...(trip
+      ? [
+          `${trip.short}'s uni trip is on sale too: ${trip.days} days in ${trip.destination}, and ${gbp(DEPOSIT_PENCE)} holds your spot: ${trip.url}`,
+          ...(trip.plan ? [`Everything you'll get up to, day by day: ${trip.plan}`] : []),
+        ]
+      : []),
     via === "email" ? `Don't want these? Just reply and say so.` : `Reply STOP any time.`,
   ].join("\n\n");
 }

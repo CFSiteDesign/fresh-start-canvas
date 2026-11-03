@@ -4,13 +4,15 @@ import { Avatar, Btn, Empty, Icon, Panel, Pending, Skeleton, Tag, toast } from "
 import { timeAgo } from "@/lib/desk";
 import { deskApi } from "@/lib/student/api";
 import type { DeskEntrant } from "@/lib/student/shared";
-import { contactLine, welcomeFor, welcomeLink, welcomeVia } from "./common";
+import { contactLine, useWelcomeTrips, welcomeFor, welcomeLink, welcomeVia } from "./common";
 
 /** Everyone who has entered and not had Ewan's welcome WhatsApp yet, oldest first. */
 export function ToMessage() {
   const queryClient = useQueryClient();
   const listQ = useQuery({ queryKey: ["gw-entrants", "to-message"], queryFn: () => deskApi.entrants({ to_message: true }) });
   const rows = listQ.data?.rows;
+  // The welcome carries each person's uni trip, so it waits for the trips too.
+  const { trips, query: tripsQ } = useWelcomeTrips();
 
   const mark = useMutation({
     mutationFn: ({ id, messaged }: { id: string; messaged: boolean }) => deskApi.messaged(id, messaged),
@@ -23,14 +25,14 @@ export function ToMessage() {
 
   async function copy(e: DeskEntrant) {
     try {
-      await navigator.clipboard.writeText(welcomeFor(e));
+      await navigator.clipboard.writeText(welcomeFor(e, trips ?? []));
       toast.success(`Copied. Paste it into ${welcomeVia(e) === "email" ? "an email" : "WhatsApp"} to ${e.name}.`);
     } catch {
       toast.error("Couldn't copy. Use the open button instead.");
     }
   }
 
-  if (!rows) return <Pending query={listQ} boxed><ListSkeleton /></Pending>;
+  if (!rows || !trips) return <Pending query={[listQ, tripsQ]} boxed><ListSkeleton /></Pending>;
   if (!rows.length) return <Panel><Empty text="Nobody to message" hint="Everyone who has entered has had their welcome message. New entrants land here." /></Panel>;
 
   const first = rows[0]!;
@@ -38,13 +40,13 @@ export function ToMessage() {
     <div className="space-y-4">
       <Panel>
         <div className="p-4 space-y-2">
-          <div className="text-[12.5px] text-secondary">The welcome message, with each person&apos;s own links. Open WhatsApp (or Open email, for anyone who gave an email) sends it from your phone or computer; then mark it sent.</div>
-          <p className="text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap rounded-xl sq bg-surface-2 p-3">{welcomeFor(first)}</p>
+          <div className="text-[12.5px] text-secondary">The welcome message, with each person&apos;s own links and their uni&apos;s trip (with its day-by-day plan where there is one). Open WhatsApp (or Open email, for anyone who gave an email) sends it from your phone or computer; then mark it sent.</div>
+          <p className="text-[13.5px] leading-[1.6] text-ink whitespace-pre-wrap rounded-xl sq bg-surface-2 p-3">{welcomeFor(first, trips)}</p>
         </div>
       </Panel>
       <Panel>
         {rows.map((e) => {
-          const link = welcomeLink(e);
+          const link = welcomeLink(e, trips);
           return (
             <div key={e.id} className="row flex-wrap py-2.5">
               <Avatar name={e.name} size={28} />
