@@ -46,6 +46,7 @@ export type Database = {
           id: string
           ig_username: string | null
           last_active_at: string | null
+          last_portal_at: string | null
           name: string
           notes: string | null
           onboarded_at: string | null
@@ -66,6 +67,7 @@ export type Database = {
           id?: string
           ig_username?: string | null
           last_active_at?: string | null
+          last_portal_at?: string | null
           name: string
           notes?: string | null
           onboarded_at?: string | null
@@ -86,6 +88,7 @@ export type Database = {
           id?: string
           ig_username?: string | null
           last_active_at?: string | null
+          last_portal_at?: string | null
           name?: string
           notes?: string | null
           onboarded_at?: string | null
@@ -1700,6 +1703,14 @@ export type Database = {
       }
       ambassador_giveaway: { Args: { uni: string }; Returns: Json }
       ambassador_league: { Args: { me?: string }; Returns: Json }
+      ambassador_sign_ins: {
+        Args: never
+        Returns: {
+          advisor_id: string
+          last_portal_at: string
+          last_sign_in_at: string
+        }[]
+      }
       giveaway_leaders: {
         Args: { lim?: number; term_key: string; uni: string }
         Returns: {
@@ -1731,6 +1742,7 @@ export type Database = {
       my_advisor_id: { Args: never; Returns: string }
       my_university_id: { Args: never; Returns: string }
       purge_concierge_transcripts: { Args: never; Returns: number }
+      touch_portal_visit: { Args: never; Returns: undefined }
       trip_leaders: {
         Args: { lim?: number; uni: string }
         Returns: {
