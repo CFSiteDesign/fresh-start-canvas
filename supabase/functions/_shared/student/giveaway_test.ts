@@ -379,8 +379,10 @@ Deno.test("the welcome email goes once, the moment someone signs up, with their 
     assert(s.includes("https://x/trip/liverpool"), "the trip");
     assert(s.includes("https://x/plans/liverpool.pdf"), "the plan");
     assert(s.includes("evakrugerxx") && s.includes("Eva"), "the ambassador");
+    if (s === m.html) assert(s.includes("https://x/email/indonesia.jpg"), "the trip's photo strip");
     assert(!s.includes("—"));
   }
+  for (const f of ["indonesia", "cambodia"]) assert((await Deno.stat(new URL(`../../../../public/email/${f}.jpg`, import.meta.url))).size > 0);
   // A private-sale trip stays out, and a name can't break the page.
   const thai = welcomeEmail({ firstName: "<b>Jo</b>", uni: "Queen's Belfast", me: "m", share: "s", site: "https://x", trip: null, ambassador: { name: "Emma", instagram: null }, now: new Date("2026-11-04T12:00:00Z") });
   assert(!thai.html.includes("<b>Jo</b>") && thai.html.includes("&lt;b&gt;Jo&lt;/b&gt;"));

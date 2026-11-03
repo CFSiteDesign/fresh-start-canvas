@@ -22,6 +22,11 @@ const TRIP_PHOTO: Record<string, string> = {
   Cambodia: "/stories/cambodia-kohrong.jpg",
   Indonesia: "/stories/indonesia-gili.jpg",
 };
+/** Three moments from each trip's own film, at the top of its ticket (public/email). */
+const TRIP_STRIP: Record<string, string> = {
+  Cambodia: "/email/cambodia.jpg",
+  Indonesia: "/email/indonesia.jpg",
+};
 /** For anyone whose uni has no trip on sale yet. */
 const DEFAULT_PHOTO = "/stories/volleyball.jpg";
 
@@ -88,7 +93,11 @@ export function welcomeEmail(i: WelcomeEmailInput): { subject: string; html: str
   <tr><td style="${FONT}background:#0a0a0a;padding:26px 20px 22px;color:#f5efe2">
     ${
       t
-        ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5efe2;border:2px dashed #ccff01"><tr><td style="${FONT}padding:18px;color:#0a0a0a">
+        ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5efe2;border:2px dashed #ccff01">${
+            TRIP_STRIP[t.destination]
+              ? `<tr><td style="padding:0"><img src="${esc(`${i.site}${TRIP_STRIP[t.destination]}`)}" width="516" alt="${esc(`${t.destination}: three moments from the trip`)}" style="display:block;width:100%;height:auto;border:0"></td></tr>`
+              : ""
+          }<tr><td style="${FONT}padding:18px;color:#0a0a0a">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
         <td style="${FONT}vertical-align:top"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#6b6555">FROM</div><div style="font-size:22px;font-weight:900;text-transform:uppercase">${esc(t.short)}</div></td>
         <td style="${FONT}vertical-align:top;text-align:right"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#6b6555">TO</div><div style="font-size:22px;font-weight:900;text-transform:uppercase">${esc(t.destination)}</div></td>
