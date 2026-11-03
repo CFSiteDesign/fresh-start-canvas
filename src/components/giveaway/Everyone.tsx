@@ -136,6 +136,7 @@ function Detail({ id }: { id: string }) {
           <Field label="Uni" value={e.uni} />
           <Field label="Entered" value={e.enteredAt ? shortDate(e.enteredAt) : "not yet"} />
           <Field label="Came from" value={e.source ?? "direct"} />
+          <Field label="Welcome email" value={e.emailedAt ? `sent ${shortDate(e.emailedAt)}` : "not sent"} />
           <Field label="Instagram" value={e.instagram ? `@${e.instagram}${e.follows ? ", says they follow" : ""}` : "not added"} />
           <Field label="Share code" value={e.shareCode ?? ""} mono />
         </div>

@@ -269,6 +269,6 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
     return must<Commission[]>(await this.db.from("trip_commissions").select("*").order("earned_at", { ascending: false }).limit(PAGE));
   }
   async advisors() {
-    return must<Advisor[]>(await this.db.from("advisors").select("id, name, university_id, status").order("name"));
+    return must<Advisor[]>(await this.db.from("advisors").select("id, name, university_id, status, ig_username").order("name"));
   }
 }

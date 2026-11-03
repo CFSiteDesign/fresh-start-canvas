@@ -94,7 +94,7 @@ export type Commission = {
   paid_at: string | null;
 };
 
-export type Advisor = { id: string; name: string; university_id: string | null; status: string };
+export type Advisor = { id: string; name: string; university_id: string | null; status: string; ig_username?: string | null };
 
 export type NewBooking = Omit<Booking, "id" | "created_at" | "refunded_pence" | "refund_reason"> & Partial<Pick<Booking, "refunded_pence" | "refund_reason">>;
 export type NewPayment = Omit<Payment, "id" | "created_at" | "attempts" | "last_error" | "stripe_payment_intent_id"> & { stripe_payment_intent_id?: string | null };

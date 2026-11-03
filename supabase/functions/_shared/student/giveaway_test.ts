@@ -180,7 +180,7 @@ Deno.test("the welcome carries the uni's own trip and its day-by-day plan, once 
   const uni = { id: "u9", name: "University of Liverpool", short_name: "Liverpool", slug: "liverpool", giveaway_live: true, trip_ambassador_id: null, trip_live: true, flights_included: false };
   const live = { ...uni, ...blankTrip(), trip_live: true, destination: "Indonesia", route: "Uluwatu, Nusa Lembongan, Gili Trawangan, Kuta Lombok", trip_days: 12, departure_date: "2027-06-26", price_pence: 39500 };
   const trip = welcomeTripFor(live, "https://x");
-  assertEquals(trip, { short: "Liverpool", destination: "Indonesia", days: 12, url: "https://x/trip/liverpool", plan: "https://x/plans/liverpool.pdf" });
+  assertEquals(trip, { short: "Liverpool", destination: "Indonesia", days: 12, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], url: "https://x/trip/liverpool", plan: "https://x/plans/liverpool.pdf" });
   const msg = welcomeMessage({ firstName: "Eva" }, { me: "https://x/win/liverpool/me?t=abc", share: "https://x/win/liverpool?r=EVA1" }, "Ewan", new Date("2026-11-04T12:00:00Z"), "whatsapp", trip);
   assert(msg.includes("Liverpool's uni trip is on sale too: 12 days in Indonesia, and £50 holds your spot: https://x/trip/liverpool"));
   assert(msg.includes("Everything you'll get up to, day by day: https://x/plans/liverpool.pdf"));
@@ -356,4 +356,33 @@ Deno.test("launch week doubles every entry, and from 8 November they're back to 
   assert(late.ok);
   const lateRow = (await store.entrantBy("token", late.token!))!;
   assertEquals((await store.liveEntries(lateRow.id)).map((e) => `${e.source}+${e.count}`), ["entered+1"]);
+});
+
+Deno.test("the welcome email goes once, the moment someone signs up, with their links, their uni's trip and their ambassador", async () => {
+  const { sendWelcomeEmail, welcomeEmail } = await import("./welcome-email.ts");
+  const store = freshStore();
+  store.data.unis.push({ id: "u7", name: "University of Liverpool", short_name: "Liverpool", slug: "liverpool", giveaway_live: true, ...blankTrip(), trip_ambassador_id: "a1", trip_live: true, destination: "Indonesia", route: "Uluwatu,Nusa Lembongan,Gili Trawangan,Kuta Lombok", trip_days: 12, departure_date: "2027-06-26", price_pence: 39500 } as never);
+  store.data.advisors.push({ id: "a1", name: "Eva Kruger", university_id: "u7", status: "active", ig_username: "evakrugerxx" });
+  const r = await enter(store, { slug: "liverpool", first_name: "Laura", whatsapp: "07700900111", email: "laura@example.com" });
+  assert(r.ok && r.token);
+  const sent: { to: string; subject: string; html: string; text: string }[] = [];
+  const send = async (m: (typeof sent)[number]) => (sent.push(m), { sent: true });
+  assertEquals((await sendWelcomeEmail(store, r.token!, "https://x", send)).sent, true);
+  assertEquals((await sendWelcomeEmail(store, r.token!, "https://x", send)).reason, "already sent");
+  assertEquals(sent.length, 1);
+  const m = sent[0]!;
+  assertEquals(m.to, "laura@example.com");
+  assertEquals(m.subject, "You're in, Laura! 🐒");
+  for (const s of [m.html, m.text]) {
+    assert(s.includes("https://x/win/liverpool/me?t="), "their entries link");
+    assert(s.includes("https://x/win/liverpool?r="), "their share link");
+    assert(s.includes("https://x/trip/liverpool"), "the trip");
+    assert(s.includes("https://x/plans/liverpool.pdf"), "the plan");
+    assert(s.includes("evakrugerxx") && s.includes("Eva"), "the ambassador");
+    assert(!s.includes("—"));
+  }
+  // A private-sale trip stays out, and a name can't break the page.
+  const thai = welcomeEmail({ firstName: "<b>Jo</b>", uni: "Queen's Belfast", me: "m", share: "s", site: "https://x", trip: null, ambassador: { name: "Emma", instagram: null }, now: new Date("2026-11-04T12:00:00Z") });
+  assert(!thai.html.includes("<b>Jo</b>") && thai.html.includes("&lt;b&gt;Jo&lt;/b&gt;"));
+  assert(!/uni trip|Thailand/.test(thai.text));
 });

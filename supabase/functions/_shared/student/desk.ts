@@ -71,6 +71,8 @@ export type DeskEntrant = {
   follows: boolean;
   enteredAt: string | null;
   messagedAt: string | null;
+  /** When the automatic welcome email went; null if it hasn't (yet). */
+  emailedAt: string | null;
   shareCode: string | null;
   token: string;
   month: number;
@@ -98,6 +100,7 @@ function toDeskEntrant(e: Entrant & { entries: Entry[] }, unis: Map<string, Uni>
     follows: e.declared_follow,
     enteredAt: e.entered_at,
     messagedAt: e.messaged_at,
+    emailedAt: e.welcome_emailed_at ?? null,
     shareCode: e.referral_code,
     token: e.token,
     month: t.month.total,
@@ -287,7 +290,7 @@ export async function deskSources(store: GiveawayDeskStore, universityId: string
 }
 
 /** Their uni's trip, for the welcome: the trip page, and the day-by-day plan PDF where one's made for it. */
-export type WelcomeTrip = { short: string; destination: string; days: number; url: string; plan: string | null };
+export type WelcomeTrip = { short: string; destination: string; days: number; route: string[]; url: string; plan: string | null };
 
 // Sold in private chats only for now (Mad Monkey can't advertise it), so it isn't sent to everyone who enters.
 const PRIVATE_SALE = new Set(["Thailand"]);
@@ -297,7 +300,7 @@ export function welcomeTripFor(t: UniTrip, origin: string): WelcomeTrip | null {
   if (!tripReady(t) || PRIVATE_SALE.has(t.destination)) return null;
   const route = t.route.split(",").map((s) => s.trim()).filter(Boolean);
   const plan = tripPlanFor({ slug: t.slug, destination: t.destination, days: t.trip_days, price_pence: t.price_pence, route, flights_included: t.flights_included });
-  return { short: shortUniName(t), destination: t.destination, days: t.trip_days, url: `${origin}/trip/${t.slug}`, plan: plan ? `${origin}${plan}` : null };
+  return { short: shortUniName(t), destination: t.destination, days: t.trip_days, route, url: `${origin}/trip/${t.slug}`, plan: plan ? `${origin}${plan}` : null };
 }
 
 /** The welcome Ewan sends by hand to someone who just entered, on WhatsApp or by email. */

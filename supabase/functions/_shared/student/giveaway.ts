@@ -63,6 +63,8 @@ export type Entrant = {
   referred_by: string | null;
   entered_at: string | null;
   messaged_at: string | null;
+  /** When the automatic welcome email went (welcome-email.ts), so it never goes twice. */
+  welcome_emailed_at?: string | null;
   ip: string | null;
   user_agent: string | null;
   created_at: string;
