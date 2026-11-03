@@ -22,6 +22,8 @@ const TRIP_PHOTO: Record<string, string> = {
   Cambodia: "/stories/cambodia-kohrong.jpg",
   Indonesia: "/stories/indonesia-gili.jpg",
 };
+/** For anyone whose uni has no trip on sale yet. */
+const DEFAULT_PHOTO = "/stories/volleyball.jpg";
 
 export type WelcomeEmailInput = {
   firstName: string | null;
@@ -38,8 +40,8 @@ const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const FONT = "font-family:Montserrat,Arial,Helvetica,sans-serif;";
-const button = (href: string, label: string, bg = "#ccff01") =>
-  `<a href="${esc(href)}" style="${FONT}display:inline-block;background:${bg};color:#0a0a0a;font-size:15px;font-weight:800;text-decoration:none;padding:13px 22px;border:2px solid #0a0a0a">${esc(label)}</a>`;
+const button = (href: string, label: string, bg: string, fg = "#0a0a0a") =>
+  `<a href="${esc(href)}" style="${FONT}display:inline-block;background:${bg};color:${fg};font-size:15px;font-weight:800;text-decoration:none;padding:13px 22px;border:2px solid #0a0a0a">${esc(label)}</a>`;
 
 /** The email: a subject, the designed version and plain text. Pure, so it's tested. */
 export function welcomeEmail(i: WelcomeEmailInput): { subject: string; html: string; text: string } {
@@ -53,7 +55,7 @@ export function welcomeEmail(i: WelcomeEmailInput): { subject: string; html: str
   const ask = i.ambassador
     ? `Questions? ${i.ambassador.name} is your ${i.uni} ambassador${i.ambassador.instagram ? `: message them on Instagram, @${i.ambassador.instagram}` : ""}.`
     : null;
-  const photo = t && TRIP_PHOTO[t.destination] ? `${i.site}${TRIP_PHOTO[t.destination]}` : null;
+  const photo = `${i.site}${(t && TRIP_PHOTO[t.destination]) || DEFAULT_PHOTO}`;
   const subject = `You're in, ${first}! 🐒`;
 
   const text = [
@@ -67,52 +69,54 @@ export function welcomeEmail(i: WelcomeEmailInput): { subject: string; html: str
     `You're getting this because you entered the Mad Monkey giveaway with ${i.uni}. Don't want emails from us? Just reply and say so. T&Cs: ${i.site}/terms`,
   ].join("\n\n");
 
+  // Option 3's top (the photo, a note from Ewan, their entries) and option 2's bottom (the trip as a ticket, the
+  // ambassador, the sign-off), as Ewan picked on 4 Nov 2026.
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:#f5efe2">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(draws)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5efe2"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:2px solid #0a0a0a">
-  <tr><td style="background:#0a0a0a;padding:18px 24px"><img src="${esc(i.site)}/stories/logo-white.png" width="120" height="36" alt="Mad Monkey" style="display:block;border:0"></td></tr>
-  <tr><td style="${FONT}padding:28px 24px 6px;color:#0a0a0a">
-    <h1 style="${FONT}margin:0 0 12px;font-size:30px;line-height:1.05;font-weight:900;text-transform:uppercase">You're in, ${esc(first)}!</h1>
-    <p style="${FONT}margin:0 0 20px;font-size:16px;line-height:1.5">${esc(draws)}</p>
-    ${button(i.me, "See my entries")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5efe2"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+  <tr><td style="background:#ffffff;padding:0"><img src="${esc(photo)}" width="560" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>
+  <tr><td style="${FONT}background:#ffffff;padding:26px 24px 28px;color:#0a0a0a">
+    <div style="${FONT}font-size:12px;font-weight:800;letter-spacing:.08em;color:#ff01aa;text-transform:uppercase">Mad Monkey giveaway</div>
+    <h1 style="${FONT}margin:6px 0 14px;font-size:28px;line-height:1.15;font-weight:900">${i.firstName?.trim() ? `${esc(first)}, you're in.` : "You're in."} 🐒</h1>
+    <p style="${FONT}margin:0 0 12px;font-size:16px;line-height:1.55">Hi ${esc(first)}, it's Ewan from Mad Monkey. ${esc(draws)}</p>
+    <p style="${FONT}margin:0 0 18px;font-size:16px;line-height:1.55">${esc(mates)}</p>
+    ${button(i.me, "See my entries", "#0a0a0a", "#ffffff")}
+    <p style="${FONT}margin:14px 0 0;font-size:14px;line-height:1.5">Your link for mates: <a href="${esc(i.share)}" style="color:#0a0a0a;font-weight:800;word-break:break-all">${esc(i.share)}</a></p>
   </td></tr>
-  <tr><td style="padding:22px 24px 0">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ccff01;border:2px solid #0a0a0a"><tr><td style="${FONT}padding:16px 18px;color:#0a0a0a">
-      <div style="${FONT}font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:.04em">Get more entries</div>
-      <p style="${FONT}margin:6px 0 8px;font-size:15px;line-height:1.45">${esc(mates)} Send this to your mates:</p>
-      <a href="${esc(i.share)}" style="${FONT}font-size:14px;font-weight:800;color:#0a0a0a;word-break:break-all">${esc(i.share)}</a>
-    </td></tr></table>
+  <tr><td style="${FONT}background:#0a0a0a;padding:26px 20px 22px;color:#f5efe2">
+    ${
+      t
+        ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5efe2;border:2px dashed #ccff01"><tr><td style="${FONT}padding:18px;color:#0a0a0a">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+        <td style="${FONT}vertical-align:top"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#6b6555">FROM</div><div style="font-size:22px;font-weight:900;text-transform:uppercase">${esc(t.short)}</div></td>
+        <td style="${FONT}vertical-align:top;text-align:right"><div style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#6b6555">TO</div><div style="font-size:22px;font-weight:900;text-transform:uppercase">${esc(t.destination)}</div></td>
+      </tr></table>
+      <div style="border-top:2px dashed #0a0a0a;margin:14px 0"></div>
+      <div style="${FONT}font-size:13px;font-weight:800;text-transform:uppercase">${t.days} days · ${t.route.length} stops</div>
+      <div style="${FONT}font-size:14px;font-weight:600;line-height:1.5;margin-top:4px">${t.route.map(esc).join(" → ")}</div>
+      <div style="${FONT}font-size:14px;font-weight:600;line-height:1.5;margin-top:8px">${esc(gbp(DEPOSIT_PENCE))} holds your spot, then pay the rest weekly or monthly. Flights aren't included.</div>
+      <div style="margin-top:16px">${button(t.url, "SEE THE TRIP", "#0a0a0a", "#f5efe2")}</div>
+      ${t.plan ? `<p style="${FONT}margin:12px 0 0;font-size:14px"><a href="${esc(t.plan)}" style="color:#0a0a0a;font-weight:800">Everything you'll get up to, day by day (PDF)</a></p>` : ""}
+    </td></tr></table>`
+        : ""
+    }
+    ${
+      ask
+        ? `<p style="${FONT}margin:${t ? "24px" : "0"} 0 0;font-size:15px;line-height:1.5;color:#f5efe2">Questions? <b>${esc(i.ambassador!.name)}</b> is your ${esc(i.uni)} ambassador${
+            i.ambassador!.instagram
+              ? `: message them on Instagram, <a href="https://instagram.com/${esc(i.ambassador!.instagram)}" style="color:#ccff01;font-weight:800">@${esc(i.ambassador!.instagram)}</a>`
+              : ""
+          }.</p>`
+        : ""
+    }
+    <p style="${FONT}margin:22px 0 0;font-size:15px;color:#f5efe2">Ewan, Mad Monkey 🐒</p>
+    <p style="${FONT}margin:22px 0 0;font-size:12px;line-height:1.5;color:#9a947f">You're getting this because you entered the Mad Monkey giveaway with ${esc(i.uni)}. Don't want emails from us? Just reply and say so. <a href="${esc(i.site)}/terms" style="color:#9a947f">T&amp;Cs</a></p>
   </td></tr>
-  ${
-    t
-      ? `<tr><td style="padding:26px 24px 0">
-    ${photo ? `<img src="${esc(photo)}" width="508" alt="" style="display:block;width:100%;height:auto;border:2px solid #0a0a0a">` : ""}
-    <div style="${FONT}margin-top:16px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:#0a0a0a">${esc(t.short)} uni trip</div>
-    <div style="${FONT}margin-top:2px;font-size:26px;line-height:1.1;font-weight:900;text-transform:uppercase;color:#0a0a0a">${esc(t.destination)}</div>
-    <p style="${FONT}margin:6px 0 4px;font-size:14px;font-weight:700;color:#0a0a0a">${t.days} days · ${t.route.map(esc).join(" → ")}</p>
-    <p style="${FONT}margin:0 0 16px;font-size:15px;line-height:1.5;color:#0a0a0a">${esc(gbp(DEPOSIT_PENCE))} holds your spot, then pay the rest weekly or monthly. Flights aren't included.</p>
-    ${button(t.url, "See the trip", "#ff01aa")}
-    ${t.plan ? `<p style="${FONT}margin:14px 0 0;font-size:14px"><a href="${esc(t.plan)}" style="color:#0a0a0a;font-weight:800">Everything you'll get up to, day by day (PDF)</a></p>` : ""}
-  </td></tr>`
-      : ""
-  }
-  ${
-    ask
-      ? `<tr><td style="padding:24px 24px 0"><p style="${FONT}margin:0;font-size:15px;line-height:1.5;color:#0a0a0a">Questions? <b>${esc(i.ambassador!.name)}</b> is your ${esc(i.uni)} ambassador${
-          i.ambassador!.instagram
-            ? `: message them on Instagram, <a href="https://instagram.com/${esc(i.ambassador!.instagram)}" style="color:#0a0a0a;font-weight:800">@${esc(i.ambassador!.instagram)}</a>`
-            : ""
-        }.</p></td></tr>`
-      : ""
-  }
-  <tr><td style="${FONT}padding:24px 24px 26px;font-size:15px;color:#0a0a0a">Ewan, Mad Monkey 🐒</td></tr>
 </table>
-<p style="${FONT}max-width:560px;margin:14px auto 0;font-size:12px;line-height:1.5;color:#6b6555">You're getting this because you entered the Mad Monkey giveaway with ${esc(i.uni)}. Don't want emails from us? Just reply and say so. <a href="${esc(i.site)}/terms" style="color:#6b6555">T&amp;Cs</a></p>
 </td></tr></table>
 </body></html>`;
-
   return { subject, html, text };
 }
 
