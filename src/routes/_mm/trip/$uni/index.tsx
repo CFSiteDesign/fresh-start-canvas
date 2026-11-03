@@ -67,7 +67,7 @@ function TripPage() {
             {trip.days} days · departs {longDate(departs)} · {toGo} days to go
           </p>
           <h1 className="mm-display mm-hero mt-3">
-            {trip.destination}, from <span className="bg-mm-lime px-1.5 text-mm-ink [box-decoration-break:clone]">{weekly.hook}</span>.
+            {trip.destination}, from <span className="mm-mark">{weekly.hook}</span>.
           </h1>
           <p className="mt-4 text-lg font-semibold">{trip.route.join(" → ")}</p>
           <p className="mt-3 font-medium text-mm-bone/80">

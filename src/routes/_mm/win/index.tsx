@@ -35,7 +35,7 @@ function GiveawayHome() {
         <div className="mx-auto max-w-md px-4">
           <Header eyebrow="Mad Monkey giveaways" />
           <h1 className="mm-display mm-hero mt-10">
-            Want to win a <span className="bg-mm-lime px-1.5 text-mm-ink [box-decoration-break:clone]">free trip</span> to SE Asia?
+            Want to win a <span className="mm-mark">free trip</span> to SE Asia?
           </h1>
           <p className="mt-5 text-lg font-medium">Free to enter. Pick your uni to start.</p>
           {all.length > 6 && (

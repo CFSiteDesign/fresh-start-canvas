@@ -40,7 +40,7 @@ function TripHome() {
         ) : data.headline ? (
           <>
             {data.headline.days ? `${data.headline.days} days in Asia` : "The end-of-year trip"}, from{" "}
-            <span className="bg-mm-lime px-1.5 text-mm-ink [box-decoration-break:clone]">{data.headline.hook}</span>.
+            <span className="mm-mark">{data.headline.hook}</span>.
           </>
         ) : (
           <>The end-of-year trip.</>

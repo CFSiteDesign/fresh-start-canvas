@@ -174,6 +174,16 @@ html:has(.mm) { background: var(--color-mm-ink); color-scheme: dark; }
   .mm-display { font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; line-height: 0.92; }
   /* Headline size that never runs off a 375px phone. */
   .mm-hero { font-size: clamp(2.25rem, 13vw, 3.6rem); }
+  /* The lime highlight in a headline. A plain background fills the font's full height, which is taller than the 0.92
+     line height, so it covered the bottom of the line above. This paints a band behind the capitals only, and a
+     highlight that wraps onto two lines still joins up. */
+  .mm-mark {
+    color: var(--color-mm-ink);
+    padding-inline: 0.375rem;
+    background: linear-gradient(transparent 0.15em, var(--color-mm-lime) 0.15em 1.1em, transparent 1.1em);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
   .mm-eyebrow { font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
 
   /* Buttons: sharp or pill, never in between. Hard shadow, no blur. */
