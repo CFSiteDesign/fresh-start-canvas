@@ -2,12 +2,15 @@
 // uni's trip with its day-by-day plan, and their uni's ambassador. The WhatsApp welcome Ewan sends by hand says the
 // same; this one arrives straight away.
 //
-// Sent through Resend from a Mad Monkey address, once per person (entrants.welcome_emailed_at). It sends nothing until
-// both secrets are set (Lovable -> Project Settings -> Secrets):
-//   RESEND_API_KEY          the Resend API key (the one the booking alerts use)
-//   STUDENT_EMAIL_FROM      the sender, on a domain verified in Resend, like `Ewan at Mad Monkey <ewan@madmonkeyhostels.com>`
-//   STUDENT_EMAIL_REPLY_TO  where replies go (optional), like `ewan@madmonkeyhostels.com`
-//   SITE_URL                the student site (optional; https://all-in-concierge.lovable.app by default)
+// Once per person (entrants.welcome_emailed_at). It goes out through Ewan's own Gmail when that's set up, so it comes
+// from ewan@madmonkeyhostels.com, lands in his Sent folder and replies come straight back (madmonkeyhostels.com only
+// accepts mail from services it trusts, and Google is one). Otherwise through Resend, once the domain is verified there.
+// Nothing is sent until one of them is set up (Lovable -> Project Settings -> Secrets):
+//   Gmail:   GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN (an OAuth client in Google Cloud with the
+//            Gmail API on, and a refresh token for ewan@madmonkeyhostels.com with the gmail.send scope)
+//   Resend:  RESEND_API_KEY and STUDENT_EMAIL_FROM (a sender on a domain verified in Resend)
+//   Both:    STUDENT_EMAIL_FROM (optional for Gmail; `Ewan at Mad Monkey <ewan@madmonkeyhostels.com>` by default),
+//            STUDENT_EMAIL_REPLY_TO (optional), SITE_URL (optional; https://all-in-concierge.lovable.app by default)
 
 import { drawMonth, inLaunchWeek } from "./dates.ts";
 import { welcomeTripFor, type WelcomeTrip } from "./desk.ts";
@@ -154,8 +157,79 @@ export const sendWithResend: Send = async (m) => {
   return { sent: true };
 };
 
+const DEFAULT_FROM = "Ewan at Mad Monkey <ewan@madmonkeyhostels.com>";
+
+/** Base64 of UTF-8 text, wrapped at 76 characters as email bodies need. */
+function b64(text: string, wrap = false) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const out = btoa(bin);
+  return wrap ? (out.match(/.{1,76}/g) ?? []).join("\r\n") : out;
+}
+
+/** The whole email as Gmail takes it: plain text and the designed version, with an emoji-safe subject. Pure, so it's tested. */
+export function mimeMessage(m: OutgoingEmail & { from: string; replyTo?: string | null }, boundary = `mm-${crypto.randomUUID()}`) {
+  return [
+    `From: ${m.from}`,
+    `To: ${m.to}`,
+    ...(m.replyTo ? [`Reply-To: ${m.replyTo}`, `List-Unsubscribe: <mailto:${m.replyTo}?subject=Unsubscribe>`] : []),
+    `Subject: =?UTF-8?B?${b64(m.subject)}?=`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    b64(m.text, true),
+    `--${boundary}`,
+    "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    b64(m.html, true),
+    `--${boundary}--`,
+    "",
+  ].join("\r\n");
+}
+
+let gmailToken: { value: string; until: number } | null = null;
+
+/** Through Ewan's own Gmail, as him. Without the three Gmail secrets nothing is sent. */
+export const sendWithGmail: Send = async (m) => {
+  const id = Deno.env.get("GMAIL_CLIENT_ID")?.trim();
+  const secret = Deno.env.get("GMAIL_CLIENT_SECRET")?.trim();
+  const refresh = Deno.env.get("GMAIL_REFRESH_TOKEN")?.trim();
+  if (!id || !secret || !refresh) return { sent: false, reason: "GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET or GMAIL_REFRESH_TOKEN isn't set" };
+  if (!gmailToken || gmailToken.until < Date.now()) {
+    const res = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: id, client_secret: secret, refresh_token: refresh, grant_type: "refresh_token" }),
+    });
+    if (!res.ok) return { sent: false, reason: `Google sign-in said ${res.status}: ${(await res.text()).slice(0, 200)}` };
+    const t = (await res.json()) as { access_token: string; expires_in: number };
+    gmailToken = { value: t.access_token, until: Date.now() + (t.expires_in - 60) * 1000 };
+  }
+  const raw = mimeMessage({
+    ...m,
+    from: Deno.env.get("STUDENT_EMAIL_FROM")?.trim() || DEFAULT_FROM,
+    replyTo: Deno.env.get("STUDENT_EMAIL_REPLY_TO")?.trim() || null,
+  });
+  const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${gmailToken.value}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ raw: b64(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") }),
+  });
+  if (!res.ok) return { sent: false, reason: `Gmail said ${res.status}: ${(await res.text()).slice(0, 200)}` };
+  return { sent: true };
+};
+
+/** Gmail when it's set up, otherwise Resend. */
+export const sendWelcomeMail: Send = (m) => (Deno.env.get("GMAIL_REFRESH_TOKEN")?.trim() ? sendWithGmail(m) : sendWithResend(m));
+
 /** Sends the welcome to someone who just signed up, once. Never throws: a failed email must not fail a sign-up. */
-export async function sendWelcomeEmail(store: TripStore, token: string, site = DEFAULT_SITE, send: Send = sendWithResend, now = new Date()) {
+export async function sendWelcomeEmail(store: TripStore, token: string, site = DEFAULT_SITE, send: Send = sendWelcomeMail, now = new Date()) {
   try {
     const me = await store.entrantBy("token", token);
     if (!me?.entered_at) return { sent: false, reason: "not entered" };

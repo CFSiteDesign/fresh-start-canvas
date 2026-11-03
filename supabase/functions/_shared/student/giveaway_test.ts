@@ -388,3 +388,18 @@ Deno.test("the welcome email goes once, the moment someone signs up, with their 
   assert(!thai.html.includes("<b>Jo</b>") && thai.html.includes("&lt;b&gt;Jo&lt;/b&gt;"));
   assert(!/uni trip|Thailand/.test(thai.text));
 });
+
+Deno.test("the welcome email goes through Gmail as a proper email: from Ewan, an emoji-safe subject, text and the designed version", async () => {
+  const { mimeMessage } = await import("./welcome-email.ts");
+  const raw = mimeMessage({ from: "Ewan at Mad Monkey <ewan@madmonkeyhostels.com>", replyTo: "ewan@madmonkeyhostels.com", to: "laura@example.com", subject: "You're in, Laura! 🐒", text: "Hi Laura! £50 holds your spot", html: "<p>Hi Laura! £50</p>" }, "B1");
+  assert(raw.startsWith("From: Ewan at Mad Monkey <ewan@madmonkeyhostels.com>\r\nTo: laura@example.com\r\nReply-To: ewan@madmonkeyhostels.com"));
+  const subject = raw.match(/Subject: =\?UTF-8\?B\?(.+)\?=/)![1]!;
+  assertEquals(new TextDecoder().decode(Uint8Array.from(atob(subject), (c) => c.charCodeAt(0))), "You're in, Laura! 🐒");
+  assert(raw.includes('Content-Type: multipart/alternative; boundary="B1"'));
+  assert(raw.includes("Content-Type: text/plain; charset=UTF-8") && raw.includes("Content-Type: text/html; charset=UTF-8"));
+  assert(raw.trimEnd().endsWith("--B1--"));
+  const parts = raw.split("--B1").slice(1, 3).map((p) => p.split("\r\n\r\n")[1]!.replace(/\r\n/g, "").trim());
+  const decode = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+  assertEquals(decode(parts[0]!), "Hi Laura! £50 holds your spot");
+  assertEquals(decode(parts[1]!), "<p>Hi Laura! £50</p>");
+});
