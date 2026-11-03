@@ -12,6 +12,7 @@ import {
   Tag,
 } from "@/components/desk/kit";
 import { AnnounceVideo } from "@/components/portal/AnnounceVideo";
+import { BringEveryone } from "@/components/portal/BringEveryone";
 import { HowTripWorks } from "@/components/portal/HowTripWorks";
 import { PushCarousel } from "@/components/portal/PushCarousel";
 import { VideoLibrary } from "@/components/portal/VideoLibrary";
@@ -153,6 +154,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
       <PushCarousel demo={demo} />
 
       <HowTripWorks trip={trip} uni={short} />
+
+      <BringEveryone trip={trip} uni={short} />
 
       <Panel tour="guide-pdf">
         <div className="p-4 flex items-center gap-4 flex-wrap">

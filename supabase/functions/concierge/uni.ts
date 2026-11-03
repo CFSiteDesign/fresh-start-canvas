@@ -5,6 +5,7 @@
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
+import { bringEveryoneFor } from "../_shared/portal/bring-everyone.ts";
 import { tripVideoFor } from "../_shared/portal/trip-videos.ts";
 import { tripPage, tripReady, LADDER, type TripStore } from "../_shared/student/trip.ts";
 import { buildSchedule } from "../_shared/student/plans.ts";
@@ -79,6 +80,9 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
       how_the_trip_works_video: tripVideoFor(t)
         ? "Ready: on the Marketing tab, under How the trip works, as an Instagram story or for TikTok and Reels, with their uni's name in. No dates in it."
         : "Not made yet: tell them Ewan can get theirs made, and it appears on the Marketing tab under How the trip works.",
+      bring_everyone_stories: bringEveryoneFor(t)
+        ? "Ready: on the Marketing tab, under Bring everyone. Three stories with their uni, route and price on (Bring your friends, Bring your flatmates, Bring everyone), each with a caption. No dates on them."
+        : "Not made yet: tell them Ewan can get theirs made, and they appear on the Marketing tab under Bring everyone.",
       // The My trip tab's fun facts: one a week, and one per stop. Good for captions and DMs.
       fun_facts: funFactsFor(t.destination, it ? it.stops.map((x) => x.name) : t.route),
       departs: longDate(departs),

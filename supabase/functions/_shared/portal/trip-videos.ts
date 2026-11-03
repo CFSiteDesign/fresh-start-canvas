@@ -9,9 +9,11 @@ import { DEPOSIT_PENCE, gbp } from "../student/money.ts";
 
 type Facts = { days: number; price_pence: number; route: string[]; flag: string };
 
-const TRIPS: Record<string, Facts> = {
+/** Each trip as the videos and the Bring everyone stories (bring-everyone.ts) say it. */
+export const TRIPS: Record<string, Facts> = {
   Cambodia: { days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flag: "🇰🇭" },
   Indonesia: { days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flag: "🇮🇩" },
+  Thailand: { days: 11, price_pence: 40000, route: ["Bangkok", "Chiang Mai", "Pai"], flag: "🇹🇭" },
 };
 
 /** The unis with a video, by link name, and the trip it explains. */
@@ -21,7 +23,7 @@ export const TRIP_VIDEOS: Record<string, keyof typeof TRIPS> = {
   loughborough: "Indonesia",
 };
 
-type LiveTrip = {
+export type LiveTrip = {
   slug: string;
   destination: string;
   days: number;
@@ -32,9 +34,8 @@ type LiveTrip = {
 
 export type TripVideoKind = "story" | "bio";
 
-/** The video set for a live trip, or null if it has none yet or the trip has changed since it was made. */
-export function tripVideoFor(t: LiveTrip) {
-  const made = TRIP_VIDEOS[t.slug];
+/** The facts a file was made with, while the live trip still says the same thing; otherwise null. */
+export function madeFacts(made: string | undefined, t: LiveTrip) {
   const facts = made ? TRIPS[made] : undefined;
   const same =
     !!facts &&
@@ -43,7 +44,13 @@ export function tripVideoFor(t: LiveTrip) {
     facts.price_pence === t.price_pence &&
     facts.route.join("|") === t.route.join("|") &&
     !t.flights_included;
-  if (!same) return null;
+  return same ? facts : null;
+}
+
+/** The video set for a live trip, or null if it has none yet or the trip has changed since it was made. */
+export function tripVideoFor(t: LiveTrip) {
+  const facts = madeFacts(TRIP_VIDEOS[t.slug], t);
+  if (!facts) return null;
   const file = (kind: TripVideoKind) => `/ambassador/trip/${t.slug}-${kind}.mp4`;
   const poster = (kind: TripVideoKind) => `/ambassador/trip/${t.slug}-${kind}.jpg`;
   return { file, poster, flag: facts.flag };
