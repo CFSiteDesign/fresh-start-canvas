@@ -409,15 +409,18 @@ async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
         told_them: (input.told_them as string) ?? null,
       }).select("id").single();
       if (error) return { error: error.message };
-      // Ewan hears about it straight away, by email, with the whole chat a click away (once email is set up).
-      await sendQuestionAlert({
+      // Ewan hears about it straight away, by email from his own Gmail, with the chat and the answer box a click away.
+      const site = siteBase(ctx).replace(/\/$/, "");
+      const alert = await sendQuestionAlert({
         ambassador: ctx.advisor?.name ?? (ctx.who.isTeamTest ? "A team member testing" : ctx.who.name),
         uni: ctx.advisor?.university ?? ctx.who.university,
         question: String(input.question),
         context: (input.context as string) ?? null,
         told: (input.told_them as string) ?? null,
-        chat: ctx.threadId ? `${siteBase(ctx).replace(/\/$/, "")}/transcripts/${ctx.threadId}` : null,
+        chat: ctx.threadId ? `${site}/transcripts/${ctx.threadId}` : null,
+        answer: `${site}/leads`,
       });
+      if (!alert.sent) console.error("question alert not sent:", alert.reason);
       return { sent_to_ewan: true, id: data.id };
     }
   }

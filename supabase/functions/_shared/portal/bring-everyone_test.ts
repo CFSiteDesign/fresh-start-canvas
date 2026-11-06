@@ -14,7 +14,8 @@ import {
 } from "./bring-everyone.ts";
 
 const exeter = { slug: "exeter", destination: "Cambodia", days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flights_included: false };
-const queens = { slug: "queens", destination: "Thailand", days: 11, price_pence: 40000, route: ["Bangkok", "Chiang Mai", "Pai"], flights_included: false };
+const liverpool = { slug: "liverpool", destination: "Indonesia", days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flights_included: false };
+const queens = { slug: "queens", destination: "Thailand", days: 11, price_pence: 55000, route: ["Bangkok", "Chiang Mai", "Pai"], flights_included: false };
 
 Deno.test("every uni with a set has its three images in the public folder", async () => {
   for (const slug of Object.keys(BRING_EVERYONE)) {
@@ -37,10 +38,9 @@ Deno.test("a set shows only while the trip still matches it", () => {
     "/ambassador/uni-trip/exeter-flatmates.jpg",
     "/ambassador/uni-trip/exeter-everyone.jpg",
   ]);
-  assertEquals(bringEveryoneFor(queens)!.flag, "🇹🇭");
+  assertEquals(bringEveryoneFor(liverpool)!.flag, "🇮🇩");
   assertEquals(bringEveryoneFor({ ...exeter, slug: "bristol" }), null);
   assertEquals(bringEveryoneFor({ ...exeter, price_pence: 37500 }), null);
-  assertEquals(bringEveryoneFor({ ...queens, days: 17, route: ["Bangkok", "Chiang Mai", "Pai", "Koh Tao"] }), null);
   assertEquals(bringEveryoneFor({ ...exeter, flights_included: true }), null);
 });
 
@@ -54,4 +54,8 @@ Deno.test("captions carry the link, the ad label and no em dashes", () => {
   }
   assertStringIncludes(bringEveryoneCaption("friends", t, "🇰🇭"), "£15 off");
   assertStringIncludes(bringEveryoneCaption("everyone", t, "🇰🇭"), "£365 all in on the ground");
+});
+
+Deno.test("a private-sale trip's stories stay off the Marketing tab until it can be advertised", () => {
+  assertEquals(bringEveryoneFor(queens), null);
 });

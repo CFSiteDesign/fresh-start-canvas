@@ -57,6 +57,8 @@ Deno.test("Indonesia is £395 and the weekly figure is always exact", () => {
 Deno.test("each trip carries its own hero badge", () => {
   assertEquals(itineraryFor({ destination: "Indonesia" })?.badge, { word: "SURF CAMP", line: "3 days, included" });
   assertEquals(itineraryFor({ destination: "Cambodia" })?.badge, { word: "NESTIVAL", line: "ticket included" });
+  assertEquals(itineraryFor({ destination: "Thailand" })?.badge, { word: "TUBING", line: "in Pai, included" });
+  assertEquals(itineraryFor({ destination: "Thailand" })?.days.length, 11);
   assertEquals(itineraryFor({ destination: "Vietnam" }), null);
 });
 

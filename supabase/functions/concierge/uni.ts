@@ -14,6 +14,7 @@ import { payableFrom } from "../_shared/student/earnings.ts";
 import { finalBalanceDate, longDate } from "../_shared/student/dates.ts";
 import { ENTRY_VALUES, TERMLY_PRIZE, entryValue, monthlyPrize, nextDraws, referralValue, shortUniName } from "../_shared/student/giveaway.ts";
 import { itineraryFor } from "../_shared/student/itineraries.ts";
+import { PRIVATE_SALE } from "../_shared/student/desk.ts";
 import { funFactsFor } from "../_shared/portal/fun-facts.ts";
 import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
 
@@ -77,6 +78,14 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
       destination: t.destination,
       route: t.route.join(" → "),
       days: t.days,
+      // The same rule as the ALL IN trip of the same country: the ambassador sells it in DMs and group chats, not posts.
+      ...(PRIVATE_SALE.has(t.destination)
+        ? {
+            private_sale_only: true,
+            private_note:
+              "Mad Monkey can't advertise this country yet. They share their trip in DMs, WhatsApp and group chats, with people who ask. Never write a public post, caption, story or bio line for it, and don't offer the Story Studio or Marketing designs for it.",
+          }
+        : {}),
       how_the_trip_works_video: tripVideoFor(t)
         ? "Ready: on the Marketing tab, under How the trip works, as an Instagram story or for TikTok and Reels, with their uni's name in. No dates in it."
         : "Not made yet: tell them Ewan can get theirs made, and it appears on the Marketing tab under How the trip works.",

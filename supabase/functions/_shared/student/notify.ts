@@ -1,5 +1,6 @@
 // Tells Ewan when someone books, and when the Concierge sends him a question it couldn't answer. Leads go to the Leads page.
-// Email through Resend (https://resend.com). Without RESEND_API_KEY it does nothing, so a booking is never held up.
+// Bookings email through Resend (https://resend.com); without RESEND_API_KEY it does nothing, so a booking is never held up.
+// Questions go the way the welcome email does: from Ewan's own Gmail to himself when that's set up, otherwise Resend.
 //
 // Secrets (Lovable -> Project Settings -> Secrets):
 //   RESEND_API_KEY     the Resend API key
@@ -12,6 +13,7 @@ import { gbp } from "./money.ts";
 import { longDate } from "./dates.ts";
 import { shortUniName } from "./giveaway.ts";
 import type { TripStore } from "./trip.ts";
+import { type Send, sendWelcomeMail } from "./welcome-email.ts";
 
 export type BookingAlert = {
   who: string;
@@ -94,7 +96,16 @@ export async function sendBookingAlert(store: TripStore, bookingId: string): Pro
 }
 
 /** A question the Concierge couldn't answer, sent to Ewan with everything he needs to reply. */
-export type QuestionAlert = { ambassador: string; uni: string | null; question: string; context: string | null; told: string | null; chat: string | null };
+export type QuestionAlert = {
+  ambassador: string;
+  uni: string | null;
+  question: string;
+  context: string | null;
+  told: string | null;
+  chat: string | null;
+  /** The desk's Leads page, where the answer goes. */
+  answer?: string | null;
+};
 
 export function questionAlertEmail(q: QuestionAlert): { subject: string; text: string } {
   return {
@@ -106,30 +117,21 @@ export function questionAlertEmail(q: QuestionAlert): { subject: string; text: s
       ...(q.context ? [`Context: ${q.context}`] : []),
       ...(q.told ? [`What they were told: ${q.told}`] : []),
       "",
-      "Answer it on the desk's Leads page and the ambassador sees your answer in My leads.",
+      "Answer it on the desk's Leads page and the ambassador sees your answer in My leads. The Concierge learns it too.",
+      ...(q.answer ? [`Answer it here: ${q.answer}`] : []),
       ...(q.chat ? [`The whole chat: ${q.chat}`] : []),
     ].join("\n"),
   };
 }
 
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 /** Emails Ewan the question. Never throws: a failed email must not fail the Concierge's reply. */
-export async function sendQuestionAlert(q: QuestionAlert): Promise<{ sent: boolean; reason?: string }> {
+export async function sendQuestionAlert(q: QuestionAlert, send: Send = sendWelcomeMail): Promise<{ sent: boolean; reason?: string }> {
   try {
-    const key = Deno.env.get("RESEND_API_KEY")?.trim();
-    if (!key) return { sent: false, reason: "RESEND_API_KEY isn't set" };
     const { subject, text } = questionAlertEmail(q);
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: Deno.env.get("BOOKING_ALERT_FROM")?.trim() || "Mad Monkey bookings <onboarding@resend.dev>",
-        to: [Deno.env.get("BOOKING_ALERT_TO")?.trim() || "ewan@madmonkeyhostels.com"],
-        subject,
-        text,
-      }),
-    });
-    if (!res.ok) return { sent: false, reason: `Resend said ${res.status}: ${(await res.text()).slice(0, 200)}` };
-    return { sent: true };
+    const html = `<div style="font-family:sans-serif;font-size:15px;line-height:1.5">${escapeHtml(text).replace(/\n/g, "<br>")}</div>`;
+    return await send({ to: Deno.env.get("BOOKING_ALERT_TO")?.trim() || "ewan@madmonkeyhostels.com", subject, text, html });
   } catch (e) {
     return { sent: false, reason: String(e) };
   }

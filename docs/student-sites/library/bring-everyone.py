@@ -22,7 +22,7 @@ TRIPS = {
     "Indonesia": dict(days=12, price=395, route=["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"],
                       photos=[("film/pool-day", 0.55), ("indonesia-night", 0.3), ("indonesia-boat", 0.4)]),
     # No Thailand photos yet: a Mad Monkey table, a hostel bar night, and a pub crawl (Bangkok and Chiang Mai have one).
-    "Thailand": dict(days=11, price=400, route=["Bangkok", "Chiang Mai", "Pai"],
+    "Thailand": dict(days=11, price=550, route=["Bangkok", "Chiang Mai", "Pai"],
                      photos=[("film/cheers", 0.45), ("indonesia-night", 0.3), ("cambodia-pubcrawl", 0.35)]),
 }
 # who: how the uni reads in a sentence. tag: the tape. crowd: the "Bring everyone" pill.

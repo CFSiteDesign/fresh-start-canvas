@@ -292,8 +292,9 @@ export async function deskSources(store: GiveawayDeskStore, universityId: string
 /** Their uni's trip, for the welcome: the trip page, and the day-by-day plan PDF where one's made for it. */
 export type WelcomeTrip = { short: string; destination: string; days: number; route: string[]; url: string; plan: string | null };
 
-// Sold in private chats only for now (Mad Monkey can't advertise it), so it isn't sent to everyone who enters.
-const PRIVATE_SALE = new Set(["Thailand"]);
+// Sold in private chats only for now (Mad Monkey can't advertise it), so it isn't sent to everyone who enters,
+// and its ready-made stories stay off the Marketing tab (../portal/bring-everyone.ts).
+export const PRIVATE_SALE = new Set(["Thailand"]);
 
 /** The welcome's trip lines for a uni, or null while its trip isn't on sale (or is private sale only). */
 export function welcomeTripFor(t: UniTrip, origin: string): WelcomeTrip | null {

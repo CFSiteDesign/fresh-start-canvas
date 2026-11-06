@@ -13,7 +13,7 @@ type Facts = { days: number; price_pence: number; route: string[]; flag: string 
 export const TRIPS: Record<string, Facts> = {
   Cambodia: { days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flag: "🇰🇭" },
   Indonesia: { days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flag: "🇮🇩" },
-  Thailand: { days: 11, price_pence: 40000, route: ["Bangkok", "Chiang Mai", "Pai"], flag: "🇹🇭" },
+  Thailand: { days: 11, price_pence: 55000, route: ["Bangkok", "Chiang Mai", "Pai"], flag: "🇹🇭" },
 };
 
 /** The unis with a video, by link name, and the trip it explains. */

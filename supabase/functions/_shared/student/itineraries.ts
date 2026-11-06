@@ -145,6 +145,59 @@ export const ITINERARIES: Record<string, Itinerary> = {
     ],
     source: "https://madmonkeyhostels.com/all-in-trips/indonesia",
   },
+
+  // The official trip departs on Tuesdays: the hostels' nights (Beats + Bingo, the pub crawls) fall on set days.
+  Thailand: {
+    tripCode: "THAI11",
+    // A night out leads: it's what sells a uni trip.
+    hero: { src: `${ASSETS}/th-hl-pub-crawl-NGjIBgX1.jpg`, alt: "A big group on the Mad Monkey Bangkok pub crawl, arms up in the street" },
+    pitch:
+      "The Bangkok pub crawl, a day party and the Ultimate Pub Crawl in Chiang Mai, then tipsy tubing down the river in Pai. Elephants, a water park, caves and canyon sunsets in between, for the days you want more than a hangover.",
+    badge: { word: "TUBING", line: "in Pai, included" },
+    vibe: "High energy and social",
+    physical: "Light to moderate. Tubing, rafting, a few late nights.",
+    stops: [
+      { name: "Bangkok", nights: 2 },
+      { name: "Overnight bus", nights: 1 },
+      { name: "Chiang Mai", nights: 3 },
+      { name: "Pai", nights: 3 },
+      { name: "Chiang Mai", nights: 1 },
+    ],
+    // Order matters: this is a uni trip, so the nights out lead and the temples sit behind them.
+    highlights: [
+      { name: "The Bangkok pub crawl", photo: `${ASSETS}/th-hl-pub-crawl-NGjIBgX1.jpg` },
+      { name: "Tipsy tubing in Pai", photo: `${ASSETS}/th-hl-tubing-BdEwBpKd.jpg` },
+      { name: "Elephant sanctuary and bamboo rafting", photo: `${ASSETS}/th-hl-elephants-5-dNXv3J.jpg` },
+      { name: "Grand Canyon Water Park", photo: `${ASSETS}/th-hl-grand-canyon-DLi5LvxA.jpg` },
+      { name: "Sunset at Pai Canyon", photo: `${ASSETS}/th-hl-pai-canyon-DJTt-IRB.jpg` },
+      { name: "Bangkok Old Town: markets, temples and canals", photo: `${ASSETS}/th-hl-old-town-dNcFN0nM.jpg` },
+      { name: "Lod Cave" },
+    ],
+    included: [
+      "9 nights at Mad Monkey in Bangkok, Chiang Mai and Pai, plus the overnight bus",
+      "All transport: the overnight bus north, minivans to Pai and back",
+      "Every activity on the plan: Old Town tour, water park, elephant sanctuary, bamboo rafting, tubing, Lod Cave",
+      "Breakfast every morning, a welcome BBQ dinner and lunch on the elephant day",
+      "Lots of free drinks",
+      "24/7 local crew",
+      "Free pre-night: arrive the night before, it's on us",
+    ],
+    notIncluded: ["Flights", "Travel insurance (required)", "Spending money", "Upgrades and add-ons"],
+    days: [
+      { day: 1, place: "Bangkok", line: "Check in from 2pm, pool or street food in the afternoon. The trip kicks off with Beats + Bingo from 8pm.", included: ["Beats + Bingo"] },
+      { day: 2, place: "Bangkok", line: "Old Town tour in the afternoon: markets, temples and canals. Then the Bangkok pub crawl, 8pm till 1am.", included: ["Old Town tour", "Bangkok pub crawl"] },
+      { day: 3, place: "Bangkok → overnight bus", line: "Free day by the pool, then the overnight bus north at 5pm.", transport: "Overnight bus to Chiang Mai" },
+      { day: 4, place: "Chiang Mai", line: "Arrive around 9am. Mad Monkey day party, the welcome BBQ, then the Chiang Mai Ultimate Pub Crawl.", included: ["Day party", "Ultimate Pub Crawl"], meals: ["Welcome BBQ dinner"] },
+      { day: 5, place: "Chiang Mai", line: "Grand Canyon Water Park, 1pm to 6pm. Ultimate Game Night back at the hostel.", included: ["Grand Canyon Water Park", "Game night"] },
+      { day: 6, place: "Chiang Mai", line: "Ethical elephant sanctuary and bamboo rafting, pick-up at 8am. Karaoke and a mini pub crawl at night.", included: ["Elephant sanctuary & bamboo rafting", "Karaoke & mini pub crawl"], meals: ["Lunch on tour"] },
+      { day: 7, place: "Chiang Mai → Pai", line: "Minivan up into the mountains at 12:30. Sunset at Pai Canyon or Two Huts, then pub quiz.", transport: "Minivan to Pai", included: ["Sunset trip", "Pub quiz"] },
+      { day: 8, place: "Pai", line: "Tipsy tubing down the river, 12:30 to 6:30. Karaoke night.", included: ["Tipsy tubing"] },
+      { day: 9, place: "Pai", line: "Lod Cave day tour, 12 to 6. Then the Pai pub crawl.", included: ["Lod Cave tour", "Pai pub crawl"] },
+      { day: 10, place: "Pai → Chiang Mai", line: "Minivan back down, free afternoon. Farewell night: Bar Olympics and karaoke from 8pm.", transport: "Minivan to Chiang Mai", included: ["Bar Olympics"] },
+      { day: 11, place: "Chiang Mai", line: "Check out by 11am. The crew can help plan your next stop." },
+    ],
+    source: "https://madmonkeyhostels.com/all-in-trips/thailand",
+  },
 };
 
 /** Every itinerary we hold, for the picker on the desk's Uni trips page. */

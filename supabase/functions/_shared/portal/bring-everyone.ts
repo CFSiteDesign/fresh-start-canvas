@@ -6,6 +6,7 @@
 // The uni, trip, route, price, ladder and discounts are burned into the pictures, so a set only shows while the trip
 // still says the same thing (madeFacts in trip-videos.ts). The ladder and discounts are checked by the tests.
 
+import { PRIVATE_SALE } from "../student/desk.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../student/money.ts";
 import { type LiveTrip, madeFacts, TRIPS } from "./trip-videos.ts";
 
@@ -35,8 +36,9 @@ export const BRING_EVERYONE_STORIES = [
 ] as const;
 export type BringEveryoneId = (typeof BRING_EVERYONE_STORIES)[number]["id"];
 
-/** The set for a live trip, or null if it has none yet or the trip has changed since it was made. */
+/** The set for a live trip, or null if it has none yet, the trip has changed since it was made, or it's private sale. */
 export function bringEveryoneFor(t: LiveTrip) {
+  if (PRIVATE_SALE.has(t.destination)) return null;
   const facts = madeFacts(BRING_EVERYONE[t.slug], t);
   if (!facts) return null;
   return {
