@@ -1,0 +1,42 @@
+{
+  "site": "all-in-concierge.lovable.app",
+  "unis": {
+    "exeter": { "uni": "Exeter", "trip": "Cambodia", "ambassador": "Jack", "instagram": "jack.mccallum212" },
+    "ambers-crew": {
+      "uni": "Amber's Crew",
+      "trip": "Cambodia",
+      "ambassador": "Amber",
+      "instagram": "ambergronbach",
+      "group": "Amber's crew",
+      "askLine": "Amber's running this trip. Message any time, about anything on it."
+    },
+    "liverpool": { "uni": "Liverpool", "trip": "Indonesia", "ambassador": "Eva", "instagram": "evakrugerxx" },
+    "loughborough": { "uni": "Loughborough", "trip": "Indonesia", "ambassador": "Charlie", "instagram": "charl1edann" }
+  },
+  "trips": {
+    "Indonesia": {
+      "headline": "Bali to Lombok, all sorted.",
+      "places": "4 islands",
+      "flyIn": "Bali (Denpasar, DPS)",
+      "flyOut": "Lombok (LOP)",
+      "govuk": "gov.uk/foreign-travel-advice/indonesia",
+      "cover": "stories/film/sunset-backflip.jpg",
+      "trip": "stories/film/coast.jpg",
+      "parents": "stories/film/waterfall-crew.jpg",
+      "know": "stories/indonesia-boat.jpg",
+      "back": "stories/film/underwater.jpg"
+    },
+    "Cambodia": {
+      "headline": "City to islands, all sorted.",
+      "places": "4 stops",
+      "flyIn": "Phnom Penh (PNH)",
+      "flyOut": "Phnom Penh (PNH)",
+      "govuk": "gov.uk/foreign-travel-advice/cambodia",
+      "cover": "stories/cambodia-kohrong.jpg",
+      "trip": "stories/film/koh-sdach-sunrise.jpg",
+      "parents": "stories/cambodia-pubcrawl.jpg",
+      "know": "stories/cambodia-2.jpg",
+      "back": "stories/film/koh-sdach-pier.jpg"
+    }
+  }
+}

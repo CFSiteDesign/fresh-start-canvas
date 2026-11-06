@@ -1,7 +1,7 @@
 // deno test --no-lock supabase/functions/_shared/portal/
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
-import { TRIP_PLANS, TRIP_VIDEOS, tripPlanFor, tripVideoCaption, tripVideoFor } from "./trip-videos.ts";
+import { TRIP_PACKS, TRIP_PLANS, TRIP_VIDEOS, tripPackFor, tripPlanFor, tripVideoCaption, tripVideoFor } from "./trip-videos.ts";
 
 const exeter = { slug: "exeter", destination: "Cambodia", days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flights_included: false };
 const liverpool = { slug: "liverpool", destination: "Indonesia", days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flights_included: false };
@@ -49,4 +49,20 @@ Deno.test("every uni with a trip plan has its PDF, and the link only goes out wh
   assertEquals(tripPlanFor(liverpool), "/plans/liverpool.pdf");
   assertEquals(tripPlanFor({ ...liverpool, days: 13 }), null);
   assertEquals(tripPlanFor({ ...exeter, slug: "ambers-crew" }), null);
+});
+
+Deno.test("every uni with an info pack has its PDF, each on its own trip, shown only while the trip still matches it", async () => {
+  for (const slug of Object.keys(TRIP_PACKS)) {
+    const path = new URL(`../../../../public/packs/${slug}.pdf`, import.meta.url);
+    assert((await Deno.stat(path)).size > 0, `${slug}.pdf`);
+  }
+  assertEquals(TRIP_PACKS["exeter"], "Cambodia");
+  assertEquals(TRIP_PACKS["ambers-crew"], "Cambodia");
+  assertEquals(TRIP_PACKS["liverpool"], "Indonesia");
+  assertEquals(tripPackFor(liverpool), "/packs/liverpool.pdf");
+  assertEquals(tripPackFor({ ...exeter, slug: "ambers-crew" }), "/packs/ambers-crew.pdf");
+  // A Cambodia pack never goes out on an Indonesia trip, and a changed price takes it down.
+  assertEquals(tripPackFor({ ...liverpool, slug: "exeter" }), null);
+  assertEquals(tripPackFor({ ...liverpool, price_pence: 41500 }), null);
+  assertEquals(tripPackFor({ ...exeter, slug: "bristol" }), null);
 });

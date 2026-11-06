@@ -801,8 +801,11 @@ export async function updateTripSettings(store: TripStore, id: string, p: TripPa
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.departure_date) || Number.isNaN(Date.parse(p.departure_date))) return { ok: false, error: "Pick a departure date." };
     patch.departure_date = p.departure_date;
     if (p.trip_days ?? u.trip_days) {
+      // Home is the day-by-day plan's last day, when there is one: Mad Monkey's "12 days" is 12 nights, so the plan
+      // runs to day 13, the flight home.
+      const plan = itineraryFor({ destination: patch.destination ?? u.destination, itinerary_key: patch.itinerary_key !== undefined ? patch.itinerary_key : u.itinerary_key });
       const ret = new Date(`${p.departure_date}T00:00:00Z`);
-      ret.setUTCDate(ret.getUTCDate() + (p.trip_days ?? u.trip_days ?? 0) - 1);
+      ret.setUTCDate(ret.getUTCDate() + (plan?.days.length ?? p.trip_days ?? u.trip_days ?? 0) - 1);
       patch.return_date = ret.toISOString().slice(0, 10);
     }
   }

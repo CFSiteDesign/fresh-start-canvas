@@ -68,6 +68,20 @@ export function tripPlanFor(t: LiveTrip) {
   return madeFacts(TRIP_PLANS[t.slug], t) ? `/plans/${t.slug}.pdf` : null;
 }
 
+/** The unis with an info pack (public/packs, made by docs/student-sites/packs), by link name, and its trip. No dates
+ *  in them, so a date change doesn't touch them; a change to the trip's price, days or route does. */
+export const TRIP_PACKS: Record<string, keyof typeof TRIPS> = {
+  exeter: "Cambodia",
+  "ambers-crew": "Cambodia",
+  liverpool: "Indonesia",
+  loughborough: "Indonesia",
+};
+
+/** A live trip's info pack, for the Marketing tab and the email to sign-ups; null if it has none or the trip has changed since. */
+export function tripPackFor(t: LiveTrip) {
+  return madeFacts(TRIP_PACKS[t.slug], t) ? `/packs/${t.slug}.pdf` : null;
+}
+
 /** The caption for TikTok and Reels. The weekly price climbs as departure nears, so it's only ever here. */
 export function tripVideoCaption(t: LiveTrip & { short: string; weeklyHook: string }, flag: string) {
   return `${t.short} is going to ${t.destination} ${flag} ${t.days} days, ${t.route.length} stops, zero planning. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${t.weeklyHook}. Flights not included. Link in my bio.\n#ad Mad Monkey ambassador`;

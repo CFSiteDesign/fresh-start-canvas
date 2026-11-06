@@ -161,6 +161,15 @@ Deno.test("a trip can't go live half set up", async () => {
   assertEquals((await updateTripSettings(store, "u1", { price_gbp: 20 })).ok, false);
 });
 
+Deno.test("home is the day-by-day plan's last day: a 12-day Indonesia trip from 12 June flies home on 24 June", async () => {
+  const store = freshStore();
+  assert((await updateTripSettings(store, "u1", { departure_date: "2027-06-12" })).ok);
+  assertEquals((await store.tripUniById("u1"))!.return_date, "2027-06-24");
+  // No plan for the destination: the days as given.
+  assert((await updateTripSettings(store, "u1", { destination: "Thailand", trip_days: 11, departure_date: "2027-06-26" })).ok);
+  assertEquals((await store.tripUniById("u1"))!.return_date, "2027-07-06");
+});
+
 Deno.test("the demo seed matches Ewan's trips", async () => {
   const store = new MemoryStore(await seedDemo(NOW));
   const home = await tripHome(store, NOW);

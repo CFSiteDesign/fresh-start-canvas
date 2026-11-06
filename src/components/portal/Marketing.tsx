@@ -14,6 +14,7 @@ import {
 import { AnnounceVideo } from "@/components/portal/AnnounceVideo";
 import { BringEveryone } from "@/components/portal/BringEveryone";
 import { HowTripWorks } from "@/components/portal/HowTripWorks";
+import { InfoPack } from "@/components/portal/InfoPack";
 import { PushCarousel } from "@/components/portal/PushCarousel";
 import { VideoLibrary } from "@/components/portal/VideoLibrary";
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
@@ -154,6 +155,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
       <PushCarousel demo={demo} />
 
       <HowTripWorks trip={trip} uni={short} />
+
+      <InfoPack trip={trip} uni={short} />
 
       <BringEveryone trip={trip} uni={short} />
 
