@@ -1,16 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 import { Avatar, Btn, Empty, Icon, Panel, Pending, Skeleton, Tag, toast } from "@/components/desk/kit";
 import { timeAgo } from "@/lib/desk";
 import { deskApi } from "@/lib/student/api";
 import type { DeskEntrant } from "@/lib/student/shared";
 import { contactLine, useWelcomeTrips, welcomeFor, welcomeLink, welcomeVia } from "./common";
+import { Pager } from "./Pager";
 
 /** Everyone who has entered and not had Ewan's welcome WhatsApp yet, oldest first. */
 export function ToMessage() {
   const queryClient = useQueryClient();
-  const listQ = useQuery({ queryKey: ["gw-entrants", "to-message"], queryFn: () => deskApi.entrants({ to_message: true }) });
-  const rows = listQ.data?.rows;
+  const [page, setPage] = useState(0);
+  const listQ = useQuery({ queryKey: ["gw-entrants", "to-message", page], queryFn: () => deskApi.entrants({ to_message: true, page }), placeholderData: (prev) => prev });
+  const list = listQ.data;
+  const rows = list?.rows;
+  // Marking the last few on a later page sent empties it: step back to the page before.
+  useEffect(() => {
+    if (list && !list.rows.length && list.page > 0) setPage(Math.max(0, Math.ceil(list.total / list.pageSize) - 1));
+  }, [list]);
   // The welcome carries each person's uni trip, so it waits for the trips too.
   const { trips, query: tripsQ } = useWelcomeTrips();
 
@@ -45,6 +53,7 @@ export function ToMessage() {
         </div>
       </Panel>
       <Panel>
+        <Pager list={list!} onPage={setPage} />
         {rows.map((e) => {
           const link = welcomeLink(e, trips);
           return (
@@ -63,8 +72,8 @@ export function ToMessage() {
             </div>
           );
         })}
+        <Pager list={list!} onPage={setPage} />
       </Panel>
-      {listQ.data!.total > rows.length && <div className="text-[12.5px] text-muted">Showing the oldest {rows.length} of {listQ.data!.total}. Mark these sent to see more.</div>}
     </div>
   );
 }

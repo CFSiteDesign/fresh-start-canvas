@@ -6,6 +6,7 @@ import { shortDate, timeAgo } from "@/lib/desk";
 import { deskApi } from "@/lib/student/api";
 import { monthName, shortDate as dayMonth, termByKey, type DeskEntrant } from "@/lib/student/shared";
 import { SOURCE_LABEL, contactLine, csv, download, linksFor, ukNumber, useGiveawayUnis, useWelcomeTrips, welcomeLink, welcomeVia } from "./common";
+import { Pager } from "./Pager";
 
 /** Everyone on the list: search, filter by uni, open someone to see their ledger and void what wasn't real. */
 export function Everyone() {
@@ -67,6 +68,7 @@ export function Everyone() {
             <Empty text={search || uni ? "Nobody matches" : "Nobody has entered yet"} hint={search || uni ? undefined : "Share a uni's link or put a poster up. Entrants land here."} />
           ) : (
             <>
+              <Pager list={list} onPage={setPage} />
               {list.rows.map((e) => (
                 <button key={e.id} type="button" onClick={() => setPicked(e.id)} aria-pressed={picked === e.id} className={cn("row py-2.5", picked === e.id && "bg-surface-2")}>
                   <Avatar name={e.name} size={28} />
@@ -81,13 +83,7 @@ export function Everyone() {
                   {!e.messagedAt && <Tag tone="gold" dot>New</Tag>}
                 </button>
               ))}
-              <div className="flex items-center justify-between px-4 h-11 text-[12.5px] text-muted">
-                <span className="tabular-nums">{list.page * list.pageSize + 1}–{list.page * list.pageSize + list.rows.length} of {list.total}</span>
-                <span className="flex gap-2">
-                  <Btn size="sm" variant="ghost" disabled={list.page === 0} onClick={() => setPage(list.page - 1)}>Previous</Btn>
-                  <Btn size="sm" variant="ghost" disabled={(list.page + 1) * list.pageSize >= list.total} onClick={() => setPage(list.page + 1)}>Next</Btn>
-                </span>
-              </div>
+              <Pager list={list} onPage={setPage} />
             </>
           )}
         </Panel>
