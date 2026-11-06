@@ -65,6 +65,8 @@ export type Entrant = {
   messaged_at: string | null;
   /** When the automatic welcome email went (welcome-email.ts), so it never goes twice. */
   welcome_emailed_at?: string | null;
+  /** When the trip info pack email went (pack-email.ts), so it never goes twice to the same address. */
+  pack_emailed_at?: string | null;
   ip: string | null;
   user_agent: string | null;
   created_at: string;

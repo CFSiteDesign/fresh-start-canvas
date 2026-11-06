@@ -64,6 +64,16 @@ export class MemoryStore implements GiveawayDeskStore, TripStore {
   async entrantBy(field: "id" | "token" | "whatsapp" | "referral_code" | "instagram_handle" | "email_normalised", value: string) {
     return this.data.entrants.find((e) => e[field] === value) ?? null;
   }
+  async entrantsDuePack(universityIds: string[], enteredBy: Date, limit: number) {
+    return this.data.entrants
+      .filter((e) => universityIds.includes(e.university_id) && e.entered_at && e.entered_at <= enteredBy.toISOString() && e.email && !e.pack_emailed_at)
+      .sort((a, b) => a.entered_at!.localeCompare(b.entered_at!))
+      .slice(0, limit);
+  }
+  async markPackEmailed(entrantId: string, emailNormalised: string | null, at: string) {
+    for (const e of this.data.entrants) if (e.id === entrantId || (emailNormalised && e.email_normalised === emailNormalised && !e.pack_emailed_at)) e.pack_emailed_at = at;
+    this.onChange();
+  }
   async entrantsById(ids: string[]) {
     return this.data.entrants.filter((e) => ids.includes(e.id));
   }

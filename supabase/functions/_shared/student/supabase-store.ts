@@ -37,6 +37,25 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
     // Emails aren't unique in the table (a trip booking and a giveaway entry can share one): take the first.
     return must<Entrant | null>(await this.db.from("entrants").select("*").eq(field, value).order("created_at").limit(1).maybeSingle());
   }
+  async entrantsDuePack(universityIds: string[], enteredBy: Date, limit: number) {
+    if (!universityIds.length) return [];
+    return must<Entrant[]>(
+      await this.db
+        .from("entrants")
+        .select("*")
+        .in("university_id", universityIds)
+        .not("entered_at", "is", null)
+        .lte("entered_at", enteredBy.toISOString())
+        .not("email", "is", null)
+        .is("pack_emailed_at", null)
+        .order("entered_at")
+        .limit(limit),
+    );
+  }
+  async markPackEmailed(entrantId: string, emailNormalised: string | null, at: string) {
+    must(await this.db.from("entrants").update({ pack_emailed_at: at }).eq("id", entrantId));
+    if (emailNormalised) must(await this.db.from("entrants").update({ pack_emailed_at: at }).eq("email_normalised", emailNormalised).is("pack_emailed_at", null));
+  }
   async entrantsById(ids: string[]) {
     if (!ids.length) return [];
     return must<Entrant[]>(await this.db.from("entrants").select("*").in("id", [...new Set(ids)]));

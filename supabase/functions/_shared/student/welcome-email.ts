@@ -16,17 +16,17 @@ import { drawMonth, inLaunchWeek } from "./dates.ts";
 import { welcomeTripFor, type WelcomeTrip } from "./desk.ts";
 import { monthlyPrize, referralValue, shortUniName } from "./giveaway.ts";
 import { DEPOSIT_PENCE, gbp } from "./money.ts";
-import type { TripStore } from "./trip.ts";
+import type { Advisor, TripStore, UniTrip } from "./trip.ts";
 
 export const DEFAULT_SITE = "https://all-in-concierge.lovable.app";
 
 /** A photo for each trip that has one, from the site's own photos. */
-const TRIP_PHOTO: Record<string, string> = {
+export const TRIP_PHOTO: Record<string, string> = {
   Cambodia: "/stories/cambodia-kohrong.jpg",
   Indonesia: "/stories/indonesia-gili.jpg",
 };
 /** Three moments from each trip's own film, at the top of its ticket (public/email). */
-const TRIP_STRIP: Record<string, string> = {
+export const TRIP_STRIP: Record<string, string> = {
   Cambodia: "/email/cambodia.jpg",
   Indonesia: "/email/indonesia.jpg",
 };
@@ -44,11 +44,11 @@ export type WelcomeEmailInput = {
   now?: Date;
 };
 
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const FONT = "font-family:Montserrat,Arial,Helvetica,sans-serif;";
-const button = (href: string, label: string, bg: string, fg = "#0a0a0a") =>
+export const FONT = "font-family:Montserrat,Arial,Helvetica,sans-serif;";
+export const button = (href: string, label: string, bg: string, fg = "#0a0a0a") =>
   `<a href="${esc(href)}" style="${FONT}display:inline-block;background:${bg};color:${fg};font-size:15px;font-weight:800;text-decoration:none;padding:13px 22px;border:2px solid #0a0a0a">${esc(label)}</a>`;
 
 /** The email: a subject, the designed version and plain text. Pure, so it's tested. */
@@ -228,6 +228,12 @@ export const sendWithGmail: Send = async (m) => {
 /** Gmail when it's set up, otherwise Resend. */
 export const sendWelcomeMail: Send = (m) => (Deno.env.get("GMAIL_REFRESH_TOKEN")?.trim() ? sendWithGmail(m) : sendWithResend(m));
 
+/** A uni's ambassador for its emails: the trip's own ambassador, or whoever's active at the uni. First name only. */
+export function uniAmbassador(advisors: Advisor[], u: UniTrip) {
+  const a = advisors.find((x) => x.id === u.trip_ambassador_id) ?? advisors.find((x) => x.university_id === u.id && x.status === "active");
+  return a ? { name: a.name.split(" ")[0] ?? a.name, instagram: a.ig_username ?? null } : null;
+}
+
 /** Sends the welcome to someone who just signed up, once. Never throws: a failed email must not fail a sign-up. */
 export async function sendWelcomeEmail(store: TripStore, token: string, site = DEFAULT_SITE, send: Send = sendWelcomeMail, now = new Date()) {
   try {
@@ -237,10 +243,6 @@ export async function sendWelcomeEmail(store: TripStore, token: string, site = D
     if (me.welcome_emailed_at) return { sent: false, reason: "already sent" };
     const u = await store.tripUniById(me.university_id);
     if (!u?.slug) return { sent: false, reason: "no uni" };
-    const advisors = await store.advisors();
-    const a =
-      advisors.find((x) => x.id === u.trip_ambassador_id) ??
-      advisors.find((x) => x.university_id === u.id && x.status === "active");
     const mail = welcomeEmail({
       firstName: me.first_name,
       uni: shortUniName(u),
@@ -248,7 +250,7 @@ export async function sendWelcomeEmail(store: TripStore, token: string, site = D
       share: `${site}/win/${u.slug}?r=${me.referral_code ?? ""}`,
       site,
       trip: welcomeTripFor(u, site),
-      ambassador: a ? { name: a.name.split(" ")[0] ?? a.name, instagram: a.ig_username ?? null } : null,
+      ambassador: uniAmbassador(await store.advisors(), u),
       now,
     });
     const r = await send({ to: me.email, ...mail });

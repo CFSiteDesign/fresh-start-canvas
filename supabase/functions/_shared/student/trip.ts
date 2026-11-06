@@ -127,6 +127,10 @@ export interface TripStore extends GiveawayStore {
   markCommissionPaid(id: string, at: string): Promise<void>;
   commissions(): Promise<Commission[]>;
   advisors(): Promise<Advisor[]>;
+  /** People in at these unis since before `enteredBy`, with an email and no info pack email yet, oldest first. */
+  entrantsDuePack(universityIds: string[], enteredBy: Date, limit: number): Promise<Entrant[]>;
+  /** Marks the info pack as sent to this entrant and anyone else on the same email address. */
+  markPackEmailed(entrantId: string, emailNormalised: string | null, at: string): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------

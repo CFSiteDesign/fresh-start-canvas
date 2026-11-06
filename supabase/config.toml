@@ -58,3 +58,8 @@ verify_jwt = false
 # the x-cron-secret header matching TRIP_CRON_SECRET.
 [functions.trip-charge]
 verify_jwt = false
+
+# Hourly job that emails giveaway sign-ups their uni's trip info pack, a few at a time in UK daytime. Called by
+# pg_cron with the x-cron-secret header matching TRIP_CRON_SECRET.
+[functions.trip-pack-email]
+verify_jwt = false

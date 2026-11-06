@@ -73,6 +73,7 @@ export type DeskEntrant = {
   messagedAt: string | null;
   /** When the automatic welcome email went; null if it hasn't (yet). */
   emailedAt: string | null;
+  packEmailedAt: string | null;
   shareCode: string | null;
   token: string;
   month: number;
@@ -101,6 +102,7 @@ function toDeskEntrant(e: Entrant & { entries: Entry[] }, unis: Map<string, Uni>
     enteredAt: e.entered_at,
     messagedAt: e.messaged_at,
     emailedAt: e.welcome_emailed_at ?? null,
+    packEmailedAt: e.pack_emailed_at ?? null,
     shareCode: e.referral_code,
     token: e.token,
     month: t.month.total,
