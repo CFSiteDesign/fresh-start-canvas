@@ -796,6 +796,7 @@ export type Database = {
           last_name: string | null
           messaged_at: string | null
           over18: boolean
+          pack_emailed_at: string | null
           referral_code: string | null
           referred_by: string | null
           source: string | null
@@ -820,6 +821,7 @@ export type Database = {
           last_name?: string | null
           messaged_at?: string | null
           over18?: boolean
+          pack_emailed_at?: string | null
           referral_code?: string | null
           referred_by?: string | null
           source?: string | null
@@ -844,6 +846,7 @@ export type Database = {
           last_name?: string | null
           messaged_at?: string | null
           over18?: boolean
+          pack_emailed_at?: string | null
           referral_code?: string | null
           referred_by?: string | null
           source?: string | null
