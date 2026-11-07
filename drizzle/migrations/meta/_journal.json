@@ -211,6 +211,13 @@
       "when": 1793733278343,
       "tag": "0029_welcome_email",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794031853290,
+      "tag": "0030_pack_email",
+      "breakpoints": true
     }
   ]
 }
