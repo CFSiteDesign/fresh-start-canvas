@@ -8,7 +8,7 @@
 
 import { cleanShareCode, privateToken, shareCode, TOKEN_PATTERN } from "./codes.ts";
 import { daysUntil, finalBalanceDate } from "./dates.ts";
-import { DISPOSABLE, isEmail, normaliseEmail, whatsappNumber } from "./contact.ts";
+import { DISPOSABLE, emailSlip, isEmail, normaliseEmail, whatsappNumber } from "./contact.ts";
 import { cleanFirstName, displayName, shortUniName, type ActionResult, type Entrant, type GiveawayStore, type Referral } from "./giveaway.ts";
 import { ITINERARY_KEYS, itineraryFor } from "./itineraries.ts";
 import { COMMISSION_USD, DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "./money.ts";
@@ -416,6 +416,7 @@ export async function startBooking(store: TripStore, input: BookInput): Promise<
     if (need.name && (!first || !last)) fieldErrors.name = "First and last name, as on your passport.";
     const email = (input.email ?? "").trim();
     if (need.email && !isEmail(email)) fieldErrors.email = "That email doesn't look right.";
+    else if (need.email && emailSlip(email)) fieldErrors.email = `Check your email: did you mean ${emailSlip(email)}?`;
     else if (need.email && DISPOSABLE.has(normaliseEmail(email).split("@")[1] ?? "")) fieldErrors.email = "Use your real inbox, your ticket goes there.";
     const whatsapp = need.whatsapp ? whatsappNumber(input.whatsapp ?? "") : me!.whatsapp;
     if (need.whatsapp && !whatsapp) fieldErrors.whatsapp = "Your WhatsApp number, so we can add you to the trip chat. A UK mobile, or your number with its country code.";

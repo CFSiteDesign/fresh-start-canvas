@@ -34,6 +34,30 @@ export function normaliseEmail(raw: string) {
   return `${local.split("+")[0]}@${domain}`;
 }
 
+// Slips that can't be anyone's real address, and what they meant. Two Liverpool students typed liverpool.ac.ul in the
+// first week, so their welcome emails bounced (Ewan, 7 Nov 2026).
+const DOMAIN_SLIPS: Record<string, string> = {
+  "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gamil.com": "gmail.com", "gnail.com": "gmail.com", "gmal.com": "gmail.com",
+  "gmaill.com": "gmail.com", "gmail.co": "gmail.com", "gmail.cm": "gmail.com", "gmail.om": "gmail.com", "googlemail.co": "googlemail.com",
+  "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmal.com": "hotmail.com", "hotmail.co.ul": "hotmail.co.uk",
+  "outlok.com": "outlook.com", "outllook.com": "outlook.com", "outloo.com": "outlook.com",
+  "icoud.com": "icloud.com", "iclould.com": "icloud.com", "icluod.com": "icloud.com", "icloud.co": "icloud.com",
+  "yaho.com": "yahoo.com", "yahooo.com": "yahoo.com", "yahoo.co.ul": "yahoo.co.uk",
+};
+
+/** The address they meant, when the one they typed has a slip no real address has (liverpool.ac.ul, gmail.con); otherwise null. */
+export function emailSlip(raw: string) {
+  const v = raw.trim();
+  const at = v.lastIndexOf("@");
+  if (at < 1) return null;
+  const domain = v.slice(at + 1).toLowerCase();
+  const fixed =
+    DOMAIN_SLIPS[domain] ??
+    (/\.(ac|co)\.(ul|uj|ui|ik|jk|yk|ukk|u|k)$/.test(domain) ? domain.replace(/\.(ul|uj|ui|ik|jk|yk|ukk|u|k)$/, ".uk") : null) ??
+    (/\.(con|cmo|vom|xom|comm)$/.test(domain) ? domain.replace(/\.[a-z]+$/, ".com") : null);
+  return fixed && fixed !== domain ? `${v.slice(0, at)}@${fixed}` : null;
+}
+
 export const DISPOSABLE = new Set(["mailinator.com", "guerrillamail.com", "guerrillamail.net", "sharklasers.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com", "trashmail.com", "getnada.com", "dispostable.com", "maildrop.cc", "throwawaymail.com", "fakeinbox.com", "mintemail.com", "emailondeck.com"]);
 
 export type Contact = { kind: "whatsapp"; whatsapp: string } | { kind: "email"; email: string; emailNormalised: string };
@@ -43,6 +67,8 @@ export function parseEmail(raw: string): { email: string; emailNormalised: strin
   const v = (raw ?? "").trim();
   if (!v) return { error: "Add your email, so we can tell you if you win." };
   if (!isEmail(v)) return { error: "That email doesn't look right." };
+  const slip = emailSlip(v);
+  if (slip) return { error: `Check your email: did you mean ${slip}?` };
   const emailNormalised = normaliseEmail(v);
   if (DISPOSABLE.has(emailNormalised.split("@")[1] ?? "")) return { error: "Use your real inbox, that's where we'd tell you if you won." };
   return { email: v.slice(0, 200), emailNormalised };
