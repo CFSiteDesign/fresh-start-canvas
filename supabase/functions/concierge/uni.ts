@@ -6,7 +6,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { bringEveryoneFor } from "../_shared/portal/bring-everyone.ts";
-import { tripPackFor, tripVideoFor } from "../_shared/portal/trip-videos.ts";
+import { tripPackFor, tripPosterFor, tripVideoFor } from "../_shared/portal/trip-videos.ts";
 import { tripPage, tripReady, LADDER, type TripStore } from "../_shared/student/trip.ts";
 import { buildSchedule } from "../_shared/student/plans.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../_shared/student/money.ts";
@@ -95,6 +95,9 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
       bring_everyone_stories: bringEveryoneFor(t)
         ? "Ready: on the Marketing tab, under Bring everyone. Three stories with their uni, route and price on (Bring your friends, Bring your flatmates, Bring everyone), each with a caption. No dates on them."
         : "Not made yet: tell them Ewan can get theirs made, and they appear on the Marketing tab under Bring everyone.",
+      campus_poster: tripPosterFor(t)
+        ? "Ready: on the Marketing tab, under Campus poster. An A4 PDF (prints at A3 too) with their uni, the route, the price and a QR code to their trip page. They print it and put it up around campus; worth checking the SU's poster rules first. Not the giveaway poster, which is on the Giveaway tab."
+        : "Not made yet: tell them Ewan can get theirs made, and it appears on the Marketing tab under Campus poster. The giveaway poster on the Giveaway tab is ready now.",
       // The My trip tab's fun facts: one a week, and one per stop. Good for captions and DMs.
       fun_facts: funFactsFor(t.destination, it ? it.stops.map((x) => x.name) : t.route),
       departs: longDate(departs),

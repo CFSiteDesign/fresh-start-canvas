@@ -5,6 +5,7 @@
 // The words are burned into the picture, so a video only shows while the trip still says the same thing: change a
 // trip's days, route or price on the desk and its video goes away until it's remade. No dates in the videos, on purpose.
 
+import { PRIVATE_SALE } from "../student/desk.ts";
 import { DEPOSIT_PENCE, gbp } from "../student/money.ts";
 
 type Facts = { days: number; price_pence: number; route: string[]; flag: string };
@@ -80,6 +81,20 @@ export const TRIP_PACKS: Record<string, keyof typeof TRIPS> = {
 /** A live trip's info pack, for the Marketing tab and the email to sign-ups; null if it has none or the trip has changed since. */
 export function tripPackFor(t: LiveTrip) {
   return madeFacts(TRIP_PACKS[t.slug], t) ? `/packs/${t.slug}.pdf` : null;
+}
+
+/** The unis with a campus poster (public/posters, made by docs/student-sites/library/posters), by link name, its trip
+ *  and the month it prints ("June 2027"), so moving the trip to another month takes it down as well. */
+export const TRIP_POSTERS: Record<string, { trip: keyof typeof TRIPS; month: string }> = {
+  liverpool: { trip: "Indonesia", month: "2027-06" },
+};
+
+/** A live trip's campus poster, for the Marketing tab; null if it has none, it's private sale (a poster is public),
+ *  or the trip has changed since it was printed. */
+export function tripPosterFor(t: LiveTrip & { departs?: string | null }) {
+  const p = TRIP_POSTERS[t.slug];
+  if (!p || PRIVATE_SALE.has(t.destination) || (t.departs && !t.departs.startsWith(p.month))) return null;
+  return madeFacts(p.trip, t) ? { pdf: `/posters/${t.slug}.pdf`, preview: `/posters/${t.slug}.jpg` } : null;
 }
 
 /** The caption for TikTok and Reels. The weekly price climbs as departure nears, so it's only ever here. */

@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- Liverpool's campus trip poster: public/posters/liverpool.pdf, shown on the Marketing tab (TRIP_POSTERS in
+     supabase/functions/_shared/portal/trip-videos.ts). Print it from the repo root with Chrome:
+       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-pdf-header-footer \
+         --allow-file-access-from-files --virtual-time-budget=9000 --print-to-pdf=public/posters/liverpool.pdf \
+         "file://$PWD/docs/student-sites/library/posters/liverpool.html"
+     The QR code (liverpool-qr.svg, made with the qrcode package) opens /trip/liverpool. The price, days, route and
+     month are printed on it, so the Marketing tab takes it down if any of them change. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Liverpool uni trip poster</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 210mm; height: 297mm; }
+  body {
+    font-family: "Montserrat", sans-serif; color: #0a0a0a; -webkit-font-smoothing: antialiased;
+    background: #f5efe2;
+    background-image: radial-gradient(rgba(10,10,10,.13) 1.3px, transparent 1.4px); background-size: 18px 18px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page { width: 210mm; height: 297mm; padding: 12mm 14mm 10mm; display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 40mm; height: auto; display: block; }
+  .eyebrow { font-weight: 800; font-size: 11.5pt; letter-spacing: .12em; text-transform: uppercase; }
+  .tag { align-self: flex-start; margin-top: 5mm; background: #ff01aa; color: #0a0a0a; border: 0.8mm solid #0a0a0a; border-radius: 99px; padding: 1.6mm 5mm; font-weight: 800; font-size: 12.5pt; transform: rotate(-1.5deg); }
+  h1 { margin-top: 5mm; font-weight: 900; text-transform: uppercase; letter-spacing: -0.02em; line-height: .9; font-size: 20mm; }
+  h1 .hl { background: #ccff01; padding: 0 2mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .sub { margin-top: 3mm; font-weight: 800; font-size: 20pt; letter-spacing: -0.01em; }
+  .photo { margin-top: 5mm; background: #fff; border: 0.8mm solid #0a0a0a; padding: 2.5mm 2.5mm 7mm; transform: rotate(-1.2deg); box-shadow: 2.2mm 2.2mm 0 #0a0a0a; position: relative; }
+  .photo img { display: block; width: 100%; height: 52mm; object-fit: cover; object-position: center 35%; }
+  .photo span { position: absolute; left: 0; right: 0; bottom: 1.6mm; text-align: center; font-weight: 800; font-size: 9pt; letter-spacing: .1em; text-transform: uppercase; }
+  .burst { position: absolute; right: -6mm; top: -9mm; width: 36mm; height: 36mm; transform: rotate(10deg); }
+  .burst b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-weight: 900; font-size: 13pt; line-height: .95; text-transform: uppercase; }
+  .row { margin-top: 7mm; display: flex; gap: 7mm; align-items: flex-start; }
+  .list { flex: 1; }
+  .list h2 { font-weight: 900; text-transform: uppercase; font-size: 13pt; letter-spacing: .02em; margin-bottom: 2.5mm; }
+  .list li { list-style: none; display: flex; gap: 2.5mm; align-items: flex-start; font-weight: 700; font-size: 12.5pt; line-height: 1.25; margin-bottom: 2.2mm; }
+  .list li::before { content: ""; flex: none; width: 4.2mm; height: 4.2mm; margin-top: .6mm; background: #ccff01; border: 0.6mm solid #0a0a0a; }
+  .route { margin-top: 2.5mm; font-weight: 700; font-size: 9pt; line-height: 1.3; }
+  .scan { flex: none; width: 60mm; background: #ccff01; border: 0.8mm solid #0a0a0a; box-shadow: 2.2mm 2.2mm 0 #0a0a0a; padding: 3.5mm; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .scan .qr { background: #fff; border: 0.8mm solid #0a0a0a; padding: 2.5mm; }
+  .scan .qr img { display: block; width: 41mm; height: 41mm; }
+  .scan p { font-weight: 900; text-transform: uppercase; font-size: 14pt; line-height: 1; margin-top: 3mm; letter-spacing: -0.01em; }
+  .scan small { display: block; font-weight: 700; font-size: 10pt; margin-top: 2mm; }
+  .mates { margin-top: auto; background: #0a0a0a; color: #f5efe2; padding: 3mm 5mm; display: flex; justify-content: space-between; align-items: center; gap: 4mm; }
+  .mates b { font-weight: 900; text-transform: uppercase; font-size: 14pt; letter-spacing: -0.01em; }
+  .mates span { font-weight: 700; font-size: 10.5pt; text-align: right; }
+  .fine { margin-top: 3.5mm; font-weight: 600; font-size: 8pt; line-height: 1.35; color: #3a3833; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <img src="../../../../public/brand/mad-monkey-wordmark.png" alt="Mad Monkey">
+    <span class="eyebrow">Liverpool × Mad Monkey</span>
+  </header>
+
+  <span class="tag">Liverpool uni trip · June 2027</span>
+
+  <h1>Liverpool's going to <span class="hl">Indonesia.</span></h1>
+  <p class="sub">12 days. 4 islands. £395.</p>
+
+  <div class="photo">
+    <img src="../../../../public/stories/indonesia-boat.jpg" alt="">
+    <span>Boat day, Gili Trawangan</span>
+    <div class="burst">
+      <svg viewBox="-200 -200 400 400" width="100%" height="100%"><polygon id="st" fill="#ff01aa" stroke="#0a0a0a" stroke-width="9" stroke-linejoin="round"/></svg>
+      <b>Limited<br>spots</b>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="list">
+      <h2>What's in</h2>
+      <ul>
+        <li>The Mad Monkey boat party off Gili T</li>
+        <li>A foam party with a live DJ</li>
+        <li>A 3-day surf camp in Lombok</li>
+        <li>Snorkelling with manta rays</li>
+        <li>Every bed and every transfer</li>
+      </ul>
+      <p class="route">Uluwatu → Nusa Lembongan → Gili Trawangan → Kuta Lombok</p>
+    </div>
+    <div class="scan">
+      <div class="qr"><img src="liverpool-qr.svg" alt="QR code to the Liverpool trip page"></div>
+      <p>Scan to lock in your spot</p>
+      <small>£50 holds it. Pay the rest weekly.</small>
+    </div>
+  </div>
+
+  <div class="mates">
+    <b>Bring your mates</b>
+    <span>Every mate who books on your link gets £15 off</span>
+  </div>
+
+  <p class="fine">£395 per person. Beds, transfers, parties and activities in, flights not. 18+. Spots are limited: one's yours once your £50 deposit clears. all-in-concierge.lovable.app/trip/liverpool</p>
+</div>
+<script>
+  const p = []; const N = 14;
+  for (let i = 0; i < N * 2; i++) { const r = i % 2 ? 150 : 194, a = Math.PI * i / N; p.push((r * Math.cos(a)).toFixed(1) + "," + (r * Math.sin(a)).toFixed(1)); }
+  document.getElementById("st").setAttribute("points", p.join(" "));
+</script>
+</body>
+</html>

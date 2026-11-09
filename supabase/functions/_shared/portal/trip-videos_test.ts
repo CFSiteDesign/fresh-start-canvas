@@ -1,7 +1,7 @@
 // deno test --no-lock supabase/functions/_shared/portal/
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
-import { TRIP_PACKS, TRIP_PLANS, TRIP_VIDEOS, tripPackFor, tripPlanFor, tripVideoCaption, tripVideoFor } from "./trip-videos.ts";
+import { TRIP_PACKS, TRIP_PLANS, TRIP_VIDEOS, tripPackFor, tripPlanFor, tripVideoCaption, tripVideoFor, TRIP_POSTERS, tripPosterFor } from "./trip-videos.ts";
 
 const exeter = { slug: "exeter", destination: "Cambodia", days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flights_included: false };
 const liverpool = { slug: "liverpool", destination: "Indonesia", days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flights_included: false };
@@ -65,4 +65,18 @@ Deno.test("every uni with an info pack has its PDF, each on its own trip, shown 
   assertEquals(tripPackFor({ ...liverpool, slug: "exeter" }), null);
   assertEquals(tripPackFor({ ...liverpool, price_pence: 41500 }), null);
   assertEquals(tripPackFor({ ...exeter, slug: "bristol" }), null);
+});
+
+Deno.test("a campus poster shows while its trip and month still match, and every poster has its files", async () => {
+  for (const slug of Object.keys(TRIP_POSTERS)) {
+    for (const ext of ["pdf", "jpg"]) {
+      const path = new URL(`../../../../public/posters/${slug}.${ext}`, import.meta.url);
+      assert((await Deno.stat(path)).size > 0, `${slug}.${ext}`);
+    }
+  }
+  const june = { ...liverpool, departs: "2027-06-12" };
+  assertEquals(tripPosterFor(june), { pdf: "/posters/liverpool.pdf", preview: "/posters/liverpool.jpg" });
+  assertEquals(tripPosterFor({ ...june, departs: "2027-07-03" }), null);
+  assertEquals(tripPosterFor({ ...june, price_pence: 41000 }), null);
+  assertEquals(tripPosterFor({ ...exeter, departs: "2027-06-17" }), null);
 });
