@@ -10,6 +10,7 @@ Deno.test("an email slip no real address has gets caught, with what they meant",
   assertEquals(emailSlip("amy@gmail.con"), "amy@gmail.com");
   assertEquals(emailSlip("amy@hotmail.co.ul"), "amy@hotmail.co.uk");
   assertEquals(emailSlip("amy@icloud.co"), "amy@icloud.com");
+  assertEquals(emailSlip("hsslste1@ljmu.ac"), "hsslste1@ljmu.ac.uk");
   // Real addresses stay as they are.
   for (const ok of ["amy@liverpool.ac.uk", "amy@gmail.com", "amy@hotmail.co.uk", "amy@outlook.com", "amy@company.co", "amy@uni.edu"]) assertEquals(emailSlip(ok), null, ok);
 });

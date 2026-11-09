@@ -54,7 +54,9 @@ export function emailSlip(raw: string) {
   const fixed =
     DOMAIN_SLIPS[domain] ??
     (/\.(ac|co)\.(ul|uj|ui|ik|jk|yk|ukk|u|k)$/.test(domain) ? domain.replace(/\.(ul|uj|ui|ik|jk|yk|ukk|u|k)$/, ".uk") : null) ??
-    (/\.(con|cmo|vom|xom|comm)$/.test(domain) ? domain.replace(/\.[a-z]+$/, ".com") : null);
+    (/\.(con|cmo|vom|xom|comm)$/.test(domain) ? domain.replace(/\.[a-z]+$/, ".com") : null) ??
+    // A uni address missing its .uk: ljmu.ac.
+    (/^[a-z0-9-]+\.ac$/.test(domain) ? `${domain}.uk` : null);
   return fixed && fixed !== domain ? `${v.slice(0, at)}@${fixed}` : null;
 }
 
