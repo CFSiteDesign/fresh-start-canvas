@@ -7,6 +7,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { bringEveryoneFor } from "../_shared/portal/bring-everyone.ts";
 import { tripPackFor, tripPosterFor, tripVideoFor } from "../_shared/portal/trip-videos.ts";
+import { carouselOfTheWeek, tripCarouselsFor } from "../_shared/portal/trip-carousels.ts";
 import { tripPage, tripReady, LADDER, type TripStore } from "../_shared/student/trip.ts";
 import { buildSchedule } from "../_shared/student/plans.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../_shared/student/money.ts";
@@ -89,6 +90,9 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
       how_the_trip_works_video: tripVideoFor(t)
         ? "Ready: on the Marketing tab, under How the trip works, as an Instagram story or for TikTok and Reels, with their uni's name in. No dates in it."
         : "Not made yet: tell them Ewan can get theirs made, and it appears on the Marketing tab under How the trip works.",
+      trip_carousels: tripCarouselsFor(t)
+        ? `Ready: on the Marketing tab, under This week's trip post. Five Instagram carousels that sell the trip (Why this trip, The adventure side, The nightlife, The plan, How it works), a new one every Monday; this week's is "${carouselOfTheWeek(now).title}". Save all the slides, copy the caption (their uni and trip link are in it), post as a carousel. Any of the five can be posted any week.`
+        : "Not made yet: tell them Ewan can get theirs made, and they appear on the Marketing tab under This week's trip post.",
       info_pack: tripPackFor(t)
         ? "Ready: on the Marketing tab, under Trip info pack. A PDF of the whole trip (every day, what's in, booking and refunds, a page for parents, their name and a QR code on the back) with a message to copy. No dates or weekly price in it."
         : "Not made yet: tell them Ewan can get theirs made, and it appears on the Marketing tab under Trip info pack.",

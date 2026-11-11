@@ -17,6 +17,7 @@ import { CampusPoster } from "@/components/portal/CampusPoster";
 import { HowTripWorks } from "@/components/portal/HowTripWorks";
 import { InfoPack } from "@/components/portal/InfoPack";
 import { PushCarousel } from "@/components/portal/PushCarousel";
+import { TripCarousel } from "@/components/portal/TripCarousel";
 import { VideoLibrary } from "@/components/portal/VideoLibrary";
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
 import { tripApi } from "@/lib/student/api";
@@ -154,6 +155,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
       {header}
 
       <PushCarousel demo={demo} />
+
+      <TripCarousel trip={trip} uni={short} />
 
       <HowTripWorks trip={trip} uni={short} />
 

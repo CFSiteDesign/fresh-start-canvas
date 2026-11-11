@@ -1,0 +1,42 @@
+// deno test --no-lock --allow-read supabase/functions/_shared/portal/trip-carousels_test.ts
+import { assert, assertEquals } from "jsr:@std/assert@1";
+
+import { CAROUSELS, TRIP_CAROUSELS, carouselOfTheWeek, tripCarouselsFor } from "./trip-carousels.ts";
+
+const exeter = { slug: "exeter", destination: "Cambodia", days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flights_included: false };
+const liverpool = { slug: "liverpool", destination: "Indonesia", days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flights_included: false };
+
+Deno.test("every slide of every carousel is in the public folder, and no more", async () => {
+  for (const [trip, set] of Object.entries(TRIP_CAROUSELS)) {
+    const dir = new URL(`../../../../public/ambassador/carousels/${trip.toLowerCase()}/`, import.meta.url);
+    const files = [];
+    for await (const f of Deno.readDir(dir)) files.push(f.name);
+    for (const c of CAROUSELS) {
+      assertEquals(files.filter((f) => f.startsWith(`${c.id}-`)).length, set.slides[c.id], `${trip} ${c.id}`);
+      for (let i = 1; i <= set.slides[c.id]; i++) assert((await Deno.stat(new URL(`${c.id}-${i}.jpg`, dir))).size > 0);
+    }
+  }
+});
+
+Deno.test("unis going to the same place share a set, and a changed trip hides it", () => {
+  assertEquals(tripCarouselsFor(exeter)!.slides("why")[0], "/ambassador/carousels/cambodia/why-1.jpg");
+  assertEquals(tripCarouselsFor({ ...exeter, slug: "ambers-crew" })!.slides("route").length, 8);
+  assertEquals(tripCarouselsFor(liverpool)!.slides("how").at(-1), "/ambassador/carousels/indonesia/how-6.jpg");
+  assertEquals(tripCarouselsFor({ ...liverpool, price_pence: 41500 }), null);
+  assertEquals(tripCarouselsFor({ ...liverpool, destination: "Thailand", route: ["Bangkok", "Chiang Mai", "Pai"], days: 11, price_pence: 40000 }), null);
+});
+
+Deno.test("the caption has their uni, their link, the live price and #ad", () => {
+  const c = tripCarouselsFor(liverpool)!.caption("route", "Liverpool", "https://x/trip/liverpool");
+  assert(c.includes("Liverpool's Indonesia trip") && c.includes("£395") && c.includes("12 days"));
+  assert(c.includes("Book: https://x/trip/liverpool") && c.endsWith("#ad Mad Monkey ambassador"));
+  assert(!/\{|\}/.test(c));
+  for (const id of CAROUSELS.map((x) => x.id)) assert(!/\{|\}/.test(tripCarouselsFor(exeter)!.caption(id, "Exeter", "u")), id);
+});
+
+Deno.test("a new carousel every Monday, round all five", () => {
+  assertEquals(carouselOfTheWeek(new Date("2026-11-11T12:00:00Z")).id, "why");
+  assertEquals(carouselOfTheWeek(new Date("2026-11-16T09:00:00Z")).id, "adventure");
+  assertEquals(carouselOfTheWeek(new Date("2026-11-23T09:00:00Z")).id, "nightlife");
+  assertEquals(carouselOfTheWeek(new Date("2026-12-14T09:00:00Z")).id, "why");
+});
