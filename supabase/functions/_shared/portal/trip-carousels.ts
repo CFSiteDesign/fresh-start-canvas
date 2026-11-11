@@ -70,3 +70,42 @@ export function tripCarouselsFor(t: LiveTrip) {
         .replaceAll("{mate}", gbp(FRIEND_DISCOUNT_PENCE))}\nBook: ${url}\n#ad Mad Monkey ambassador`,
   };
 }
+
+// The trip reels, next to the carousels: a nightlife reel and an adventure reel for each trip, about 15 silent seconds
+// (they add a sound in the app), in public/ambassador/reels/<trip>-<kind>.mp4, made by docs/student-sites/library/reels.mjs.
+// The end card has the trip's days and price, so they follow the same rule as the carousels.
+
+export type ReelKind = "nightlife" | "adventure";
+
+export const REELS: { kind: ReelKind; title: string; caption: string }[] = [
+  {
+    kind: "nightlife",
+    title: "The nightlife",
+    caption: "What the nights look like on {short}'s {destination} trip 🌙 {days} days, {price} all in, and {deposit} holds your spot. Flights not included.",
+  },
+  {
+    kind: "adventure",
+    title: "The adventure side",
+    caption: "Not just a party trip 👀 {short}'s {destination} trip: {days} days, {price} all in, and {deposit} holds your spot. Flights not included.",
+  },
+];
+
+/** The destinations with reels. */
+export const TRIP_REELS = new Set(["Indonesia", "Cambodia"]);
+
+/** A live trip's reels, or null if its destination has none or the trip has changed since they were made. */
+export function tripReelsFor(t: LiveTrip) {
+  if (!TRIP_REELS.has(t.destination) || !madeFacts(t.destination, t)) return null;
+  const base = `/ambassador/reels/${t.destination.toLowerCase()}`;
+  return {
+    file: (kind: ReelKind) => `${base}-${kind}.mp4`,
+    poster: (kind: ReelKind) => `${base}-${kind}.jpg`,
+    caption: (kind: ReelKind, short: string, url: string) =>
+      `${REELS.find((r) => r.kind === kind)!.caption
+        .replaceAll("{short}", short)
+        .replaceAll("{destination}", t.destination)
+        .replaceAll("{days}", String(t.days))
+        .replaceAll("{price}", gbp(t.price_pence))
+        .replaceAll("{deposit}", gbp(DEPOSIT_PENCE))}\nBook: ${url}\n#ad Mad Monkey ambassador`,
+  };
+}

@@ -40,3 +40,18 @@ Deno.test("a new carousel every Monday, round all five", () => {
   assertEquals(carouselOfTheWeek(new Date("2026-11-23T09:00:00Z")).id, "nightlife");
   assertEquals(carouselOfTheWeek(new Date("2026-12-14T09:00:00Z")).id, "why");
 });
+
+Deno.test("each trip has its nightlife and adventure reels, with the live price in the caption", async () => {
+  const { REELS, TRIP_REELS, tripReelsFor } = await import("./trip-carousels.ts");
+  for (const trip of TRIP_REELS) {
+    for (const r of REELS) {
+      for (const ext of ["mp4", "jpg"]) {
+        assert((await Deno.stat(new URL(`../../../../public/ambassador/reels/${trip.toLowerCase()}-${r.kind}.${ext}`, import.meta.url))).size > 0, `${trip} ${r.kind}.${ext}`);
+      }
+    }
+  }
+  assertEquals(tripReelsFor(exeter)!.file("nightlife"), "/ambassador/reels/cambodia-nightlife.mp4");
+  const c = tripReelsFor(liverpool)!.caption("adventure", "Liverpool", "https://x/trip/liverpool");
+  assert(c.includes("Liverpool's Indonesia trip") && c.includes("£395") && c.endsWith("#ad Mad Monkey ambassador") && !/\{|\}/.test(c));
+  assertEquals(tripReelsFor({ ...exeter, days: 15 }), null);
+});
