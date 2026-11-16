@@ -9,6 +9,7 @@
 import { cleanShareCode, privateToken, shareCode, TOKEN_PATTERN } from "./codes.ts";
 import { daysUntil, finalBalanceDate } from "./dates.ts";
 import { DISPOSABLE, emailSlip, isEmail, normaliseEmail, whatsappNumber } from "./contact.ts";
+import { creatorFor } from "./creators.ts";
 import { cleanFirstName, displayName, shortUniName, type ActionResult, type Entrant, type GiveawayStore, type Referral } from "./giveaway.ts";
 import { ITINERARY_KEYS, itineraryFor } from "./itineraries.ts";
 import { COMMISSION_USD, DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "./money.ts";
@@ -26,6 +27,8 @@ export type UniTrip = {
   short_name: string | null;
   slug: string | null;
   giveaway_live: boolean;
+  /** When its giveaway first opened (its double week). Older databases don't have it. */
+  giveaway_opened_at?: string | null;
   destination: string | null;
   itinerary_key: string | null; // blank: use the destination's itinerary
   route: string | null; // comma separated stops
@@ -43,7 +46,7 @@ export type UniTrip = {
   trip_ambassador_id: string | null;
 };
 
-export type TripFields = Omit<UniTrip, "id" | "name" | "short_name" | "slug" | "giveaway_live">;
+export type TripFields = Omit<UniTrip, "id" | "name" | "short_name" | "slug" | "giveaway_live" | "giveaway_opened_at">;
 
 export type Booking = {
   id: string;
@@ -267,7 +270,8 @@ async function leaderOf(store: TripStore, universityId: string) {
 
 /** The trip site's front door: every live trip, its spots and its weekly price. */
 export async function tripHome(store: TripStore, now = new Date()) {
-  const unis = (await store.tripUnis()).filter(tripReady).sort((a, b) => shortUniName(a).localeCompare(shortUniName(b)));
+  // Uni trips only: a creator's trip is reached through their own link.
+  const unis = (await store.tripUnis()).filter(tripReady).filter((u) => !creatorFor(u.slug)).sort((a, b) => shortUniName(a).localeCompare(shortUniName(b)));
   const boards = await Promise.all(
     unis.map(async (u) => ({
       slug: u.slug,
@@ -292,6 +296,8 @@ export type PublicTrip = {
   name: string;
   short: string;
   slug: string;
+  /** The creator's first name when it's a creator's trip (creators.ts), not a uni's; else null. */
+  creator: string | null;
   destination: string;
   itinerary_key: string | null;
   route: string[];
@@ -309,6 +315,7 @@ function publicTrip(u: ReadyTrip): PublicTrip {
     name: u.name,
     short: shortUniName(u),
     slug: u.slug,
+    creator: creatorFor(u.slug)?.name ?? null,
     destination: u.destination,
     itinerary_key: u.itinerary_key,
     route: u.route.split(",").map((s) => s.trim()).filter(Boolean),
@@ -743,7 +750,7 @@ export async function bookedPage(store: TripStore, bookingId: string, now = new 
 export async function tripTeaser(store: TripStore, slug: string, now = new Date()) {
   const u = await store.tripUniBySlug(slug);
   if (!u || !tripReady(u)) return null;
-  return { slug: u.slug, short: shortUniName(u), destination: u.destination, spots: await spotsFor(store, u), recent: await recentFor(store, u, now) };
+  return { slug: u.slug, short: shortUniName(u), creator: creatorFor(u.slug)?.name ?? null, destination: u.destination, spots: await spotsFor(store, u), recent: await recentFor(store, u, now) };
 }
 
 // ---------------------------------------------------------------------------

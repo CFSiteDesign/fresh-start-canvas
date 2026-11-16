@@ -114,14 +114,14 @@ function Booked({ data, slug }: { data: BookedData; slug: string }) {
       <Confetti />
       <section className="mm-rays pb-14">
         <div className="mx-auto max-w-md px-4">
-          <Header eyebrow={`${trip.short} uni trip`} />
+          <Header eyebrow={trip.creator ? `${trip.creator} × Mad Monkey` : `${trip.short} uni trip`} />
           <p className="mm-eyebrow mt-6 text-mm-lime">Spot #{spot} is yours</p>
           <h1 className="mm-display mm-hero mt-2">You&apos;re going to {trip.destination}.</h1>
           <p className="mt-4 text-lg font-medium">{daysToGo} days to go. Start telling people.</p>
           <div className="mt-8">
             <BoardingPass
               passenger={`${me.firstName} ${me.lastName}`.trim()}
-              from={trip.short}
+              from={trip.creator ?? trip.short}
               to={trip.destination}
               departs={departs}
               days={trip.days}
@@ -200,13 +200,13 @@ function Booked({ data, slug }: { data: BookedData; slug: string }) {
           <div className="mm-card mb-8 p-5">
             <ShareTools url={shareUrl} message={`I'm going to ${trip.destination} with Mad Monkey. Book on my link and you get ${gbp(FRIEND_DISCOUNT_PENCE)} off:`} />
           </div>
-          <Ladder mates={mates} showProgress uniName={trip.short} leader={data.leader ?? null} />
+          <Ladder mates={mates} showProgress at={trip.creator ? `on ${trip.creator}'s trip` : `at ${trip.short}`} leader={data.leader ?? null} />
         </section>
 
         <p className="mt-10 text-xs leading-relaxed text-mm-bone/70">
           Ladder discounts are provisional until {longDate(finalDate)}, when we recount against bookings that are confirmed and not refunded. If a mate drops out and is refunded, the rung drops with them.
         </p>
-        <Footer />
+        <Footer creator={!!trip.creator} />
       </div>
     </main>
   );

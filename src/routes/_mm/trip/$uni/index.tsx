@@ -55,14 +55,15 @@ function TripPage() {
   const departs = new Date(`${trip.departs}T00:00:00Z`);
   const toGo = daysUntil(departs);
   const perDay = gbpCeil(trip.price_pence / trip.days);
-  const name = trip.short;
+  // A creator's trip (Amber's) goes by their name, and nothing calls it a uni trip.
+  const name = trip.creator ?? trip.short;
 
   return (
     <main className="overflow-x-clip">
       {/* Hero: the place, the price per week, and how many spots are left. */}
       <section className="mm-rays pb-16">
         <div className="mx-auto max-w-md px-4">
-          <Header eyebrow={`${name} uni trip`} />
+          <Header eyebrow={trip.creator ? `${trip.creator} × Mad Monkey` : `${name} uni trip`} />
           <p className="mm-eyebrow mt-4 text-mm-lime">
             {trip.days} days · departs {longDate(departs)} · {toGo} days to go
           </p>
@@ -152,7 +153,7 @@ function TripPage() {
         <div className="mx-auto max-w-md px-4">
           <h2 className="mm-display text-[2.6rem]">Bring your mates.</h2>
           <p className="mt-2 mb-6 font-medium">Every mate who books on your link gets {gbp(FRIEND_DISCOUNT_PENCE)} off. You climb the ladder.</p>
-          <Ladder mates={data.myMates ?? 0} showProgress={!!data.me} uniName={name} leader={data.leader ?? null} />
+          <Ladder mates={data.myMates ?? 0} showProgress={!!data.me} at={trip.creator ? `on ${trip.creator}'s trip` : `at ${name}`} leader={data.leader ?? null} />
           <p className="mt-10 text-xs leading-relaxed text-mm-bone/70">
             Discounts come off your balance, never the {gbp(DEPOSIT_PENCE)} deposit. They&apos;re provisional until {longDate(new Date(trip.finalDate))}, when we recount against bookings that are confirmed and not refunded. One discount scheme per booking.{" "}
             <Link to="/terms" className="underline underline-offset-2">Booking terms</Link>.
@@ -161,7 +162,7 @@ function TripPage() {
       </section>
 
       <div className="mx-auto max-w-md px-4">
-        <Footer />
+        <Footer creator={!!trip.creator} />
       </div>
     </main>
   );

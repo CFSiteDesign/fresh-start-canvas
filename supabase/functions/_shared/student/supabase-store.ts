@@ -8,8 +8,10 @@ import type { EntrantFilter, GiveawayDeskStore } from "./desk.ts";
 import type { Draw, DrawKind, Entrant, Entry, NewDraw, NewEntrant, NewEntry, NewReferral, Referral, Uni } from "./giveaway.ts";
 import type { Advisor, Booking, Commission, NewBooking, NewCommission, NewPayment, Payment, TripFields, TripStore, UniTrip } from "./trip.ts";
 
-const UNI_COLUMNS = "id, name, short_name, slug, giveaway_live";
-const TRIP_COLUMNS = `${UNI_COLUMNS}, destination, itinerary_key, route, trip_days, departure_date, return_date, price_pence, soft_cap, hard_cap, hard_cap_released, reserved_spots, flights_included, trip_live, trip_ambassador_id`;
+// Every column of a uni, not a list: a database that hasn't had the newest migration yet (giveaway_opened_at, from
+// 20261116100000_double_week.sql) still answers, and the double week just doesn't start until it has.
+const UNI_COLUMNS = "*";
+const TRIP_COLUMNS = "*";
 // PostgREST hands back at most 1000 rows at a time.
 const PAGE = 1000;
 
@@ -134,8 +136,13 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
   async allUnis() {
     return must<Uni[]>(await this.db.from("universities").select(UNI_COLUMNS).order("name"));
   }
-  async updateUni(id: string, patch: Partial<Pick<Uni, "slug" | "giveaway_live">>) {
-    const { error } = await this.db.from("universities").update(patch).eq("id", id);
+  async updateUni(id: string, patch: Partial<Pick<Uni, "slug" | "giveaway_live" | "giveaway_opened_at">>) {
+    let { error } = await this.db.from("universities").update(patch).eq("id", id);
+    // Before 20261116100000_double_week.sql there's no giveaway_opened_at: open the giveaway anyway.
+    if (error && "giveaway_opened_at" in patch && /giveaway_opened_at/.test(error.message)) {
+      const { giveaway_opened_at: _, ...rest } = patch;
+      ({ error } = await this.db.from("universities").update(rest).eq("id", id));
+    }
     if (error?.code === "23505") return "slug-taken" as const;
     if (error) throw new Error(error.message);
     return "ok" as const;

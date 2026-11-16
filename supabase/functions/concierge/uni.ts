@@ -12,18 +12,20 @@ import { tripPage, tripReady, LADDER, type TripStore } from "../_shared/student/
 import { buildSchedule } from "../_shared/student/plans.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../_shared/student/money.ts";
 import { payableFrom } from "../_shared/student/earnings.ts";
-import { finalBalanceDate, longDate } from "../_shared/student/dates.ts";
+import { creatorFor } from "../_shared/student/creators.ts";
+import { doubleWeek, finalBalanceDate, inLaunchWeek, longDate } from "../_shared/student/dates.ts";
 import { ENTRY_VALUES, TERMLY_PRIZE, entryValue, monthlyPrize, nextDraws, referralValue, shortUniName } from "../_shared/student/giveaway.ts";
 import { itineraryFor } from "../_shared/student/itineraries.ts";
 import { PRIVATE_SALE } from "../_shared/student/desk.ts";
 import { funFactsFor } from "../_shared/portal/fun-facts.ts";
 import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
 
-export type UniRow = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean | null; country?: string | null };
+export type UniRow = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean | null; country?: string | null; giveaway_opened_at?: string | null };
 
 /** The uni by id (a signed-in ambassador) or by name (a team member testing as an ambassador at that uni). */
 export async function findUni(db: SupabaseClient, by: { id?: string | null; name?: string | null }): Promise<UniRow | null> {
-  const cols = "id, name, short_name, slug, giveaway_live, country";
+  // Every column: a database without the newest one (giveaway_opened_at) still answers.
+  const cols = "*";
   if (by.id) {
     const { data } = await db.from("universities").select(cols).eq("id", by.id).maybeSingle();
     return data as UniRow | null;
@@ -38,6 +40,8 @@ export async function findUni(db: SupabaseClient, by: { id?: string | null; name
 export async function uniView(store: TripStore, uni: UniRow, siteBase: string, forAmbassador: boolean, now = new Date()) {
   const site = siteBase.replace(/\/$/, "");
   const short = shortUniName(uni);
+  // A creator ambassador (Amber): not at a uni, bringing their own mates and followers (creators.ts).
+  const creator = creatorFor(uni.slug);
 
   const draws = nextDraws(now);
   const giveaway = uni.slug && uni.giveaway_live
@@ -47,20 +51,25 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
         prizes: { monthly: monthlyPrize(), termly: TERMLY_PRIZE },
         next_draws: { monthly: draws.monthDate, termly: `${draws.termDate} (${draws.termLabel})` },
         how_to_enter: "Free. First name, a WhatsApp number (UK, or any country with its code) and an email, on the uni's giveaway page. Instagram handle is optional, but they need it for the follow and story entries. One entry counts in both draws.",
-        entries_today: { getting_in: entryValue("entered"), each_mate_on_their_link: referralValue(), following_on_instagram: entryValue("follow"), sharing_the_post_of_the_week: entryValue("story") },
+        entries_today: { getting_in: entryValue("entered", now, uni.giveaway_opened_at), each_mate_on_their_link: referralValue(now, uni.giveaway_opened_at), following_on_instagram: entryValue("follow", now, uni.giveaway_opened_at), sharing_the_post_of_the_week: entryValue("story", now, uni.giveaway_opened_at) },
+        ...(doubleWeek(uni.giveaway_opened_at, now) && !inLaunchWeek(now)
+          ? { double_week: `Their giveaway's double week (its first week open): every entry counts double until ${doubleWeek(uni.giveaway_opened_at, now)!.label}. Tell them to push their link hard until then.` }
+          : {}),
         launch_week: `1 to 7 November 2026: every entry is doubled, and entries earned then keep their doubled value. From 8 November: +${ENTRY_VALUES.entered} to get in, +${ENTRY_VALUES.referral} a mate, +${ENTRY_VALUES.follow} to follow, +${ENTRY_VALUES.story} to share the post.`,
-        rules: "18+ and a current student at a participating uni (international students welcome). One entry per person. Free to enter, no purchase necessary. Instagram isn't involved in the promotion.",
+        rules: creatorFor(uni.slug)
+          ? "Anyone 18+ can enter: it's a creator's own giveaway, not a uni's. One entry per person. Free to enter, no purchase necessary. Instagram isn't involved in the promotion."
+          : "18+ and a current student at a participating uni (international students welcome). One entry per person. Free to enter, no purchase necessary. Instagram isn't involved in the promotion.",
         prize_with_a_friend: "Only the first monthly draw (30 November 2026) lets the winner bring a friend, who also gets 7 free nights within the same 12 months. Later monthly prizes and the termly free trip are for the winner only.",
       }
     : { live: false, note: `${short}'s giveaway isn't open yet. Don't share a link; say it's coming and Ewan will announce it.` };
 
   const row = await store.tripUniById(uni.id);
   if (!row || !uni.slug || !tripReady(row)) {
-    return { university: uni.name, short, giveaway, trip: { live: false, note: `${short}'s uni trip isn't on sale yet: route, dates and price are TBC. Never quote any of them; build hype, collect interest and hand to Ewan.` } };
+    return { university: uni.name, short, ...(creator ? { creator: `${creator.name} is a creator, not at a uni: they're bringing their own mates and followers on their trip while making content. Never call it a uni trip or say "students"; write their posts in their own voice ("my trip", "come with me"). Anyone 18+ can enter their giveaway.` } : {}), giveaway, trip: { live: false, note: `${short}'s uni trip isn't on sale yet: route, dates and price are TBC. Never quote any of them; build hype, collect interest and hand to Ewan.` } };
   }
 
   const page = await tripPage(store, uni.slug, {}, now);
-  if (!page.trip || !page.spots || !page.weekly) return { university: uni.name, short, giveaway, trip: { live: false, note: "Trip details couldn't be read just now. Hand to Ewan." } };
+  if (!page.trip || !page.spots || !page.weekly) return { university: uni.name, short, ...(creator ? { creator: `${creator.name} is a creator, not at a uni: they're bringing their own mates and followers on their trip while making content. Never call it a uni trip or say "students"; write their posts in their own voice ("my trip", "come with me"). Anyone 18+ can enter their giveaway.` } : {}), giveaway, trip: { live: false, note: "Trip details couldn't be read just now. Hand to Ewan." } };
   const t = page.trip;
   const departs = new Date(`${t.departs}T00:00:00Z`);
   const returns = row.return_date ? new Date(`${row.return_date}T00:00:00Z`) : null;
@@ -72,6 +81,7 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
   return {
     university: uni.name,
     short,
+    ...(creator ? { creator: `${creator.name} is a creator, not at a uni: they're bringing their own mates and followers on their trip while making content. Never call it a uni trip or say "students"; write their posts in their own voice ("my trip", "come with me"). Anyone 18+ can enter their giveaway.` } : {}),
     giveaway,
     trip: {
       live: true,

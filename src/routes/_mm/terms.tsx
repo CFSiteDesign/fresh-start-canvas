@@ -10,13 +10,14 @@ const TERM_DATES = TERMS.map(
 
 const DRAW_TERMS = [
   "Two prize draws: monthly (7 free nights at Mad Monkey) and termly (one free Mad Monkey trip of the winner's choice).",
-  "Who can enter: 18 and over and a current student at a participating university, including international students. By entering, you confirm you're 18 or over and accept these terms.",
+  "Who can enter: 18 and over and a current student at a participating university, including international students. On a Mad Monkey creator's own giveaway page (one that names the creator, not a uni), anyone 18 and over can enter. By entering, you confirm you're 18 or over and accept these terms.",
   "Entry is free and no purchase is necessary. The free route is the same route everyone uses.",
-  "To enter, give your first name, your WhatsApp number and your email address. Your Instagram handle is optional, but you need it for the follow and story entries. Your uni's Mad Monkey ambassador can see your first name and Instagram handle. You're in both draws straight away. One entry per person, per Instagram account, per WhatsApp number and per email.",
+  "To enter, give your first name, your WhatsApp number and your email address. Your Instagram handle is optional, but you need it for the follow and story entries. Your uni's Mad Monkey ambassador (or the creator whose page you entered on) can see your first name and Instagram handle. You're in both draws straight away. One entry per person, per Instagram account, per WhatsApp number and per email.",
   "How entries are earned: 1 for entering, 5 for each friend who enters on your link, 1 for following @madmonkeyhostels (tick the box when you enter, or later), and 3 for sharing the weekly post to your story with @madmonkeyhostels tagged (once a week). Bonus entries may be checked and voided if they cannot be confirmed.",
   "Standing entries (entering and following) count in every draw. Other entries count in the month and term they were earned.",
   "The giveaway opens on 1 November 2026. The first monthly draw is on 30 November 2026, and entries made before 1 November count towards it.",
   "Launch week, 1 to 7 November 2026: every entry is doubled, so 2 for entering, 10 for each friend who enters on your link, 2 for following and 6 for sharing the weekly post. Entries earned in launch week keep their doubled value.",
+  "Double week: every giveaway page that opens after launch week has its own, from the moment it opens until 23:59 UK time seven days later. Entries made on that page then are doubled in the same way, and keep their doubled value. The page shows when its double week ends.",
   "The November 2026 monthly prize is 7 free nights for the winner and a friend of their choice (a dorm bed each), both taken within the same 12 months, on the same terms as the 7 free nights below. Only the November monthly winner brings a friend: later monthly prizes and the termly free trip are for the winner only.",
   `The monthly draw closes at 23:59 UK time on the last day of each month. The termly draw closes at 23:59 UK time on the last day of term: ${TERM_DATES}.`,
   "Winners are picked at random, weighted by entries, and contacted on WhatsApp or by email, whichever they gave. Each draw's list of entries and its random seed are kept, so the result can be checked. Winners have 48 hours to reply, and their bonus entries are checked before they're announced. If a winner doesn't reply in 48 hours, or their entries can't be confirmed, another winner is drawn.",
@@ -63,8 +64,8 @@ function TermsPage() {
       <h2 className="mm-display mt-10 text-2xl text-mm-lime">Your data</h2>
       <p className="mt-4 font-medium">
         For the giveaway we only ask for your first name, your WhatsApp number and your email address,
-        plus your Instagram handle if you choose to add it. Your uni&apos;s Mad Monkey ambassador can see your first name and
-        Instagram handle, but not your number or email. Entering includes messages from Mad Monkey about the giveaway, trips
+        plus your Instagram handle if you choose to add it. Your uni&apos;s Mad Monkey ambassador (or the creator whose page you
+        entered on) can see your first name and Instagram handle, but not your number or email. Entering includes messages from Mad Monkey about the giveaway, trips
         and events, on WhatsApp or by email; reply STOP or ask us to stop any time. To ask about or delete your data, email
         ewan@madmonkeyhostels.com. Full privacy policy:{" "}
         <a

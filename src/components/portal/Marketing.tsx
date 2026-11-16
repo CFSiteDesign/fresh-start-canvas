@@ -26,7 +26,10 @@ import {
   DEPOSIT_PENCE,
   FRIEND_DISCOUNT_PENCE,
   LADDER,
+  creatorFor,
   gbp,
+  doubleWeek,
+  entryValue,
   inLaunchWeek,
   longDate,
   nextDraws,
@@ -39,7 +42,8 @@ const NOT_INSTAGRAM =
 
 type Post = { title: string; where: string; text: string };
 
-/** Ready-to-post copy for the giveaway and the uni trip, filled in with their uni's links and numbers, plus the guide. */
+/** Ready-to-post copy for the giveaway and the uni trip, filled in with their uni's links and numbers, plus the guide.
+ *  A creator (Amber, not at a uni) gets their own set, in their voice: their trip, their crew, anyone 18+. */
 export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
   const { q: uniQ, uni, signedIn } = useMyUni(demo);
   const { region } = useRegion(demo);
@@ -82,7 +86,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
     );
 
   const origin = window.location.origin;
-  const short = uni ? uniShort(uni) : "your uni";
+  const creator = creatorFor(uni?.slug)?.name ?? null;
+  const short = creator ?? (uni ? uniShort(uni) : "your uni");
   const win = uni?.slug && uni.giveaway_live ? `${origin}/win/${uni.slug}` : null;
   const data = tripQ.data;
   const trip =
@@ -95,8 +100,76 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         }
       : null;
   const draws = nextDraws();
+  // Launch week, or the giveaway's own double week (its first week open): every entry counts double.
+  const opened = uni?.giveaway_opened_at ?? null;
+  const doubled = inLaunchWeek() || !!doubleWeek(opened);
 
-  const giveaway: Post[] = win
+  const ladder = LADDER.map((r) => `${r.mates} mate${r.mates === 1 ? "" : "s"} = ${r.you.toLowerCase()}`).join(", ");
+
+  // A creator's own posts: they're bringing their mates and followers, so it's "my trip" and "come with me".
+  const creatorGiveaway: Post[] = win
+    ? [
+        {
+          title: "Bio link",
+          where: "Instagram and TikTok bio",
+          text: `Win a free trip to Southeast Asia 🌴 Free to enter ↓\n${win}`,
+        },
+        {
+          title: "Story with a link sticker",
+          where: "Instagram story",
+          text: `I've teamed up with Mad Monkey 🐒 They're giving away a free trip every term and 7 free nights every month. Free to enter, takes 10 seconds. Link below 👇\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+        },
+        {
+          title: "Post of the week",
+          where: "Instagram post or TikTok caption",
+          text: `Want to win a free trip to Southeast Asia?? 🤯 I've teamed up with Mad Monkey: they give one away every term, plus 7 free nights every month. Free to enter: link in bio. Share this to your story for +${entryValue("story", undefined, opened)} entries 🔁\n#ad #madmonkey\n${NOT_INSTAGRAM}`,
+        },
+        {
+          title: "Draw reminder",
+          where: "Story, the week of a draw",
+          text: `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+        },
+        {
+          title: "Group chat",
+          where: "WhatsApp and group chats",
+          text: `Not a scam I promise 😂 I've teamed up with Mad Monkey and they're giving away a free trip to SE Asia every term + 7 free nights every month. Takes 10 seconds: your first name, your WhatsApp and your email: ${win}\nEvery mate who gets in on your link gets you +${referralValue(undefined, opened)} entries${doubled ? " this week" : ""}.`,
+        },
+      ]
+    : [];
+
+  const creatorTrip: Post[] = trip
+    ? [
+        {
+          title: "Trip announcement",
+          where: "Instagram post or TikTok caption",
+          text: `I'm going to ${trip.destination} and I'm taking a crew 🔥 ${trip.days} days: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Come with me: link in bio.\n#ad Mad Monkey ambassador`,
+        },
+        {
+          title: "Who's in?",
+          where: "Instagram post, TikTok or story",
+          text: `Building my crew for ${trip.destination} 🌴 ${trip.days} days, ${trip.route.join(" → ")}. Comment "IN" if you're coming and I'll send you the link 👀\n#ad Mad Monkey ambassador`,
+        },
+        {
+          title: "Spots going",
+          where: "Story with a link sticker",
+          text: `${trip.spots.remaining} spots left on my ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
+        },
+        {
+          title: "Bring your mates",
+          where: "Story or post",
+          text: `Coming to ${trip.destination} with me? Bring your mates: every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
+        },
+        {
+          title: "Group chat",
+          where: "WhatsApp and group chats",
+          text: `Who's coming to ${trip.destination} with me 🌴 ${trip.days} days, ${trip.route.join(" → ")}. Beds, transfers, parties and activities all in, flights not. ${gbp(DEPOSIT_PENCE)} to hold a spot then ${trip.weekly.hook}. ${trip.url}`,
+        },
+      ]
+    : [];
+
+  const giveaway: Post[] = creator
+    ? creatorGiveaway
+    : win
     ? [
         {
           title: "Bio link",
@@ -111,7 +184,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         {
           title: "Post of the week",
           where: "Instagram post or TikTok caption",
-          text: `Free trip to Southeast Asia for ${short} students?? 🤯 Mad Monkey are giving one away every term, plus 7 free nights every month. Free to enter: link in bio. Share this to your story for +3 entries 🔁\n#ad #madmonkey #${short.toLowerCase().replace(/\s+/g, "")}\n${NOT_INSTAGRAM}`,
+          text: `Free trip to Southeast Asia for ${short} students?? 🤯 Mad Monkey are giving one away every term, plus 7 free nights every month. Free to enter: link in bio. Share this to your story for +${entryValue("story", undefined, opened)} entries 🔁\n#ad #madmonkey #${short.toLowerCase().replace(/\s+/g, "")}\n${NOT_INSTAGRAM}`,
         },
         {
           title: "Draw reminder",
@@ -121,12 +194,14 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         {
           title: "Group chat",
           where: "WhatsApp, society and flat chats",
-          text: `Not a scam I promise 😂 Mad Monkey are giving ${short} students a free trip to SE Asia every term + 7 free nights every month. Takes 10 seconds: your first name, your WhatsApp and your email: ${win}\nEvery mate who gets in on your link gets you +${referralValue()} entries${inLaunchWeek() ? " this week" : ""}.`,
+          text: `Not a scam I promise 😂 Mad Monkey are giving ${short} students a free trip to SE Asia every term + 7 free nights every month. Takes 10 seconds: your first name, your WhatsApp and your email: ${win}\nEvery mate who gets in on your link gets you +${referralValue(undefined, opened)} entries${doubled ? " this week" : ""}.`,
         },
       ]
     : [];
 
-  const tripPosts: Post[] = trip
+  const tripPosts: Post[] = creator
+    ? creatorTrip
+    : trip
     ? [
         {
           title: "Trip launch",
@@ -141,7 +216,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         {
           title: "Bring your mates",
           where: "Story or post",
-          text: `Booking ${short}'s ${trip.destination} trip with mates? Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${LADDER.map((r) => `${r.mates} mate${r.mates === 1 ? "" : "s"} = ${r.you.toLowerCase()}`).join(", ")}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
+          text: `Booking ${short}'s ${trip.destination} trip with mates? Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
         },
         {
           title: "Group chat",
@@ -167,7 +242,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
 
       <BringEveryone trip={trip} uni={short} />
 
-      <CampusPoster trip={trip} uni={short} />
+      {/* Posters go up around campus: not for a creator. */}
+      {!creator && <CampusPoster trip={trip} uni={short} />}
 
       <Panel tour="guide-pdf">
         <div className="p-4 flex items-center gap-4 flex-wrap">
@@ -192,6 +268,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
 
       <VideoLibrary
         uni={short}
+        creator={!!creator}
         win={win}
         trip={trip ? { url: trip.url, destination: trip.destination, weekly: trip.weekly.hook } : null}
         region={region}
@@ -206,12 +283,12 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         <Section
           title="Giveaway"
           posts={giveaway}
-          empty={`${short}'s giveaway isn't live yet. Posts appear here when it is.`}
+          empty={`${creator ? "Your" : `${short}'s`} giveaway isn't live yet. Posts appear here when it is.`}
         />
         <Section
-          title="Uni trip"
+          title={creator ? "Your trip" : "Uni trip"}
           posts={tripPosts}
-          empty={`${short}'s trip isn't on sale yet. Posts appear here when it is.`}
+          empty={`${creator ? "Your" : `${short}'s`} trip isn't on sale yet. Posts appear here when it is.`}
         />
       </div>
     </div>

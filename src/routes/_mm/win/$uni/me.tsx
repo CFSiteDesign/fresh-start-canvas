@@ -10,6 +10,9 @@ import { studentApi, type MeData } from "@/lib/student/api";
 import { myToken, rememberMe } from "@/lib/student/local";
 import { entryValue, inLaunchWeek, monthlyPrize, referralValue, type Tally } from "@/lib/student/shared";
 
+/** "launch week" or "double week" while every entry counts double, else null. */
+const doubling = (opened: string | null) => (inLaunchWeek() ? "launch week" : entryValue("entered", undefined, opened) > 1 ? "double week" : null);
+
 type Search = { t?: string | undefined };
 
 /** Someone's own page: their entries, their share link, the top ten. Opened from this device or their private link (?t=). */
@@ -49,7 +52,7 @@ function MyEntries() {
 
   return (
     <main className="mx-auto max-w-md px-4">
-      <Header eyebrow={data?.uni ? `${data.uni.short} × Mad Monkey` : <Skel w="9rem" />} />
+      <Header eyebrow={data?.uni ? `${data.uni.creator ?? data.uni.short} × Mad Monkey` : <Skel w="9rem" />} />
       {data?.me && token ? (
         <Entered data={data} token={token} slug={slug} />
       ) : meQ.isError ? (
@@ -62,7 +65,7 @@ function MyEntries() {
       ) : (
         <EnteredSkeleton />
       )}
-      <Footer />
+      <Footer creator={!!data?.uni?.creator} />
     </main>
   );
 }
@@ -72,11 +75,17 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
   const t = data.tally!;
   const draws = data.draws!;
   const shareUrl = `${window.location.origin}/win/${slug}?r=${me.shareCode}`;
+  // The giveaway's double week (its first week open), when it's on: everything counts double.
+  const opened = data.uni?.opened ?? null;
+  const dbl = doubling(opened);
 
   return (
     <>
       <p className="mm-eyebrow mt-6 text-mm-lime">You&apos;re in both draws</p>
       <h1 className="mm-display mm-hero mt-2">You&apos;re in{me.firstName ? `, ${me.firstName}` : ""}.</h1>
+      {data.uni?.doubleWeek && !inLaunchWeek() && (
+        <p className="mm-bubble mt-4 bg-mm-pink text-sm">Double week 🔥 Every entry counts double until {data.uni.doubleWeek.label}.</p>
+      )}
 
       <section className="mt-8 grid grid-cols-2 gap-3">
         <Total label={`${draws.monthName} · ${monthlyPrize().includes("mate") ? "7 free nights for two" : "7 free nights"}`} n={t.month.total} sub={`Drawn ${draws.monthDate}`} />
@@ -84,12 +93,12 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
       </section>
       <Breakdown t={t} month={draws.monthName} />
 
-      {me.instagram ? <StoryCard token={token} instagram={me.instagram} done={!!data.storyThisWeek} /> : <AddInstagram token={token} />}
+      {me.instagram ? <StoryCard token={token} instagram={me.instagram} done={!!data.storyThisWeek} opened={opened} /> : <AddInstagram token={token} opened={opened} />}
 
       <section className="mm-card mt-10 p-5">
-        <p className="mm-eyebrow">Every mate · +{referralValue()}{inLaunchWeek() ? " (launch week: double)" : ""}</p>
+        <p className="mm-eyebrow">Every mate · +{referralValue(undefined, opened)}{dbl ? ` (${dbl}: double)` : ""}</p>
         <h2 className="mm-display mt-2 text-3xl">Get your mates in.</h2>
-        <p className="mt-2 mb-5 font-medium">Every mate who enters on your link is {referralValue()} more entries{inLaunchWeek() ? " this week (launch week: double)" : ""}. It&apos;s got your name on it, so they all count for you. No limit.</p>
+        <p className="mt-2 mb-5 font-medium">Every mate who enters on your link is {referralValue(undefined, opened)} more entries{dbl ? ` this week (${dbl}: double)` : ""}. It&apos;s got your name on it, so they all count for you. No limit.</p>
         <ShareTools url={shareUrl} message="Want to win a free trip to SE Asia? Just pop your name, WhatsApp and email in, do it on my link:" />
         <div className="mt-2 flex items-center gap-4 border-t-3 border-mm-ink pt-4">
           <QrCode value={shareUrl} size={120} label="QR code for your share link" />
@@ -100,7 +109,7 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
       <KeepLink token={token} slug={slug} />
 
       <section className="mt-12">
-        <h2 className="mm-display text-3xl">{data.uni?.short} top ten</h2>
+        <h2 className="mm-display text-3xl">{data.uni?.creator ? `${data.uni.creator}'s crew` : data.uni?.short} top ten</h2>
         <p className="mt-1 text-sm text-mm-bone/70">Most mates brought in this term.</p>
         {data.board!.length === 0 ? (
           <p className="mt-4 font-medium">Nobody on the board yet. First mate in takes the top spot.</p>
@@ -124,8 +133,8 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
       {/* Quiet cross-sell to the trip site. */}
       {data.teaser && (
         <section className="mt-14">
-          <p className="mb-3 font-semibold">Don&apos;t want to leave it to luck? {data.teaser.short}&apos;s end-of-year trip is open.</p>
-          <SpotsBoard spots={data.teaser.spots} eyebrow={`${data.teaser.short} → ${data.teaser.destination}`} recent={data.teaser.recent} size="sm">
+          <p className="mb-3 font-semibold">Don&apos;t want to leave it to luck? {data.teaser.creator ? `${data.teaser.creator}'s ${data.teaser.destination} trip is open.` : `${data.teaser.short}'s end-of-year trip is open.`}</p>
+          <SpotsBoard spots={data.teaser.spots} eyebrow={`${data.teaser.creator ?? data.teaser.short} → ${data.teaser.destination}`} recent={data.teaser.recent} size="sm">
             <Link to="/trip/$uni" params={{ uni: data.teaser.slug }} search={{}} className="mt-3 inline-block font-bold underline underline-offset-4">
               See the trip →
             </Link>
@@ -169,7 +178,7 @@ function KeepLink({ token, slug }: { token: string; slug: string }) {
   );
 }
 
-function AddInstagram({ token }: { token: string }) {
+function AddInstagram({ token, opened }: { token: string; opened: string | null }) {
   const queryClient = useQueryClient();
   const [handle, setHandle] = useState("");
   const [follows, setFollows] = useState(false);
@@ -195,7 +204,7 @@ function AddInstagram({ token }: { token: string }) {
       <p className="mm-eyebrow text-mm-lime">Optional · more entries</p>
       <h2 className="mm-display mt-2 text-3xl">Add your Instagram.</h2>
       <p className="mt-2 font-medium">
-        +{entryValue("follow")} if you follow @madmonkeyhostels, and +{entryValue("story")} every week you share our post to your story.
+        +{entryValue("follow", undefined, opened)} if you follow @madmonkeyhostels, and +{entryValue("story", undefined, opened)} every week you share our post to your story.
       </p>
       <form onSubmit={submit} className="mt-4">
         <span className="flex">
@@ -227,7 +236,7 @@ function AddInstagram({ token }: { token: string }) {
 }
 
 /** Once a week. With no Instagram API they tell us; we check the winner's stories before announcing. */
-function StoryCard({ token, instagram, done }: { token: string; instagram: string; done: boolean }) {
+function StoryCard({ token, instagram, done, opened }: { token: string; instagram: string; done: boolean; opened: string | null }) {
   const queryClient = useQueryClient();
   const [flash, setFlash] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -237,7 +246,7 @@ function StoryCard({ token, instagram, done }: { token: string; instagram: strin
     try {
       const r = await studentApi.story(token);
       if (r.ok) {
-        setFlash(r.result === "added" ? `Nice one. +${entryValue("story")} entries.` : null);
+        setFlash(r.result === "added" ? `Nice one. +${entryValue("story", undefined, opened)} entries.` : null);
         await queryClient.invalidateQueries({ queryKey: ["mm-me", token] });
       } else setFlash(r.error);
     } catch (err) {
@@ -248,7 +257,7 @@ function StoryCard({ token, instagram, done }: { token: string; instagram: strin
 
   return (
     <section className="mm-card mt-10 p-5">
-      <p className="mm-eyebrow">Every week · +{entryValue("story")}</p>
+      <p className="mm-eyebrow">Every week · +{entryValue("story", undefined, opened)}</p>
       <h2 className="mm-display mt-2 text-3xl">Share the post to your story.</h2>
       <p className="mt-2 font-medium">
         Share your ambassador&apos;s post of the week to your story and tag <b>@madmonkeyhostels</b>, then tap the button. We check the winner&apos;s stories before announcing.

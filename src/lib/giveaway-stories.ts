@@ -7,6 +7,7 @@
 import { PHOTOS, type Block } from "@/lib/story-art";
 import {
   AD,
+  CREATOR_GIVEAWAY_FINE,
   GIVEAWAY_FINE,
   IG_LINE,
   footer,
@@ -15,7 +16,7 @@ import {
   type Template,
 } from "@/lib/story-templates";
 import { GIVEAWAY_STORY_INFO } from "@/lib/giveaway-story-info";
-import { ENTRY_VALUES, entryValue } from "@/lib/student/shared";
+import { ENTRY_VALUES, entryValue, shortDate } from "@/lib/student/shared";
 
 export { GIVEAWAY_KINDS } from "@/lib/giveaway-story-info";
 
@@ -29,6 +30,8 @@ const meta = (id: string) => {
 
 const caption = (text: string) => `${text}\n${AD}\n${IG_LINE}`;
 const fine: Block = { t: "fine", text: GIVEAWAY_FINE };
+/** Who can win: "Exeter students", or "You" on a creator's own giveaway (Amber's), which anyone 18+ can enter. */
+const Students = (d: StudioData) => (d.creator ? "You" : `${d.uniShort} students`);
 /** Three letters for the boarding pass: EXE, LOU, BRI. */
 const code = (uni: string) =>
   uni
@@ -45,17 +48,27 @@ const FOUR = [
 ] as const;
 
 type G = NonNullable<StudioData["giveaway"]>;
-/** Every design here needs the uni's giveaway to be live. */
+/** Every design here needs the uni's giveaway to be live. `uniOnly`: it only makes sense at a uni (lectures, uni vs
+ *  uni), so a creator doesn't get it. A creator's designs carry their own fine print: anyone 18+ can enter. */
 const gw = (
   t: Omit<Template, "group" | "needs" | "build"> & {
+    uniOnly?: boolean;
     build: (g: G, d: StudioData, o: Parameters<Template["build"]>[1]) => ReturnType<Template["build"]>;
   },
-): Template => ({
-  ...t,
-  group: "Giveaway",
-  needs: "giveaway",
-  build: (d, o) => t.build(need(d.giveaway), d, o),
-});
+): Template => {
+  const { uniOnly, ...rest } = t;
+  return {
+    ...rest,
+    group: "Giveaway",
+    needs: "giveaway",
+    ...(uniOnly || t.show ? { show: (d: StudioData) => !(uniOnly && d.creator) && (t.show?.(d) ?? true) } : {}),
+    build: (d, o) => {
+      const built = t.build(need(d.giveaway), d, o);
+      if (!d.creator) return built;
+      return { ...built, blocks: built.blocks.map((b) => (b.t === "fine" && b.text === GIVEAWAY_FINE ? { ...b, text: CREATOR_GIVEAWAY_FINE } : b)) };
+    },
+  };
+};
 
 export const GIVEAWAY_STORIES: Template[] = [
   // Launch & announce ---------------------------------------------------------
@@ -67,7 +80,7 @@ export const GIVEAWAY_STORIES: Template[] = [
     build: (g, d, o) => ({
       blocks: [
         { t: "eyebrow", text: `${d.uniShort} × Mad Monkey` },
-        { t: "headline", lines: [{ text: `${d.uniShort},` }, { text: "it's live.", hl: true }] },
+        { t: "headline", lines: d.creator ? [{ text: "It's" }, { text: "live.", hl: true }] : [{ text: `${d.uniShort},` }, { text: "it's live.", hl: true }] },
         { t: "photo", id: o.photo, tilt: -1.5 },
         {
           t: "rows",
@@ -81,7 +94,7 @@ export const GIVEAWAY_STORIES: Template[] = [
       ],
       footer: footer(o, g.url, d),
       caption: caption(
-        `IT'S LIVE 🚨 ${d.uniShort} students can win a free Mad Monkey trip every term, plus 7 free nights every month. Free to enter, takes 10 seconds: ${g.url}`,
+        `IT'S LIVE 🚨 ${Students(d)} can win a free Mad Monkey trip every term, plus 7 free nights every month. Free to enter, takes 10 seconds: ${g.url}`,
       ),
     }),
   }),
@@ -109,7 +122,7 @@ export const GIVEAWAY_STORIES: Template[] = [
       ],
       footer: footer(o, g.url, d),
       caption: caption(
-        `Boarding pass to Southeast Asia: £0 ✈️ Mad Monkey are giving ${d.uniShort} students a free trip every term and 7 free nights every month. Enter free: ${g.url}`,
+        `Boarding pass to Southeast Asia: £0 ✈️ Mad Monkey are giving ${d.creator ? "away" : `${d.uniShort} students`} a free trip every term and 7 free nights every month. Enter free: ${g.url}`,
       ),
     }),
   }),
@@ -118,10 +131,14 @@ export const GIVEAWAY_STORIES: Template[] = [
     uses: ["photo"],
     accent: "yellow",
     photo: "film-waterfall-crew",
-    show: (d) => !!d.giveaway?.launchAhead,
+    // Launch week (1 to 7 Nov 2026) for the first unis, then each new giveaway's own double week, its first week open.
+    show: (d) => !!d.giveaway?.launchAhead || !!d.giveaway?.doubleWeek,
     build: (g, d, o) => ({
       blocks: [
-        { t: "eyebrow", text: g.launchWeek ? "Launch week · ends 7 Nov" : "Launch week · 1 to 7 Nov" },
+        {
+          t: "eyebrow",
+          text: g.doubleWeek && !g.launchWeek ? `Double week · ends ${shortDate(new Date(`${g.doubleWeek.until}T12:00:00Z`))}` : g.launchWeek ? "Launch week · ends 7 Nov" : "Launch week · 1 to 7 Nov",
+        },
         { t: "headline", lines: [{ text: "Double" }, { text: "entries.", hl: true }] },
         {
           t: "ladder",
@@ -137,7 +154,9 @@ export const GIVEAWAY_STORIES: Template[] = [
       ],
       footer: footer(o, g.url, d),
       caption: caption(
-        `LAUNCH WEEK 🚀 ${g.launchWeek ? "Until 7 November" : "From 1 to 7 November"}, every entry counts double, and every mate who gets in on your link is worth 10. Get in first: ${g.url}`,
+        g.doubleWeek && !g.launchWeek
+          ? `DOUBLE WEEK 🚀 Until ${g.doubleWeek.label}, every entry counts double, and every mate who gets in on your link is worth ${ENTRY_VALUES.referral * 2}. Get in now: ${g.url}`
+          : `LAUNCH WEEK 🚀 ${g.launchWeek ? "Until 7 November" : "From 1 to 7 November"}, every entry counts double, and every mate who gets in on your link is worth 10. Get in first: ${g.url}`,
       ),
     }),
   }),
@@ -150,7 +169,7 @@ export const GIVEAWAY_STORIES: Template[] = [
     photo: "film-sunset-backflip",
     build: (g, d, o) => ({
       blocks: [
-        { t: "eyebrow", text: `${d.uniShort} students` },
+        { t: "eyebrow", text: d.creator ? `${d.uniShort} × Mad Monkey` : `${d.uniShort} students` },
         { t: "headline", lines: [{ text: "Two draws." }, { text: "Two chances.", hl: true }] },
         { t: "photo", id: o.photo, tilt: 1.5 },
         {
@@ -289,9 +308,9 @@ export const GIVEAWAY_STORIES: Template[] = [
     accent: "yellow",
     photo: "film-river-jump",
     build: (g, d, o) => {
-      const a = entryValue("entered");
-      const b = a + entryValue("follow");
-      const c = b + entryValue("story");
+      const a = entryValue("entered", undefined, g.opened);
+      const b = a + entryValue("follow", undefined, g.opened);
+      const c = b + entryValue("story", undefined, g.opened);
       return {
         blocks: [
           { t: "eyebrow", text: "One entry is the floor" },
@@ -310,7 +329,7 @@ export const GIVEAWAY_STORIES: Template[] = [
         ],
         footer: footer(o, g.url, d),
         caption: caption(
-          `One entry is the floor, not the ceiling 📈 Get in (+${entryValue("entered")}), follow @madmonkeyhostels (+${entryValue("follow")}), share the weekly post (+${entryValue("story")}), and every mate on your link is +${g.perMate}. ${g.url}`,
+          `One entry is the floor, not the ceiling 📈 Get in (+${entryValue("entered", undefined, g.opened)}), follow @madmonkeyhostels (+${entryValue("follow", undefined, g.opened)}), share the weekly post (+${entryValue("story", undefined, g.opened)}), and every mate on your link is +${g.perMate}. ${g.url}`,
         ),
       };
     },
@@ -326,9 +345,9 @@ export const GIVEAWAY_STORIES: Template[] = [
         {
           t: "checks",
           items: [
-            { text: `Get in (+${entryValue("entered")})`, done: true },
-            { text: `Follow @madmonkeyhostels (+${entryValue("follow")})` },
-            { text: `Share the weekly post (+${entryValue("story")})` },
+            { text: `Get in (+${entryValue("entered", undefined, g.opened)})`, done: true },
+            { text: `Follow @madmonkeyhostels (+${entryValue("follow", undefined, g.opened)})` },
+            { text: `Share the weekly post (+${entryValue("story", undefined, g.opened)})` },
             { text: `Send your link round (+${g.perMate} a mate)` },
           ],
         },
@@ -353,7 +372,7 @@ export const GIVEAWAY_STORIES: Template[] = [
           t: "rows",
           rows: [
             ["Cost", "Free"],
-            ["Who", `18+ ${d.uniShort} students`],
+            ["Who", d.creator ? "Anyone 18+" : `18+ ${d.uniShort} students`],
             ["Takes", "10 seconds"],
             ["Next draw", g.monthDraw],
           ],
@@ -364,7 +383,7 @@ export const GIVEAWAY_STORIES: Template[] = [
       ],
       footer: footer(o, g.url, d),
       caption: caption(
-        `Yes it's legit 😂 Free, 18+ ${d.uniShort} students, takes 10 seconds, next draw ${g.monthDraw}. Ask me anything: ${g.url}`,
+        `Yes it's legit 😂 Free, 18+${d.creator ? "" : ` ${d.uniShort} students`}, takes 10 seconds, next draw ${g.monthDraw}. Ask me anything: ${g.url}`,
       ),
     }),
   }),
@@ -482,7 +501,7 @@ export const GIVEAWAY_STORIES: Template[] = [
       ],
       footer: footer(o, g.url, d),
       caption: caption(
-        `${g.daysToTermDraw} days until a ${d.uniShort} student could win a free Mad Monkey trip 🌴 Drawn ${g.termDraw}: ${g.url}`,
+        `${g.daysToTermDraw} days until ${d.creator ? "one of you" : `a ${d.uniShort} student`} could win a free Mad Monkey trip 🌴 Drawn ${g.termDraw}: ${g.url}`,
       ),
     }),
   }),
@@ -701,7 +720,7 @@ export const GIVEAWAY_STORIES: Template[] = [
         fine,
       ],
       footer: footer(o, g.url, d),
-      caption: caption(`Saved you a Google 😌 ${d.uniShort} students can win a free trip every term: ${g.url}`),
+      caption: caption(`Saved you a Google 😌 ${Students(d)} can win a free trip every term: ${g.url}`),
     }),
   }),
   gw({
@@ -786,7 +805,7 @@ export const GIVEAWAY_STORIES: Template[] = [
         fine,
       ],
       footer: footer(o, g.url, d),
-      caption: caption(`BRB, entering a giveaway 🏃 Free trip every term for ${d.uniShort} students: ${g.url}`),
+      caption: caption(`BRB, entering a giveaway 🏃 Free trip every term${d.creator ? "" : ` for ${d.uniShort} students`}: ${g.url}`),
     }),
   }),
   gw({
@@ -832,17 +851,18 @@ export const GIVEAWAY_STORIES: Template[] = [
     build: (g, d, o) => ({
       blocks: [
         { t: "ticker", text: "Breaking news" },
-        { t: "headline", lines: [{ text: `${d.uniShort} students` }, { text: "can win a free trip.", hl: true }], size: 96 },
+        { t: "headline", lines: [{ text: Students(d) }, { text: "can win a free trip.", hl: true }], size: 96 },
         { t: "photo", id: o.photo, tilt: 1 },
         { t: "ticker", text: "Free to enter" },
         fine,
       ],
       footer: footer(o, g.url, d),
-      caption: caption(`🚨 BREAKING: ${d.uniShort} students can win a free Mad Monkey trip every term. Free to enter: ${g.url}`),
+      caption: caption(`🚨 BREAKING: ${Students(d)} can win a free Mad Monkey trip every term. Free to enter: ${g.url}`),
     }),
   }),
   gw({
     ...meta("gw-lecture"),
+    uniOnly: true,
     uses: ["photo"],
     accent: "cyan",
     photo: "film-boat-sax",
@@ -920,16 +940,17 @@ export const GIVEAWAY_STORIES: Template[] = [
     show: (d) => (d.giveaway?.signups ?? 0) >= 10,
     build: (g, d, o) => ({
       blocks: [
-        { t: "big", value: String(g.signups ?? 0), label: `${d.uniShort} students are in`, sub: "Are you?" },
+        { t: "big", value: String(g.signups ?? 0), label: d.creator ? "people are in" : `${d.uniShort} students are in`, sub: "Are you?" },
         { t: "photo", id: o.photo, tilt: -1 },
         fine,
       ],
       footer: footer(o, g.url, d),
-      caption: caption(`${g.signups} ${d.uniShort} students are already in 👀 Are you? ${g.url}`),
+      caption: caption(`${g.signups} ${d.creator ? "people" : `${d.uniShort} students`} are already in 👀 Are you? ${g.url}`),
     }),
   }),
   gw({
     ...meta("gw-uni-vs-uni"),
+    uniOnly: true,
     uses: [],
     accent: "yellow",
     show: (d) => (d.giveaway?.standings.filter((r) => r.value > 0).length ?? 0) >= 3,

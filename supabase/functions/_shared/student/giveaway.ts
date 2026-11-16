@@ -5,8 +5,9 @@
 // first-name box, and share links pegged to the person's name.
 
 import { cleanShareCode, privateToken, shareCode, TOKEN_PATTERN } from "./codes.ts";
+import { creatorFor } from "./creators.ts";
 import { parseContact, parseEmail, parseWhatsapp } from "./contact.ts";
-import { FIRST_DRAW_MONTH, drawDate, drawMonth, endOfMonth, inLaunchWeek, longDate, monthLabel, termByKey, termDrawDate, termEnd, termFor, weekStart } from "./dates.ts";
+import { FIRST_DRAW_MONTH, doubleEntries, doubleWeek, drawDate, drawMonth, endOfMonth, longDate, monthLabel, termByKey, termDrawDate, termEnd, termFor, weekStart } from "./dates.ts";
 import { newSeed, pickWinner, totalEntries, type SnapshotRow } from "./draw.ts";
 
 // ---------------------------------------------------------------------------
@@ -22,14 +23,15 @@ export const TERMLY_PRIZE = "A free Mad Monkey trip, any trip you like";
 export const ENTRY_VALUES = { entered: 1, follow: 1, referral: 5, story: 3 } as const;
 export type EntrySource = keyof typeof ENTRY_VALUES;
 
-/** What an entry is worth right now: launch week doubles every entry, not just mates (Ewan, 1 Nov 2026). */
-export function entryValue(source: EntrySource, now = new Date()) {
-  return ENTRY_VALUES[source] * (inLaunchWeek(now) ? 2 : 1);
+/** What an entry is worth right now: launch week doubles every entry, not just mates (Ewan, 1 Nov 2026), and so does
+ *  each giveaway's own first week, from `openedAt` (universities.giveaway_opened_at; Ewan, 16 Nov 2026). */
+export function entryValue(source: EntrySource, now = new Date(), openedAt?: string | null) {
+  return ENTRY_VALUES[source] * (doubleEntries(now, openedAt) ? 2 : 1);
 }
 
-/** Each mate on your link: 5 entries, or 10 in launch week. */
-export function referralValue(now = new Date()) {
-  return entryValue("referral", now);
+/** Each mate on your link: 5 entries, or 10 in launch week or the giveaway's double week. */
+export function referralValue(now = new Date(), openedAt?: string | null) {
+  return entryValue("referral", now, openedAt);
 }
 
 // Standing entries count in every draw. Earned ones count in the month and term they were earned.
@@ -42,7 +44,8 @@ export const ENTRIES_PER_IP_PER_HOUR = 30;
 // ---------------------------------------------------------------------------
 // Rows, as the database holds them
 
-export type Uni = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean };
+/** `giveaway_opened_at`: when its giveaway first opened, which starts its double week. Older databases don't have it. */
+export type Uni = { id: string; name: string; short_name: string | null; slug: string | null; giveaway_live: boolean; giveaway_opened_at?: string | null };
 
 export type Entrant = {
   id: string;
@@ -243,14 +246,18 @@ export function nextDraws(now = new Date()) {
 // ---------------------------------------------------------------------------
 // Public actions: the student pages
 
-export type PublicUni = { name: string; short: string; slug: string };
+/** `creator`: the creator's first name when this isn't a uni but a creator's own giveaway (creators.ts), else null.
+ *  `opened`: when its giveaway opened, for the double week (entryValue). `doubleWeek`: that week, while it's on. */
+export type PublicUni = { name: string; short: string; slug: string; creator: string | null; opened: string | null; doubleWeek: ReturnType<typeof doubleWeek> };
 
-function publicUni(u: Uni): PublicUni {
-  return { name: u.name, short: shortUniName(u), slug: u.slug ?? "" };
+function publicUni(u: Uni, now = new Date()): PublicUni {
+  const opened = u.giveaway_opened_at ?? null;
+  return { name: u.name, short: shortUniName(u), slug: u.slug ?? "", creator: creatorFor(u.slug)?.name ?? null, opened, doubleWeek: doubleWeek(opened, now) };
 }
 
 export async function home(store: GiveawayStore) {
-  const unis = (await store.liveUnis()).filter((u) => u.slug).map(publicUni).sort((a, b) => a.short.localeCompare(b.short));
+  // Real unis only: a creator's giveaway is reached through their own link, not the uni picker.
+  const unis = (await store.liveUnis()).filter((u) => u.slug && !creatorFor(u.slug)).map((u) => publicUni(u)).sort((a, b) => a.short.localeCompare(b.short));
   return { unis, draws: nextDraws() };
 }
 
@@ -387,7 +394,7 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
       ...(existing.referred_by || !referrer ? {} : { referred_by: referrer.id }),
       ...(existing.source && existing.source !== "trip" ? {} : { source: cleanSource(input.src) ?? existing.source }),
     });
-    await creditEntry(store, existing.id, existing.referred_by ? null : referrer, now, follows);
+    await creditEntry(store, existing.id, existing.referred_by ? null : referrer, now, follows, uni.giveaway_opened_at);
     return { ok: true, token: mine ? existing.token : null, slug: uni.slug };
   }
 
@@ -413,20 +420,26 @@ export async function enter(store: GiveawayStore, input: EnterInput, ctx: EnterC
     user_agent: ctx.userAgent?.slice(0, 300) ?? null,
   });
   if (created === "taken") return { ok: false, already: true, slug: uni.slug };
-  await creditEntry(store, created.id, referrer, now, follows);
+  await creditEntry(store, created.id, referrer, now, follows, uni.giveaway_opened_at);
   return { ok: true, token: created.token, slug: uni.slug };
 }
 
-/** Their entries for entering and for ticking the follow box, and the mate entries for whoever sent them. */
-async function creditEntry(store: GiveawayStore, entrantId: string, referrer: Entrant | null, now: Date, follows = false) {
+/** Their entries for entering and for ticking the follow box, and the mate entries for whoever sent them. All double in
+ *  the giveaway's own first week (`openedAt`), including the mate entries: the mate got in on this giveaway's page. */
+async function creditEntry(store: GiveawayStore, entrantId: string, referrer: Entrant | null, now: Date, follows = false, openedAt?: string | null) {
   const period = periodOf(now);
-  const rows: NewEntry[] = [{ entrant_id: entrantId, source: "entered", count: entryValue("entered", now), referral_id: null, ...period }];
-  if (follows) rows.push({ entrant_id: entrantId, source: "follow", count: entryValue("follow", now), referral_id: null, ...period });
+  const rows: NewEntry[] = [{ entrant_id: entrantId, source: "entered", count: entryValue("entered", now, openedAt), referral_id: null, ...period }];
+  if (follows) rows.push({ entrant_id: entrantId, source: "follow", count: entryValue("follow", now, openedAt), referral_id: null, ...period });
   if (referrer) {
     const referral = await store.insertReferral({ kind: "giveaway", referrer_id: referrer.id, referee_id: entrantId, status: "confirmed", confirmed_at: now.toISOString() });
-    rows.push({ entrant_id: referrer.id, source: "referral", count: referralValue(now), referral_id: referral.id, ...period });
+    rows.push({ entrant_id: referrer.id, source: "referral", count: referralValue(now, openedAt), referral_id: referral.id, ...period });
   }
   await store.insertEntries(rows);
+}
+
+/** When someone's uni's giveaway opened, for its double week. */
+async function openedAtFor(store: GiveawayStore, universityId: string) {
+  return (await store.liveUnis()).find((u) => u.id === universityId)?.giveaway_opened_at ?? null;
 }
 
 async function entrantByToken(store: GiveawayStore, token: string | null | undefined) {
@@ -449,13 +462,13 @@ export async function leaderboard(store: GiveawayStore, universityId: string, te
   });
 }
 
-/** Uni against uni: who has the most sign-ups this month. Every live uni is listed, even on zero. */
+/** Uni against uni: who has the most sign-ups this month. Every live uni is listed, even on zero (creators aren't unis, so they're left out). */
 export async function standings(store: GiveawayStore, now = new Date()) {
   const month = drawMonth(now);
   const [unis, counts] = await Promise.all([store.liveUnis(), store.uniSignups(month)]);
   const by = new Map(counts.map((c) => [c.university_id, c.signups]));
   const rows = unis
-    .filter((u) => u.slug)
+    .filter((u) => u.slug && !creatorFor(u.slug))
     .map((u) => ({ slug: u.slug!, short: shortUniName(u), signups: by.get(u.id) ?? 0 }))
     .sort((a, b) => b.signups - a.signups || a.short.localeCompare(b.short));
   return { month, monthName: monthLabel(month).split(" ")[0] ?? "", rows };
@@ -477,7 +490,7 @@ export async function mePage(store: GiveawayStore, token: string | null | undefi
       instagram: me.instagram_handle,
       follows: me.declared_follow,
     },
-    uni: uni ? publicUni(uni) : null,
+    uni: uni ? publicUni(uni, now) : null,
     uniSlug: uni?.slug ?? null,
     tally: tally(entries, drawMonth(now), term.key),
     storyThisWeek: await sharedStoryThisWeek(store, me.id, now),
@@ -499,7 +512,8 @@ export async function addInstagram(store: GiveawayStore, token: string, rawHandl
   await store.updateEntrant(me.id, { instagram_handle: handle, declared_follow: follows || me.declared_follow });
   const hasFollow = (await store.liveEntries(me.id)).some((e) => e.source === "follow");
   if (follows && !hasFollow) {
-    await store.insertEntries([{ entrant_id: me.id, source: "follow", count: entryValue("follow", now), referral_id: null, ...periodOf(now) }]);
+    const opened = await openedAtFor(store, me.university_id);
+    await store.insertEntries([{ entrant_id: me.id, source: "follow", count: entryValue("follow", now, opened), referral_id: null, ...periodOf(now) }]);
   }
   return { ok: true };
 }
@@ -514,7 +528,8 @@ export async function claimStory(store: GiveawayStore, token: string, now = new 
   if (!me) return { ok: false, error: "We couldn't find your entry." };
   if (!me.instagram_handle) return { ok: false, error: "Add your Instagram first, so we can match your story." };
   if (await sharedStoryThisWeek(store, me.id, now)) return { ok: true, result: "already" };
-  await store.insertEntries([{ entrant_id: me.id, source: "story", count: entryValue("story", now), referral_id: null, ...periodOf(now), created_at: now.toISOString() }]);
+  const opened = await openedAtFor(store, me.university_id);
+  await store.insertEntries([{ entrant_id: me.id, source: "story", count: entryValue("story", now, opened), referral_id: null, ...periodOf(now), created_at: now.toISOString() }]);
   return { ok: true, result: "added" };
 }
 

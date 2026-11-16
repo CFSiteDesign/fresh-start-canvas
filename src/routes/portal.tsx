@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { DoubleWeekBanner } from "@/components/portal/DoubleWeek";
 import { PortalFrame } from "@/components/portal/Frame";
 import { ViewAsProvider, ViewPicker, useViewAs } from "@/components/portal/viewAs";
 import { PortalDeepDives, PortalTour } from "@/components/tour/Hosts";
@@ -106,6 +107,7 @@ function PortalLayout() {
         )
       }
     >
+      {!loading && <DoubleWeekBanner />}
       <Outlet />
     </PortalFrame>
   );

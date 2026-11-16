@@ -14,7 +14,8 @@ const NOT_INSTAGRAM =
   "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.";
 type Filter = "all" | "edit" | "clip" | "film";
 export type Purpose = "giveaway" | "trip" | "allin";
-export type CaptionCtx = { uni: string; win: string | null; trip: { url: string; destination: string; weekly: string } | null };
+/** `creator`: a creator ambassador (Amber), not at a uni: `uni` is their first name and the captions are in their voice. */
+export type CaptionCtx = { uni: string; creator?: boolean; win: string | null; trip: { url: string; destination: string; weekly: string } | null };
 
 /** What a video can be posted for, given what's live at their uni: the giveaway, their trip, ALL IN. */
 export function videoPurposes(c: CaptionCtx) {
@@ -30,9 +31,9 @@ export function bestPurpose(item: LibraryItem, c: CaptionCtx): Purpose {
 /** A caption for a video, with their uni, link and trip in. */
 export function videoCaption(item: LibraryItem, purpose: Purpose, c: CaptionCtx) {
   return purpose === "giveaway" && c.win
-    ? `${item.hook} Mad Monkey are giving ${c.uni} students a free trip every term, plus 7 free nights every month. Free to enter: ${c.win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`
+    ? `${item.hook} ${c.creator ? "I've teamed up with Mad Monkey: they're giving away" : `Mad Monkey are giving ${c.uni} students`} a free trip every term, plus 7 free nights every month. Free to enter: ${c.win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`
     : purpose === "trip" && c.trip
-      ? `${item.hook} ${c.uni}'s trip to ${c.trip.destination}: £50 holds your spot, the rest is ${c.trip.weekly}. ${c.trip.url}\n#ad Mad Monkey ambassador`
+      ? `${item.hook} ${c.creator ? `Come to ${c.trip.destination} with me` : `${c.uni}'s trip to ${c.trip.destination}`}: £50 holds your spot, the rest is ${c.trip.weekly}. ${c.trip.url}\n#ad Mad Monkey ambassador`
       : `${item.hook} ALL IN trips: a crew of about 20, everything in, zero planning. DM me for dates.\n#ad Mad Monkey ambassador`;
 }
 
@@ -41,11 +42,14 @@ const KIND_LABEL = { edit: "Our edit", clip: "Clip", film: "Full film" } as cons
 /** Mad Monkey's brand films, cut for phones: this week's picks, every clip and film, and the words to post them with. */
 export function VideoLibrary({
   uni,
+  creator = false,
   win,
   trip,
   region,
 }: {
   uni: string;
+  /** A creator ambassador: captions in their own voice. */
+  creator?: boolean;
   /** Their giveaway link, when it's live. */
   win: string | null;
   trip: { url: string; destination: string; weekly: string } | null;
@@ -91,7 +95,7 @@ export function VideoLibrary({
         </div>
 
         <div ref={detail} className="scroll-mt-24">
-          <Detail item={item} uni={uni} win={win} trip={trip} />
+          <Detail item={item} uni={uni} creator={creator} win={win} trip={trip} />
         </div>
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -181,15 +185,17 @@ function Card({
 function Detail({
   item,
   uni,
+  creator,
   win,
   trip,
 }: {
   item: LibraryItem;
   uni: string;
+  creator: boolean;
   win: string | null;
   trip: { url: string; destination: string; weekly: string } | null;
 }) {
-  const ctx = { uni, win, trip };
+  const ctx = { uni, creator, win, trip };
   const options = videoPurposes(ctx);
   const preferred = bestPurpose(item, ctx);
   const [purpose, setPurpose] = useState<Purpose>(preferred);
@@ -289,7 +295,7 @@ function Detail({
                   onChange={setPurpose}
                   options={options.map((o) => ({
                     value: o,
-                    label: o === "giveaway" ? "Giveaway" : o === "trip" ? "Uni trip" : "ALL IN",
+                    label: o === "giveaway" ? "Giveaway" : o === "trip" ? (creator ? "Your trip" : "Uni trip") : "ALL IN",
                   }))}
                 />
               )}

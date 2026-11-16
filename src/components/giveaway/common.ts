@@ -40,7 +40,7 @@ export function welcomeVia(e: Pick<DeskEntrant, "whatsapp" | "email">): "WhatsAp
 export function welcomeFor(e: DeskEntrant, trips: DeskTrip[]) {
   const trip = trips.find((t) => t.slug && t.slug === e.uniSlug);
   const lines = trip ? welcomeTripFor(trip, window.location.origin) : null;
-  return welcomeMessage(e, linksFor(e), "Ewan", new Date(), e.whatsapp ? "whatsapp" : "email", lines);
+  return welcomeMessage(e, linksFor(e), "Ewan", new Date(), e.whatsapp ? "whatsapp" : "email", lines, trip?.giveaway_opened_at ?? null);
 }
 
 export function welcomeLink(e: DeskEntrant, trips: DeskTrip[]) {

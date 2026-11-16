@@ -180,7 +180,7 @@ Deno.test("the welcome carries the uni's own trip and its day-by-day plan, once 
   const uni = { id: "u9", name: "University of Liverpool", short_name: "Liverpool", slug: "liverpool", giveaway_live: true, trip_ambassador_id: null, trip_live: true, flights_included: false };
   const live = { ...uni, ...blankTrip(), trip_live: true, destination: "Indonesia", route: "Uluwatu, Nusa Lembongan, Gili Trawangan, Kuta Lombok", trip_days: 12, departure_date: "2027-06-26", price_pence: 39500 };
   const trip = welcomeTripFor(live, "https://x");
-  assertEquals(trip, { short: "Liverpool", destination: "Indonesia", days: 12, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], url: "https://x/trip/liverpool", plan: "https://x/plans/liverpool.pdf" });
+  assertEquals(trip, { short: "Liverpool", creator: false, destination: "Indonesia", days: 12, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], url: "https://x/trip/liverpool", plan: "https://x/plans/liverpool.pdf" });
   const msg = welcomeMessage({ firstName: "Eva" }, { me: "https://x/win/liverpool/me?t=abc", share: "https://x/win/liverpool?r=EVA1" }, "Ewan", new Date("2026-11-04T12:00:00Z"), "whatsapp", trip);
   assert(msg.includes("Liverpool's uni trip is on sale too: 12 days in Indonesia, and £50 holds your spot: https://x/trip/liverpool"));
   assert(msg.includes("Everything you'll get up to, day by day: https://x/plans/liverpool.pdf"));

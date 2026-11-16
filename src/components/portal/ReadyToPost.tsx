@@ -34,6 +34,7 @@ export type Ready = {
 
 export const captionCtx = (d: StudioData): CaptionCtx => ({
   uni: d.uniShort,
+  creator: d.creator,
   win: d.giveaway?.url ?? null,
   trip: d.trip
     ? { url: d.trip.url, destination: d.trip.destination, weekly: d.trip.weeklyHook }

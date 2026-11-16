@@ -9,6 +9,7 @@
 import { tripPackFor } from "../portal/trip-videos.ts";
 import { longDate } from "./dates.ts";
 import { PRIVATE_SALE } from "./desk.ts";
+import { creatorFor } from "./creators.ts";
 import { shortUniName } from "./giveaway.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "./money.ts";
 import { tripReady, weeklyPrice, type ReadyTrip, type TripStore, type UniTrip } from "./trip.ts";
@@ -21,7 +22,9 @@ export const PACK_HOURS = { from: 9, to: 21 };
 
 export type PackEmailInput = {
   firstName: string | null;
+  /** The uni's short name, or the creator's first name for a creator's own trip (`creator`). */
   uni: string;
+  creator?: boolean;
   site: string;
   /** Their giveaway entries page. */
   me: string;
@@ -45,12 +48,14 @@ export function packEmail(i: PackEmailInput): { subject: string; html: string; t
   const first = i.firstName?.trim() || "there";
   const t = i.trip;
   const subject = `${i.uni}'s ${t.destination} trip, all in one place 🌴`;
-  const intro = `It's Ewan from Mad Monkey again. As well as the giveaway, ${i.uni} has its own end-of-year trip: ${t.days} days in ${t.destination}, ${t.when}. I've put the whole thing in one PDF, so you can see exactly what you'd get up to.`;
+  const intro = `It's Ewan from Mad Monkey again. As well as the giveaway, ${i.creator ? `${i.uni} is taking a crew to ${t.destination}: ${t.days} days, ${t.when}` : `${i.uni} has its own end-of-year trip: ${t.days} days in ${t.destination}, ${t.when}`}. I've put the whole thing in one PDF, so you can see exactly what you'd get up to.`;
   const inside = "Every day of the trip, what's included, how paying works, and a page for your parents.";
   const money = `${t.price} all in. ${gbp(DEPOSIT_PENCE)} holds your spot, then it's ${t.weekly} if you book now. Flights aren't included.`;
   const mates = `Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and whoever brings the most goes free.`;
   const ask = i.ambassador
-    ? `Questions? ${i.ambassador.name} is your ${i.uni} ambassador${i.ambassador.instagram ? `: message them on Instagram, @${i.ambassador.instagram}` : ""}.`
+    ? i.creator
+      ? `Questions? Just message ${i.ambassador.name}${i.ambassador.instagram ? ` on Instagram, @${i.ambassador.instagram}` : ""}.`
+      : `Questions? ${i.ambassador.name} is your ${i.uni} ambassador${i.ambassador.instagram ? `: message them on Instagram, @${i.ambassador.instagram}` : ""}.`
     : null;
   const photo = TRIP_PHOTO[t.destination];
 
@@ -75,7 +80,7 @@ export function packEmail(i: PackEmailInput): { subject: string; html: string; t
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
   ${photo ? `<tr><td style="background:#ffffff;padding:0"><img src="${esc(`${i.site}${photo}`)}" width="560" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>` : ""}
   <tr><td style="${FONT}background:#ffffff;padding:26px 24px 28px;color:#0a0a0a">
-    <div style="${FONT}font-size:12px;font-weight:800;letter-spacing:.08em;color:#ff01aa;text-transform:uppercase">${esc(i.uni)} uni trip</div>
+    <div style="${FONT}font-size:12px;font-weight:800;letter-spacing:.08em;color:#ff01aa;text-transform:uppercase">${esc(i.uni)}${i.creator ? "'s trip" : " uni trip"}</div>
     <h1 style="${FONT}margin:6px 0 14px;font-size:28px;line-height:1.15;font-weight:900">${esc(first)}, here's ${esc(i.uni)}'s trip. 🌴</h1>
     <p style="${FONT}margin:0 0 18px;font-size:16px;line-height:1.55">Hi ${esc(first)}, ${esc(intro.charAt(0).toLowerCase() + intro.slice(1))}</p>
     ${button(t.pack, "Open the info pack (PDF)", "#ccff01")}
@@ -100,9 +105,9 @@ export function packEmail(i: PackEmailInput): { subject: string; html: string; t
     </td></tr></table>
     ${
       ask
-        ? `<p style="${FONT}margin:24px 0 0;font-size:15px;line-height:1.5;color:#f5efe2">Questions? <b>${esc(i.ambassador!.name)}</b> is your ${esc(i.uni)} ambassador${
+        ? `<p style="${FONT}margin:24px 0 0;font-size:15px;line-height:1.5;color:#f5efe2">Questions? ${i.creator ? "Just message " : ""}<b>${esc(i.ambassador!.name)}</b>${i.creator ? "" : ` is your ${esc(i.uni)} ambassador`}${
             i.ambassador!.instagram
-              ? `: message them on Instagram, <a href="https://instagram.com/${esc(i.ambassador!.instagram)}" style="color:#ccff01;font-weight:800">@${esc(i.ambassador!.instagram)}</a>`
+              ? `${i.creator ? " on Instagram, " : ": message them on Instagram, "}<a href="https://instagram.com/${esc(i.ambassador!.instagram)}" style="color:#ccff01;font-weight:800">@${esc(i.ambassador!.instagram)}</a>`
               : ""
           }.</p>`
         : ""
@@ -163,10 +168,11 @@ export async function sendPackEmails(
       continue;
     }
     const { u, pack } = trip;
-    const uni = shortUniName(u);
+    const creator = creatorFor(u.slug);
     const mail = packEmail({
       firstName: e.first_name,
-      uni,
+      uni: creator?.name ?? shortUniName(u),
+      creator: !!creator,
       site: opts.site,
       me: `${opts.site}/win/${u.slug}/me?t=${e.token}`,
       trip: {

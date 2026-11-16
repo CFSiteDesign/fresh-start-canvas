@@ -23,7 +23,7 @@ import { StoryStudio } from "@/components/portal/StoryStudio";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
 import { studentApi } from "@/lib/student/api";
-import { cleanSource, entryValue, inLaunchWeek, nextDraws, shortDate } from "@/lib/student/shared";
+import { cleanSource, creatorFor, doubleWeek, entryValue, inLaunchWeek, nextDraws, shortDate } from "@/lib/student/shared";
 
 type Stats = {
   total: number;
@@ -69,7 +69,11 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
   const header = (
     <Headline
       title="Giveaway"
-      sub="Your uni's giveaway link, over 40 ready-made stories, a QR code for every poster spot, and who's signed up through it."
+      sub={
+        creatorFor(uni?.slug)
+          ? "Your giveaway link, over 40 ready-made stories, and who's signed up through it."
+          : "Your uni's giveaway link, over 40 ready-made stories, a QR code for every poster spot, and who's signed up through it."
+      }
     />
   );
 
@@ -103,9 +107,9 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
         <Panel>
           <Empty
             text={
-              uni ? `${uniShort(uni)}'s giveaway isn't live yet` : "You're not linked to a uni yet"
+              uni ? `${creatorFor(uni.slug) ? "Your" : `${uniShort(uni)}'s`} giveaway isn't live yet` : "You're not linked to a uni yet"
             }
-            hint="Ewan will send you the link the moment it's open."
+            hint="Ewan will send you the link the moment it's open. Its first week is your double week: every entry counts double, so plan to post a lot that week."
           />
         </Panel>
       </div>
@@ -113,6 +117,8 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
   }
 
   const base = `${window.location.origin}/win/${uni.slug}`;
+  // A creator (Amber): no campus posters and no uni vs uni, and their giveaway is open to anyone 18+.
+  const creator = !!creatorFor(uni.slug);
   const draws = nextDraws();
   const s = statsQ.data;
 
@@ -131,7 +137,7 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
               label="Signed up"
               value={s.total}
               tone="violet"
-              tip="Students at your uni in the draws."
+              tip={creator ? "People in the draws through your link." : "Students at your uni in the draws."}
             />
             <Stat
               label="This week"
@@ -177,18 +183,18 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
                 <span className="text-ink">{draws.termDate}</span>
               </div>
               <p className="pt-1 text-[12.5px] text-muted">
-                Story your link again in the days before each draw. Students get +
-                {entryValue("entered")} for getting in, +{entryValue("referral")} for every mate, +
-                {entryValue("follow")} for following us and +{entryValue("story")} for sharing the
-                post of the week{inLaunchWeek() ? " (launch week: all doubled)" : ""}.
+                Story your link again in the days before each draw. {creator ? "Everyone gets" : "Students get"} +
+                {entryValue("entered", undefined, uni.giveaway_opened_at)} for getting in, +{entryValue("referral", undefined, uni.giveaway_opened_at)} for every mate, +
+                {entryValue("follow", undefined, uni.giveaway_opened_at)} for following us and +{entryValue("story", undefined, uni.giveaway_opened_at)} for sharing the
+                post of the week{inLaunchWeek() ? " (launch week: all doubled)" : doubleWeek(uni.giveaway_opened_at) ? ` (your double week: all doubled until ${doubleWeek(uni.giveaway_opened_at)!.label})` : ""}.
               </p>
             </div>
           </Panel>
-          <Posters base={base} slug={uni.slug!} sources={s?.sources} />
+          {!creator && <Posters base={base} slug={uni.slug!} sources={s?.sources} />}
         </div>
 
         <div className="space-y-5">
-          <Panel>
+          {!creator && <Panel>
             <PanelHeader
               title={`Uni vs uni: ${standingsQ.data?.monthName ?? "this month"}`}
               tip="New sign-ups at each uni this month. The uni on top at the end of the month wins bragging rights."
@@ -209,7 +215,7 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
                 </div>
               ))
             )}
-          </Panel>
+          </Panel>}
 
           <Panel>
             <PanelHeader

@@ -41,9 +41,42 @@ export const FIRST_DRAW_MONTH = "2026-11";
 export const LAUNCH_WEEK = { start: "2026-11-01", end: "2026-11-07" } as const;
 
 export function inLaunchWeek(d = new Date()) {
-  const c = ukClock(d);
-  const day = `${c.y}-${String(c.m).padStart(2, "0")}-${String(c.d).padStart(2, "0")}`;
+  const day = ukDay(d);
   return day >= LAUNCH_WEEK.start && day <= LAUNCH_WEEK.end;
+}
+
+/** "2026-11-16": the UK calendar day of an instant. */
+function ukDay(d: Date) {
+  const c = ukClock(d);
+  return `${c.y}-${String(c.m).padStart(2, "0")}-${String(c.d).padStart(2, "0")}`;
+}
+
+/** Every new ambassador's giveaway gets its own double week (Ewan, 16 Nov 2026): every entry counts double from the
+ *  moment it opens until the end of the UK day a week later, like launch week did for the first unis. */
+export const DOUBLE_WEEK_DAYS = 7;
+
+/** The last double day ("2026-11-23", UK) of a giveaway that opened then; null if it hasn't opened. */
+export function doubleWeekEnd(openedAt: string | null | undefined) {
+  if (!openedAt) return null;
+  const c = ukClock(new Date(openedAt));
+  return new Date(Date.UTC(c.y, c.m - 1, c.d + DOUBLE_WEEK_DAYS)).toISOString().slice(0, 10);
+}
+
+/** A giveaway's own double week, while it's on: its last day, as "2026-11-23" and "Monday 23 November". */
+export function doubleWeek(openedAt: string | null | undefined, d = new Date()) {
+  const end = doubleWeekEnd(openedAt);
+  if (!end || new Date(openedAt!).getTime() > d.getTime() || ukDay(d) > end) return null;
+  const last = new Date(`${end}T12:00:00Z`);
+  return {
+    until: end,
+    label: last.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }),
+    daysLeft: Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${ukDay(d)}T00:00:00Z`)) / DAY) + 1,
+  };
+}
+
+/** Every entry counts double right now: launch week, or this giveaway's own first week. */
+export function doubleEntries(d = new Date(), openedAt?: string | null) {
+  return inLaunchWeek(d) || !!doubleWeek(openedAt, d);
 }
 
 /** "2026-11": the month whose 7-nights draw this counts towards. Never earlier than the first draw. */

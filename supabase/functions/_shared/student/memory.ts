@@ -159,7 +159,7 @@ export class MemoryStore implements GiveawayDeskStore, TripStore {
   async allUnis() {
     return this.data.unis;
   }
-  async updateUni(uniId: string, patch: Partial<Pick<Uni, "slug" | "giveaway_live">>) {
+  async updateUni(uniId: string, patch: Partial<Pick<Uni, "slug" | "giveaway_live" | "giveaway_opened_at">>) {
     if (patch.slug && this.data.unis.some((u) => u.slug === patch.slug && u.id !== uniId)) return "slug-taken" as const;
     const u = this.data.unis.find((x) => x.id === uniId);
     if (u) Object.assign(u, patch);

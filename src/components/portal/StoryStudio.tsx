@@ -43,6 +43,8 @@ import {
   monthlyPrize,
   nextDraws,
   referralValue,
+  creatorFor,
+  doubleWeek,
   termDrawDate,
   termFor,
 } from "@/lib/student/shared";
@@ -180,10 +182,13 @@ export function useStudioData(demo?: boolean) {
     const nowMonth = Number(
       now.toLocaleDateString("en-GB", { month: "numeric", timeZone: "Europe/London" }),
     );
+    // A creator (Amber) goes by their first name, and the designs are in their own voice.
+    const creator = creatorFor(slug);
     return {
       region,
       uniName: uni?.name ?? "your uni",
-      uniShort: uni ? uniShort(uni) : "your uni",
+      uniShort: creator ? creator.name : uni ? uniShort(uni) : "your uni",
+      creator: !!creator,
       firstName: (advisorQ.data?.name ?? "").split(" ")[0] ?? "",
       creatorCode:
         advisorQ.data?.code_status === "live" ? (advisorQ.data.creator_code ?? null) : null,
@@ -224,7 +229,10 @@ export function useStudioData(demo?: boolean) {
               drawMonthNum: dm,
               drawDay: new Date(Date.UTC(dy, dm, 0)).getUTCDate(),
               withMate: monthlyPrize().includes("mate"),
-              perMate: referralValue(),
+              perMate: referralValue(undefined, uni?.giveaway_opened_at),
+              opened: uni?.giveaway_opened_at ?? null,
+              // Their giveaway's own double week (its first week open); launch week has its own designs.
+              doubleWeek: inLaunchWeek() ? null : doubleWeek(uni?.giveaway_opened_at),
               launchWeek: inLaunchWeek(),
               // Launch week ends at midnight after its last day; UK time is UTC in November.
               launchAhead: now.getTime() < Date.UTC(ly, lm - 1, ld + 1),
@@ -428,7 +436,7 @@ export function StoryStudio({
               return (
                 <div key={r.title}>
                   <div className="px-1 pb-1.5 flex items-baseline justify-between gap-2">
-                    <span className="text-[11.5px] uppercase tracking-wide text-muted">{r.title}</span>
+                    <span className="text-[11.5px] uppercase tracking-wide text-muted">{r.title === "Uni trip" && data?.creator ? "Your trip" : r.title}</span>
                     <span className="text-[11.5px] text-muted tabular-nums">{items.length}</span>
                   </div>
                   <div className="flex gap-2.5 overflow-x-auto pb-2 snap-x">

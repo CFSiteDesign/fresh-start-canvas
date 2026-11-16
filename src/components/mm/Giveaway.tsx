@@ -1,5 +1,5 @@
 import { PHOTOS, TRIPS } from "@/lib/student/prizes";
-import { drawMonth, entryValue, FIRST_DRAW_MONTH, inLaunchWeek, nextDraws } from "@/lib/student/shared";
+import { doubleWeek, drawMonth, entryValue, FIRST_DRAW_MONTH, inLaunchWeek, nextDraws } from "@/lib/student/shared";
 import { Starburst } from "./Starburst";
 
 /** A tilted lime band of scrolling copy. Full-bleed: put it outside the page column. */
@@ -107,17 +107,21 @@ const STACK = [
   { source: "story", what: "Every week", how: "Share our post to your story.", bg: "bg-mm-lime" },
 ] as const;
 
-/** How to stack up entries, as four loud tiles. */
-export function StackEntries() {
+/** How to stack up entries, as four loud tiles. `opened`: when this giveaway opened, so its double week shows. */
+export function StackEntries({ opened = null }: { opened?: string | null } = {}) {
+  const week = doubleWeek(opened);
   return (
     <div>
       <h2 className="mm-display text-[2.6rem]">Stack your entries.</h2>
-      <p className="mt-2 font-medium">More entries, more chances. Every one counts in both draws.</p>
+      <p className="mt-2 font-medium">
+        More entries, more chances. Every one counts in both draws.
+        {week && !inLaunchWeek() ? ` Double week: everything counts double until ${week.label}.` : ""}
+      </p>
       <ul className="mt-6 grid grid-cols-2 gap-4">
         {STACK.map((s) => (
           <li key={s.what} className={`${s.bg} min-w-0 border-3 border-mm-ink p-4 break-words text-mm-ink shadow-[6px_6px_0_0_#f5efe2]`}>
-            <p className="mm-display text-5xl">+{entryValue(s.source)}</p>
-            {inLaunchWeek() && <p className="mt-1 text-xs font-black uppercase">Launch week: double</p>}
+            <p className="mm-display text-5xl">+{entryValue(s.source, undefined, opened)}</p>
+            {inLaunchWeek() ? <p className="mt-1 text-xs font-black uppercase">Launch week: double</p> : week && <p className="mt-1 text-xs font-black uppercase">Double week</p>}
             <p className="mt-2 font-black uppercase leading-tight">{s.what}</p>
             <p className="mt-1 text-sm font-medium leading-snug">{s.how}</p>
           </li>

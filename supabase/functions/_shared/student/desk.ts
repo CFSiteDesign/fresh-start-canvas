@@ -3,7 +3,8 @@
 // (and the local demo), on top of the same store as the rules.
 
 import { tripPlanFor } from "../portal/trip-videos.ts";
-import { drawMonth, inLaunchWeek, termFor } from "./dates.ts";
+import { creatorFor } from "./creators.ts";
+import { doubleWeek, drawMonth, inLaunchWeek, termFor } from "./dates.ts";
 import { DEPOSIT_PENCE, gbp } from "./money.ts";
 import { tripReady, type UniTrip } from "./trip.ts";
 import {
@@ -28,7 +29,7 @@ import {
 
 export interface GiveawayDeskStore extends GiveawayAdminStore {
   allUnis(): Promise<Uni[]>;
-  updateUni(id: string, patch: Partial<Pick<Uni, "slug" | "giveaway_live">>): Promise<"ok" | "slug-taken">;
+  updateUni(id: string, patch: Partial<Pick<Uni, "slug" | "giveaway_live" | "giveaway_opened_at">>): Promise<"ok" | "slug-taken">;
   listEntrants(f: EntrantFilter & { limit: number; offset: number }): Promise<{ rows: (Entrant & { entries: Entry[] })[]; total: number }>;
   /** The whole ledger for one person, voided rows included. */
   allEntries(entrantId: string): Promise<Entry[]>;
@@ -52,6 +53,8 @@ export type DeskUni = {
   short: string;
   slug: string | null;
   live: boolean;
+  /** Its double week's last day ("Monday 23 November"), while that's on. */
+  doubleUntil: string | null;
   entrants: number;
   thisWeek: number;
   toMessage: number;
@@ -123,6 +126,7 @@ export async function deskUnis(store: GiveawayDeskStore, now = new Date()): Prom
         short: shortUniName(u),
         slug: u.slug,
         live: u.giveaway_live,
+        doubleUntil: u.giveaway_live && !inLaunchWeek(now) ? (doubleWeek(u.giveaway_opened_at, now)?.label ?? null) : null,
         entrants: c?.entrants ?? 0,
         thisWeek: c?.this_week ?? 0,
         toMessage: c?.to_message ?? 0,
@@ -188,8 +192,8 @@ export async function voidReferral(store: GiveawayDeskStore, referralId: string,
   return { ok: true };
 }
 
-export async function updateUni(store: GiveawayDeskStore, id: string, patch: { slug?: string; live?: boolean }): Promise<ActionResult> {
-  const out: Partial<Pick<Uni, "slug" | "giveaway_live">> = {};
+export async function updateUni(store: GiveawayDeskStore, id: string, patch: { slug?: string; live?: boolean }, now = new Date()): Promise<ActionResult> {
+  const out: Partial<Pick<Uni, "slug" | "giveaway_live" | "giveaway_opened_at">> = {};
   if (patch.slug !== undefined) {
     const slug = patch.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
     if (!slug) return { ok: false, error: "The link name needs letters, like exeter." };
@@ -199,6 +203,8 @@ export async function updateUni(store: GiveawayDeskStore, id: string, patch: { s
   if (out.giveaway_live) {
     const uni = (await store.allUnis()).find((u) => u.id === id);
     if (!uni?.slug && !out.slug) return { ok: false, error: "Give it a link name before it goes live." };
+    // The first time it opens starts its double week (entryValue). Closing and reopening it doesn't start another.
+    if (!uni?.giveaway_opened_at) out.giveaway_opened_at = now.toISOString();
   }
   return (await store.updateUni(id, out)) === "ok" ? { ok: true } : { ok: false, error: "Another uni already uses that link name." };
 }
@@ -291,8 +297,9 @@ export async function deskSources(store: GiveawayDeskStore, universityId: string
   return { sources: await store.sourceCounts(universityId) };
 }
 
-/** Their uni's trip, for the welcome: the trip page, and the day-by-day plan PDF where one's made for it. */
-export type WelcomeTrip = { short: string; destination: string; days: number; route: string[]; url: string; plan: string | null };
+/** Their uni's trip, for the welcome: the trip page, and the day-by-day plan PDF where one's made for it.
+ *  `creator`: a creator's own trip (Amber's), where `short` is their first name. */
+export type WelcomeTrip = { short: string; creator: boolean; destination: string; days: number; route: string[]; url: string; plan: string | null };
 
 // Sold in private chats only for now (Mad Monkey can't advertise it), so it isn't sent to everyone who enters,
 // and its ready-made stories stay off the Marketing tab (../portal/bring-everyone.ts).
@@ -303,20 +310,22 @@ export function welcomeTripFor(t: UniTrip, origin: string): WelcomeTrip | null {
   if (!tripReady(t) || PRIVATE_SALE.has(t.destination)) return null;
   const route = t.route.split(",").map((s) => s.trim()).filter(Boolean);
   const plan = tripPlanFor({ slug: t.slug, destination: t.destination, days: t.trip_days, price_pence: t.price_pence, route, flights_included: t.flights_included });
-  return { short: shortUniName(t), destination: t.destination, days: t.trip_days, route, url: `${origin}/trip/${t.slug}`, plan: plan ? `${origin}${plan}` : null };
+  const creator = creatorFor(t.slug);
+  return { short: creator?.name ?? shortUniName(t), creator: !!creator, destination: t.destination, days: t.trip_days, route, url: `${origin}/trip/${t.slug}`, plan: plan ? `${origin}${plan}` : null };
 }
 
 /** The welcome Ewan sends by hand to someone who just entered, on WhatsApp or by email. */
-export function welcomeMessage(e: { firstName: string | null }, links: { me: string; share: string }, sender = "Ewan", now = new Date(), via: "whatsapp" | "email" = "whatsapp", trip: WelcomeTrip | null = null) {
+export function welcomeMessage(e: { firstName: string | null }, links: { me: string; share: string }, sender = "Ewan", now = new Date(), via: "whatsapp" | "email" = "whatsapp", trip: WelcomeTrip | null = null, opened: string | null = null) {
+  const week = inLaunchWeek(now) ? null : doubleWeek(opened, now);
   const nights = monthlyPrize(drawMonth(now)).includes("mate") ? "7 free nights for you and a mate" : "7 free nights";
   return [
     `Hi ${e.firstName ?? "there"}! It's ${sender} from Mad Monkey 🐒`,
     `You're in both draws: ${nights} this month, and a free trip this term.`,
     `See your entries: ${links.me}`,
-    `Every mate who enters on your link is +${referralValue(now)} entries${inLaunchWeek(now) ? " this week (launch week: double)" : ""}, no limit: ${links.share}`,
+    `Every mate who enters on your link is +${referralValue(now, opened)} entries${inLaunchWeek(now) ? " this week (launch week: double)" : week ? ` until ${week.label} (double week: every entry counts double)` : ""}, no limit: ${links.share}`,
     ...(trip
       ? [
-          `${trip.short}'s uni trip is on sale too: ${trip.days} days in ${trip.destination}, and ${gbp(DEPOSIT_PENCE)} holds your spot: ${trip.url}`,
+          `${trip.short}'s ${trip.creator ? `${trip.destination} trip is on sale too: ${trip.days} days` : `uni trip is on sale too: ${trip.days} days in ${trip.destination}`}, and ${gbp(DEPOSIT_PENCE)} holds your spot: ${trip.url}`,
           ...(trip.plan ? [`Everything you'll get up to, day by day: ${trip.plan}`] : []),
         ]
       : []),

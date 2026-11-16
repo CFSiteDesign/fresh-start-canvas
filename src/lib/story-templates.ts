@@ -8,7 +8,11 @@ import { entryValue, LADDER, longDate, shortDate } from "@/lib/student/shared";
 export type StudioData = {
   region: "UK" | "US";
   uniName: string;
+  /** The uni's short name, or a creator's first name ("Amber") when `creator`. */
   uniShort: string;
+  /** A creator ambassador (creators.ts), not at a uni: the designs say "you", never "<uni> students", and are in
+   *  their own voice ("my trip"). Anyone 18+ can enter their giveaway. */
+  creator: boolean;
   firstName: string;
   creatorCode: string | null;
   trip: null | {
@@ -42,8 +46,11 @@ export type StudioData = {
     drawDay: number;
     /** November 2026's 7 nights are for the winner and a mate. */
     withMate: boolean;
-    /** Entries for each mate who gets in on a link right now: 5, or 10 in launch week. */
+    /** Entries for each mate who gets in on a link right now: 5, or 10 in launch week or the double week. */
     perMate: number;
+    /** When their giveaway opened (entryValue's third argument), and its double week while that's on. */
+    opened: string | null;
+    doubleWeek: { until: string; label: string; daysLeft: number } | null;
     launchWeek: boolean;
     /** Launch week hasn't finished yet (it's on, or still to come). */
     launchAhead: boolean;
@@ -106,6 +113,8 @@ export const AD = "#ad Mad Monkey ambassador";
 export const IG_LINE =
   "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.";
 export const GIVEAWAY_FINE = `Free to enter, no purchase necessary. 18+ students at participating UK unis. ${IG_LINE}`;
+/** A creator's giveaway is open to anyone 18+ (the terms). */
+export const CREATOR_GIVEAWAY_FINE = `Free to enter, no purchase necessary. 18+. ${IG_LINE}`;
 const dayMonth = (d: Date) => shortDate(d);
 
 export function footer(o: Opts, url: string | null, d: StudioData, forAllIn = false): Poster["footer"] {
@@ -132,7 +141,7 @@ export const TEMPLATES: Template[] = [
       const t = need(d.trip);
       return {
         blocks: [
-          { t: "eyebrow", text: `${d.uniShort} uni trip` },
+          { t: "eyebrow", text: d.creator ? `${d.uniShort} × Mad Monkey` : `${d.uniShort} uni trip` },
           { t: "headline", lines: [{ text: "The trip" }, { text: "is live.", hl: true }] },
           { t: "photo", id: o.photo, caption: `${d.uniShort} does ${t.destination}`, tilt: -1.5 },
           {
@@ -146,7 +155,9 @@ export const TEMPLATES: Template[] = [
         ],
         burst: { text: t.weekly, sub: "a week" },
         footer: footer(o, t.url, d),
-        caption: `${d.uniShort}'s end-of-year trip is LIVE 🔥 ${t.days} days in ${t.destination}: ${t.route.join(" → ")}. £50 holds your spot, the rest is ${t.weeklyHook}. Only ${t.spotsLeft} spots. Link in bio.\n${AD}`,
+        caption: d.creator
+          ? `I'm going to ${t.destination} and I'm taking a crew 🔥 ${t.days} days: ${t.route.join(" → ")}. £50 holds your spot, the rest is ${t.weeklyHook}. Only ${t.spotsLeft} spots. Come with me: link in bio.\n${AD}`
+          : `${d.uniShort}'s end-of-year trip is LIVE 🔥 ${t.days} days in ${t.destination}: ${t.route.join(" → ")}. £50 holds your spot, the rest is ${t.weeklyHook}. Only ${t.spotsLeft} spots. Link in bio.\n${AD}`,
       };
     },
   },
@@ -173,7 +184,7 @@ export const TEMPLATES: Template[] = [
           { t: "photo", id: o.photo, tilt: 1 },
         ],
         footer: footer(o, t.url, d),
-        caption: `${t.spotsLeft} spots left on the ${d.uniShort} ${t.destination} trip 👀 A spot's gone the moment a £50 deposit clears. ${t.url}\n${AD}`,
+        caption: `${t.spotsLeft} spots left on ${d.creator ? "my" : `the ${d.uniShort}`} ${t.destination} trip 👀 A spot's gone the moment a £50 deposit clears. ${t.url}\n${AD}`,
       };
     },
   },
@@ -199,7 +210,7 @@ export const TEMPLATES: Template[] = [
           { t: "photo", id: o.photo, caption: t.destination, tilt: -1 },
         ],
         footer: footer(o, t.url, d),
-        caption: `${t.daysToGo} days until ${d.uniShort} lands in ${t.destination} 🌴 Spots are still open: ${t.url}\n${AD}`,
+        caption: `${t.daysToGo} days until ${d.creator ? "we land" : `${d.uniShort} lands`} in ${t.destination} 🌴 Spots are still open: ${t.url}\n${AD}`,
       };
     },
   },
@@ -230,7 +241,7 @@ export const TEMPLATES: Template[] = [
           },
         ],
         footer: footer(o, t.url, d),
-        caption: `${t.weekly} a week. That's ${d.uniShort}'s ${t.destination} trip: ${t.days} days, beds, transfers, parties and activities in, flights not. £50 holds your spot. ${t.url}\n${AD}`,
+        caption: `${t.weekly} a week. That's ${d.creator ? "my" : `${d.uniShort}'s`} ${t.destination} trip: ${t.days} days, beds, transfers, parties and activities in, flights not. £50 holds your spot. ${t.url}\n${AD}`,
       };
     },
   },
@@ -260,7 +271,7 @@ export const TEMPLATES: Template[] = [
           { t: "text", text: day.line, size: 42 },
         ],
         footer: footer(o, t.url, d),
-        caption: `Day ${day.day} in ${t.destination}: ${day.place}. ${day.line}\nThis is ${d.uniShort}'s trip: ${t.url}\n${AD}`,
+        caption: `Day ${day.day} in ${t.destination}: ${day.place}. ${day.line}\nThis is ${d.creator ? "my" : `${d.uniShort}'s`} trip: ${t.url}\n${AD}`,
       };
     },
   },
@@ -286,12 +297,14 @@ export const TEMPLATES: Template[] = [
           { t: "photo", id: o.photo, tilt: 1 },
           {
             t: "text",
-            text: `Bring the most mates at ${d.uniShort} and your trip is free.`,
+            text: d.creator ? "Bring the most mates and your trip is free." : `Bring the most mates at ${d.uniShort} and your trip is free.`,
             size: 40,
           },
         ],
         footer: footer(o, t.url, d),
-        caption: `Booking ${d.uniShort}'s ${t.destination} trip with mates? Every mate who books on your link gets £15 off, and you climb the ladder. Most mates at ${d.uniShort} goes free 🏆 ${t.url}\n${AD}`,
+        caption: d.creator
+          ? `Coming to ${t.destination} with me? Bring your mates: every mate who books on your link gets £15 off, and you climb the ladder. Most mates goes free 🏆 ${t.url}\n${AD}`
+          : `Booking ${d.uniShort}'s ${t.destination} trip with mates? Every mate who books on your link gets £15 off, and you climb the ladder. Most mates at ${d.uniShort} goes free 🏆 ${t.url}\n${AD}`,
       };
     },
   },
@@ -321,10 +334,10 @@ export const TEMPLATES: Template[] = [
               ["Next draw", g.monthDraw],
             ],
           },
-          { t: "fine", text: GIVEAWAY_FINE },
+          { t: "fine", text: d.creator ? CREATOR_GIVEAWAY_FINE : GIVEAWAY_FINE },
         ],
         footer: footer(o, g.url, d),
-        caption: `Free trip to Southeast Asia for ${d.uniShort} students?? 🤯 Mad Monkey are giving one away every term, plus 7 free nights every month. Free to enter: link in bio. Next draws: ${g.monthDraw} and ${g.termDraw}.\n${AD}\n${IG_LINE}`,
+        caption: `${d.creator ? "Want a free trip to Southeast Asia?? 🤯 I've teamed up with Mad Monkey: they give one away every term" : `Free trip to Southeast Asia for ${d.uniShort} students?? 🤯 Mad Monkey are giving one away every term`}, plus 7 free nights every month. Free to enter: link in bio. Next draws: ${g.monthDraw} and ${g.termDraw}.\n${AD}\n${IG_LINE}`,
       };
     },
   },
@@ -379,17 +392,17 @@ export const TEMPLATES: Template[] = [
           {
             t: "ladder",
             rungs: [
-              [`+${entryValue("entered")}`, "Get in: name, WhatsApp + email"],
-              [`+${entryValue("referral")}`, "Every mate who gets in"],
-              [`+${entryValue("follow")}`, "Follow us on Instagram"],
-              [`+${entryValue("story")}`, "Share the post to your story"],
+              [`+${entryValue("entered", undefined, g.opened)}`, "Get in: name, WhatsApp + email"],
+              [`+${entryValue("referral", undefined, g.opened)}`, "Every mate who gets in"],
+              [`+${entryValue("follow", undefined, g.opened)}`, "Follow us on Instagram"],
+              [`+${entryValue("story", undefined, g.opened)}`, "Share the post to your story"],
             ],
           },
           { t: "photo", id: o.photo, tilt: -1 },
-          { t: "fine", text: GIVEAWAY_FINE },
+          { t: "fine", text: d.creator ? CREATOR_GIVEAWAY_FINE : GIVEAWAY_FINE },
         ],
         footer: footer(o, g.url, d),
-        caption: `How to enter the free trip draw: 1) your first name, WhatsApp and email (+${entryValue("entered")}), 2) every mate who gets in on your link (+${entryValue("referral")}), 3) follow Mad Monkey (+${entryValue("follow")}), 4) share the post to your story (+${entryValue("story")}). Free, link in bio.\n${AD}\n${IG_LINE}`,
+        caption: `How to enter the free trip draw: 1) your first name, WhatsApp and email (+${entryValue("entered", undefined, g.opened)}), 2) every mate who gets in on your link (+${entryValue("referral", undefined, g.opened)}), 3) follow Mad Monkey (+${entryValue("follow", undefined, g.opened)}), 4) share the post to your story (+${entryValue("story", undefined, g.opened)}). Free, link in bio.\n${AD}\n${IG_LINE}`,
       };
     },
   },
@@ -427,7 +440,7 @@ export const TEMPLATES: Template[] = [
           t: "headline",
           lines: [
             { text: "Got questions" },
-            { text: d.trip ? `about ${d.uniShort}'s trip?` : "about the trip?", hl: true },
+            { text: d.trip ? (d.creator ? "about my trip?" : `about ${d.uniShort}'s trip?`) : "about the trip?", hl: true },
           ],
           size: 100,
         },

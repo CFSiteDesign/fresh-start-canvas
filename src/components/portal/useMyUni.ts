@@ -13,6 +13,8 @@ export type MyUni = {
   short_name: string | null;
   slug?: string | null;
   giveaway_live?: boolean | null;
+  /** When its giveaway first opened: its first week is a double week (dates.ts doubleWeek). */
+  giveaway_opened_at?: string | null;
   trip_ambassador_id?: string | null;
 };
 

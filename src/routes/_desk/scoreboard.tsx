@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { ambassadorSignIns, latest, timeAgo } from "@/lib/desk";
 import { useLiveTables } from "@/lib/realtime";
 import { regionOf } from "@/lib/region";
-import { bonusProgress, emailLink, inLaunchWeek, whatsappLink, whatsappNumber } from "@/lib/student/shared";
+import { bonusProgress, doubleWeek, emailLink, inLaunchWeek, whatsappLink, whatsappNumber } from "@/lib/student/shared";
 
 export const Route = createFileRoute("/_desk/scoreboard")({
   component: Scoreboard,
@@ -25,7 +25,7 @@ type Advisor = {
   university_id: string | null;
   last_active_at: string | null;
   user_id: string | null;
-  universities: { name: string; short_name: string | null; country: string | null } | null;
+  universities: { name: string; short_name: string | null; country: string | null; giveaway_live?: boolean | null; giveaway_opened_at?: string | null } | null;
 };
 
 type GiveawayStats = { total: number; week: number; mates: number; booked: number };
@@ -139,6 +139,11 @@ function weeklyText(a: Advisor, uni: string, stats: GiveawayStats | null, act: {
     lines.push("", `This week's posts start with "${plan[0]!.idea}" (${plan[0]!.label}) and "${plan[1]!.idea}" (${plan[1]!.label}). The full plan is in Content ideas, This week.`);
   }
   if (inLaunchWeek()) lines.push("", "It's launch week: every mate who enters on a link is worth double. Push your link everywhere.");
+  else {
+    // Their giveaway's own double week: its first week open.
+    const week = a.universities?.giveaway_live ? doubleWeek(a.universities.giveaway_opened_at) : null;
+    if (week) lines.push("", `It's your double week 🔥 Every entry on your giveaway counts double until ${week.label}. Push your link everywhere.`);
+  }
   lines.push("", `Your portal: ${typeof window === "undefined" ? "" : window.location.origin}/portal`);
   return lines.join("\n");
 }
@@ -201,7 +206,7 @@ function Scoreboard() {
     queryFn: async () => {
       const { data, error } = await db
         .from("advisors")
-        .select("*, universities!advisors_university_id_fkey(name, short_name, country)")
+        .select("*, universities!advisors_university_id_fkey(*)")
         .neq("status", "ended")
         .order("created_at", { ascending: false });
       if (error) throw error;

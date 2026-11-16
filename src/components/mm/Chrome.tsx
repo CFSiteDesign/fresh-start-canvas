@@ -17,12 +17,13 @@ export function Header({ eyebrow }: { eyebrow?: ReactNode }) {
   );
 }
 
-export function Footer() {
+/** `creator`: on a creator's own page (Amber's), where anyone 18+ can enter, not just students. */
+export function Footer({ creator = false }: { creator?: boolean } = {}) {
   return (
     <footer className="mt-16 border-t-3 border-mm-bone pt-6 pb-10 text-xs leading-relaxed text-mm-bone/70">
       <p className="mm-display mb-3 text-2xl text-mm-bone">ALL IN.</p>
       <p>
-        18+ students at participating unis, international students welcome. Free to enter, no purchase necessary.{" "}
+        {creator ? "18+." : "18+ students at participating unis, international students welcome."} Free to enter, no purchase necessary.{" "}
         <Link to="/terms" className="underline underline-offset-2">Prize draw and booking terms</Link>.
       </p>
       <p className="mt-2">This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.</p>

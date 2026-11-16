@@ -41,6 +41,7 @@ function UniRow({ u }: { u: DeskUni }) {
         <input className="input w-36" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="exeter" aria-label={`Link name for ${u.name}`} />
         {dirty && <Btn size="sm" type="submit" disabled={save.isPending}>Save</Btn>}
       </form>
+      {u.doubleUntil && <Tag tone="gold">Double week to {u.doubleUntil.split(" ").slice(0, 2).join(" ")}</Tag>}
       <Tag tone={u.live ? "success" : "neutral"}>{u.live ? "Open" : "Closed"}</Tag>
       <Toggle checked={u.live} disabled={save.isPending} onChange={(live) => save.mutate({ live })} label={`${u.name} giveaway open`} />
     </div>

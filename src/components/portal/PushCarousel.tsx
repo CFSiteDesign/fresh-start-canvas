@@ -53,6 +53,7 @@ export function PushCarousel({ demo }: { demo?: boolean | undefined }) {
     const pool = PHOTOS.filter((p) => !(avoidDrinks && p.drinks));
     const ctx: CaptionCtx = {
       uni: data.uniShort,
+      creator: data.creator,
       win: data.giveaway?.url ?? null,
       trip: data.trip ? { url: data.trip.url, destination: data.trip.destination, weekly: data.trip.weeklyHook } : null,
     };

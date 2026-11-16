@@ -12,8 +12,9 @@
 //   Both:    STUDENT_EMAIL_FROM (optional for Gmail; `Ewan at Mad Monkey <ewan@madmonkeyhostels.com>` by default),
 //            STUDENT_EMAIL_REPLY_TO (optional), SITE_URL (optional; https://all-in-concierge.lovable.app by default)
 
-import { drawMonth, inLaunchWeek } from "./dates.ts";
+import { doubleWeek, drawMonth, inLaunchWeek } from "./dates.ts";
 import { welcomeTripFor, type WelcomeTrip } from "./desk.ts";
+import { creatorFor } from "./creators.ts";
 import { monthlyPrize, referralValue, shortUniName } from "./giveaway.ts";
 import { DEPOSIT_PENCE, gbp } from "./money.ts";
 import type { Advisor, TripStore, UniTrip } from "./trip.ts";
@@ -35,7 +36,11 @@ const DEFAULT_PHOTO = "/stories/volleyball.jpg";
 
 export type WelcomeEmailInput = {
   firstName: string | null;
+  /** The uni's short name, or the creator's first name on a creator's own giveaway (`creator`). */
   uni: string;
+  creator?: boolean;
+  /** When their giveaway opened: its first week, every entry counts double (dates.ts doubleWeek). */
+  opened?: string | null;
   me: string;
   share: string;
   site: string;
@@ -57,11 +62,19 @@ export function welcomeEmail(i: WelcomeEmailInput): { subject: string; html: str
   const first = i.firstName?.trim() || "there";
   const nights = monthlyPrize(drawMonth(now)).includes("mate") ? "7 free nights for you and a mate" : "7 free nights";
   const draws = `You're in both draws: ${nights} this month, and a free trip this term.`;
-  const mates = `Every mate who enters on your link is +${referralValue(now)} entries${inLaunchWeek(now) ? " this week (launch week: double)" : ""}, no limit.`;
+  const week = inLaunchWeek(now) ? null : doubleWeek(i.opened, now);
+  const mates = `Every mate who enters on your link is +${referralValue(now, i.opened)} entries${inLaunchWeek(now) ? " this week (launch week: double)" : week ? ` until ${week.label} (double week: every entry counts double)` : ""}, no limit.`;
   const t = i.trip;
-  const tripLine = t ? `${t.short}'s uni trip is on sale too: ${t.days} days in ${t.destination}, and ${gbp(DEPOSIT_PENCE)} holds your spot.` : null;
+  const tripLine = t
+    ? t.creator
+      ? `${t.short}'s ${t.destination} trip is on sale too: ${t.days} days, and ${gbp(DEPOSIT_PENCE)} holds your spot.`
+      : `${t.short}'s uni trip is on sale too: ${t.days} days in ${t.destination}, and ${gbp(DEPOSIT_PENCE)} holds your spot.`
+    : null;
+  // A creator is their own ambassador: "message Amber", not "Amber is your Amber ambassador".
   const ask = i.ambassador
-    ? `Questions? ${i.ambassador.name} is your ${i.uni} ambassador${i.ambassador.instagram ? `: message them on Instagram, @${i.ambassador.instagram}` : ""}.`
+    ? i.creator
+      ? `Questions? Just message ${i.ambassador.name}${i.ambassador.instagram ? ` on Instagram, @${i.ambassador.instagram}` : ""}.`
+      : `Questions? ${i.ambassador.name} is your ${i.uni} ambassador${i.ambassador.instagram ? `: message them on Instagram, @${i.ambassador.instagram}` : ""}.`
     : null;
   const photo = `${i.site}${(t && TRIP_PHOTO[t.destination]) || DEFAULT_PHOTO}`;
   const subject = `You're in, ${first}! 🐒`;
@@ -116,9 +129,9 @@ export function welcomeEmail(i: WelcomeEmailInput): { subject: string; html: str
     }
     ${
       ask
-        ? `<p style="${FONT}margin:${t ? "24px" : "0"} 0 0;font-size:15px;line-height:1.5;color:#f5efe2">Questions? <b>${esc(i.ambassador!.name)}</b> is your ${esc(i.uni)} ambassador${
+        ? `<p style="${FONT}margin:${t ? "24px" : "0"} 0 0;font-size:15px;line-height:1.5;color:#f5efe2">Questions? ${i.creator ? "Just message " : ""}<b>${esc(i.ambassador!.name)}</b>${i.creator ? "" : ` is your ${esc(i.uni)} ambassador`}${
             i.ambassador!.instagram
-              ? `: message them on Instagram, <a href="https://instagram.com/${esc(i.ambassador!.instagram)}" style="color:#ccff01;font-weight:800">@${esc(i.ambassador!.instagram)}</a>`
+              ? `${i.creator ? " on Instagram, " : ": message them on Instagram, "}<a href="https://instagram.com/${esc(i.ambassador!.instagram)}" style="color:#ccff01;font-weight:800">@${esc(i.ambassador!.instagram)}</a>`
               : ""
           }.</p>`
         : ""
@@ -243,9 +256,12 @@ export async function sendWelcomeEmail(store: TripStore, token: string, site = D
     if (me.welcome_emailed_at) return { sent: false, reason: "already sent" };
     const u = await store.tripUniById(me.university_id);
     if (!u?.slug) return { sent: false, reason: "no uni" };
+    const creator = creatorFor(u.slug);
     const mail = welcomeEmail({
       firstName: me.first_name,
-      uni: shortUniName(u),
+      uni: creator?.name ?? shortUniName(u),
+      creator: !!creator,
+      opened: u.giveaway_opened_at ?? null,
       me: `${site}/win/${u.slug}/me?t=${me.token}`,
       share: `${site}/win/${u.slug}?r=${me.referral_code ?? ""}`,
       site,

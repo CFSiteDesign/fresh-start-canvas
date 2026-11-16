@@ -34,7 +34,12 @@ function GiveawaySignup() {
   const data = uniQ.data;
 
   if (data && !data.uni) return <NotLive />;
-  const name = data?.uni?.short;
+  // A creator's own giveaway (Amber's) goes by their name, is open to anyone 18+, and nothing calls it a uni.
+  const creator = data?.uni?.creator ?? null;
+  const name = creator ?? data?.uni?.short;
+  // Its first week open, every entry counts double (dates.ts doubleWeek).
+  const opened = data?.uni?.opened ?? null;
+  const week = data?.uni?.doubleWeek ?? null;
 
   return (
     <main className="overflow-x-clip">
@@ -42,7 +47,7 @@ function GiveawaySignup() {
       <section className="mm-rays pb-14">
         <div className="mx-auto max-w-md px-4">
           <Header eyebrow={name ? `${name} × Mad Monkey` : <Skel w="9rem" />} />
-          {data?.referrer && !data.alreadyIn && <p className="mm-bubble mt-2 bg-mm-lime text-sm">{data.referrer.name} sent you. Get in and they get +{referralValue()}.</p>}
+          {data?.referrer && !data.alreadyIn && <p className="mm-bubble mt-2 bg-mm-lime text-sm">{data.referrer.name} sent you. Get in and they get +{referralValue(undefined, opened)}.</p>}
           {data?.alreadyIn && (
             <p className="mt-2">
               <Link to="/win/$uni/me" params={{ uni: slug }} search={{}} className="mm-bubble bg-mm-cyan text-sm">You&apos;re already in. See my entries →</Link>
@@ -51,11 +56,14 @@ function GiveawaySignup() {
           <div className="mt-12">
             <HeroPhoto />
           </div>
+          {week && (
+            <p className="mm-bubble mt-10 bg-mm-pink text-sm">Double week 🔥 Every entry counts double until {week.label}.</p>
+          )}
           <h1 className="mm-display mm-hero mt-12">
             Want to win a <span className="mm-mark">free trip</span> to SE Asia?
           </h1>
           <p className="mt-5 text-lg font-medium leading-snug">
-            {name ? `${name}, swap the library for a beach.` : <Skel w="14rem" />} A free trip every term, 7 free nights every month.
+            {creator ? `${creator}'s crew, swap the sofa for a beach.` : name ? `${name}, swap the library for a beach.` : <Skel w="14rem" />} A free trip every term, 7 free nights every month.
           </p>
         </div>
       </section>
@@ -67,14 +75,14 @@ function GiveawaySignup() {
             <h2 className="mm-display text-[2.6rem]">Get in.</h2>
             <span className="mm-bubble mb-2 shrink-0 bg-mm-pink text-sm">free, no catch</span>
           </div>
-          <p className="mt-2 font-medium">Your first name, your WhatsApp and your email. {name ? `For ${name} students, one entry per person.` : "One entry per person."}</p>
-          {name && (
+          <p className="mt-2 font-medium">Your first name, your WhatsApp and your email. {creator ? "18+, one entry per person." : name ? `For ${name} students, one entry per person.` : "One entry per person."}</p>
+          {name && !creator && (
             <p className="mt-1 text-sm font-semibold">
               Not at {name}?{" "}
               <Link to="/win" search={{}} className="underline underline-offset-2">Pick your uni</Link>
             </p>
           )}
-          <SignupForm slug={slug} refCode={ref} src={src ?? touch?.src ?? null} ready={!!data?.uni} />
+          <SignupForm slug={slug} refCode={ref} src={src ?? touch?.src ?? null} ready={!!data?.uni} opened={opened} />
         </div>
       </section>
 
@@ -92,18 +100,18 @@ function GiveawaySignup() {
       </section>
       <section className="mm-rays py-14">
         <div className="mx-auto max-w-md px-4">
-          <StackEntries />
+          <StackEntries opened={opened} />
         </div>
       </section>
       <div className="mx-auto max-w-md px-4">
-        <Footer />
+        <Footer creator={!!creator} />
       </div>
     </main>
   );
 }
 
 /** First name, WhatsApp and email, plus an optional Instagram and a follow tick that's +1 straight away. */
-function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: string | null; src: string | null; ready: boolean }) {
+function SignupForm({ slug, refCode, src, ready, opened }: { slug: string; refCode: string | null; src: string | null; ready: boolean; opened: string | null }) {
   const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -201,7 +209,7 @@ function SignupForm({ slug, refCode, src, ready }: { slug: string; refCode: stri
       <label className="flex cursor-pointer items-start gap-3 font-medium">
         <input type="checkbox" name="follow" className="mm-check mt-0.5" checked={follows} onChange={(e) => setFollows(e.target.checked)} />
         <span>
-          I follow @madmonkeyhostels <span className="font-black">+{entryValue("follow")} {entryValue("follow") === 1 ? "entry" : "entries"}</span>
+          I follow @madmonkeyhostels <span className="font-black">+{entryValue("follow", undefined, opened)} {entryValue("follow", undefined, opened) === 1 ? "entry" : "entries"}</span>
           <span className="block text-xs text-mm-ink/70">We check the winner.</span>
         </span>
       </label>

@@ -3,17 +3,23 @@
 // shared by every uni going there, so no uni names, dates or weekly prices on the slides; the caption carries the
 // uni and the link. Every line is from the trip's day-by-day plan (supabase/functions/_shared/student/itineraries.ts).
 // The price, days and route on the slides are checked against the live trip by tripCarouselsFor before they show.
+// A creator ambassador (not at a uni, bringing their own mates and followers, like Amber's Crew) gets the same slides
+// with the uni words swapped (WORDS below), in public/ambassador/carousels/<trip>-creator. Give that run its own work dir.
 //
 //   deno run -A make-carousels.ts <work dir>                                   # one HTML page per carousel, photos sized
 //   node print-carousels.cjs <work dir> ../../../public/ambassador/carousels   # each slide to a 1080x1350 JPEG
+//
+//   deno run -A make-carousels.ts <creator work dir> --creator                 # the creator's: <trip>-creator-<id>.html
+//   node print-carousels.cjs <creator work dir> ../../../public/ambassador/carousels   # to <trip>-creator/<id>-<n>.jpg
 
 import { CAROUSELS, type CarouselId } from "../../../supabase/functions/_shared/portal/trip-carousels.ts";
 import { TRIPS } from "../../../supabase/functions/_shared/portal/trip-videos.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../../../supabase/functions/_shared/student/money.ts";
 
 const pub = decodeURIComponent(new URL("../../../public/", import.meta.url).pathname);
-const out = Deno.args[0];
-if (!out) throw new Error("Usage: make-carousels.ts <work dir>");
+const creator = Deno.args.includes("--creator");
+const out = Deno.args.find((a) => a !== "--creator");
+if (!out) throw new Error("Usage: make-carousels.ts <work dir> [--creator]");
 
 const CDN = "https://madmonkey-wp.sgp1.cdn.digitaloceanspaces.com";
 const ASSETS = "https://madmonkeyhostels.com/all-in-trips/assets";
@@ -24,23 +30,40 @@ type Slide =
   | { kind: "text"; bg: "ink" | "lime" | "bone"; big: string; title: string; body: string | string[] }
   | { kind: "cta" };
 
+// The only words on the slides that say uni, and what a creator's slides say instead (--creator).
+const WORDS = creator
+  ? {
+    why: "5 reasons this is *the* trip",
+    crew: "Your crew",
+    crewBody: "You go with a crew of people up for the same summer, and a Mad Monkey crew is there 24/7.",
+    mostMates: "Whoever brings the most mates on the trip gets their trip free.",
+    bar: "Mad Monkey trips",
+  }
+  : {
+    why: "5 reasons this is *the* uni trip",
+    crew: "Your uni crew",
+    crewBody: "You go with people from your uni, and a Mad Monkey crew is there 24/7.",
+    mostMates: "Whoever brings the most mates at your uni gets their trip free.",
+    bar: "Uni trips",
+  };
+
 // *word* gets the lime band.
 const W = (n: number) => `${n} ${n === 1 ? "mate" : "mates"}`;
 const weekly = { kind: "photo" as const, title: "Pay it off weekly", body: `${gbp(DEPOSIT_PENCE)} holds your spot. The rest goes in small weekly or monthly payments.` };
-const crew = { kind: "photo" as const, title: "Your uni crew", body: "You go with people from your uni, and a Mad Monkey crew is there 24/7." };
+const crew = { kind: "photo" as const, title: WORDS.crew, body: WORDS.crewBody };
 const how = (cover: string): Slide[] => [
   { kind: "cover", photo: cover, eyebrow: "It's easy", title: "How to get on *the trip*" },
   { kind: "text", bg: "lime", big: gbp(DEPOSIT_PENCE), title: "Holds your spot", body: "Book on the trip page. From then, the spot's yours." },
   { kind: "text", bg: "ink", big: "Weekly", title: "Pay the rest bit by bit", body: "Small weekly or monthly payments, all done 30 days before you go." },
   { kind: "text", bg: "bone", big: gbp(FRIEND_DISCOUNT_PENCE), title: "Off for every mate", body: `Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off. Bring ${W(4)} and you get £60 off too.` },
-  { kind: "text", bg: "ink", big: "Free", title: "Most mates goes free", body: "Whoever brings the most mates at your uni gets their trip free." },
+  { kind: "text", bg: "ink", big: "Free", title: "Most mates goes free", body: WORDS.mostMates },
   { kind: "cta" },
 ];
 
 const SLIDES: Record<"Indonesia" | "Cambodia", Record<CarouselId, Slide[]>> = {
   Indonesia: {
     why: [
-      { kind: "cover", photo: "stories/film/sunset-backflip.jpg", eyebrow: "Indonesia · 12 days", title: "5 reasons this is *the* uni trip" },
+      { kind: "cover", photo: "stories/film/sunset-backflip.jpg", eyebrow: "Indonesia · 12 days", title: WORDS.why },
       { kind: "photo", photo: "stories/indonesia-gili.jpg", n: "1", title: "Zero planning", body: "Every bed, boat and transfer is booked before you land. You just turn up." },
       { ...crew, photo: `${CDN}/tours/PSX1UK/1780404760900-3.JPG`, n: "2" },
       { kind: "photo", photo: `${ASSETS}/hl-foam-party-Dj1CtWwE.jpg`, n: "3", title: "Nights out and adventures", body: "A boat party and a foam party, then a sunrise volcano hike and three days of surf camp." },
@@ -85,7 +108,7 @@ const SLIDES: Record<"Indonesia" | "Cambodia", Record<CarouselId, Slide[]>> = {
   },
   Cambodia: {
     why: [
-      { kind: "cover", photo: "stories/cambodia-kohrong.jpg", eyebrow: "Cambodia · 14 days", title: "5 reasons this is *the* uni trip" },
+      { kind: "cover", photo: "stories/cambodia-kohrong.jpg", eyebrow: "Cambodia · 14 days", title: WORDS.why },
       { kind: "photo", photo: `${ASSETS}/preview-kh-hero-Dpe96RL9.jpg`, n: "1", title: "Zero planning", body: "Every bed, bus and ferry is booked before you land. You just turn up." },
       { ...crew, photo: `${CDN}/tours/PJDUEJ/1788355594683-3.jpg`, n: "2" },
       { kind: "photo", photo: `${ASSETS}/kh-hl-fireshow-Luw36gVt.jpg`, n: "3", title: "Nights out and adventures", body: "A boat party and a jungle rave, then Angkor Wat at sunrise and island hopping." },
@@ -232,10 +255,10 @@ for (const [trip, sets] of Object.entries(SLIDES) as [keyof typeof SLIDES, Recor
         html.push(`<section class="slide lime cta">${count}<div class="inner"><div class="d big">${gbp(DEPOSIT_PENCE)} holds your spot</div>
 <div class="trip">${esc(trip)} · ${facts.days} days · ${gbp(facts.price_pence)} all in</div>
 <div class="link">Link in my bio →</div><p class="small">Pay the rest weekly. Flights not included.</p></div>
-<div class="bar"><img src="logo.png" alt="Mad Monkey"><span>Uni trips</span></div></section>`);
+<div class="bar"><img src="logo.png" alt="Mad Monkey"><span>${esc(WORDS.bar)}</span></div></section>`);
       }
     }
-    const name = `${trip.toLowerCase()}-${c.id}`;
+    const name = `${trip.toLowerCase()}${creator ? "-creator" : ""}-${c.id}`;
     await Deno.writeTextFile(
       `${out}/${name}.html`,
       `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap"><style>${css}</style></head><body>${html.join("\n")}</body></html>`,

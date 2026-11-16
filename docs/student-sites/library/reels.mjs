@@ -2,8 +2,11 @@
 // (they add a trending sound in the app), one shot per moment with its name on screen, then a lime end card. Same for
 // every uni going to the same place: no uni names, dates or weekly prices. Every moment is on the trip's day-by-day plan.
 // Footage: the library clips (public/ambassador/library/clips) and the trip's photos, slowly zoomed.
+// A creator ambassador (not at a uni, bringing their own mates and followers, like Amber's Crew) gets the same reels
+// with the uni words swapped (WORDS below): run it again with --creator.
 //
-// Usage: node reels.mjs <work dir> <public dir>      # writes public/ambassador/reels/<trip>-<kind>.mp4 and .jpg
+// Usage: node reels.mjs <work dir> <public dir>             # writes public/ambassador/reels/<trip>-<kind>.mp4 and .jpg
+//        node reels.mjs <work dir> <public dir> --creator   # writes public/ambassador/reels/<trip>-creator-<kind>.mp4 and .jpg
 import { execFileSync } from "node:child_process";
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -13,8 +16,12 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.HOME + "/collective-partnerships-desk/node_modules/playwright");
 const FF = "/opt/homebrew/bin/ffmpeg";
 const FP = "/opt/homebrew/bin/ffprobe";
-const [dir, pub] = process.argv.slice(2);
-if (!dir || !pub) throw new Error("Usage: node reels.mjs <work dir> <public dir>");
+const args = process.argv.slice(2);
+const creator = args.includes("--creator");
+const [dir, pub] = args.filter((a) => a !== "--creator");
+if (!dir || !pub) throw new Error("Usage: node reels.mjs <work dir> <public dir> [--creator]");
+// The only words on the reels that say uni, and what a creator's reels say instead (--creator).
+const WORDS = creator ? { tag: "trip", bar: "Mad Monkey trips" } : { tag: "uni trip", bar: "Uni trips" };
 
 const CDN = "https://madmonkey-wp.sgp1.cdn.digitaloceanspaces.com";
 const ASSETS = "https://madmonkeyhostels.com/all-in-trips/assets";
@@ -120,16 +127,16 @@ async function layers(browser, key, shots) {
   };
   for (const [i, s] of shots.entries()) {
     const words = s.hook
-      ? `<div class="d hook">${esc(s.hook).replace(/(party|nights)/i, '<span class="mark">$1</span>')}</div><div class="tag" style="bottom:120px">${esc(trip.name)} uni trip</div>`
+      ? `<div class="d hook">${esc(s.hook).replace(/(party|nights)/i, '<span class="mark">$1</span>')}</div><div class="tag" style="bottom:120px">${esc(trip.name)} ${WORDS.tag}</div>`
       : s.label
-        ? `<div class="tag">${esc(trip.name)} uni trip</div><div class="d label"><span class="mark">${esc(s.label)}</span></div>`
+        ? `<div class="tag">${esc(trip.name)} ${WORDS.tag}</div><div class="d label"><span class="mark">${esc(s.label)}</span></div>`
         : "";
     out.push(await draw(String(i), chrome(trip) + words));
   }
   out.push(
     await draw(
       "end",
-      `<div class="end"><div class="in"><div class="d big">£50 holds your spot</div><div class="trip">${esc(trip.name)} · ${trip.days} days · ${trip.price} all in</div><div class="link">Link in my bio →</div><p class="small">Pay the rest weekly. Flights not included.</p></div><div class="bar"><img src="file://${logo}"><span>Uni trips · #ad</span></div></div>`,
+      `<div class="end"><div class="in"><div class="d big">£50 holds your spot</div><div class="trip">${esc(trip.name)} · ${trip.days} days · ${trip.price} all in</div><div class="link">Link in my bio →</div><p class="small">Pay the rest weekly. Flights not included.</p></div><div class="bar"><img src="file://${logo}"><span>${WORDS.bar} · #ad</span></div></div>`,
     ),
   );
   await p.close();
@@ -149,7 +156,8 @@ async function shot(s, layer, out) {
 
 const browser = await chromium.launch({ channel: "chrome" });
 mkdirSync(join(pub, "ambassador", "reels"), { recursive: true });
-for (const [key, shots] of Object.entries(REELS)) {
+for (const [reel, shots] of Object.entries(REELS)) {
+  const key = creator ? reel.replace("-", "-creator-") : reel; // cambodia-nightlife → cambodia-creator-nightlife
   const L = await layers(browser, key, shots);
   mkdirSync(join(dir, "shots", key), { recursive: true });
   const list = [];
