@@ -62,6 +62,14 @@ Deno.test("the four emails: personal, about the trip, the live facts in, and a w
     assert(m.html.includes('<a href="https://x/trip/liverpool">https://x/trip/liverpool</a>'), `${n}: the link works`);
     assert(!m.text.includes("—"));
   }
+  // A creator's own trip (Amber's): never a uni, revision or exams.
+  const amber = { ...input, uni: "Amber", creator: true, destination: "Cambodia" };
+  assertEquals(tripEmail(2, amber).subject, "Amy, nobody remembers a summer at home");
+  for (const n of [1, 2, 3, 4]) {
+    const m = tripEmail(n, amber);
+    assert(!/\buni\b|lecture|revision|Exams|students/i.test(m.subject + m.text), `${n}: ${m.text}`);
+  }
+  assert(tripEmail(3, amber).text.includes("When you book your spot on Amber's Cambodia trip") && tripEmail(3, amber).text.includes("whoever brings the most mates on the trip goes free."));
   // No first name: still reads right. A name can't break the page.
   assertEquals(tripEmail(1, { ...input, firstName: null }).subject, "The summer you'll still talk about");
   assert(tripEmail(1, { ...input, firstName: "<b>Jo</b>" }).html.includes("&lt;b&gt;Jo&lt;/b&gt;"));

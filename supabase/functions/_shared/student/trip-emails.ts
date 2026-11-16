@@ -7,6 +7,7 @@
 // in UK daytime, through Ewan's Gmail like the welcome email.
 
 import { tripPackFor } from "../portal/trip-videos.ts";
+import { creatorFor } from "./creators.ts";
 import { PRIVATE_SALE } from "./desk.ts";
 import { shortUniName } from "./giveaway.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "./money.ts";
@@ -49,7 +50,9 @@ const MOMENTS: Record<string, { teaser: string; sorted: string; picture: string;
 
 export type TripEmailInput = {
   firstName: string | null;
+  /** The uni's short name, or the creator's first name on a creator's own trip (`creator`: Amber's). */
   uni: string;
+  creator?: boolean;
   destination: string;
   /** "12–24 June 2027". */
   dates: string;
@@ -85,15 +88,15 @@ export function tripEmail(step: number, i: TripEmailInput): { subject: string; t
     subject = to("The summer you'll still talk about");
     body = [
       "It's Ewan from Mad Monkey again. Quick one.",
-      "Ask anyone what they remember from uni and it's never a lecture. It's the trip. The sunrise you nearly didn't get up for, the night that went on way too long, the people you met on day one who end up being your best mates.",
+      `${i.creator ? "Ask anyone about their best summer and it's never the one they stayed home." : "Ask anyone what they remember from uni and it's never a lecture."} It's the trip. The sunrise you nearly didn't get up for, the night that went on way too long, the people you met on day one who end up being your best mates.`,
       `That's ${i.uni}'s ${i.destination} trip, ${i.dates}: ${m.teaser}. ${m.sorted}`,
       `${deposit} holds your spot, then it's ${i.weekly} if you book now: ${i.url}`,
       "Any questions, just reply. I read every one.",
     ];
   } else if (step === 2) {
-    subject = to("Nobody remembers revision week");
+    subject = to(i.creator ? "Nobody remembers a summer at home" : "Nobody remembers revision week");
     body = [
-      `Picture ${i.month}. Exams done. Instead of another summer at home, ${m.picture} with people from ${i.uni} you didn't know a month ago.`,
+      `Picture ${i.month}.${i.creator ? "" : " Exams done."} Instead of another summer at home, ${m.picture} with people${i.creator ? "" : ` from ${i.uni}`} you didn't know a month ago.`,
       "What's actually on the plan:",
       m.list,
       `All in for ${i.price} (flights not included). Every day is in the info pack: ${i.pack}`,
@@ -103,7 +106,7 @@ export function tripEmail(step: number, i: TripEmailInput): { subject: string; t
     subject = to("Who are you taking?");
     body = [
       "The best trips are the ones you do with your people.",
-      `When you book your spot on ${i.uni}'s ${i.destination} trip, you get your own link. Every mate who books on it gets ${gbp(FRIEND_DISCOUNT_PENCE)} off. ${mates}and whoever brings the most mates at ${i.uni} goes free.`,
+      `When you book your spot on ${i.uni}'s ${i.destination} trip, you get your own link. Every mate who books on it gets ${gbp(FRIEND_DISCOUNT_PENCE)} off. ${mates}and whoever brings the most mates ${i.creator ? "on the trip" : `at ${i.uni}`} goes free.`,
       `So get the group chat going: ${i.url}`,
       `${deposit} holds a spot each, and you can pay the rest weekly.`,
     ];
@@ -174,9 +177,11 @@ export async function sendTripEmails(store: TripStore, opts: { site: string; lim
     const { u, pack } = trip;
     const step = (e.trip_emails_sent ?? 0) + 1;
     const departs = new Date(`${u.departure_date}T00:00:00Z`);
+    const creator = creatorFor(u.slug);
     const mail = tripEmail(step, {
       firstName: e.first_name,
-      uni: shortUniName(u),
+      uni: creator?.name ?? shortUniName(u),
+      creator: !!creator,
       destination: u.destination,
       dates: tripDates(u.departure_date, u.return_date),
       month: departs.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }),
