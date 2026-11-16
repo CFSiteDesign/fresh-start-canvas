@@ -88,6 +88,7 @@ export const deskApi = {
     desk<{ rows: DeskEntrant[]; total: number; page: number; pageSize: number }>("entrants", f),
   entrant: (id: string) => desk<EntrantDetail>("entrant", { id }),
   messaged: (id: string, messaged: boolean) => desk<ActionResult>("messaged", { id, messaged }),
+  tripEmails: (id: string, on: boolean) => desk<ActionResult>("trip_emails", { id, on }),
   voidEntry: (entry_id: string) => desk<ActionResult>("void_entry", { entry_id }),
   voidReferral: (referral_id: string) => desk<ActionResult>("void_referral", { referral_id }),
   draws: () => desk<{ draws: DeskDraw[] }>("draws"),

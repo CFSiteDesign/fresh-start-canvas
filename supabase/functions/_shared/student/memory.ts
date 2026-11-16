@@ -74,6 +74,23 @@ export class MemoryStore implements GiveawayDeskStore, TripStore {
     for (const e of this.data.entrants) if (e.id === entrantId || (emailNormalised && e.email_normalised === emailNormalised && !e.pack_emailed_at)) e.pack_emailed_at = at;
     this.onChange();
   }
+  async entrantsDueTripEmail(universityIds: string[], lastBy: Date, limit: number) {
+    const last = (e: Entrant) => e.trip_emailed_at ?? e.pack_emailed_at ?? "";
+    return this.data.entrants
+      .filter((e) => universityIds.includes(e.university_id) && e.email && e.pack_emailed_at && !e.trip_emails_off && (e.trip_emails_sent ?? 0) < 4 && last(e) <= lastBy.toISOString())
+      .sort((a, b) => last(a).localeCompare(last(b)))
+      .slice(0, limit);
+  }
+  async markTripEmailed(entrantId: string, emailNormalised: string | null, step: number, at: string) {
+    for (const e of this.data.entrants)
+      if (e.id === entrantId || (emailNormalised && e.email_normalised === emailNormalised && (e.trip_emails_sent ?? 0) < step)) Object.assign(e, { trip_emails_sent: step, trip_emailed_at: at });
+    this.onChange();
+  }
+  async setTripEmailsOff(entrantId: string, off: boolean) {
+    const e = this.data.entrants.find((x) => x.id === entrantId);
+    if (e) e.trip_emails_off = off;
+    this.onChange();
+  }
   async entrantsById(ids: string[]) {
     return this.data.entrants.filter((e) => ids.includes(e.id));
   }

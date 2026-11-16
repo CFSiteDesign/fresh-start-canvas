@@ -13,6 +13,7 @@ import {
   deskSources,
   deskUnis,
   markMessaged,
+  setTripEmails,
   updateUni,
   voidEntry,
   voidReferral,
@@ -156,7 +157,7 @@ export async function tripDeskAction(store: TripStore, action: string, body: Bod
 }
 
 /** The desk: team only, checked before this is called. */
-export async function deskAction(store: GiveawayDeskStore, action: string, body: Body) {
+export async function deskAction(store: GiveawayDeskStore & Pick<TripStore, "setTripEmailsOff">, action: string, body: Body) {
   const kind = body["kind"] === "termly" ? "termly" : "monthly";
   switch (action) {
     case "unis":
@@ -177,6 +178,8 @@ export async function deskAction(store: GiveawayDeskStore, action: string, body:
       return deskEntrant(store, str(body["id"]));
     case "messaged":
       return markMessaged(store, str(body["id"]), body["messaged"] !== false);
+    case "trip_emails":
+      return setTripEmails(store, str(body["id"]), body["on"] === true);
     case "void_entry":
       return voidEntry(store, str(body["entry_id"]));
     case "void_referral":

@@ -6,7 +6,7 @@ import { tripPlanFor } from "../portal/trip-videos.ts";
 import { creatorFor } from "./creators.ts";
 import { doubleWeek, drawMonth, inLaunchWeek, termFor } from "./dates.ts";
 import { DEPOSIT_PENCE, gbp } from "./money.ts";
-import { tripReady, type UniTrip } from "./trip.ts";
+import { tripReady, type TripStore, type UniTrip } from "./trip.ts";
 import {
   confirmDraw,
   displayName,
@@ -77,6 +77,7 @@ export type DeskEntrant = {
   /** When the automatic welcome email went; null if it hasn't (yet). */
   emailedAt: string | null;
   packEmailedAt: string | null;
+  tripEmails: { sent: number; off: boolean };
   shareCode: string | null;
   token: string;
   month: number;
@@ -106,6 +107,7 @@ function toDeskEntrant(e: Entrant & { entries: Entry[] }, unis: Map<string, Uni>
     messagedAt: e.messaged_at,
     emailedAt: e.welcome_emailed_at ?? null,
     packEmailedAt: e.pack_emailed_at ?? null,
+    tripEmails: { sent: e.trip_emails_sent ?? 0, off: !!e.trip_emails_off },
     shareCode: e.referral_code,
     token: e.token,
     month: t.month.total,
@@ -169,6 +171,14 @@ export async function markMessaged(store: GiveawayDeskStore, id: string, message
   const e = await store.entrantBy("id", id);
   if (!e) return { ok: false, error: "That person isn't on the list." };
   await store.updateEntrant(id, { messaged_at: messaged ? now.toISOString() : null });
+  return { ok: true };
+}
+
+/** Stops (or restarts) someone's trip emails: for a "no thanks" reply. */
+export async function setTripEmails(store: GiveawayDeskStore & Pick<TripStore, "setTripEmailsOff">, id: string, on: boolean): Promise<ActionResult> {
+  const e = await store.entrantBy("id", id);
+  if (!e) return { ok: false, error: "That person isn't on the list." };
+  await store.setTripEmailsOff(id, !on);
   return { ok: true };
 }
 

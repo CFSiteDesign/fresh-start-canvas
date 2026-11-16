@@ -1,4 +1,5 @@
-// Hourly job: emails the next few giveaway sign-ups their uni's trip info pack (../_shared/student/pack-email.ts).
+// Hourly job: emails the next few giveaway sign-ups their uni's trip info pack (../_shared/student/pack-email.ts), then
+// the next of the four trip emails (../_shared/student/trip-emails.ts) to whoever is due one.
 // - Only in UK daytime (9am to 9pm), so nobody gets it in the night.
 // - At most PER_RUN a run, a few seconds apart, oldest sign-ups first; each person about a day after they signed up.
 // - Stops at the first failed send and tries again next hour.
@@ -8,9 +9,12 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { packHours, sendPackEmails } from "../_shared/student/pack-email.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
+import { sendTripEmails } from "../_shared/student/trip-emails.ts";
 import { DEFAULT_SITE } from "../_shared/student/welcome-email.ts";
 
-const PER_RUN = 8;
+// At most this many emails a run in all, info packs first.
+const PER_RUN = 10;
+const PACKS_PER_RUN = 6;
 
 Deno.serve(async (req) => {
   const secret = Deno.env.get("TRIP_CRON_SECRET")?.trim();
@@ -21,12 +25,13 @@ Deno.serve(async (req) => {
   if (!packHours(now)) return Response.json({ ran: now.toISOString(), waiting: "outside UK daytime" });
 
   const store = new SupabaseStudentStore(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!));
-  const results = await sendPackEmails(store, {
-    site: Deno.env.get("SITE_URL")?.trim() || DEFAULT_SITE,
-    limit: PER_RUN,
-    now,
-    pause: () => new Promise((r) => setTimeout(r, 3000 + Math.random() * 4000)),
-  });
-  for (const r of results) if (!r.sent && r.reason !== "already booked") console.error("Info pack email not sent:", r.entrant, r.reason);
-  return Response.json({ ran: now.toISOString(), sent: results.filter((r) => r.sent).length, results });
+  const site = Deno.env.get("SITE_URL")?.trim() || DEFAULT_SITE;
+  const pause = () => new Promise<void>((r) => setTimeout(r, 3000 + Math.random() * 4000));
+  const packs = await sendPackEmails(store, { site, limit: PACKS_PER_RUN, now, pause });
+  for (const r of packs) if (!r.sent && r.reason !== "already booked") console.error("Info pack email not sent:", r.entrant, r.reason);
+  // A failed pack send means Gmail's unhappy: leave the trip emails for the next run.
+  const packsSent = packs.filter((r) => r.sent).length;
+  const trips = packs.some((r) => !r.sent && r.reason !== "already booked") ? [] : await sendTripEmails(store, { site, limit: PER_RUN - packsSent, now, pause });
+  for (const r of trips) if (!r.sent && r.reason !== "booked") console.error("Trip email not sent:", r.entrant, r.step, r.reason);
+  return Response.json({ ran: now.toISOString(), packs: packsSent, trip_emails: trips.filter((r) => r.sent).length, results: [...packs, ...trips] });
 });

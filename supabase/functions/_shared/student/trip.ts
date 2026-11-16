@@ -134,6 +134,12 @@ export interface TripStore extends GiveawayStore {
   entrantsDuePack(universityIds: string[], enteredBy: Date, limit: number): Promise<Entrant[]>;
   /** Marks the info pack as sent to this entrant and anyone else on the same email address. */
   markPackEmailed(entrantId: string, emailNormalised: string | null, at: string): Promise<void>;
+  /** People at these unis who've had the info pack, aren't switched off and have trip emails to come, whose last
+   *  email from us went before `lastBy`. Oldest first. */
+  entrantsDueTripEmail(universityIds: string[], lastBy: Date, limit: number): Promise<Entrant[]>;
+  /** Records trip email `step` for this entrant and anyone else on the same address. */
+  markTripEmailed(entrantId: string, emailNormalised: string | null, step: number, at: string): Promise<void>;
+  setTripEmailsOff(entrantId: string, off: boolean): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
