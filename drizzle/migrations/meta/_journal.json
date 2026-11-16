@@ -218,6 +218,13 @@
       "when": 1794031853290,
       "tag": "0030_pack_email",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794830186577,
+      "tag": "0031_content_trends_team_and_ambassadors_only",
+      "breakpoints": true
     }
   ]
 }
