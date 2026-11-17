@@ -24,7 +24,9 @@ export function PageHead({
       <div className="min-w-0 max-w-[720px]">
         {eyebrow && <div className="amb-eyebrow text-[#0F8F80] mb-2">{eyebrow}</div>}
         <h1 className="amb-display text-[34px] sm:text-[44px] text-ink">{title}</h1>
-        {sub && <p className="mt-2.5 text-[15px] leading-[1.55] text-secondary max-w-[60ch]">{sub}</p>}
+        {sub && (
+          <p className="mt-2.5 text-[15px] leading-[1.55] text-secondary max-w-[60ch]">{sub}</p>
+        )}
       </div>
       {right && <div className="shrink-0 flex items-center gap-2">{right}</div>}
     </div>
@@ -32,7 +34,17 @@ export function PageHead({
 }
 
 /** A section heading inside a page. */
-export function Heading({ title, sub, right, className }: { title: ReactNode; sub?: ReactNode; right?: ReactNode; className?: string }) {
+export function Heading({
+  title,
+  sub,
+  right,
+  className,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  right?: ReactNode;
+  className?: string;
+}) {
   return (
     <div className={cn("flex items-end justify-between gap-3", className)}>
       <div className="min-w-0">
@@ -45,10 +57,24 @@ export function Heading({ title, sub, right, className }: { title: ReactNode; su
 }
 
 /** One pill per step, filled up to `value`, the next one pulsing. */
-export function Pips({ value, max, light, className }: { value: number; max: number; light?: boolean; className?: string }) {
+export function Pips({
+  value,
+  max,
+  light,
+  className,
+}: {
+  value: number;
+  max: number;
+  light?: boolean;
+  className?: string;
+}) {
   const n = Math.max(1, max);
   return (
-    <div className={cn("amb-pips", light && "amb-light", className)} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} aria-hidden>
+    <div
+      className={cn("amb-pips", light && "amb-light", className)}
+      style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
+      aria-hidden
+    >
       {Array.from({ length: n }, (_, i) => (
         <span key={i} className={cn("amb-pip", i < value && "on", i === value && "next")} />
       ))}
@@ -57,7 +83,15 @@ export function Pips({ value, max, light, className }: { value: number; max: num
 }
 
 /** A round initial, coloured from the name so the same person always looks the same. */
-export function Face({ name, size = 40, className }: { name: string; size?: number; className?: string }) {
+export function Face({
+  name,
+  size = 40,
+  className,
+}: {
+  name: string;
+  size?: number;
+  className?: string;
+}) {
   const palette = ["#FFB238", "#1BC4AF", "#FF6A4D", "#F6E7C1", "#B9A6FF", "#9ED8C6", "#FFD39A"];
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -65,8 +99,17 @@ export function Face({ name, size = 40, className }: { name: string; size?: numb
   const letter = (name.trim()[0] ?? "?").toUpperCase();
   return (
     <span
-      className={cn("inline-grid place-items-center rounded-full font-black text-[#0E2B26] shrink-0 select-none", className)}
-      style={{ width: size, height: size, background: bg, fontSize: Math.round(size * 0.42), fontStretch: "115%" }}
+      className={cn(
+        "inline-grid place-items-center rounded-full font-black text-[#0E2B26] shrink-0 select-none",
+        className,
+      )}
+      style={{
+        width: size,
+        height: size,
+        background: bg,
+        fontSize: Math.round(size * 0.42),
+        fontStretch: "115%",
+      }}
       aria-hidden
     >
       {letter}
@@ -75,8 +118,26 @@ export function Face({ name, size = 40, className }: { name: string; size?: numb
 }
 
 /** A big number with its label: for the stats strips. */
-export function Figure({ value, label, hint, tone = "ink", className }: { value: ReactNode; label: ReactNode; hint?: ReactNode; tone?: "ink" | "amber" | "lagoon" | "coral" | "mist"; className?: string }) {
-  const color = { ink: "text-ink", amber: "text-[#FFB238]", lagoon: "text-[#0F8F80]", coral: "text-[#D9472C]", mist: "text-[#F3F7F2]" }[tone];
+export function Figure({
+  value,
+  label,
+  hint,
+  tone = "ink",
+  className,
+}: {
+  value: ReactNode;
+  label: ReactNode;
+  hint?: ReactNode;
+  tone?: "ink" | "amber" | "lagoon" | "coral" | "mist";
+  className?: string;
+}) {
+  const color = {
+    ink: "text-ink",
+    amber: "text-[#FFB238]",
+    lagoon: "text-[#0F8F80]",
+    coral: "text-[#D9472C]",
+    mist: "text-[#F3F7F2]",
+  }[tone];
   return (
     <div className={cn("min-w-0", className)}>
       <div className={cn("amb-num text-[30px] sm:text-[34px]", color)}>{value}</div>

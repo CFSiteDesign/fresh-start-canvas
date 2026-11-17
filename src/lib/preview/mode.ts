@@ -10,7 +10,8 @@ function read(): PreviewMode {
   try {
     const asked = new URLSearchParams(window.location.search).get("mm-preview");
     if (asked === "off") window.localStorage.removeItem("mm-preview");
-    else if (asked === "team" || asked === "ambassador") window.localStorage.setItem("mm-preview", asked);
+    else if (asked === "team" || asked === "ambassador")
+      window.localStorage.setItem("mm-preview", asked);
     const v = window.localStorage.getItem("mm-preview");
     return v === "team" || v === "ambassador" ? v : false;
   } catch {

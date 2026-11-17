@@ -1,12 +1,31 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Camera, LogOut, Mail, MessageCircle, Palmtree, PlayCircle, Sparkles, Sun, Trophy, Users, X } from "lucide-react";
+import {
+  Camera,
+  LogOut,
+  Mail,
+  MessageCircle,
+  Palmtree,
+  PlayCircle,
+  Sparkles,
+  Sun,
+  Trophy,
+  Users,
+  X,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { PageSkeleton, SkeletonText, Toaster, cn } from "@/components/desk/kit";
 import { EWAN } from "@/components/portal/AskEwan";
 import { InstallApp } from "@/components/portal/InstallApp";
 import { useNewSignUps } from "@/components/portal/data";
-import { MAIN_SECTIONS, pageHref, sectionFor, sectionHref, type PortalBase, type SectionKey } from "@/components/portal/nav";
+import {
+  MAIN_SECTIONS,
+  pageHref,
+  sectionFor,
+  sectionHref,
+  type PortalBase,
+  type SectionKey,
+} from "@/components/portal/nav";
 import { startTour } from "@/lib/tours";
 
 export type { PortalBase };
@@ -35,10 +54,29 @@ type Props = {
 const EXACT = { exact: true, includeSearch: false } as const;
 const NO_ACTIVE = { className: "" } as const;
 
-const ICONS: Record<SectionKey, typeof Sun> = { today: Sun, post: Camera, crew: Users, trip: Palmtree, me: Trophy, ask: Sparkles };
+const ICONS: Record<SectionKey, typeof Sun> = {
+  today: Sun,
+  post: Camera,
+  crew: Users,
+  trip: Palmtree,
+  me: Trophy,
+  ask: Sparkles,
+};
 
 /** The ambassador side, phone first, in the ALL IN look. /portal is the real thing; /demo is the same frame as an example ambassador. */
-export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra, banner, overlay, dots, children }: Props) {
+export function PortalFrame({
+  base,
+  loading,
+  naming,
+  name,
+  uni,
+  onSignOut,
+  extra,
+  banner,
+  overlay,
+  dots,
+  children,
+}: Props) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const section = sectionFor(base, pathname);
   const [menu, setMenu] = useState(false);
@@ -60,7 +98,13 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
       <header className="amb-bar sticky top-0 z-30">
         <div className="mx-auto max-w-[1180px] px-4 h-[62px] flex items-center gap-3">
           <Link to={base} className="shrink-0 flex items-center" aria-label="Today">
-            <img src="/stories/logo-white.png" alt="Mad Monkey" width={93} height={28} className="h-[26px] w-auto" />
+            <img
+              src="/stories/logo-white.png"
+              alt="Mad Monkey"
+              width={93}
+              height={28}
+              className="h-[26px] w-auto"
+            />
           </Link>
           <span className="hidden sm:block h-6 w-px bg-white/15 shrink-0" aria-hidden />
           {/* Fixed width, so nothing moves when the name arrives. */}
@@ -72,14 +116,22 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
               </>
             ) : (
               <>
-                <div className="text-[13.5px] font-bold text-[#F3F7F2] truncate amb-wide">{name}</div>
+                <div className="text-[13.5px] font-bold text-[#F3F7F2] truncate amb-wide">
+                  {name}
+                </div>
                 <div className="text-[11.5px] text-[#9DB3AA] truncate">{uni}</div>
               </>
             )}
           </div>
           <nav className="amb-topnav hidden lg:flex items-center gap-1 ml-2" aria-label="Sections">
             {MAIN_SECTIONS.map((s) => (
-              <Link key={s.key} to={sectionHref(base, s)} activeOptions={EXACT} activeProps={NO_ACTIVE} className={cn(section.key === s.key && "active")}>
+              <Link
+                key={s.key}
+                to={sectionHref(base, s)}
+                activeOptions={EXACT}
+                activeProps={NO_ACTIVE}
+                className={cn(section.key === s.key && "active")}
+              >
                 {s.label}
               </Link>
             ))}
@@ -88,7 +140,10 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
             <Link
               to={`${base}/concierge`}
               data-tour="concierge-button"
-              className={cn("amb-btn amb-btn-sm", section.key === "ask" ? "amb-btn-glass" : "amb-btn-amber")}
+              className={cn(
+                "amb-btn amb-btn-sm",
+                section.key === "ask" ? "amb-btn-glass" : "amb-btn-amber",
+              )}
             >
               <Sparkles className="h-4 w-4" aria-hidden />
               Ask
@@ -114,7 +169,13 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
               const href = pageHref(base, p);
               const on = pathname === href || pathname.startsWith(`${href}/`);
               return (
-                <Link key={p.path} to={href} activeOptions={EXACT} activeProps={NO_ACTIVE} className={cn("amb-tab", on && "active")}>
+                <Link
+                  key={p.path}
+                  to={href}
+                  activeOptions={EXACT}
+                  activeProps={NO_ACTIVE}
+                  className={cn("amb-tab", on && "active")}
+                >
                   {p.label}
                 </Link>
               );
@@ -133,7 +194,14 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
           {MAIN_SECTIONS.map((s) => {
             const I = ICONS[s.key];
             return (
-              <Link key={s.key} to={sectionHref(base, s)} activeOptions={EXACT} activeProps={NO_ACTIVE} className={cn("relative", section.key === s.key && "active")} data-tour={`nav-${s.key}`}>
+              <Link
+                key={s.key}
+                to={sectionHref(base, s)}
+                activeOptions={EXACT}
+                activeProps={NO_ACTIVE}
+                className={cn("relative", section.key === s.key && "active")}
+                data-tour={`nav-${s.key}`}
+              >
                 <I strokeWidth={section.key === s.key ? 2.4 : 2} aria-hidden />
                 {s.label}
                 {dotted[s.key] && <span className="amb-dot" aria-label="New" />}
@@ -143,7 +211,15 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
         </div>
       </nav>
 
-      {menu && <Menu name={name} uni={uni} naming={naming} onClose={() => setMenu(false)} onSignOut={onSignOut} />}
+      {menu && (
+        <Menu
+          name={name}
+          uni={uni}
+          naming={naming}
+          onClose={() => setMenu(false)}
+          onSignOut={onSignOut}
+        />
+      )}
       {overlay}
       <Toaster />
     </div>
@@ -151,7 +227,19 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
 }
 
 /** Who you are, Ewan, the tour and signing out: one sheet from the corner. */
-function Menu({ name, uni, naming, onClose, onSignOut }: { name: string; uni: string; naming: boolean; onClose: () => void; onSignOut: () => void }) {
+function Menu({
+  name,
+  uni,
+  naming,
+  onClose,
+  onSignOut,
+}: {
+  name: string;
+  uni: string;
+  naming: boolean;
+  onClose: () => void;
+  onSignOut: () => void;
+}) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", esc);
@@ -160,7 +248,8 @@ function Menu({ name, uni, naming, onClose, onSignOut }: { name: string; uni: st
   const hello = `Hi Ewan, it's ${name.split(" ")[0] || "me"}${uni ? ` (${uni})` : ""}. `;
   const wa = `https://wa.me/${EWAN.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(hello)}`;
   const mail = `mailto:${EWAN.email}?subject=${encodeURIComponent(`Ambassador question${uni ? `: ${uni}` : ""}`)}&body=${encodeURIComponent(hello)}`;
-  const row = "w-full flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-[15px] font-semibold hover:bg-white transition-colors";
+  const row =
+    "w-full flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-[15px] font-semibold hover:bg-white transition-colors";
   return (
     <>
       <div className="amb-sheet-backdrop" onClick={onClose} aria-hidden />
@@ -171,15 +260,24 @@ function Menu({ name, uni, naming, onClose, onSignOut }: { name: string; uni: st
             <div className="amb-title text-[22px] truncate">{naming ? "…" : name}</div>
             <div className="text-[13px] text-secondary truncate">{uni}</div>
           </div>
-          <button type="button" onClick={onClose} className="h-9 w-9 rounded-full bg-white grid place-items-center shrink-0" aria-label="Close">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 w-9 rounded-full bg-white grid place-items-center shrink-0"
+            aria-label="Close"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="amb-card-flat p-1.5" data-tour="ask-ewan">
-          <div className="px-3.5 pt-2.5 pb-1 amb-eyebrow text-[#0F8F80]">Ask Ewan, a real person</div>
+          <div className="px-3.5 pt-2.5 pb-1 amb-eyebrow text-[#0F8F80]">
+            Ask Ewan, a real person
+          </div>
           <a href={wa} target="_blank" rel="noreferrer" className={row} onClick={onClose}>
             <MessageCircle className="h-5 w-5 text-[#1E8A5A]" aria-hidden /> WhatsApp Ewan
-            <span className="ml-auto text-[12.5px] font-medium text-muted">{EWAN.whatsappShown}</span>
+            <span className="ml-auto text-[12.5px] font-medium text-muted">
+              {EWAN.whatsappShown}
+            </span>
           </a>
           <a href={mail} className={row} onClick={onClose}>
             <Mail className="h-5 w-5 text-secondary" aria-hidden /> Email Ewan

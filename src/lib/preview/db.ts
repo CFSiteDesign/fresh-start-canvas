@@ -19,10 +19,26 @@ const EXETER = {
 };
 
 const NAMES = [
-  ["Olivia", "liv.travels"], ["Jack", "jackmcd_"], ["Amelia", null], ["Harry", "harrylfc"], ["Isla", "isla.rose"],
-  ["Noah", "noahw"], ["Freya", "freyaxx"], ["Leo", "leo.on.tour"], ["Mia", "mia_b"], ["Oscar", null],
-  ["Grace", "grace.e"], ["Alfie", "alfie_k"], ["Ella", "ellajade"], ["George", "georgep"], ["Poppy", "poppy.m"],
-  ["Charlie", "charlie.r"], ["Sophie", null], ["Theo", "theo.h"], ["Lily", "lily.ex"], ["Archie", "archie__"],
+  ["Olivia", "liv.travels"],
+  ["Jack", "jackmcd_"],
+  ["Amelia", null],
+  ["Harry", "harrylfc"],
+  ["Isla", "isla.rose"],
+  ["Noah", "noahw"],
+  ["Freya", "freyaxx"],
+  ["Leo", "leo.on.tour"],
+  ["Mia", "mia_b"],
+  ["Oscar", null],
+  ["Grace", "grace.e"],
+  ["Alfie", "alfie_k"],
+  ["Ella", "ellajade"],
+  ["George", "georgep"],
+  ["Poppy", "poppy.m"],
+  ["Charlie", "charlie.r"],
+  ["Sophie", null],
+  ["Theo", "theo.h"],
+  ["Lily", "lily.ex"],
+  ["Archie", "archie__"],
 ] as const;
 const SOURCES = ["story", "bio", "library", "friend", "su", "story", "halls", null];
 
@@ -49,8 +65,33 @@ const FIXTURES: Record<string, unknown[]> = {
     },
   ],
   leads: [
-    { id: "pl-1", kind: "lead", status: "new", name: "Jess", interested_in: "Cambodia", travel_window: "June, after exams", group_size: "4", notes: "Going with three flatmates.", created_at: ago(5), university: "University of Exeter", advisor_id: "adv-preview", advisors: { name: "Maya Patel" } },
-    { id: "pl-2", kind: "lead", status: "contacted", name: "Priya", interested_in: "Cambodia", group_size: "9", notes: "Rugby club group.", created_at: ago(40), university: "University of Exeter", advisor_id: "adv-preview", advisors: { name: "Maya Patel" } },
+    {
+      id: "pl-1",
+      kind: "lead",
+      status: "new",
+      name: "Jess",
+      interested_in: "Cambodia",
+      travel_window: "June, after exams",
+      group_size: "4",
+      notes: "Going with three flatmates.",
+      created_at: ago(5),
+      university: "University of Exeter",
+      advisor_id: "adv-preview",
+      advisors: { name: "Maya Patel" },
+    },
+    {
+      id: "pl-2",
+      kind: "lead",
+      status: "contacted",
+      name: "Priya",
+      interested_in: "Cambodia",
+      group_size: "9",
+      notes: "Rugby club group.",
+      created_at: ago(40),
+      university: "University of Exeter",
+      advisor_id: "adv-preview",
+      advisors: { name: "Maya Patel" },
+    },
   ],
   ambassador_posts: [
     { posted_on: day(1), item: "today" },
@@ -92,17 +133,95 @@ const RPC: Record<string, unknown> = {
     recent: RECENT,
   },
   ambassador_league: [
-    { name: null, uni: null, mine: false, signups_month: 61, signups_total: 240, mates: 33, deposits: 1, score: 71 },
-    { name: "Maya Patel", uni: "Exeter", mine: true, signups_month: 31, signups_total: 34, mates: 6, deposits: 3, score: 61 },
-    { name: null, uni: null, mine: false, signups_month: 22, signups_total: 22, mates: 2, deposits: 0, score: 22 },
-    { name: null, uni: null, mine: false, signups_month: 9, signups_total: 9, mates: 0, deposits: 0, score: 9 },
-    { name: null, uni: null, mine: false, signups_month: 3, signups_total: 3, mates: 0, deposits: 0, score: 3 },
-    { name: null, uni: null, mine: false, signups_month: 0, signups_total: 0, mates: 0, deposits: 0, score: 0 },
+    {
+      name: null,
+      uni: null,
+      mine: false,
+      signups_month: 61,
+      signups_total: 240,
+      mates: 33,
+      deposits: 1,
+      score: 71,
+    },
+    {
+      name: "Maya Patel",
+      uni: "Exeter",
+      mine: true,
+      signups_month: 31,
+      signups_total: 34,
+      mates: 6,
+      deposits: 3,
+      score: 61,
+    },
+    {
+      name: null,
+      uni: null,
+      mine: false,
+      signups_month: 22,
+      signups_total: 22,
+      mates: 2,
+      deposits: 0,
+      score: 22,
+    },
+    {
+      name: null,
+      uni: null,
+      mine: false,
+      signups_month: 9,
+      signups_total: 9,
+      mates: 0,
+      deposits: 0,
+      score: 9,
+    },
+    {
+      name: null,
+      uni: null,
+      mine: false,
+      signups_month: 3,
+      signups_total: 3,
+      mates: 0,
+      deposits: 0,
+      score: 3,
+    },
+    {
+      name: null,
+      uni: null,
+      mine: false,
+      signups_month: 0,
+      signups_total: 0,
+      mates: 0,
+      deposits: 0,
+      score: 0,
+    },
   ],
   ambassador_commissions: [
-    { id: "c1", amount_usd: 35, status: "earned", earned_at: ago(200), paid_at: null, paid_pence: 9000, price_pence: 36500 },
-    { id: "c2", amount_usd: 35, status: "earned", earned_at: ago(120), paid_at: null, paid_pence: 5000, price_pence: 36500 },
-    { id: "c3", amount_usd: 35, status: "pending", earned_at: ago(20), paid_at: null, paid_pence: 5000, price_pence: 36500 },
+    {
+      id: "c1",
+      amount_usd: 35,
+      status: "earned",
+      earned_at: ago(200),
+      paid_at: null,
+      paid_pence: 9000,
+      price_pence: 36500,
+    },
+    {
+      id: "c2",
+      amount_usd: 35,
+      status: "earned",
+      earned_at: ago(120),
+      paid_at: null,
+      paid_pence: 5000,
+      price_pence: 36500,
+    },
+    {
+      id: "c3",
+      amount_usd: 35,
+      status: "pending",
+      earned_at: ago(20),
+      paid_at: null,
+      paid_pence: 5000,
+      price_pence: 36500,
+    },
   ],
   ambassador_sign_ins: [],
   touch_portal_visit: null,
@@ -121,64 +240,68 @@ function query(table: string) {
     return api;
   };
   const has = (r: Row, c: string) => Object.prototype.hasOwnProperty.call(r, c);
-  const api: Record<string, unknown> & PromiseLike<{ data: unknown; error: null; count: number }> = {
-    select: () => api,
-    eq: (c: string, v: unknown) => keep((r) => !has(r, c) || r[c] === v),
-    neq: (c: string, v: unknown) => keep((r) => !has(r, c) || r[c] !== v),
-    gt: () => api,
-    gte: () => api,
-    lt: () => api,
-    lte: () => api,
-    in: (c: string, v: unknown[]) => keep((r) => !has(r, c) || v.includes(r[c])),
-    is: () => api,
-    not: () => api,
-    or: () => api,
-    ilike: () => api,
-    like: () => api,
-    contains: () => api,
-    filter: () => api,
-    match: () => api,
-    order: (c: string, o?: { ascending?: boolean }) => {
-      rows.sort((a, b) => (String(a[c] ?? "") < String(b[c] ?? "") ? -1 : 1) * (o?.ascending === false ? -1 : 1));
-      return api;
-    },
-    limit: (n: number) => {
-      rows = rows.slice(0, n);
-      return api;
-    },
-    range: (a: number, b: number) => {
-      rows = rows.slice(a, b + 1);
-      return api;
-    },
-    single: () => {
-      one = "single";
-      return api;
-    },
-    maybeSingle: () => {
-      one = "maybe";
-      return api;
-    },
-    insert: () => {
-      write = true;
-      return api;
-    },
-    update: () => {
-      write = true;
-      return api;
-    },
-    upsert: () => {
-      write = true;
-      return api;
-    },
-    delete: () => {
-      write = true;
-      return api;
-    },
-    then: (resolve, reject) => {
-      const data = write ? null : one ? (rows[0] ?? null) : rows;
-      return Promise.resolve({ data, error: null, count: rows.length }).then(resolve, reject);
-    },
-  };
+  const api: Record<string, unknown> & PromiseLike<{ data: unknown; error: null; count: number }> =
+    {
+      select: () => api,
+      eq: (c: string, v: unknown) => keep((r) => !has(r, c) || r[c] === v),
+      neq: (c: string, v: unknown) => keep((r) => !has(r, c) || r[c] !== v),
+      gt: () => api,
+      gte: () => api,
+      lt: () => api,
+      lte: () => api,
+      in: (c: string, v: unknown[]) => keep((r) => !has(r, c) || v.includes(r[c])),
+      is: () => api,
+      not: () => api,
+      or: () => api,
+      ilike: () => api,
+      like: () => api,
+      contains: () => api,
+      filter: () => api,
+      match: () => api,
+      order: (c: string, o?: { ascending?: boolean }) => {
+        rows.sort(
+          (a, b) =>
+            (String(a[c] ?? "") < String(b[c] ?? "") ? -1 : 1) * (o?.ascending === false ? -1 : 1),
+        );
+        return api;
+      },
+      limit: (n: number) => {
+        rows = rows.slice(0, n);
+        return api;
+      },
+      range: (a: number, b: number) => {
+        rows = rows.slice(a, b + 1);
+        return api;
+      },
+      single: () => {
+        one = "single";
+        return api;
+      },
+      maybeSingle: () => {
+        one = "maybe";
+        return api;
+      },
+      insert: () => {
+        write = true;
+        return api;
+      },
+      update: () => {
+        write = true;
+        return api;
+      },
+      upsert: () => {
+        write = true;
+        return api;
+      },
+      delete: () => {
+        write = true;
+        return api;
+      },
+      then: (resolve, reject) => {
+        const data = write ? null : one ? (rows[0] ?? null) : rows;
+        return Promise.resolve({ data, error: null, count: rows.length }).then(resolve, reject);
+      },
+    };
   return api;
 }
 
@@ -193,10 +316,13 @@ const channel = () => {
 /** Stands in for the Supabase client in the design preview. */
 export const previewDb = {
   from: (table: string) => query(table),
-  rpc: (name: string) => Promise.resolve({ data: JSON.parse(JSON.stringify(RPC[name] ?? null)), error: null }),
+  rpc: (name: string) =>
+    Promise.resolve({ data: JSON.parse(JSON.stringify(RPC[name] ?? null)), error: null }),
   channel,
   removeChannel: () => Promise.resolve("ok"),
-  functions: { invoke: () => Promise.resolve({ data: null, error: { message: "Not in the preview" } }) },
+  functions: {
+    invoke: () => Promise.resolve({ data: null, error: { message: "Not in the preview" } }),
+  },
   storage: { from: () => ({ getPublicUrl: (p: string) => ({ data: { publicUrl: p } }) }) },
 };
 
@@ -205,8 +331,22 @@ export function previewConcierge(body: Record<string, unknown>) {
   if (body["action"] === "trips")
     return {
       trips: [
-        { slug: "cambodia", label: "ALL IN Cambodia", route: ["Siem Reap", "Phnom Penh", "Kampot", "Koh Rong", "Koh Sdach"], days: 14, from_price: 600, bookable_departures: 6 },
-        { slug: "indonesia", label: "ALL IN Indonesia", route: ["Bali", "Nusa Penida", "Lombok", "Gili T"], days: 14, from_price: 650, bookable_departures: 6 },
+        {
+          slug: "cambodia",
+          label: "ALL IN Cambodia",
+          route: ["Siem Reap", "Phnom Penh", "Kampot", "Koh Rong", "Koh Sdach"],
+          days: 14,
+          from_price: 600,
+          bookable_departures: 6,
+        },
+        {
+          slug: "indonesia",
+          label: "ALL IN Indonesia",
+          route: ["Bali", "Nusa Penida", "Lombok", "Gili T"],
+          days: 14,
+          from_price: 650,
+          bookable_departures: 6,
+        },
       ],
     };
   return { error: "Not in the preview" };

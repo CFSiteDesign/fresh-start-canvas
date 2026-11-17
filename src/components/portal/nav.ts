@@ -64,8 +64,9 @@ export function sectionFor(base: PortalBase, pathname: string): Section {
   const rest = pathname.startsWith(base) ? pathname.slice(base.length).replace(/\/+$/, "") : "";
   if (!rest) return SECTIONS[0]!;
   return (
-    SECTIONS.find((s) => s.pages.some((p) => p.path && (rest === p.path || rest.startsWith(`${p.path}/`)))) ??
-    SECTIONS[0]!
+    SECTIONS.find((s) =>
+      s.pages.some((p) => p.path && (rest === p.path || rest.startsWith(`${p.path}/`))),
+    ) ?? SECTIONS[0]!
   );
 }
 

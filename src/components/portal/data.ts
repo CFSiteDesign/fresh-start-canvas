@@ -12,7 +12,13 @@ import { DEPOSIT_PENCE, creatorFor, gbp, itineraryFor, longDate } from "@/lib/st
 // What the Today page and the Crew page read. The query keys match the tabs that already read the same things
 // (My trip, Giveaway, League), so moving between them never loads anything twice.
 
-export type SignUp = { name: string | null; instagram?: string | null; at: string; source: string | null; booked: boolean };
+export type SignUp = {
+  name: string | null;
+  instagram?: string | null;
+  at: string;
+  source: string | null;
+  booked: boolean;
+};
 export type GiveawayStats = {
   total: number;
   week: number;
@@ -23,7 +29,14 @@ export type GiveawayStats = {
   recent: SignUp[];
 };
 
-export type LeagueRow = { mine: boolean; name: string; uni: string; score: number; signups?: number; deposits?: number };
+export type LeagueRow = {
+  mine: boolean;
+  name: string;
+  uni: string;
+  score: number;
+  signups?: number;
+  deposits?: number;
+};
 
 /** The uni's trip, live: what it is, spots and the weekly price. */
 export function useTripPage(uni: MyUni | null | undefined) {
@@ -57,9 +70,17 @@ export function useLeague(demo?: boolean) {
     enabled: signedIn || !!demo,
     refetchInterval: 120_000,
     queryFn: async () => {
-      const { data, error } = await db.rpc("ambassador_league", advisorId && !demo ? { me: advisorId } : {});
+      const { data, error } = await db.rpc(
+        "ambassador_league",
+        advisorId && !demo ? { me: advisorId } : {},
+      );
       if (error) throw new Error(error.message);
-      return ((data ?? []) as (Omit<LeagueRow, "name" | "uni"> & { name: string | null; uni: string | null })[]).map((r) => ({
+      return (
+        (data ?? []) as (Omit<LeagueRow, "name" | "uni"> & {
+          name: string | null;
+          uni: string | null;
+        })[]
+      ).map((r) => ({
         ...r,
         name: r.name ?? "Ambassador",
         uni: r.uni ?? "",
@@ -80,7 +101,9 @@ export function useRecentLeads(demo?: boolean) {
       if (demo) return DEMO_LEADS;
       let q = db.from("leads").select("*").order("created_at", { ascending: false }).limit(20);
       // An ambassador only ever gets their own back; the team viewing as someone narrows it the same way.
-      if (role === "team") q = viewKind === "uni" ? q.eq("university", uni?.name ?? "") : q.eq("advisor_id", advisorId!);
+      if (role === "team")
+        q =
+          viewKind === "uni" ? q.eq("university", uni?.name ?? "") : q.eq("advisor_id", advisorId!);
       const { data, error } = await q;
       if (error) throw new Error(error.message);
       return (data ?? []) as LeadRow[];
@@ -116,8 +139,13 @@ export function parentPitch(page: TripPage | undefined, origin: string) {
   const url = `${origin}/trip/${trip.slug}`;
   const when = longDate(new Date(`${trip.departs}T00:00:00Z`));
   const it = itineraryFor({ destination: trip.destination, itinerary_key: trip.itinerary_key });
-  const picks = (it?.included ?? []).filter((i) => /bed|transport|crew/i.test(i)).slice(0, 3).map((i) => i.replace(/\.$/, "").toLowerCase());
-  const whose = trip.creator ? `a Mad Monkey trip with ${trip.creator}` : `${trip.short}'s end-of-year trip with Mad Monkey`;
+  const picks = (it?.included ?? [])
+    .filter((i) => /bed|transport|crew/i.test(i))
+    .slice(0, 3)
+    .map((i) => i.replace(/\.$/, "").toLowerCase());
+  const whose = trip.creator
+    ? `a Mad Monkey trip with ${trip.creator}`
+    : `${trip.short}'s end-of-year trip with Mad Monkey`;
   const included = picks.length ? ` It's all organised: ${picks.join("; ")}.` : "";
   return {
     url,
@@ -126,14 +154,25 @@ export function parentPitch(page: TripPage | undefined, origin: string) {
 }
 
 /** The three ways to say hi to someone who entered the giveaway. First name and trip facts only. */
-export function hiMessages(p: { name: string; uniShort: string; creator: string | null; page: TripPage | undefined; origin: string }) {
+export function hiMessages(p: {
+  name: string;
+  uniShort: string;
+  creator: string | null;
+  page: TripPage | undefined;
+  origin: string;
+}) {
   const first = (p.name || "").trim().split(/\s+/)[0] || "there";
   const trip = p.page?.trip;
   const weekly = p.page?.weekly?.hook;
   const url = trip ? `${p.origin}/trip/${trip.slug}` : null;
   const left = p.page?.spots?.remaining;
   const where = trip ? trip.destination : "Southeast Asia";
-  const month = trip ? new Date(`${trip.departs}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }) : null;
+  const month = trip
+    ? new Date(`${trip.departs}T00:00:00Z`).toLocaleDateString("en-GB", {
+        month: "long",
+        timeZone: "UTC",
+      })
+    : null;
   const whose = p.creator ? "my" : `${p.uniShort}'s`;
   const out: { key: string; label: string; text: string }[] = [
     {
@@ -256,4 +295,20 @@ export function useNewSignUps(demo?: boolean) {
   const { uni } = useMyUni(demo);
   const stats = useGiveawayStats(uni).data;
   return useSeen(uni?.id ? `amb-seen-signups:${uni.id}` : null, stats?.total);
+}
+
+/** The ambassador's first name, from their record (so the team viewing as someone sees that person's name). */
+export function useAmbassadorFirstName(demo?: boolean) {
+  const { advisorId } = useMyUni(demo);
+  const q = useQuery({
+    queryKey: ["advisor-first-name", demo ? "demo" : advisorId],
+    enabled: !!demo || !!advisorId,
+    staleTime: 600_000,
+    queryFn: async () => {
+      if (demo) return DEMO_AMBASSADOR.firstName as string;
+      const { data } = await db.from("advisors").select("name").eq("id", advisorId!).maybeSingle();
+      return ((data as { name?: string } | null)?.name ?? "").trim().split(/\s+/)[0] ?? "";
+    },
+  });
+  return q.data ?? "";
 }
