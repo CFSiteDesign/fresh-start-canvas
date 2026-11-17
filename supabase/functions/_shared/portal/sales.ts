@@ -304,7 +304,7 @@ export const PLAYBOOKS: Playbook[] = [
         points: [
           "Anything you post for Mad Monkey needs '#ad' or 'Mad Monkey ambassador'. That's the law for paid promotion.",
           "Giveaway posts on Instagram also need: 'This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.'",
-          "The Marketing tab's posts already include both.",
+          "The captions on Ready to post already include both.",
         ],
       },
       {
