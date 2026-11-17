@@ -66,7 +66,7 @@ export function portalSteps({ firstName, code, preview, base = "/portal" }: { fi
     { route: page(""), target: ['[data-tour="today-moves"]', ...link("")], placement: "top", title: "Today's three", body: "The three things worth doing today, picked from your sign-ups, your leads and your posts. Five minutes. Tick them off and the trip fills." },
 
     // Crew.
-    { route: page("/crew"), target: ['[data-tour="crew-list"]', ...link("/crew")], placement: "top", title: "Crew: everyone who signed up", body: "Everyone who entered your giveaway, newest first. Tap Say hi, pick a message, and it's copied while their Instagram opens. A message by name is what turns a sign-up into a booking." },
+    { route: page("/crew"), target: ['[data-tour="crew-first"]', '[data-tour="crew-list"]', ...link("/crew")], placement: "bottom", title: "Crew: everyone who signed up", body: "Everyone who entered your giveaway, newest first. Tap Say hi, pick a message, and it's copied while their Instagram opens. A message by name is what turns a sign-up into a booking." },
     { route: page("/leads"), target: link("/leads"), placement: "bottom", title: "My leads", body: "Students you've handed to Ewan, and where they're at." },
     { route: page("/link"), target: link("/link"), placement: "bottom", title: "Booking link", body: "Pick a trip, a date and how many. You get a checkout link to copy or share." },
     preview

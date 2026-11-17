@@ -180,9 +180,10 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
           </div>
         ) : (
           <ul>
-            {rows.slice(0, shown).map((r) => (
+            {rows.slice(0, shown).map((r, i) => (
               <PersonRow
                 key={signUpKey(r)}
+                tour={i === 0 ? "crew-first" : undefined}
                 r={r}
                 messagedAt={messaged[signUpKey(r)]}
                 onOpen={() => setOpen(r)}
@@ -250,7 +251,10 @@ function PersonRow({
   r,
   messagedAt,
   onOpen,
+  tour,
 }: {
+  /** The first row, for the walkthrough to point at. */
+  tour?: string | undefined;
   r: SignUp;
   /** When they last messaged this person, if they have. */
   messagedAt: number | undefined;
@@ -261,7 +265,10 @@ function PersonRow({
   // Three days on and not booked: time for a friendly second message.
   const due = !!messagedAt && !r.booked && Date.now() - messagedAt >= 3 * 86_400_000;
   return (
-    <li className="flex items-center gap-3 px-3 sm:px-4 py-3 border-b border-line last:border-b-0">
+    <li
+      data-tour={tour}
+      className="flex items-center gap-3 px-3 sm:px-4 py-3 border-b border-line last:border-b-0"
+    >
       <Face name={name} size={42} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 min-w-0">
