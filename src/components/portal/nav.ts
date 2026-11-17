@@ -78,3 +78,16 @@ export const conciergeSearch = (s: Record<string, unknown>): ConciergeSearch => 
   ...(typeof s["ask"] === "string" && s["ask"] ? { ask: s["ask"].slice(0, 500) } : {}),
   ...(typeof s["chat"] === "string" && s["chat"] ? { chat: s["chat"] } : {}),
 });
+
+/** My leads' address: ?view= opens a list (all, new, …), ?lead= opens one lead (Today's "Ewan answered" links here). */
+export type LeadsSearch = {
+  view?: "new" | "escalation" | "contacted" | "booked" | "lost" | "all";
+  lead?: string;
+};
+const LEAD_VIEW_NAMES = ["new", "escalation", "contacted", "booked", "lost", "all"] as const;
+export const leadsSearch = (s: Record<string, unknown>): LeadsSearch => ({
+  ...(typeof s["view"] === "string" && (LEAD_VIEW_NAMES as readonly string[]).includes(s["view"])
+    ? { view: s["view"] as NonNullable<LeadsSearch["view"]> }
+    : {}),
+  ...(typeof s["lead"] === "string" && s["lead"] ? { lead: s["lead"] } : {}),
+});

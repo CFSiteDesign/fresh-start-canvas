@@ -1,5 +1,5 @@
 import { ConciergeChat } from "@/components/concierge/ConciergeChat";
-import { LeadsView, type LeadRow } from "@/components/concierge/Leads";
+import { LeadsView, type LeadRow, type View as LeadView } from "@/components/concierge/Leads";
 import { LinkBuilder } from "@/components/concierge/LinkBuilder";
 import { Tip } from "@/components/desk/kit";
 import { PageHead } from "@/components/portal/amb";
@@ -71,7 +71,7 @@ export function LinkTab() {
 }
 
 /** `example`: show these leads instead of the signed-in person's (the demo). */
-export function LeadsTab({ example }: { example?: LeadRow[] | undefined }) {
+export function LeadsTab({ example, view, lead }: { example?: LeadRow[] | undefined; view?: LeadView | undefined; lead?: string | undefined }) {
   // The team viewing as an ambassador (or a uni) sees only that person's (or uni's) leads.
   const { uni, advisorId, viewKind } = useMyUni();
   const { role } = useAuth();
@@ -90,7 +90,7 @@ export function LeadsTab({ example }: { example?: LeadRow[] | undefined }) {
         title="Handed to Ewan."
         sub="Students you've passed to Ewan, and the questions he's picking up for you. Check where each one's at, and nudge the quiet ones."
       />
-      <LeadsView team={false} example={example} {...(filter ? { filter } : {})} />
+      <LeadsView team={false} example={example} initialView={view} initialSelected={lead} {...(filter ? { filter } : {})} />
     </div>
   );
 }

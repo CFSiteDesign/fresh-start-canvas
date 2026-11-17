@@ -225,6 +225,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       cta: (
         <Link
           to={`${base}/leads`}
+          search={{ view: "all", lead: l.id } as never}
           className="amb-btn amb-btn-canopy amb-btn-sm"
           onClick={() => toggle(id, true)}
         >

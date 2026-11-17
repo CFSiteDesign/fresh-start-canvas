@@ -35,7 +35,8 @@ const VIEWS = [
   ["lost", "Lost", "Went quiet or said no."],
   ["all", "All", "Everything."],
 ] as const;
-type View = (typeof VIEWS)[number][0];
+export type View = (typeof VIEWS)[number][0];
+export const LEAD_VIEWS = VIEWS.map((v) => v[0]);
 
 const STATUS_TONE = {
   new: "gold",
@@ -133,16 +134,21 @@ export function LeadsView({
   team,
   example,
   filter,
+  initialView,
+  initialSelected,
 }: {
   team: boolean;
   example?: Row[] | undefined;
   filter?: { advisorId?: string; university?: string };
+  /** Open on this view and this lead (the portal's Today links to an answer Ewan gave). */
+  initialView?: View | undefined;
+  initialSelected?: string | undefined;
 }) {
   const queryClient = useQueryClient();
-  const [view, setView] = useState<View>("new");
+  const [view, setView] = useState<View>(initialView ?? "new");
   const [ambassador, setAmbassador] = useState("");
   const [uni, setUni] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialSelected ?? null);
 
   useLiveTables(["leads"], [["leads"]], !example);
 
