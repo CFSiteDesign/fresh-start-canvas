@@ -1,38 +1,40 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 
 import { useMyUni } from "@/components/portal/useMyUni";
 import { doubleWeek, inLaunchWeek } from "@/lib/student/shared";
 
-/**
- * The double week banner (Ewan, 16 Nov 2026): a giveaway's first week open, every entry counts double, so a new
- * ambassador knows from day one that this is the week to push. On every portal tab until the week's over.
- */
-export function DoubleWeekBanner({ demo }: { demo?: boolean }) {
+/** The double week, while it's on: a giveaway's first week open, every entry counts double (Ewan, 16 Nov 2026).
+ *  Null when it isn't on. */
+export function useDoubleWeek(demo?: boolean) {
   const { uni } = useMyUni(demo);
   const opened = uni?.giveaway_opened_at ?? null;
   const week = uni?.giveaway_live ? doubleWeek(opened) : null;
   // Launch week (1 to 7 Nov 2026) had its own graphics and wording.
-  if (!week || inLaunchWeek()) return null;
+  return !week || inLaunchWeek() ? null : week;
+}
+
+/** The double week banner, so a new ambassador knows from day one that this is the week to push. On every portal
+ *  page but Today, which carries it in its own header. */
+export function DoubleWeekBanner({ demo }: { demo?: boolean }) {
+  const week = useDoubleWeek(demo);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const base = demo ? "/demo" : "/portal";
+  if (!week || pathname === base || pathname === `${base}/`) return null;
   return (
-    <div className="panel mb-5 p-4 border-2 border-[#ff01aa] bg-[#fff0fa]">
-      <div className="flex items-start gap-3 flex-wrap">
-        <div className="text-[26px] leading-none" aria-hidden>
-          🔥
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-semibold text-ink">
-            Your double week is on: {week.daysLeft === 1 ? "last day" : `${week.daysLeft} days left`}
-          </div>
-          <p className="mt-0.5 text-[13.5px] leading-[1.55] text-secondary">
-            Your giveaway&apos;s first week, every entry counts double until <b className="text-ink">{week.label}</b>:
-            sign-ups, mates, follows and story shares. It&apos;s the best week to get people in, so post your link
-            everywhere.
-          </p>
-        </div>
-        <Link to={demo ? "/demo/giveaway" : "/portal/giveaway"} className="btn-base h-9 px-4 rounded-full bg-ink text-white text-[13px] hover:opacity-90 shrink-0">
-          Get stories
-        </Link>
-      </div>
-    </div>
+    <Link
+      to={demo ? "/demo/giveaway" : "/portal/giveaway"}
+      className="mb-5 rounded-[18px] bg-[#0E2B26] text-[#F3F7F2] pl-3 pr-4 py-2.5 flex items-center gap-3 shadow-[0_18px_44px_-24px_rgba(14,43,38,.42)] hover:bg-[#143A33] transition-colors"
+    >
+      <span className="h-9 w-9 rounded-full bg-[#FFB238] grid place-items-center text-[18px] shrink-0" aria-hidden>
+        🔥
+      </span>
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block text-[14.5px] font-extrabold amb-wide">
+          Double week · {week.daysLeft === 1 ? "last day" : `${week.daysLeft} days left`}
+        </span>
+        <span className="block text-[12.5px] text-[#C9D9D1] truncate">Every entry counts double until {week.label}</span>
+      </span>
+      <span className="text-[13px] font-bold text-[#FFB238] shrink-0">Stories →</span>
+    </Link>
   );
 }

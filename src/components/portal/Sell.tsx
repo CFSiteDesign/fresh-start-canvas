@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { PageHead } from "@/components/portal/amb";
 import { useState } from "react";
 
 import { CopyBtn } from "@/components/concierge/Reply";
 import { ConciergeChat } from "@/components/concierge/ConciergeChat";
-import { Btn, Headline, Panel, Tag, cn } from "@/components/desk/kit";
+import { Btn, Panel, Tag, cn } from "@/components/desk/kit";
 import { RegionSwitch } from "@/components/portal/RegionSwitch";
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
@@ -44,8 +45,9 @@ export function SellTab({ demo }: { demo?: boolean | undefined }) {
   return (
     <div className="space-y-5">
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <Headline
-          title="Sell"
+        <PageHead
+          eyebrow="Sell"
+          title="Turn a maybe into a yes."
           sub="Learn how to sell Mad Monkey, then paste in what someone said and the coach reads the room for you."
         />
         {canSwitch && <RegionSwitch id="sell" region={region} onChange={setRegion} />}

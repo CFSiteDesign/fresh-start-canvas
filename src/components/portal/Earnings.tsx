@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { Empty, Headline, Panel, PanelHeader, Pending, SkeletonRows, SkeletonStats, Stat, Tag } from "@/components/desk/kit";
+import { PageHead } from "@/components/portal/amb";
+import { Empty, Panel, PanelHeader, Pending, SkeletonRows, SkeletonStats, Stat, Tag } from "@/components/desk/kit";
 import { BonusLadder } from "@/components/portal/Bonuses";
 import { DEMO_AMBASSADOR } from "@/components/portal/demo";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
@@ -82,7 +83,7 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
   });
 
   const header = (
-    <Headline title="Earnings" sub="What your bookings earn you, what's on its way, and when it's paid." />
+    <PageHead eyebrow="Earnings" title="What you've earned." sub="What your bookings earn you, what's on its way, and when it's paid. Plus the bonuses you're climbing towards." />
   );
 
   if (!signedIn) {

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { PageHead } from "@/components/portal/amb";
 import { CopyBtn } from "@/components/concierge/Reply";
-import { Btn, Headline, Panel, PanelHeader, Segmented, Tag, cn } from "@/components/desk/kit";
+import { Btn, Panel, PanelHeader, Segmented, Tag, cn } from "@/components/desk/kit";
 import { DownloadWeek } from "@/components/portal/DownloadWeek";
 import { HookGenerator } from "@/components/portal/HookGenerator";
 import { LaunchWeek } from "@/components/portal/LaunchWeek";
@@ -163,8 +164,9 @@ export function IdeasTab({ demo }: { demo?: boolean | undefined }) {
   const header = (
     <div className="space-y-4">
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <Headline
-          title="Content ideas"
+        <PageHead
+          eyebrow="Content ideas"
+          title="What to post."
           sub="What to post, how to make it, and the graphics to post it with. Always portrait: film vertical, and stories, Reels and TikToks are full screen (1080 × 1920). An active page is a good page."
         />
         <div className="flex items-center gap-2 flex-wrap">

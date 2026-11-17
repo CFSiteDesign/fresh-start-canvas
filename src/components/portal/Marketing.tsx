@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { PageHead } from "@/components/portal/amb";
 import { CopyBtn } from "@/components/concierge/Reply";
 import {
   Empty,
-  Headline,
   Icon,
   Panel,
   PanelHeader,
@@ -54,8 +54,9 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
   });
 
   const header = (
-    <Headline
-      title="Marketing"
+    <PageHead
+      eyebrow="Ready to post"
+      title="Made for you. Just post it."
       sub="Videos, posts, stories and messages ready to go, with your links already in. Save, copy, post."
     />
   );

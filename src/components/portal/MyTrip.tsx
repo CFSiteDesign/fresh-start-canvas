@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { PageHead } from "@/components/portal/amb";
 import { CopyBtn, LinkCard } from "@/components/concierge/Reply";
 import {
   Empty,
   Field,
-  Headline,
   Panel,
   PanelHeader,
   Pending,
@@ -64,8 +64,9 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
   });
 
   const header = (
-    <Headline
-      title="My trip"
+    <PageHead
+      eyebrow="My trip"
+      title="The trip you're selling."
       sub="Your uni's end-of-year trip. Everything students ask about, how many spots are left, and the link that books them."
     />
   );

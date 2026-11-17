@@ -30,6 +30,10 @@ type Props = {
   children: ReactNode;
 };
 
+// The router marks /portal "active" on every page under it; the frame decides what's active itself.
+const EXACT = { exact: true, includeSearch: false } as const;
+const NO_ACTIVE = { className: "" } as const;
+
 const ICONS: Record<SectionKey, typeof Sun> = { today: Sun, post: Camera, crew: Users, trip: Palmtree, me: Trophy, ask: Sparkles };
 
 /** The ambassador side, phone first, in the ALL IN look. /portal is the real thing; /demo is the same frame as an example ambassador. */
@@ -72,7 +76,7 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
           </div>
           <nav className="amb-topnav hidden lg:flex items-center gap-1 ml-2" aria-label="Sections">
             {MAIN_SECTIONS.map((s) => (
-              <Link key={s.key} to={sectionHref(base, s)} className={cn(section.key === s.key && "active")}>
+              <Link key={s.key} to={sectionHref(base, s)} activeOptions={EXACT} activeProps={NO_ACTIVE} className={cn(section.key === s.key && "active")}>
                 {s.label}
               </Link>
             ))}
@@ -107,7 +111,7 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
               const href = pageHref(base, p);
               const on = pathname === href || pathname.startsWith(`${href}/`);
               return (
-                <Link key={p.path} to={href} className={cn("amb-tab", on && "active")}>
+                <Link key={p.path} to={href} activeOptions={EXACT} activeProps={NO_ACTIVE} className={cn("amb-tab", on && "active")}>
                   {p.label}
                 </Link>
               );
@@ -126,7 +130,7 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
           {MAIN_SECTIONS.map((s) => {
             const I = ICONS[s.key];
             return (
-              <Link key={s.key} to={sectionHref(base, s)} className={cn("relative", section.key === s.key && "active")} data-tour={`nav-${s.key}`}>
+              <Link key={s.key} to={sectionHref(base, s)} activeOptions={EXACT} activeProps={NO_ACTIVE} className={cn("relative", section.key === s.key && "active")} data-tour={`nav-${s.key}`}>
                 <I strokeWidth={section.key === s.key ? 2.4 : 2} aria-hidden />
                 {s.label}
                 {dots?.[s.key] && <span className="amb-dot" aria-label="New" />}

@@ -6,6 +6,7 @@ import { cn, toast } from "@/components/desk/kit";
 import { Confetti } from "@/components/mm/Confetti";
 import { Face, Figure, Heading, Pips, ago, copyText, whatsappShare } from "@/components/portal/amb";
 import { SayHiSheet } from "@/components/portal/Crew";
+import { useDoubleWeek } from "@/components/portal/DoubleWeek";
 import {
   placeName,
   signUpKey,
@@ -29,7 +30,6 @@ import {
   bonusProgress,
   creatorFor,
   daysUntil,
-  doubleWeek,
   gbp,
   longDate,
 } from "@/lib/student/shared";
@@ -85,7 +85,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const runsTrip = !!demo || viewKind === "uni" || (!!advisorId && uni?.trip_ambassador_id === advisorId);
   const ladder = bonusProgress(sold);
   const departs = trip ? new Date(`${trip.departs}T00:00:00Z`) : null;
-  const week = uni?.giveaway_live ? doubleWeek(uni.giveaway_opened_at ?? null) : null;
+  const week = useDoubleWeek(demo);
 
   const toMessage = useMemo(() => (stats?.recent ?? []).filter((r) => !r.booked && !has(r)), [stats, has]);
   const newLeads = (leadsQ.data ?? []).filter((l) => l.status === "new" && l.kind === "lead");
@@ -222,6 +222,11 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
             {creator ? `${creator} × Mad Monkey` : `${place || "Your uni"} × Mad Monkey`}
             {trip ? ` · ${trip.destination}` : ""}
           </div>
+          {week && (
+            <Link to={`${base}/giveaway`} className="amb-chip amb-chip-amber mt-3 shadow-[0_8px_22px_-10px_rgba(0,0,0,.5)]">
+              🔥 Double week · every entry ×2 · {week.daysLeft === 1 ? "last day" : `${week.daysLeft} days left`}
+            </Link>
+          )}
           <h1 className="amb-display amb-shadowed mt-3 text-[44px] sm:text-[64px] text-[#F3F7F2] max-w-[13ch]">
             {headline({ first, trip: !!trip, runsTrip, sold, toFree: AMBASSADOR_FREE_AT - sold, remaining: page?.spots?.remaining ?? null, next: ladder.next?.short ?? null, destination: trip?.destination ?? null })}
           </h1>
@@ -363,7 +368,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
           <Link to={`${base}/earnings`} className="amb-card p-5 block hover:-translate-y-0.5 transition-transform" data-tour="today-ladder">
             <div className="amb-eyebrow text-[#0F8F80]">Your ladder</div>
             <div className="amb-title mt-2 text-[22px]">
-              {ladder.next ? `${ladder.toGo} more for ${ladder.next.reward}` : "You've climbed it all 🏆"}
+              {ladder.next ? `${ladder.toGo} more for ${creator ? ladder.next.reward.replace("uni trip", "trip") : ladder.next.reward}` : "You've climbed it all 🏆"}
             </div>
             <div className="mt-4 grid grid-cols-4 gap-2">
               {BONUS_LADDER.map((m) => {

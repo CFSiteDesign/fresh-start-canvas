@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { PageHead } from "@/components/portal/amb";
 import { useState } from "react";
 
 import { LinkCard } from "@/components/concierge/Reply";
 import {
   Btn,
   Empty,
-  Headline,
   Icon,
   Panel,
   PanelHeader,
@@ -67,8 +67,9 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
   });
 
   const header = (
-    <Headline
-      title="Giveaway"
+    <PageHead
+      eyebrow="Giveaway"
+      title={creatorFor(uni?.slug) ? "Your giveaway." : "Your uni's giveaway."}
       sub={
         creatorFor(uni?.slug)
           ? "Your giveaway link, over 40 ready-made stories, and who's signed up through it."

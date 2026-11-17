@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { PageHead } from "@/components/portal/amb";
 import {
   Empty,
-  Headline,
   Panel,
   PanelHeader,
   Pending,
@@ -75,8 +75,9 @@ export function LeagueTab({ demo }: { demo?: boolean | undefined }) {
 
   return (
     <div className="space-y-5">
-      <Headline
-        title="League"
+      <PageHead
+        eyebrow="The league · this month"
+        title="Who's winning."
         sub="How every ambassador is doing this month. Score is giveaway sign-ups at your uni, plus 10 for every trip deposit paid."
       />
 
