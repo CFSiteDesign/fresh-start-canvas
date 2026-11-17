@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Btn, Labelled, Skeleton, SkeletonText, Toaster, toast } from "@/components/desk/kit";
+import { Labelled, Skeleton, SkeletonText, Toaster, toast } from "@/components/desk/kit";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
@@ -22,9 +22,9 @@ const DEV_PASSWORD: string | undefined = import.meta.env.DEV ? import.meta.env["
 
 type Audience = "team" | "ambassador";
 
-const COPY: Record<Audience, { title: string; sub: string; foot: string }> = {
-  team: { title: "UNI Advisors", sub: "Mad Monkey team sign in.", foot: "Ambassador? Sign in at /login." },
-  ambassador: { title: "UNI Advisors", sub: "Ambassador sign in.", foot: "Lost your password? Ask Ewan for a new one." },
+const COPY: Record<Audience, { title: string; sub: string; foot: string; eyebrow: string; big: string }> = {
+  team: { title: "UNI Advisors", sub: "Mad Monkey team sign in.", foot: "Ambassador? Sign in at /login.", eyebrow: "Mad Monkey · the team", big: "Back to the desk." },
+  ambassador: { title: "UNI Advisors", sub: "Ambassador sign in.", foot: "Lost your password? Ask Ewan for a new one.", eyebrow: "Mad Monkey ambassadors", big: "Let's fill your trip." },
 };
 
 async function functionError(error: unknown): Promise<string> {
@@ -113,12 +113,16 @@ export function SignIn({ audience }: { audience: Audience }) {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 relative">
-      <div className="atmosphere" aria-hidden><span className="a1" /><span className="a2" /><span className="a3" /></div>
-      <form onSubmit={submit} className="panel relative z-[1] w-full max-w-[380px] p-6">
-        <img src="/brand/mad-monkey-wordmark.png" alt="Mad Monkey" width={140} height={44} className="h-11 w-auto" />
-        <div className="mt-4 text-[15px] font-semibold text-ink">{copy.title}</div>
-        <p className="mt-1 text-[13.5px] text-secondary">{copy.sub}</p>
+    <main className="amb amb-photo min-h-dvh flex flex-col justify-end sm:justify-center items-center px-4 py-8">
+      <img src="/stories/cambodia-kohrong.jpg" alt="" />
+      <div className="w-full max-w-[400px]">
+        <img src="/stories/logo-white.png" alt="Mad Monkey" width={120} height={36} className="h-9 w-auto" />
+        <div className="amb-eyebrow mt-6 text-[#FFB238] amb-shadowed">{copy.eyebrow}</div>
+        <h1 className="amb-display amb-shadowed mt-2 text-[44px] text-[#F3F7F2]">{copy.big}</h1>
+      </div>
+      <form onSubmit={submit} className="mt-6 w-full max-w-[400px] rounded-[26px] bg-[#F3F7F2] text-[#0E2B26] p-6 shadow-[0_26px_60px_-30px_rgba(0,0,0,.65)]">
+        <div className="text-[16px] font-extrabold amb-wide">{copy.title}</div>
+        <p className="mt-0.5 text-[13.5px] text-secondary">{copy.sub}</p>
         <div className="mt-5 space-y-4">
           {checking ? (
             <div className="space-y-4" aria-busy>
@@ -140,7 +144,7 @@ export function SignIn({ audience }: { audience: Audience }) {
               <Labelled label="Password">
                 <input type="password" autoComplete="current-password" autoFocus={passwordOnly} required={!shortcut} value={password} onChange={(e) => setPassword(e.target.value)} className="input" />
               </Labelled>
-              <Btn type="submit" variant="primary" className="w-full h-9" disabled={busy}>{busy ? "One moment" : "Sign in"}</Btn>
+              <button type="submit" className="amb-btn amb-btn-amber amb-btn-lg w-full" disabled={busy}>{busy ? "One moment" : "Sign in"}</button>
             </>
           )}
           {audience === "team" && (

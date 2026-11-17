@@ -75,7 +75,7 @@ export function PanelHeader({ title, right, tip }: { title: string; right?: Reac
 export function Headline({ title, sub }: { title: ReactNode; sub?: ReactNode }) {
   return (
     <div>
-      <h1 className="text-[22px] lg:text-[26px] font-semibold tracking-[-0.015em] leading-tight text-ink">{title}</h1>
+      <h1 className="text-[26px] lg:text-[32px] font-black [font-stretch:118%] tracking-[-0.025em] leading-[1.02] text-ink">{title}</h1>
       {sub && <p className="mt-1 text-[13.5px] text-secondary">{sub}</p>}
     </div>
   );

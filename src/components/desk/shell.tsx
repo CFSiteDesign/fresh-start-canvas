@@ -63,14 +63,14 @@ export function Shell({ children, ready = true }: { children: ReactNode; ready?:
   }
 
   return (
-    <div className="min-h-screen flex relative">
+    <div className="amb amb-desk min-h-screen flex relative">
       <div className="atmosphere" aria-hidden><span className="a1" /><span className="a2" /><span className="a3" /></div>
       <aside className="w-[72px] lg:w-[236px] shrink-0 sticky top-0 h-screen p-3 pr-0 z-10">
-        <div className="glass rounded-[22px] h-full flex flex-col">
+        <div className="glass amb-rail rounded-[22px] h-full flex flex-col">
           <div className="min-h-14 shrink-0 px-2 lg:px-5 pt-3 pb-2 flex items-center justify-center lg:justify-start">
             <Link to="/" aria-label="UNI Advisors, Mad Monkey" className="flex flex-col items-center lg:items-start gap-1">
               <img src="/brand/mad-monkey-mark.png" alt="" width={40} height={32} className="h-8 w-10 max-w-none object-contain lg:hidden" />
-              <img src="/brand/mad-monkey-wordmark.png" alt="" width={108} height={34} className="hidden lg:block h-[34px] w-[108px] max-w-none object-contain" />
+              <img src="/stories/logo-white.png" alt="" width={113} height={34} className="hidden lg:block h-[34px] w-auto max-w-none object-contain" />
               <span className="hidden lg:block text-[11.5px] font-medium text-muted">UNI Advisors</span>
             </Link>
           </div>

@@ -406,6 +406,16 @@ html:has(.mm) { background: var(--color-mm-ink); color-scheme: dark; }
   .amb-sheet-grip { width: 42px; height: 5px; border-radius: 99px; background: rgba(14, 43, 38, 0.18); margin: 0 auto 12px; }
   @media (min-width: 768px) { .amb-sheet-grip { display: none; } }
 
+  /* The desk (the team's side) wears the same look: light pages, a canopy rail. */
+  .amb .glass.amb-rail { background: var(--amb-canopy); border: 0; box-shadow: var(--amb-lift-dark); -webkit-backdrop-filter: none; backdrop-filter: none;
+    --color-ink: #F3F7F2; --color-secondary: #B7C9C1; --color-muted: #8FA79E; --color-surface: #1C4A41; --color-surface-2: rgba(243, 247, 242, 0.08); --color-surface-3: rgba(243, 247, 242, 0.1); --color-line: rgba(243, 247, 242, 0.16); --color-line-strong: rgba(243, 247, 242, 0.28); }
+  .amb .amb-rail .nav-item { color: #B7C9C1; font-weight: 600; }
+  .amb .amb-rail .nav-item:hover { background: rgba(243, 247, 242, 0.08); color: #F3F7F2; }
+  .amb .amb-rail .nav-item.active { background: rgba(243, 247, 242, 0.14); color: var(--amb-amber); box-shadow: none; }
+  .amb .amb-rail .nav-item.active svg { color: var(--amb-amber) !important; }
+  .amb .amb-rail .nav-group { color: #7E978E; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 10.5px; }
+  .amb-desk .widget-value { font-weight: 900; font-stretch: 120%; letter-spacing: -0.02em; }
+
   /* The desk kit, dressed for the portal */
   .amb .atmosphere { display: none; }
   .amb .panel { background: #fff; border: 0; border-radius: 22px; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--amb-lift-s); }
