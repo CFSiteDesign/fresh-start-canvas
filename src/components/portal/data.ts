@@ -8,7 +8,14 @@ import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { includedLine } from "@/lib/parents";
 import { tripApi } from "@/lib/student/api";
-import { DEPOSIT_PENCE, creatorFor, gbp, itineraryFor, longDate } from "@/lib/student/shared";
+import {
+  DEPOSIT_PENCE,
+  PRIVATE_SALE,
+  creatorFor,
+  gbp,
+  itineraryFor,
+  longDate,
+} from "@/lib/student/shared";
 
 // What the Today page and the Crew page read. The query keys match the tabs that already read the same things
 // (My trip, Giveaway, League), so moving between them never loads anything twice.
@@ -114,10 +121,16 @@ export function useRecentLeads(demo?: boolean) {
 
 export type TripPage = NonNullable<ReturnType<typeof useTripPage>["data"]>;
 
-/** The trip in words, for a group chat or a story: real price, real dates, real spots. */
+/** A trip sold in private chats only (Thailand for now, desk.ts PRIVATE_SALE): Mad Monkey can't advertise it, so the
+ *  portal never offers to share it, post it or pitch it to sign-ups. They talk about it when someone asks. */
+export function isPrivateSale(page: TripPage | undefined) {
+  return !!page?.trip && PRIVATE_SALE.has(page.trip.destination);
+}
+
+/** The trip in words, for a group chat or a story: real price, real dates, real spots. Null for a private-sale trip. */
 export function tripPitch(page: TripPage | undefined, origin: string) {
   const trip = page?.trip;
-  if (!trip || !page.weekly) return null;
+  if (!trip || !page.weekly || isPrivateSale(page)) return null;
   const url = `${origin}/trip/${trip.slug}`;
   const when = longDate(new Date(`${trip.departs}T00:00:00Z`));
   const left = page.spots ? ` Only ${page.spots.remaining} spots left.` : "";
@@ -136,7 +149,7 @@ export function tripPitch(page: TripPage | undefined, origin: string) {
  *  page itself says: what's included comes from the itinerary, the money from the live price. */
 export function parentPitch(page: TripPage | undefined, origin: string) {
   const trip = page?.trip;
-  if (!trip || !page.weekly) return null;
+  if (!trip || !page.weekly || isPrivateSale(page)) return null;
   const url = `${origin}/trip/${trip.slug}`;
   const when = longDate(new Date(`${trip.departs}T00:00:00Z`));
   const it = itineraryFor({ destination: trip.destination, itinerary_key: trip.itinerary_key });
@@ -150,7 +163,6 @@ export function parentPitch(page: TripPage | undefined, origin: string) {
   };
 }
 
-
 /** The three ways to say hi to someone who entered the giveaway. First name and trip facts only. */
 export function hiMessages(p: {
   name: string;
@@ -160,7 +172,8 @@ export function hiMessages(p: {
   origin: string;
 }) {
   const first = (p.name || "").trim().split(/\s+/)[0] || "there";
-  const trip = p.page?.trip;
+  // A private-sale trip isn't pitched to anyone who hasn't asked: just a hello.
+  const trip = isPrivateSale(p.page) ? null : p.page?.trip;
   const weekly = p.page?.weekly?.hook;
   const url = trip ? `${p.origin}/trip/${trip.slug}` : null;
   const left = p.page?.spots?.remaining;

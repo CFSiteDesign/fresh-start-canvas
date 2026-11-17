@@ -28,6 +28,7 @@ import { SayHiSheet } from "@/components/portal/Crew";
 import { useDoubleWeek } from "@/components/portal/DoubleWeek";
 import { InstallApp } from "@/components/portal/InstallApp";
 import {
+  isPrivateSale,
   parentPitch,
   placeName,
   useAmbassadorFirstName,
@@ -183,6 +184,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const first = useAmbassadorFirstName(demo);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const pitch = tripPitch(page, origin);
+  const privateSale = isPrivateSale(page);
   const parents = parentPitch(page, origin);
 
   const sold = page?.spots?.sold ?? 0;
@@ -497,6 +499,15 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
                   {trip.destination}: {trip.route.join(" → ")}. {longDate(departs)}.
                 </p>
               )}
+              {privateSale && (
+                <p className="amb-shadowed mt-2 text-[13.5px] leading-[1.5] text-[#E8F0EA] max-w-[52ch]">
+                  <b className="text-[#FFB238]">
+                    {trip?.destination} is sold in private chats only
+                  </b>
+                  , so there&apos;s nothing to post about it yet. When someone asks, the Concierge
+                  gives you the details and the link.
+                </p>
+              )}
 
               {trip && runsTrip && (
                 <div className="mt-5 rounded-[20px] bg-[#081A17]/55 backdrop-blur-md border border-white/12 p-4 max-w-[560px]">
@@ -766,12 +777,16 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
             label="booked the trip"
             tone="amber"
           />
-          <Figure
-            value={page?.spots ? page.spots.remaining : "…"}
-            label="spots left"
-            tone="mist"
-            hint={page?.spots ? `of ${page.spots.tiles}` : undefined}
-          />
+          {page?.spots ? (
+            <Figure
+              value={page.spots.remaining}
+              label="spots left"
+              tone="mist"
+              hint={`of ${page.spots.tiles}`}
+            />
+          ) : (
+            <Figure value={stats?.week ?? "…"} label="this week" tone="mist" />
+          )}
         </div>
       </section>
 

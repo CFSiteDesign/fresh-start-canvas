@@ -27,6 +27,7 @@ import {
   gbp,
   itineraryFor,
   longDate,
+  PRIVATE_SALE,
   creatorFor,
 } from "@/lib/student/shared";
 
@@ -137,7 +138,8 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
   const monthly = buildSchedule(balance, "monthly", new Date(), finalDate);
   const url = `${typeof window === "undefined" ? "" : window.location.origin}/trip/${trip.slug}`;
   // The same words as Today's Share the trip (a creator's trip in their own voice).
-  const pitch = tripPitch(data, typeof window === "undefined" ? "" : window.location.origin)?.text ?? "";
+  const pitch =
+    tripPitch(data, typeof window === "undefined" ? "" : window.location.origin)?.text ?? "";
 
   // How many bookings are earning commission. Never a dollar figure here: $50 is the total per booking, shared
   // with Ewan, so the ambassador's own money is on the Earnings tab once their share is set.
@@ -148,23 +150,38 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
       {header}
 
       {/* The trip, the way the ALL IN site shows one: the picture, the name, the route, then the numbers. */}
-      <section className="amb-photo rounded-[28px] min-h-[420px] flex flex-col justify-end" data-tour="trip-hero">
+      <section
+        className="amb-photo rounded-[28px] min-h-[420px] flex flex-col justify-end"
+        data-tour="trip-hero"
+      >
         <img src={tripPhoto(trip.destination)} alt="" />
         <div className="p-5 sm:p-8">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="amb-chip amb-chip-amber">{spots.released ? "Extra spots open" : "On sale"}</span>
+            <span className="amb-chip amb-chip-amber">
+              {spots.released ? "Extra spots open" : "On sale"}
+            </span>
             <span className="amb-chip amb-chip-dark">{daysUntil(departs)} days to go</span>
           </div>
           <h2 className="amb-display amb-shadowed mt-3 text-[40px] sm:text-[60px] text-[#F3F7F2]">
             {trip.days} days in {trip.destination}
           </h2>
-          <p className="amb-shadowed mt-2 text-[15px] sm:text-[17px] font-semibold text-[#FFB238]">{trip.route.join(" → ")}</p>
+          <p className="amb-shadowed mt-2 text-[15px] sm:text-[17px] font-semibold text-[#FFB238]">
+            {trip.route.join(" → ")}
+          </p>
           <p className="amb-shadowed mt-1 text-[14px] text-[#E8F0EA]">
-            Departs {longDate(departs)} · {gbp(trip.price_pence)} · flights {trip.flights_included ? "included" : "not included"}
+            Departs {longDate(departs)} · {gbp(trip.price_pence)} · flights{" "}
+            {trip.flights_included ? "included" : "not included"}
           </p>
           <div className="mt-5 grid grid-cols-3 gap-2.5 max-w-[620px]">
             <HeroFig value={spots.remaining} label={`left of ${spots.tiles}`} />
-            <HeroFig value={spots.sold} label={spots.booked > spots.sold ? `booked, +${spots.booked - spots.sold} reserved` : "booked"} />
+            <HeroFig
+              value={spots.sold}
+              label={
+                spots.booked > spots.sold
+                  ? `booked, +${spots.booked - spots.sold} reserved`
+                  : "booked"
+              }
+            />
             <HeroFig value={weekly.label} label="a week, after £50" small />
           </div>
         </div>
@@ -176,35 +193,50 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
             <div className="amb-card-dark p-5">
               <div className="amb-eyebrow text-[#FFB238]">Your free trip</div>
               <div className="amb-title mt-2 text-[22px]">
-                {spots.sold >= AMBASSADOR_FREE_AT ? `You're going free 🎉` : `${AMBASSADOR_FREE_AT - spots.sold} more and you go free`}
+                {spots.sold >= AMBASSADOR_FREE_AT
+                  ? `You're going free 🎉`
+                  : `${AMBASSADOR_FREE_AT - spots.sold} more and you go free`}
               </div>
-              <Pips value={Math.min(spots.sold, AMBASSADOR_FREE_AT)} max={AMBASSADOR_FREE_AT} className="mt-4" />
+              <Pips
+                value={Math.min(spots.sold, AMBASSADOR_FREE_AT)}
+                max={AMBASSADOR_FREE_AT}
+                className="mt-4"
+              />
               <p className="mt-3 text-[13px] text-[#C9D9D1]">
-                {spots.sold} of {AMBASSADOR_FREE_AT} spots sold. A spot counts the moment a £50 deposit clears.
+                {spots.sold} of {AMBASSADOR_FREE_AT} spots sold. A spot counts the moment a £50
+                deposit clears.
               </p>
             </div>
           )}
           {commission !== null && (
             <div className="amb-card p-5">
-              <div className="amb-eyebrow text-[#0B6B60]">{viewKind === "uni" ? "Earning the trip ambassador" : "Earning you commission"}</div>
+              <div className="amb-eyebrow text-[#0B6B60]">
+                {viewKind === "uni" ? "Earning the trip ambassador" : "Earning you commission"}
+              </div>
               <div className="amb-title mt-2 text-[22px]">
-                {commission ? `${commission.count} ${commission.count === 1 ? "booking" : "bookings"}` : "…"}
+                {commission
+                  ? `${commission.count} ${commission.count === 1 ? "booking" : "bookings"}`
+                  : "…"}
               </div>
               <p className="mt-2 text-[13.5px] text-secondary">
-                Every booking at your uni earns you a share of the commission, set out in your agreement. Earnings shows what&apos;s on its way and what&apos;s paid.
+                Every booking at your uni earns you a share of the commission, set out in your
+                agreement. Earnings shows what&apos;s on its way and what&apos;s paid.
               </p>
             </div>
           )}
         </div>
       )}
 
-      <FunFacts
-        destination={trip.destination}
-        route={it ? it.stops.map((x) => x.name) : trip.route}
-        short={trip.short}
-        daysToGo={daysUntil(departs)}
-        url={url}
-      />
+      {/* Story captions are advertising: not for a private-sale trip. */}
+      {!PRIVATE_SALE.has(trip.destination) && (
+        <FunFacts
+          destination={trip.destination}
+          route={it ? it.stops.map((x) => x.name) : trip.route}
+          short={trip.short}
+          daysToGo={daysUntil(departs)}
+          url={url}
+        />
+      )}
 
       <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-5 items-start">
         <div className="space-y-5">
@@ -264,10 +296,22 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
             }
           />
 
-          <Panel>
-            <PanelHeader title="Ready to send" right={<CopyBtn text={pitch} />} />
-            <p className="p-4 text-[14px] leading-[1.6] text-ink">{pitch}</p>
-          </Panel>
+          {pitch ? (
+            <Panel>
+              <PanelHeader title="Ready to send" right={<CopyBtn text={pitch} />} />
+              <p className="p-4 text-[14px] leading-[1.6] text-ink">{pitch}</p>
+            </Panel>
+          ) : (
+            <Panel>
+              <PanelHeader title="Private chats only" />
+              <p className="p-4 text-[14px] leading-[1.6] text-ink">
+                {trip.destination} is sold in private chats only for now: Mad Monkey can&apos;t
+                advertise it yet. So no posts, stories or group chats. When someone asks you about
+                it, talk to them about it one to one, and ask the Concierge for the details and the
+                link.
+              </p>
+            </Panel>
+          )}
 
           {it && (
             <Panel>
@@ -309,8 +353,18 @@ function tripPhoto(destination: string) {
 function HeroFig({ value, label, small }: { value: ReactNode; label: string; small?: boolean }) {
   return (
     <div className="rounded-[18px] bg-[#081A17]/55 backdrop-blur-md border border-white/12 px-3.5 py-3">
-      <div className={small ? "amb-num text-[22px] sm:text-[26px] text-[#FFB238]" : "amb-num text-[30px] sm:text-[34px] text-[#F3F7F2]"}>{value}</div>
-      <div className="mt-1 text-[11.5px] sm:text-[12.5px] font-semibold text-[#C9D9D1] leading-tight">{label}</div>
+      <div
+        className={
+          small
+            ? "amb-num text-[22px] sm:text-[26px] text-[#FFB238]"
+            : "amb-num text-[30px] sm:text-[34px] text-[#F3F7F2]"
+        }
+      >
+        {value}
+      </div>
+      <div className="mt-1 text-[11.5px] sm:text-[12.5px] font-semibold text-[#C9D9D1] leading-tight">
+        {label}
+      </div>
     </div>
   );
 }
@@ -344,16 +398,23 @@ function FunFacts({
         <div className="p-4 space-y-2">
           <div className="text-[11.5px] uppercase tracking-wide text-gold-ink">{week.place}</div>
           <p className="text-[16px] font-semibold leading-[1.45] text-ink">{week.fact}</p>
-          <p className="text-[12.5px] text-muted">Copy gives you a ready-made story caption with your trip link.</p>
+          <p className="text-[12.5px] text-muted">
+            Copy gives you a ready-made story caption with your trip link.
+          </p>
         </div>
       </Panel>
       {stops.length > 0 && (
         <Panel>
-          <PanelHeader title="On your route" tip="One for every stop. Drop them into captions, stories and DMs." />
+          <PanelHeader
+            title="On your route"
+            tip="One for every stop. Drop them into captions, stories and DMs."
+          />
           <ul className="divide-y divide-line">
             {stops.map((x) => (
               <li key={x.place} className="px-4 py-2.5 flex items-start gap-3">
-                <span className="w-28 shrink-0 text-[12.5px] font-semibold text-ink">{x.place}</span>
+                <span className="w-28 shrink-0 text-[12.5px] font-semibold text-ink">
+                  {x.place}
+                </span>
                 <span className="flex-1 text-[13px] leading-[1.5] text-secondary">{x.fact}</span>
                 <CopyBtn text={x.fact} />
               </li>
