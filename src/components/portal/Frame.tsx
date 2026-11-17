@@ -131,6 +131,7 @@ export function PortalFrame({
                 activeOptions={EXACT}
                 activeProps={NO_ACTIVE}
                 className={cn(section.key === s.key && "active")}
+                aria-current={section.key === s.key ? "page" : undefined}
               >
                 {s.label}
               </Link>
@@ -175,6 +176,7 @@ export function PortalFrame({
                   activeOptions={EXACT}
                   activeProps={NO_ACTIVE}
                   className={cn("amb-tab", on && "active")}
+                  aria-current={on ? "page" : undefined}
                 >
                   {p.label}
                 </Link>
@@ -199,6 +201,7 @@ export function PortalFrame({
                 activeOptions={EXACT}
                 activeProps={NO_ACTIVE}
                 className={cn("relative", section.key === s.key && "active")}
+                aria-current={section.key === s.key ? "page" : undefined}
                 data-tour={`nav-${s.key}`}
               >
                 <I strokeWidth={section.key === s.key ? 2.4 : 2} aria-hidden />

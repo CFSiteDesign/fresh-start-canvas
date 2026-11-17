@@ -287,7 +287,7 @@ function Detail({
         <div className="rounded-xl sq bg-surface p-3 space-y-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[12px] font-medium text-secondary">Caption</span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
               {options.length > 1 && (
                 <Segmented
                   id={`library-caption-${item.id}`}
