@@ -7,7 +7,7 @@ import { uniShort, useMyUni, type MyUni } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { tripApi } from "@/lib/student/api";
-import { signUpKey, type SignUp } from "@/components/portal/words";
+import { checkInDue, signUpKey, type SignUp } from "@/components/portal/words";
 import { creatorFor } from "@/lib/student/shared";
 
 export {
@@ -156,24 +156,6 @@ export function useMessaged(scope: string | null | undefined) {
     /** Said hi 3 to 30 days ago, not checked in since, not booked, and on Instagram: time for one friendly check-in. */
     due: (s: SignUp, now = Date.now()) => checkInDue(s, hi.value, checked.value, now),
   };
-}
-
-export function checkInDue(
-  s: SignUp,
-  messaged: Record<string, number>,
-  checkedIn: Record<string, number>,
-  now = Date.now(),
-) {
-  const k = signUpKey(s);
-  const t = messaged[k];
-  return (
-    !!t &&
-    !checkedIn[k] &&
-    !s.booked &&
-    !!s.instagram &&
-    now - t >= 3 * 86_400_000 &&
-    now - t < 30 * 86_400_000
-  );
 }
 
 /** The moves they've ticked today, on this phone, for this uni (the team views several ambassadors on one browser). */

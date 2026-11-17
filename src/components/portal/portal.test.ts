@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { conciergeSearch, leadsSearch, sectionFor } from "@/components/portal/nav";
 import {
+  checkInDue,
   hiMessages,
   isPrivateSale,
   parentPitch,
@@ -208,5 +209,30 @@ describe("the parents line", () => {
     expect(
       includedLine(["9 nights at Mad Monkey in Bangkok", "All transport: the overnight bus north"]),
     ).toBe("It's all organised: every night's bed and the transport between stops are included.");
+  });
+});
+
+describe("checking in", () => {
+  const day = 86_400_000;
+  const now = Date.parse("2026-11-30T12:00:00Z");
+  const jo = {
+    name: "Jo",
+    instagram: "jo.x",
+    at: "2026-11-01T10:00:00Z",
+    source: null,
+    booked: false,
+  };
+  const k = signUpKey(jo);
+  it("is due once, 3 to 30 days after the hello", () => {
+    expect(checkInDue(jo, {}, {}, now)).toBe(false);
+    expect(checkInDue(jo, { [k]: now - 2 * day }, {}, now)).toBe(false);
+    expect(checkInDue(jo, { [k]: now - 3 * day }, {}, now)).toBe(true);
+    expect(checkInDue(jo, { [k]: now - 31 * day }, {}, now)).toBe(false);
+    // After the check-in, never again
+    expect(checkInDue(jo, { [k]: now - 10 * day }, { [k]: now - 6 * day }, now)).toBe(false);
+  });
+  it("never for someone who's booked or has no Instagram", () => {
+    expect(checkInDue({ ...jo, booked: true }, { [k]: now - 4 * day }, {}, now)).toBe(false);
+    expect(checkInDue({ ...jo, instagram: null }, { [k]: now - 4 * day }, {}, now)).toBe(false);
   });
 });

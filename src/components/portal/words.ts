@@ -109,3 +109,22 @@ export function hiMessages(p: {
 export function signUpKey(s: SignUp) {
   return `${(s.name ?? "").toLowerCase()}|${s.at}`;
 }
+
+/** Said hi 3 to 30 days ago, not checked in since, not booked, and on Instagram: time for the one friendly check-in. */
+export function checkInDue(
+  s: SignUp,
+  messaged: Record<string, number>,
+  checkedIn: Record<string, number>,
+  now = Date.now(),
+) {
+  const k = signUpKey(s);
+  const t = messaged[k];
+  return (
+    !!t &&
+    !checkedIn[k] &&
+    !s.booked &&
+    !!s.instagram &&
+    now - t >= 3 * 86_400_000 &&
+    now - t < 30 * 86_400_000
+  );
+}
