@@ -1,0 +1,2 @@
+drop policy if exists "signed in reads pushes" on public.marketing_pushes;
+create policy "team and ambassadors read pushes" on public.marketing_pushes for select to authenticated using (public.is_team() or public.my_advisor_id() is not null);
