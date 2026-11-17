@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { PageSkeleton, SkeletonText, Toaster, cn } from "@/components/desk/kit";
 import { EWAN } from "@/components/portal/AskEwan";
 import { InstallApp } from "@/components/portal/InstallApp";
+import { useNewSignUps } from "@/components/portal/data";
 import { MAIN_SECTIONS, pageHref, sectionFor, sectionHref, type PortalBase, type SectionKey } from "@/components/portal/nav";
 import { startTour } from "@/lib/tours";
 
@@ -42,6 +43,8 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
   const section = sectionFor(base, pathname);
   const [menu, setMenu] = useState(false);
   const first = name.split(" ")[0] || name;
+  const newSignUps = useNewSignUps(base === "/demo");
+  const dotted = { ...dots, crew: dots?.crew ?? (newSignUps.isNew && section.key !== "crew") };
 
   return (
     <div className="amb" data-section={section.key}>
@@ -133,7 +136,7 @@ export function PortalFrame({ base, loading, naming, name, uni, onSignOut, extra
               <Link key={s.key} to={sectionHref(base, s)} activeOptions={EXACT} activeProps={NO_ACTIVE} className={cn("relative", section.key === s.key && "active")} data-tour={`nav-${s.key}`}>
                 <I strokeWidth={section.key === s.key ? 2.4 : 2} aria-hidden />
                 {s.label}
-                {dots?.[s.key] && <span className="amb-dot" aria-label="New" />}
+                {dotted[s.key] && <span className="amb-dot" aria-label="New" />}
               </Link>
             );
           })}

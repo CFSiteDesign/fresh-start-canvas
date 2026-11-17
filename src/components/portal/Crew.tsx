@@ -10,6 +10,7 @@ import {
   signUpKey,
   useGiveawayStats,
   useMessaged,
+  useNewSignUps,
   useTripPage,
   type SignUp,
   type TripPage,
@@ -49,6 +50,12 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
   const [open, setOpen] = useState<SignUp | null>(null);
   const s = statsQ.data;
   const place = placeName(uni);
+  // Opening Crew clears the dot on it.
+  const seen = useNewSignUps(demo);
+  useEffect(() => {
+    if (seen.isNew) seen.markSeen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seen.isNew]);
   const creator = creatorFor(uni?.slug)?.name ?? null;
 
   const counts = useMemo(() => {

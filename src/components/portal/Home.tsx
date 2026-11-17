@@ -17,12 +17,14 @@ import {
   useLeague,
   useMessaged,
   useRecentLeads,
+  useSeen,
   useTripPage,
   type SignUp,
 } from "@/components/portal/data";
 import { usePostLog } from "@/components/portal/Streak";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
+import { startTour } from "@/lib/tours";
 import {
   AMBASSADOR_FREE_AT,
   BONUS_LADDER,
@@ -73,6 +75,30 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const [party, setParty] = useState(false);
 
   const page = pageQ.data;
+  // A booking since they last looked: worth a party.
+  const newBookings = useSeen(uni?.id ? `amb-seen-sold:${uni.id}` : null, pageQ.data?.spots?.sold);
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    try {
+      setFresh(!localStorage.getItem("amb-new-look-1"));
+    } catch {
+      setFresh(false);
+    }
+  }, []);
+  const closeFresh = () => {
+    try {
+      localStorage.setItem("amb-new-look-1", "1");
+    } catch {
+      // closed for this visit
+    }
+    setFresh(false);
+  };
+  useEffect(() => {
+    if (!newBookings.isNew) return;
+    setParty(true);
+    const t = window.setTimeout(() => setParty(false), 3200);
+    return () => window.clearTimeout(t);
+  }, [newBookings.isNew]);
   const trip = page?.trip ?? null;
   const stats = statsQ.data;
   const creator = creatorFor(uni?.slug)?.name ?? null;
@@ -266,6 +292,56 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       </section>
 
       <div className="grid gap-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
+        <div className="space-y-4">
+        {newBookings.isNew && (
+          <div className="amb-card-dark p-5 flex items-center gap-4" role="status">
+            <span className="text-[34px] leading-none" aria-hidden>
+              🎉
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="amb-title text-[20px]">
+                {newBookings.delta === 1 ? "Someone just booked!" : `${newBookings.delta} new bookings!`}
+              </div>
+              <p className="mt-0.5 text-[13.5px] text-[#C9D9D1]">
+                {sold} booked on the trip now{runsTrip && sold < AMBASSADOR_FREE_AT ? `: ${AMBASSADOR_FREE_AT - sold} more and yours is free` : ""}. Keep going.
+              </p>
+            </div>
+            <button type="button" className="amb-btn amb-btn-amber amb-btn-sm" onClick={newBookings.markSeen}>
+              Nice
+            </button>
+          </div>
+        )}
+        {fresh && (
+          <div className="amb-card-moon p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="amb-title text-[21px]">New look. Same you 👋</div>
+              <button type="button" onClick={closeFresh} className="text-[13px] font-bold text-[#3D554E] shrink-0">
+                Got it
+              </button>
+            </div>
+            <ul className="mt-3 space-y-1.5 text-[14px] leading-[1.5] text-[#3D554E]">
+              <li>
+                <b className="text-[#0E2B26]">Today</b>: three things worth doing each day. Five minutes.
+              </li>
+              <li>
+                <b className="text-[#0E2B26]">Crew</b>: everyone who signed up. Say hi by name in two taps.
+              </li>
+              <li>
+                <b className="text-[#0E2B26]">Ask</b>: the Concierge, from any page.
+              </li>
+            </ul>
+            <button
+              type="button"
+              className="amb-btn amb-btn-canopy amb-btn-sm mt-4"
+              onClick={() => {
+                closeFresh();
+                startTour("ambassador-tour");
+              }}
+            >
+              Show me around
+            </button>
+          </div>
+        )}
         {/* Today's three moves */}
         <section data-tour="today-moves">
           <Heading
@@ -307,6 +383,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
           </ol>
         </section>
 
+        </div>
         {/* The newest sign-ups, ready to message */}
         {stats && stats.recent.length > 0 && (
           <section>

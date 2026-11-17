@@ -218,3 +218,42 @@ export function placeName(uni: MyUni | null | undefined) {
 }
 
 export { DEMO_AMBASSADOR };
+
+/** A number they've seen before, kept on this phone: is it higher now, and by how much. `markSeen` stores the
+ *  current value. The first time there's nothing stored, it counts as seen. */
+export function useSeen(key: string | null, value: number | undefined) {
+  const [stored, setStored] = useState<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!key) return;
+    try {
+      const v = localStorage.getItem(key);
+      setStored(v === null ? null : Number(v));
+    } catch {
+      setStored(null);
+    }
+  }, [key]);
+  const ready = key !== null && stored !== undefined && typeof value === "number";
+  const delta = ready && stored !== null ? Math.max(0, value - stored) : 0;
+  function markSeen() {
+    if (!key || typeof value !== "number") return;
+    try {
+      localStorage.setItem(key, String(value));
+    } catch {
+      // seen for this visit only
+    }
+    setStored(value);
+  }
+  // Nothing stored yet: start counting from now.
+  useEffect(() => {
+    if (ready && stored === null) markSeen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, stored]);
+  return { delta, isNew: delta > 0, markSeen };
+}
+
+/** New sign-ups since they last opened Crew: the dot on Crew in the bottom bar. */
+export function useNewSignUps(demo?: boolean) {
+  const { uni } = useMyUni(demo);
+  const stats = useGiveawayStats(uni).data;
+  return useSeen(uni?.id ? `amb-seen-signups:${uni.id}` : null, stats?.total);
+}
