@@ -121,7 +121,9 @@ export function usePostLog(demo?: boolean) {
     }
   }
 
-  return { streak: s, log, unlog, canLog: mine || !!demo || !advisorId };
+  // Settled: the days on the server have loaded (or there's nothing to load).
+  const loaded = !!demo || !advisorId || q.isFetched || q.isError;
+  return { streak: s, log, unlog, canLog: mine || !!demo || !advisorId, loaded };
 }
 
 const DAYS = ["M", "T", "W", "T", "F", "S", "S"];

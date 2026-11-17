@@ -7,6 +7,7 @@ import { Ticker } from "@/components/mm/Giveaway";
 import { Ladder } from "@/components/mm/Ladder";
 import { SpotsBoard } from "@/components/mm/SpotsBoard";
 import { TripDetails, TripPhoto } from "@/components/mm/TripDetails";
+import { includedLine } from "@/lib/parents";
 import { tripApi, type TripPageData } from "@/lib/student/api";
 import { firstTouch, myToken, rememberMe, rememberTouch } from "@/lib/student/local";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, buildSchedule, daysUntil, gbp, gbpCeil, itineraryFor, longDate, type Plan } from "@/lib/student/shared";
@@ -207,9 +208,9 @@ const QUOTES = [
 
 /** The trip for a parent, as the student: what's organised and how it's paid, only what this page says. */
 function parentText(p: { name: string; creator: string | null; days: number; destination: string; departs: Date; included: string[]; weekly: string; paidBy: Date; url: string }) {
-  const picks = p.included.filter((i) => /bed|transport|crew/i.test(i)).slice(0, 3).map((i) => i.replace(/\.$/, "").toLowerCase());
   const whose = p.creator ? `a Mad Monkey trip with ${p.creator}` : `${p.name}'s end-of-year trip with Mad Monkey`;
-  return `Hi! I'd love to go on ${whose}: ${p.days} days in ${p.destination} from ${longDate(p.departs)}.${picks.length ? ` It's all organised: ${picks.join("; ")}.` : ""} ${gbp(DEPOSIT_PENCE)} holds my place and the rest is ${p.weekly}, all paid off by ${longDate(p.paidBy)}. Everything's here: ${p.url}`;
+  const included = includedLine(p.included);
+  return `Hi! I'd love to go on ${whose}: ${p.days} days in ${p.destination} from ${longDate(p.departs)}.${included ? ` ${included}` : ""} ${gbp(DEPOSIT_PENCE)} holds my place and the rest is ${p.weekly}, all paid off by ${longDate(p.paidBy)}. Everything's here: ${p.url}`;
 }
 
 const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });

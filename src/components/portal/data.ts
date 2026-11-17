@@ -6,6 +6,7 @@ import { DEMO_AMBASSADOR, DEMO_LEADS } from "@/components/portal/demo";
 import { uniShort, useMyUni, type MyUni } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { includedLine } from "@/lib/parents";
 import { tripApi } from "@/lib/student/api";
 import { DEPOSIT_PENCE, creatorFor, gbp, itineraryFor, longDate } from "@/lib/student/shared";
 
@@ -139,19 +140,16 @@ export function parentPitch(page: TripPage | undefined, origin: string) {
   const url = `${origin}/trip/${trip.slug}`;
   const when = longDate(new Date(`${trip.departs}T00:00:00Z`));
   const it = itineraryFor({ destination: trip.destination, itinerary_key: trip.itinerary_key });
-  const picks = (it?.included ?? [])
-    .filter((i) => /bed|transport|crew/i.test(i))
-    .slice(0, 3)
-    .map((i) => i.replace(/\.$/, "").toLowerCase());
   const whose = trip.creator
     ? `a Mad Monkey trip with ${trip.creator}`
     : `${trip.short}'s end-of-year trip with Mad Monkey`;
-  const included = picks.length ? ` It's all organised: ${picks.join("; ")}.` : "";
+  const included = includedLine(it?.included ?? []);
   return {
     url,
-    text: `Hi! This is the trip I'd love to do: ${whose}, ${trip.days} days in ${trip.destination} from ${when}.${included} ${gbp(DEPOSIT_PENCE)} holds my place and the rest is ${page.weekly.hook}, all paid off before we go. Everything's here: ${url}`,
+    text: `Hi! This is the trip I'd love to do: ${whose}, ${trip.days} days in ${trip.destination} from ${when}.${included ? ` ${included}` : ""} ${gbp(DEPOSIT_PENCE)} holds my place and the rest is ${page.weekly.hook}, all paid off before we go. Everything's here: ${url}`,
   };
 }
+
 
 /** The three ways to say hi to someone who entered the giveaway. First name and trip facts only. */
 export function hiMessages(p: {
@@ -178,7 +176,7 @@ export function hiMessages(p: {
     {
       key: "hi",
       label: "Friendly hello",
-      text: `Hey ${first}! Saw you entered the Mad Monkey giveaway 🙌 good luck in the draw!${trip ? ` Have you seen ${whose} trip to ${where}${month ? ` in ${month}` : ""}? ${trip.days} days, and ${gbp(DEPOSIT_PENCE)} holds a spot.` : ""} Happy to answer anything 😊`,
+      text: `Hey ${first}! Thanks for entering the giveaway 🙌 fingers crossed for the draw!${trip ? ` Have you seen ${whose} trip to ${where}${month ? ` in ${month}` : ""}? ${trip.days} days, and ${gbp(DEPOSIT_PENCE)} holds a spot.` : ""} Any questions, just ask 😊`,
     },
   ];
   if (trip && weekly && url)

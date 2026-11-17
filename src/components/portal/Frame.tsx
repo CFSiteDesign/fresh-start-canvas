@@ -16,7 +16,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { PageSkeleton, SkeletonText, Toaster, cn } from "@/components/desk/kit";
 import { EWAN } from "@/components/portal/AskEwan";
-import { InstallApp } from "@/components/portal/InstallApp";
+import { useSheet } from "@/components/portal/amb";
 import { useNewSignUps } from "@/components/portal/data";
 import {
   MAIN_SECTIONS,
@@ -185,7 +185,6 @@ export function PortalFrame({
       )}
 
       <main className="relative mx-auto max-w-[1180px] px-4 pt-5 pb-[112px] lg:pb-16">
-        {!loading && <InstallApp />}
         {loading ? <PageSkeleton /> : children}
       </main>
 
@@ -240,11 +239,7 @@ function Menu({
   onClose: () => void;
   onSignOut: () => void;
 }) {
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
-  }, [onClose]);
+  const sheet = useSheet(onClose);
   const hello = `Hi Ewan, it's ${name.split(" ")[0] || "me"}${uni ? ` (${uni})` : ""}. `;
   const wa = `https://wa.me/${EWAN.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(hello)}`;
   const mail = `mailto:${EWAN.email}?subject=${encodeURIComponent(`Ambassador question${uni ? `: ${uni}` : ""}`)}&body=${encodeURIComponent(hello)}`;
@@ -253,7 +248,14 @@ function Menu({
   return (
     <>
       <div className="amb-sheet-backdrop" onClick={onClose} aria-hidden />
-      <div className="amb-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+      <div
+        ref={sheet}
+        tabIndex={-1}
+        className="amb-sheet outline-none"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+      >
         <div className="amb-sheet-grip" />
         <div className="flex items-start justify-between gap-3 px-1.5 pb-3">
           <div className="min-w-0">
@@ -270,7 +272,7 @@ function Menu({
           </button>
         </div>
         <div className="amb-card-flat p-1.5" data-tour="ask-ewan">
-          <div className="px-3.5 pt-2.5 pb-1 amb-eyebrow text-[#0F8F80]">
+          <div className="px-3.5 pt-2.5 pb-1 amb-eyebrow text-[#0B6B60]">
             Ask Ewan, a real person
           </div>
           <a href={wa} target="_blank" rel="noreferrer" className={row} onClick={onClose}>

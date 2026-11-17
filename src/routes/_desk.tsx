@@ -2,11 +2,9 @@ import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
 
 import { PageSkeleton } from "@/components/desk/kit";
 import { Shell } from "@/components/desk/shell";
-import { PORTAL_FONTS } from "@/lib/app-install";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_desk")({
-  head: () => ({ links: PORTAL_FONTS }),
   component: DeskLayout,
 });
 

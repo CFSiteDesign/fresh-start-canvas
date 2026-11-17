@@ -57,14 +57,14 @@ export function EwanIntro({ name, onStart, onSkip }: { name: string; onStart: (d
       aria-modal="true"
       aria-labelledby="ewan-intro-title"
       tabIndex={-1}
-      className="on-dark fixed inset-0 z-[2147482000] flex items-center justify-center overflow-hidden bg-[oklch(0.16_0.02_300/0.8)] backdrop-blur-md px-6 outline-none"
+      className="on-dark fixed inset-0 z-[2147482000] flex items-center justify-center overflow-hidden bg-[rgba(8,26,23,0.86)] backdrop-blur-md px-6 outline-none"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35 }}
       onClick={() => stage < 3 && setStage(3)}
     >
       {/* A soft glow behind the face, the brand gradient kept faint. */}
-      <div aria-hidden className="pointer-events-none absolute h-[520px] w-[520px] rounded-full opacity-40 blur-[90px]" style={{ background: "radial-gradient(closest-side, #f6a855, #c93fa6 55%, transparent)" }} />
+      <div aria-hidden className="pointer-events-none absolute h-[520px] w-[520px] rounded-full opacity-40 blur-[90px]" style={{ background: "radial-gradient(closest-side, #FFB238, #1BC4AF 55%, transparent)" }} />
 
       <button type="button" onClick={(e) => { e.stopPropagation(); onSkip(dontShow); }} className="absolute right-5 top-5 text-[12.5px] text-white/60 hover:text-white">
         Skip

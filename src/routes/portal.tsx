@@ -7,12 +7,12 @@ import { DoubleWeekBanner } from "@/components/portal/DoubleWeek";
 import { PortalFrame } from "@/components/portal/Frame";
 import { ViewAsProvider, ViewPicker, useViewAs } from "@/components/portal/viewAs";
 import { PortalDeepDives, PortalTour } from "@/components/tour/Hosts";
-import { APP_HEAD, PORTAL_FONTS } from "@/lib/app-install";
+import { APP_HEAD } from "@/lib/app-install";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export const Route = createFileRoute("/portal")({
-  head: () => ({ meta: [{ title: "Mad Monkey Ambassadors" }, ...APP_HEAD.meta], links: [...APP_HEAD.links, ...PORTAL_FONTS] }),
+  head: () => ({ meta: [{ title: "Mad Monkey Ambassadors" }, ...APP_HEAD.meta], links: APP_HEAD.links }),
   component: () => (
     <ViewAsProvider>
       <PortalLayout />

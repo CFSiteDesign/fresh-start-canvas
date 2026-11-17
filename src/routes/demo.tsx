@@ -4,11 +4,10 @@ import { toast } from "@/components/desk/kit";
 import { PortalFrame } from "@/components/portal/Frame";
 import { DEMO_AMBASSADOR } from "@/components/portal/demo";
 import { PortalDeepDives, PortalTour } from "@/components/tour/Hosts";
-import { PORTAL_FONTS } from "@/lib/app-install";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/demo")({
-  head: () => ({ meta: [{ title: "Ambassador demo, Mad Monkey" }], links: PORTAL_FONTS }),
+  head: () => ({ meta: [{ title: "Ambassador demo, Mad Monkey" }] }),
   component: DemoLayout,
 });
 

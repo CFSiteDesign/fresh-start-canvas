@@ -195,10 +195,10 @@ export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep
           initial={false}
           animate={{ top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }}
           transition={spring}
-          style={{ boxShadow: "0 0 0 9999px oklch(0.16 0.02 300 / 0.58)" }}
+          style={{ boxShadow: "0 0 0 9999px rgba(6, 20, 18, 0.6)" }}
         />
       ) : (
-        <div className="absolute inset-0 bg-[oklch(0.16_0.02_300/0.58)]" />
+        <div className="absolute inset-0 bg-[rgba(6,20,18,0.6)]" />
       )}
 
       <motion.div
@@ -207,7 +207,7 @@ export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className="absolute panel p-5 outline-none focus-visible:outline-none"
+        className="absolute panel p-5 rounded-[22px] outline-none focus-visible:outline-none"
         style={{ width: pos.w }}
         initial={false}
         animate={{ left: pos.left, top: pos.top }}
@@ -222,7 +222,7 @@ export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep
           <span className="sr-only">Step {i + 1} of {steps.length}.</span>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={i} initial={reduce ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? { opacity: 1 } : { opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
-              <h2 id="tour-title" className="mt-2 text-[16px] font-semibold text-ink tracking-[-0.01em]">{step.title}</h2>
+              <h2 id="tour-title" className="mt-2 text-[18px] font-extrabold [font-stretch:112%] text-ink tracking-[-0.01em]">{step.title}</h2>
               <div className="mt-1.5 text-[13.5px] leading-[1.55] text-secondary">{step.body}</div>
             </motion.div>
           </AnimatePresence>
@@ -236,7 +236,7 @@ export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep
 
         <div className="mt-4 flex items-center gap-2">
           <label className="mr-auto flex items-center gap-2 text-[12px] text-secondary cursor-pointer select-none">
-            <input type="checkbox" className="h-3.5 w-3.5 accent-[oklch(0.17_0.012_300)]" checked={dontShow} onChange={(e) => setDontShow(e.target.checked)} />
+            <input type="checkbox" className="h-3.5 w-3.5 accent-[#0E2B26]" checked={dontShow} onChange={(e) => setDontShow(e.target.checked)} />
             Don't show again
           </label>
           {i > 0 && <Btn size="sm" variant="ghost" onClick={back}>Back</Btn>}

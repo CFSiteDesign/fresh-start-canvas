@@ -7,6 +7,8 @@ export type PreviewMode = false | "team" | "ambassador";
 
 function read(): PreviewMode {
   if (!import.meta.env.DEV || typeof window === "undefined") return false;
+  // Only on a local dev server: never on a hosted preview, even one running in dev mode.
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) return false;
   try {
     const asked = new URLSearchParams(window.location.search).get("mm-preview");
     if (asked === "off") window.localStorage.removeItem("mm-preview");

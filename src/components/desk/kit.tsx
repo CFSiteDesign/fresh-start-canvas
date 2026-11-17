@@ -375,7 +375,7 @@ export function Ring({ value, max, size = 96, stroke = 9, tone = "gold", childre
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: S, height: S }}>
       <svg width={S} height={S} className="-rotate-90">
-        <circle cx={S / 2} cy={S / 2} r={r} stroke="oklch(0.2 0.012 300 / 0.08)" strokeWidth={W} fill="none" />
+        <circle cx={S / 2} cy={S / 2} r={r} stroke="rgba(14, 43, 38, 0.1)" strokeWidth={W} fill="none" />
         <motion.circle cx={S / 2} cy={S / 2} r={r} stroke={color} strokeWidth={W} fill="none" strokeLinecap="round" strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct) }} transition={{ duration: 0.8, ease: [0.25, 1, 0.5, 1] }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">{children}</div>

@@ -246,7 +246,7 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
               title="Recent sign-ups"
               tip="First names and Instagram. Students signed up to Mad Monkey, so their numbers and emails stay with Ewan."
               right={
-                <Link to={demo ? "/demo/crew" : "/portal/crew"} className="text-[12.5px] font-bold text-[#0F8F80]">
+                <Link to={demo ? "/demo/crew" : "/portal/crew"} className="text-[12.5px] font-bold text-[#0B6B60]">
                   Say hi in Crew →
                 </Link>
               }

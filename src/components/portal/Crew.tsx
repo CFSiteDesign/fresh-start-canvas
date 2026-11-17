@@ -11,6 +11,7 @@ import {
   instagramDm,
   instagramProfile,
   whatsappShare,
+  useSheet,
 } from "@/components/portal/amb";
 import {
   hiMessages,
@@ -209,6 +210,7 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
           page={pageQ.data}
           uniShortName={uni ? uniShort(uni) : ""}
           creator={creator}
+          messaged={has(open)}
           onSent={() => mark(open)}
           onClose={() => setOpen(null)}
         />
@@ -276,6 +278,7 @@ export function SayHiSheet({
   page,
   uniShortName,
   creator,
+  messaged,
   onSent,
   onClose,
 }: {
@@ -283,6 +286,8 @@ export function SayHiSheet({
   page: TripPage | undefined;
   uniShortName: string;
   creator: string | null;
+  /** They've messaged this person before: start on the follow-up. */
+  messaged?: boolean;
   onSent: () => void;
   onClose: () => void;
 }) {
@@ -294,13 +299,13 @@ export function SayHiSheet({
     page,
     origin,
   });
-  const [pick, setPick] = useState(options[options.length > 1 ? 1 : 0]!.key);
+  // A first message opens with the friendly hello; a second one with the spots that are going.
+  const [pick, setPick] = useState(
+    (messaged ? options.find((o) => o.key === "nudge") : options.find((o) => o.key === "hi"))
+      ?.key ?? options[0]!.key,
+  );
   const [text, setText] = useState(options.find((o) => o.key === pick)!.text);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
-  }, [onClose]);
+  const sheet = useSheet(onClose);
   const name = person.name ?? "Someone";
 
   async function send(open: "instagram" | "whatsapp" | null) {
@@ -323,7 +328,9 @@ export function SayHiSheet({
     <>
       <div className="amb-sheet-backdrop" onClick={onClose} aria-hidden />
       <div
-        className="amb-sheet md:!top-auto md:!bottom-6 md:!right-6 md:!w-[460px]"
+        ref={sheet}
+        tabIndex={-1}
+        className="amb-sheet outline-none md:!top-auto md:!bottom-6 md:!right-6 md:!w-[460px]"
         role="dialog"
         aria-modal="true"
         aria-label={`Message ${name}`}
@@ -348,7 +355,7 @@ export function SayHiSheet({
           </button>
         </div>
 
-        <div className="amb-eyebrow text-[#0F8F80] mb-2">1 · Pick a message</div>
+        <div className="amb-eyebrow text-[#0B6B60] mb-2">1 · Pick a message</div>
         <div className="flex gap-2 overflow-x-auto amb-tabs pb-1">
           {options.map((o) => (
             <button
@@ -374,7 +381,7 @@ export function SayHiSheet({
           Make it yours: add one thing only you&apos;d say. People reply to people.
         </p>
 
-        <div className="amb-eyebrow text-[#0F8F80] mt-4 mb-2">2 · Send it</div>
+        <div className="amb-eyebrow text-[#0B6B60] mt-4 mb-2">2 · Send it</div>
         <div className="grid gap-2">
           {person.instagram ? (
             <button

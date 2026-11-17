@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { cn } from "@/components/desk/kit";
 
@@ -22,7 +22,7 @@ export function PageHead({
   return (
     <div className={cn("flex items-end justify-between gap-4 flex-wrap", className)}>
       <div className="min-w-0 max-w-[720px]">
-        {eyebrow && <div className="amb-eyebrow text-[#0F8F80] mb-2">{eyebrow}</div>}
+        {eyebrow && <div className="amb-eyebrow text-[#0B6B60] mb-2">{eyebrow}</div>}
         <h1 className="amb-display text-[34px] sm:text-[44px] text-ink">{title}</h1>
         {sub && (
           <p className="mt-2.5 text-[15px] leading-[1.55] text-secondary max-w-[60ch]">{sub}</p>
@@ -134,7 +134,7 @@ export function Figure({
   const color = {
     ink: "text-ink",
     amber: "text-[#FFB238]",
-    lagoon: "text-[#0F8F80]",
+    lagoon: "text-[#0B6B60]",
     coral: "text-[#D9472C]",
     mist: "text-[#F3F7F2]",
   }[tone];
@@ -194,4 +194,28 @@ export function ago(iso: string | null | undefined, now = Date.now()) {
   if (s < 86_400) return `${Math.floor(s / 3600)}h ago`;
   if (s < 86_400 * 7) return `${Math.floor(s / 86_400)}d ago`;
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+/** For a sheet: focus moves into it when it opens and back where it was when it closes, Escape closes it, and the
+ *  page behind doesn't scroll. Put the returned ref on the sheet, with tabIndex={-1}. */
+export function useSheet(onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    ref.current?.focus({ preventScroll: true });
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+    };
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("keydown", esc);
+      document.body.style.overflow = overflow;
+      before?.focus?.({ preventScroll: true });
+    };
+  }, []);
+  return ref;
 }

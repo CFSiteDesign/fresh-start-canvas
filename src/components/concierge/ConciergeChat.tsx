@@ -79,7 +79,14 @@ export function ConciergeChat({
   }
   const [text, setText] = useState(prefill ?? "");
   useEffect(() => {
-    if (prefill) setText(prefill);
+    if (!prefill) return;
+    setText(prefill);
+    // Once it's in the box it's theirs: a reload shouldn't put it back.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("ask")) {
+      url.searchParams.delete("ask");
+      window.history.replaceState(window.history.state, "", url);
+    }
   }, [prefill]);
   // Screenshots waiting to go with the next message: a student's DM, a comment, a post they want feedback on.
   const [shots, setShots] = useState<Shot[]>([]);

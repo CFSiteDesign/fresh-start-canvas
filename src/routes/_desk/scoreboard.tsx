@@ -56,10 +56,10 @@ function nudge(a: Advisor, state: State, uni: string) {
   const name = firstName(a.name);
   const text =
     state === "new"
-      ? `Hey ${name}, it's Ewan from Mad Monkey. Have you had a chance to log into your ambassador portal yet? Press Tour in the top bar and it walks you round everything in a few minutes. Shout if you get stuck 🐒`
+      ? `Hey ${name}, it's Ewan from Mad Monkey. Have you had a chance to log into your ambassador portal yet? Tap your initial at the top right, then Show me around: it walks you round everything in a few minutes. Shout if you get stuck 🐒`
       : state === "active"
         ? `Hey ${name}, Ewan here. Good to see you on it. How's ${uni} looking? Anything working that the other ambassadors could nick?`
-        : `Hey ${name}, Ewan here. Haven't seen you in the portal for a bit. Anything I can help with? Quick win: post a story set from Content ideas, it takes 5 minutes. How's ${uni} looking?`;
+        : `Hey ${name}, Ewan here. Haven't seen you in the portal for a bit. Anything I can help with? Quick win: open Today, it gives you three five-minute jobs, starting with saying hi to your new sign-ups. How's ${uni} looking?`;
   const mobile = a.phone ? whatsappNumber(a.phone) : null;
   if (mobile) return { href: `https://wa.me/${mobile.replace("+", "")}?text=${encodeURIComponent(text)}`, via: "WhatsApp" };
   if (a.email) return { href: `mailto:${a.email}?subject=${encodeURIComponent("Mad Monkey ambassadors")}&body=${encodeURIComponent(text)}`, via: "email" };
@@ -144,7 +144,9 @@ function weeklyText(a: Advisor, uni: string, stats: GiveawayStats | null, act: {
     const week = a.universities?.giveaway_live ? doubleWeek(a.universities.giveaway_opened_at) : null;
     if (week) lines.push("", `It's your double week 🔥 Every entry on your giveaway counts double until ${week.label}. Push your link everywhere.`);
   }
-  lines.push("", `Your portal: ${typeof window === "undefined" ? "" : window.location.origin}/portal`);
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  if (stats?.week) lines.push("", `Say hi to your ${plural(stats.week, "new sign-up")}: a message by name is what turns them into bookings. They're in Crew: ${origin}/portal/crew`);
+  lines.push("", `Today's three jobs: ${origin}/portal`);
   return lines.join("\n");
 }
 

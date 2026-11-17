@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { Btn, Icon } from "@/components/desk/kit";
+import { Icon } from "@/components/desk/kit";
 
 const DISMISSED = "mm-install-dismissed";
 const QUIET_DAYS = 14;
@@ -56,11 +56,11 @@ export function InstallApp() {
   };
 
   return (
-    <div className="panel p-3.5 mb-5 flex items-start gap-3">
-      <img src="/brand/app-icon-192.png" alt="" width={40} height={40} className="h-10 w-10 rounded-[10px] shrink-0" />
+    <div className="rounded-[22px] bg-[#0E2B26] text-[#F3F7F2] p-4 flex items-start gap-3.5 [--color-ink:#F3F7F2] [--color-secondary:#C9D9D1] [--color-muted:#9DB3AA]">
+      <img src="/brand/app-icon-192.png" alt="" width={48} height={48} className="h-12 w-12 rounded-[12px] shrink-0" />
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-semibold text-ink">Get the app on your phone</div>
-        <div className="text-[12.5px] text-secondary leading-[1.5]">
+        <div className="text-[15.5px] font-extrabold [font-stretch:110%] text-ink">Get the app on your phone</div>
+        <div className="mt-0.5 text-[13px] text-secondary leading-[1.5]">
           {prompt
             ? "One tap and your portal sits on your home screen, like any other app."
             : inApp
@@ -70,10 +70,9 @@ export function InstallApp() {
               : <>Open your browser menu (⋮), then <b className="text-ink">Install app</b> or <b className="text-ink">Add to Home screen</b>.</>}
         </div>
         {prompt && (
-          <Btn
-            size="sm"
-            variant="primary"
-            className="mt-2"
+          <button
+            type="button"
+            className="amb-btn amb-btn-amber amb-btn-sm mt-3"
             onClick={async () => {
               await prompt.prompt();
               const { outcome } = await prompt.userChoice;
@@ -82,7 +81,7 @@ export function InstallApp() {
             }}
           >
             Install
-          </Btn>
+          </button>
         )}
       </div>
       <button type="button" onClick={dismiss} className="text-[12px] text-muted hover:text-ink shrink-0" aria-label="Not now">

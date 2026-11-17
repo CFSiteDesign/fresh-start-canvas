@@ -13,6 +13,7 @@ import {
   SkeletonStats,
   Tag,
 } from "@/components/desk/kit";
+import { tripPitch } from "@/components/portal/data";
 import { useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
 import { factOfTheWeek, routeFacts } from "@/lib/fun-facts";
@@ -26,6 +27,7 @@ import {
   gbp,
   itineraryFor,
   longDate,
+  creatorFor,
 } from "@/lib/student/shared";
 
 /** The ambassador's own uni trip: what it is, how full it is, and the link to sell it.
@@ -67,7 +69,11 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
     <PageHead
       eyebrow="My trip"
       title="The trip you're selling."
-      sub="Your uni's end-of-year trip. Everything students ask about, how many spots are left, and the link that books them."
+      sub={
+        creatorFor(uni?.slug)
+          ? "Your trip. Everything people ask about, how many spots are left, and the link that books them."
+          : "Your uni's end-of-year trip. Everything students ask about, how many spots are left, and the link that books them."
+      }
     />
   );
 
@@ -130,7 +136,8 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
   const balance = trip.price_pence - DEPOSIT_PENCE;
   const monthly = buildSchedule(balance, "monthly", new Date(), finalDate);
   const url = `${typeof window === "undefined" ? "" : window.location.origin}/trip/${trip.slug}`;
-  const pitch = `${trip.short}'s end-of-year trip is on sale: ${trip.days} days in ${trip.destination} (${trip.route.join(" → ")}), from ${longDate(departs)}. ${gbp(DEPOSIT_PENCE)} holds your spot and the rest is ${weekly.hook}. Only ${spots.remaining} spots left: ${url}`;
+  // The same words as Today's Share the trip (a creator's trip in their own voice).
+  const pitch = tripPitch(data, typeof window === "undefined" ? "" : window.location.origin)?.text ?? "";
 
   // How many bookings are earning commission. Never a dollar figure here: $50 is the total per booking, shared
   // with Ewan, so the ambassador's own money is on the Earnings tab once their share is set.
@@ -179,7 +186,7 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
           )}
           {commission !== null && (
             <div className="amb-card p-5">
-              <div className="amb-eyebrow text-[#0F8F80]">{viewKind === "uni" ? "Earning the trip ambassador" : "Earning you commission"}</div>
+              <div className="amb-eyebrow text-[#0B6B60]">{viewKind === "uni" ? "Earning the trip ambassador" : "Earning you commission"}</div>
               <div className="amb-title mt-2 text-[22px]">
                 {commission ? `${commission.count} ${commission.count === 1 ? "booking" : "bookings"}` : "…"}
               </div>

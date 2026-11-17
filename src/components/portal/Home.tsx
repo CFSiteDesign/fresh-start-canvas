@@ -14,9 +14,19 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { cn, toast } from "@/components/desk/kit";
 import { Confetti } from "@/components/mm/Confetti";
-import { Face, Figure, Heading, Pips, ago, copyText, whatsappShare } from "@/components/portal/amb";
+import {
+  Face,
+  Figure,
+  Heading,
+  Pips,
+  ago,
+  copyText,
+  whatsappShare,
+  useSheet,
+} from "@/components/portal/amb";
 import { SayHiSheet } from "@/components/portal/Crew";
 import { useDoubleWeek } from "@/components/portal/DoubleWeek";
+import { InstallApp } from "@/components/portal/InstallApp";
 import {
   parentPitch,
   placeName,
@@ -64,9 +74,51 @@ type Move = {
   why: string;
   icon: ReactNode;
   cta: ReactNode;
-  /** Done by itself (they posted today), as well as by a tick. */
-  auto?: boolean;
+  /** Done: ticked, or done by itself (they posted today, they've messaged enough sign-ups). */
+  done: boolean;
+  /** For "Say hi": how many to message today. */
+  target?: number;
+  /** A line under the title, like "1 of 3 messaged today". */
+  progress?: string;
 };
+
+type Pick = { id: string; title: string; target?: number };
+
+/** The day's three moves, picked once a day from what's useful that morning and kept (on this phone) until
+ *  midnight. Before everything has loaded there's no plan yet. */
+function useDayPlan(scope: string | null, candidates: Move[], ready: boolean): Pick[] {
+  const day = new Date().toLocaleDateString("en-CA");
+  const key = scope ? `amb-plan:${day}:${scope}` : null;
+  const [plan, setPlan] = useState<Pick[] | null>(null);
+  useEffect(() => {
+    if (!key) return setPlan(null);
+    try {
+      const v = JSON.parse(localStorage.getItem(key) ?? "null") as Pick[] | null;
+      setPlan(Array.isArray(v) && v.length ? v : null);
+    } catch {
+      setPlan(null);
+    }
+  }, [key]);
+  useEffect(() => {
+    if (!key || plan || !ready) return;
+    const picked = candidates
+      .slice(0, 3)
+      .map((c) => ({ id: c.id, title: c.title, ...(c.target ? { target: c.target } : {}) }));
+    setPlan(picked);
+    try {
+      localStorage.setItem(key, JSON.stringify(picked));
+    } catch {
+      // kept for this visit
+    }
+  }, [key, plan, ready, candidates]);
+  if (plan) return plan;
+  // Not picked yet: show what would be picked, so the page doesn't wait.
+  return ready
+    ? candidates
+        .slice(0, 3)
+        .map((c) => ({ id: c.id, title: c.title, ...(c.target ? { target: c.target } : {}) }))
+    : [];
+}
 
 /** Today: the one page an ambassador needs most days. Where they are, the three things worth doing today, and the
  *  people to message, each one a tap away. Built for "I've got five minutes between lectures". */
@@ -78,7 +130,22 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const leagueQ = useLeague(demo);
   const leadsQ = useRecentLeads(demo);
   const postLog = usePostLog(demo);
-  const { has, mark } = useMessaged(uni?.id);
+  const { has, mark, messaged } = useMessaged(uni?.id);
+  const [bioDone, setBioDone] = useState(true);
+  useEffect(() => {
+    try {
+      setBioDone(!!localStorage.getItem(`amb-bio:${uni?.id ?? "none"}`));
+    } catch {
+      setBioDone(true);
+    }
+  }, [uni?.id]);
+  const markBioDone = () => {
+    try {
+      localStorage.setItem(`amb-bio:${uni?.id ?? "none"}`, "1");
+    } catch {
+      // asked again next time
+    }
+  };
   const { done, toggle } = useDoneToday();
   const [share, setShare] = useState(false);
   const [hi, setHi] = useState<SignUp | null>(null);
@@ -129,41 +196,52 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
     () => (stats?.recent ?? []).filter((r) => !r.booked && !has(r)),
     [stats, has],
   );
-  const newLeads = (leadsQ.data ?? []).filter((l) => l.status === "new" && l.kind === "lead");
+  // Questions Ewan has answered this week: the ambassador passes the answer back to the student.
+  const answered = (leadsQ.data ?? []).filter(
+    (l) =>
+      l.kind === "escalation" &&
+      l.status === "answered" &&
+      !!l.answer &&
+      (!l.answered_at || Date.now() - new Date(l.answered_at).getTime() < 7 * 86_400_000),
+  );
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+  const messagedToday = Object.values(messaged).filter((t) => t >= startOfDay.getTime()).length;
+  const giveawayUrl = uni?.slug && uni.giveaway_live ? `${origin}/win/${uni.slug}` : null;
 
-  // The three moves worth making today, most useful first.
-  const moves: Move[] = [];
-  if (newLeads.length) {
-    const l = newLeads[0]!;
-    moves.push({
-      id: "lead",
-      title:
-        newLeads.length === 1
-          ? `Get back to ${l.name ?? "your new lead"}`
-          : `${newLeads.length} leads waiting on you`,
-      why: "They asked about a trip. Ewan's picking it up with you, so check where it's at.",
+  // Every move worth making today, most useful first. The first three are fixed for the day (useDayPlan), so a
+  // job doesn't vanish when it's done and another slide into its place.
+  const candidates: Move[] = [];
+  for (const l of answered.slice(0, 1)) {
+    const id = `answer:${l.id}`;
+    candidates.push({
+      id,
+      title: "Ewan answered your question",
+      why: `${l.question ? `"${l.question.length > 90 ? `${l.question.slice(0, 88)}…` : l.question}" ` : ""}Pass his answer on to the student.`,
       icon: <MessageCircle className="h-5 w-5" />,
+      done: done.includes(id),
       cta: (
         <Link
           to={`${base}/leads`}
           className="amb-btn amb-btn-canopy amb-btn-sm"
-          onClick={() => toggle("lead", true)}
+          onClick={() => toggle(id, true)}
         >
-          Open leads
+          See his answer
         </Link>
       ),
     });
   }
   if (toMessage.length) {
     const p = toMessage.find((r) => r.instagram) ?? toMessage[0]!;
-    moves.push({
+    const target = Math.min(3, toMessage.length);
+    candidates.push({
       id: "hi",
+      target,
       title:
-        toMessage.length === 1
-          ? `Say hi to ${p.name ?? "your new sign-up"}`
-          : `Say hi to ${Math.min(toMessage.length, 3)} sign-ups`,
+        target === 1 ? `Say hi to ${p.name ?? "your new sign-up"}` : `Say hi to ${target} sign-ups`,
       why: "They entered your giveaway. A message from you, by name, is what turns a sign-up into a booking.",
       icon: <Send className="h-5 w-5" />,
+      done: done.includes("hi"),
       cta: (
         <div className="flex gap-2 flex-wrap">
           <button
@@ -182,7 +260,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       ),
     });
   }
-  moves.push({
+  candidates.push({
     id: "post",
     title: week
       ? "Post your giveaway: it's double week"
@@ -193,7 +271,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       ? `Every entry counts double until ${week.label}. A story with your link is the fastest way in.`
       : "A story, a carousel or a reel. They're made already: pick one, post it, tick it off.",
     icon: <Flame className="h-5 w-5" />,
-    auto: postLog.streak.postedToday,
+    done: postLog.streak.postedToday || done.includes("post"),
     cta: (
       <Link
         to={week ? `${base}/giveaway` : `${base}/marketing`}
@@ -204,11 +282,12 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
     ),
   });
   if (pitch) {
-    moves.push({
+    candidates.push({
       id: "share",
       title: "Drop the trip in a group chat",
       why: `${page?.spots ? `${page.spots.remaining} spots left. ` : ""}${gbp(DEPOSIT_PENCE)} holds a spot, then it's ${page?.weekly?.hook ?? "a little a week"}.`,
       icon: <Link2 className="h-5 w-5" />,
+      done: done.includes("share"),
       cta: (
         <div className="flex gap-2 flex-wrap">
           <a
@@ -236,11 +315,36 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       ),
     });
   }
-  moves.push({
+  if (giveawayUrl && !bioDone) {
+    candidates.push({
+      id: "bio",
+      title: "Giveaway link in your bio",
+      why: "Every story you post points people there. Thirty seconds, and it works for you all term.",
+      icon: <Link2 className="h-5 w-5" />,
+      done: done.includes("bio"),
+      cta: (
+        <button
+          type="button"
+          className="amb-btn amb-btn-canopy amb-btn-sm"
+          onClick={async () => {
+            if (await copyText(giveawayUrl)) {
+              toast.success("Link copied: paste it in your Instagram bio");
+              toggle("bio", true);
+              markBioDone();
+            }
+          }}
+        >
+          <Copy className="h-4 w-4" /> Copy my link
+        </button>
+      ),
+    });
+  }
+  candidates.push({
     id: "ask",
     title: "Get a TikTok script",
     why: "The Concierge writes it with your trip's real details: hook, what to film, caption.",
     icon: <Sparkles className="h-5 w-5" />,
+    done: done.includes("ask"),
     cta: (
       <Link
         to={`${base}/concierge`}
@@ -252,9 +356,54 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       </Link>
     ),
   });
-  const today = moves.slice(0, 3);
-  const isDone = (m: Move) => (m.auto ? true : done.includes(m.id));
-  const doneCount = today.filter(isDone).length;
+  candidates.push({
+    id: "learn",
+    title: "Learn one thing that sells",
+    why: "Five minutes in Sell: how to start a chat without it feeling salesy, and what to say when someone's unsure.",
+    icon: <Sparkles className="h-5 w-5" />,
+    done: done.includes("learn"),
+    cta: (
+      <Link
+        to={`${base}/sell`}
+        className="amb-btn amb-btn-canopy amb-btn-sm"
+        onClick={() => toggle("learn", true)}
+      >
+        Open Sell
+      </Link>
+    ),
+  });
+
+  // Ready once everything that picks the moves has loaded, so the day's three aren't picked from half the data.
+  const ready =
+    uni !== undefined &&
+    !pageQ.isLoading &&
+    !statsQ.isLoading &&
+    !leadsQ.isLoading &&
+    postLog.loaded;
+  const plan = useDayPlan(uni?.id ?? (demo ? "demo" : null), candidates, ready);
+  const today = plan.map((pick) => {
+    const live = candidates.find((c) => c.id === pick.id);
+    // A move that's gone since the morning (everyone's messaged, the answer's passed on) was done.
+    if (!live)
+      return {
+        ...pick,
+        why: "Done.",
+        icon: <Check className="h-5 w-5" />,
+        cta: null,
+        done: true,
+      } as Move;
+    if (live.id === "hi") {
+      const target = pick.target ?? live.target ?? 1;
+      return {
+        ...live,
+        title: pick.title,
+        progress: `${Math.min(messagedToday, target)} of ${target} messaged today`,
+        done: live.done || messagedToday >= target,
+      };
+    }
+    return live;
+  });
+  const doneCount = today.filter((m) => m.done).length;
   const allDone = today.length > 0 && doneCount === today.length;
 
   useEffect(() => {
@@ -277,6 +426,21 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const ahead = rows && you > 0 ? rows[you - 1]! : null;
   const gap = ahead && rows ? ahead.score - rows[you]!.score : 0;
 
+  // Not linked to a uni yet: nothing to show but how to get going.
+  if (uni === null)
+    return (
+      <div className="amb-card-dark p-6 sm:p-8 max-w-[640px]">
+        <div className="amb-eyebrow text-[#FFB238]">Almost there</div>
+        <h1 className="amb-display mt-2 text-[36px]">You&apos;re not linked to a uni yet.</h1>
+        <p className="mt-3 text-[15px] leading-[1.55] text-[#C9D9D1]">
+          Ewan sets that up, and then your trip, your giveaway and your sign-ups all show up here.
+          If it&apos;s taking a while, give him a nudge: tap your initial at the top right.
+        </p>
+      </div>
+    );
+  // The top waits for the trip, so the headline doesn't change in front of them.
+  const heroLoading = uni === undefined || (!!uni.slug && pageQ.isLoading);
+
   return (
     <div className="space-y-7">
       {party && <Confetti />}
@@ -286,77 +450,93 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
         className="amb-photo -mx-4 -mt-5 sm:mx-0 sm:mt-0 sm:rounded-[28px] min-h-[480px] sm:min-h-[440px] flex flex-col justify-end"
         data-tour="today-hero"
       >
-        <img src={heroPhoto(trip?.destination)} alt="" />
-        <div className="relative px-5 sm:px-8 pb-6 sm:pb-8 pt-24">
-          <div className="amb-eyebrow text-[#FFB238] amb-shadowed">
-            {creator ? `${creator} × Mad Monkey` : `${place || "Your uni"} × Mad Monkey`}
-            {trip ? ` · ${trip.destination}` : ""}
+        {heroLoading ? (
+          <div
+            className="relative px-5 sm:px-8 pb-8 pt-24 space-y-4"
+            aria-busy
+            aria-label="Loading"
+          >
+            <div className="h-3 w-48 rounded-full bg-white/12" />
+            <div className="h-11 w-[80%] rounded-2xl bg-white/12" />
+            <div className="h-11 w-[60%] rounded-2xl bg-white/12" />
+            <div className="h-4 w-[70%] rounded-full bg-white/10" />
+            <div className="h-[74px] max-w-[560px] rounded-[20px] bg-white/8" />
           </div>
-          {week && (
-            <Link
-              to={`${base}/giveaway`}
-              className="amb-chip amb-chip-amber mt-3 shadow-[0_8px_22px_-10px_rgba(0,0,0,.5)]"
-            >
-              🔥 Double week · every entry ×2 ·{" "}
-              {week.daysLeft === 1 ? "last day" : `${week.daysLeft} days left`}
-            </Link>
-          )}
-          <h1 className="amb-display amb-shadowed mt-3 text-[44px] sm:text-[64px] text-[#F3F7F2] max-w-[13ch]">
-            {headline({
-              first,
-              trip: !!trip,
-              runsTrip,
-              sold,
-              toFree: AMBASSADOR_FREE_AT - sold,
-              remaining: page?.spots?.remaining ?? null,
-              next: ladder.next?.short ?? null,
-              destination: trip?.destination ?? null,
-            })}
-          </h1>
-          {trip && departs && (
-            <p className="amb-shadowed mt-3 text-[15px] sm:text-[17px] leading-[1.45] text-[#E8F0EA] max-w-[52ch]">
-              <b className="text-[#FFB238] font-extrabold">{daysUntil(departs)} days</b> until{" "}
-              {trip.destination}: {trip.route.join(" → ")}. {longDate(departs)}.
-            </p>
-          )}
-
-          {trip && runsTrip && (
-            <div className="mt-5 rounded-[20px] bg-[#081A17]/55 backdrop-blur-md border border-white/12 p-4 max-w-[560px]">
-              <div className="flex items-baseline justify-between gap-3 mb-2.5">
-                <span className="text-[13px] font-bold text-[#F3F7F2]">
-                  {ladder.next
-                    ? ladder.next.spots === AMBASSADOR_FREE_AT
-                      ? "Your free trip"
-                      : `Next: ${ladder.next.reward}`
-                    : "Top of the ladder 🏆"}
-                </span>
-                <span className="text-[13px] font-semibold text-[#C9D9D1] tabular-nums">
-                  {sold} booked{ladder.next ? ` · ${ladder.toGo} to go` : ""}
-                </span>
+        ) : (
+          <>
+            <img src={heroPhoto(trip?.destination)} alt="" />
+            <div className="relative px-5 sm:px-8 pb-6 sm:pb-8 pt-24">
+              <div className="amb-eyebrow text-[#FFB238] amb-shadowed">
+                {creator ? `${creator} × Mad Monkey` : `${place || "Your uni"} × Mad Monkey`}
+                {trip ? ` · ${trip.destination}` : ""}
               </div>
-              <Pips
-                value={sold - (ladder.reached.at(-1)?.spots ?? 0)}
-                max={(ladder.next?.spots ?? sold) - (ladder.reached.at(-1)?.spots ?? 0) || 1}
-              />
-            </div>
-          )}
+              {week && (
+                <Link
+                  to={`${base}/giveaway`}
+                  className="amb-chip amb-chip-amber mt-3 shadow-[0_8px_22px_-10px_rgba(0,0,0,.5)]"
+                >
+                  🔥 Double week · every entry ×2 ·{" "}
+                  {week.daysLeft === 1 ? "last day" : `${week.daysLeft} days left`}
+                </Link>
+              )}
+              <h1 className="amb-display amb-shadowed mt-3 text-[44px] sm:text-[64px] text-[#F3F7F2] max-w-[13ch]">
+                {headline({
+                  first,
+                  trip: !!trip,
+                  runsTrip,
+                  sold,
+                  toFree: AMBASSADOR_FREE_AT - sold,
+                  remaining: page?.spots?.remaining ?? null,
+                  next: ladder.next?.short ?? null,
+                  destination: trip?.destination ?? null,
+                })}
+              </h1>
+              {trip && departs && (
+                <p className="amb-shadowed mt-3 text-[15px] sm:text-[17px] leading-[1.45] text-[#E8F0EA] max-w-[52ch]">
+                  <b className="text-[#FFB238] font-extrabold">{daysUntil(departs)} days</b> until{" "}
+                  {trip.destination}: {trip.route.join(" → ")}. {longDate(departs)}.
+                </p>
+              )}
 
-          <div className="mt-5 flex gap-2.5 flex-wrap">
-            {pitch && (
-              <button
-                type="button"
-                className="amb-btn amb-btn-amber amb-btn-lg"
-                onClick={() => setShare(true)}
-                data-tour="share-trip"
-              >
-                <Send className="h-[18px] w-[18px]" /> Share the trip
-              </button>
-            )}
-            <Link to={`${base}/marketing`} className="amb-btn amb-btn-glass amb-btn-lg">
-              What to post
-            </Link>
-          </div>
-        </div>
+              {trip && runsTrip && (
+                <div className="mt-5 rounded-[20px] bg-[#081A17]/55 backdrop-blur-md border border-white/12 p-4 max-w-[560px]">
+                  <div className="flex items-baseline justify-between gap-3 mb-2.5">
+                    <span className="text-[13px] font-bold text-[#F3F7F2]">
+                      {ladder.next
+                        ? ladder.next.spots === AMBASSADOR_FREE_AT
+                          ? "Your free trip"
+                          : `Next: ${ladder.next.reward}`
+                        : "Top of the ladder 🏆"}
+                    </span>
+                    <span className="text-[13px] font-semibold text-[#C9D9D1] tabular-nums">
+                      {sold} booked{ladder.next ? ` · ${ladder.toGo} to go` : ""}
+                    </span>
+                  </div>
+                  <Pips
+                    value={sold - (ladder.reached.at(-1)?.spots ?? 0)}
+                    max={(ladder.next?.spots ?? sold) - (ladder.reached.at(-1)?.spots ?? 0) || 1}
+                  />
+                </div>
+              )}
+
+              <div className="mt-5 flex gap-2.5 flex-wrap">
+                {pitch && (
+                  <button
+                    type="button"
+                    className="amb-btn amb-btn-amber amb-btn-lg"
+                    onClick={() => setShare(true)}
+                    data-tour="share-trip"
+                  >
+                    <Send className="h-[18px] w-[18px]" /> Share the trip
+                  </button>
+                )}
+                <Link to={`${base}/marketing`} className="amb-btn amb-btn-glass amb-btn-lg">
+                  What to post
+                </Link>
+              </div>
+            </div>
+          </>
+        )}
       </section>
 
       <div className="grid gap-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
@@ -438,8 +618,14 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
               right={<DoneRing n={doneCount} of={today.length} />}
             />
             <ol className="mt-4 grid gap-3">
+              {!today.length && (
+                <li className="amb-card p-5" aria-busy>
+                  <div className="skeleton h-5 w-2/3" />
+                  <div className="skeleton h-4 w-full mt-3" />
+                </li>
+              )}
               {today.map((m, i) => {
-                const d = isDone(m);
+                const d = m.done;
                 return (
                   <li
                     key={m.id}
@@ -452,7 +638,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
                       type="button"
                       aria-label={d ? "Not done" : "Done"}
                       aria-pressed={d}
-                      disabled={m.auto && m.id === "post" && postLog.streak.postedToday}
+                      disabled={(m.id === "post" && postLog.streak.postedToday) || m.cta === null}
                       onClick={() => {
                         if (m.id === "post") {
                           if (postLog.canLog && !postLog.streak.postedToday)
@@ -477,8 +663,13 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
                       >
                         {m.title}
                       </div>
+                      {m.progress && (
+                        <div className="mt-1 text-[12.5px] font-bold text-[#0B6B60]">
+                          {m.progress}
+                        </div>
+                      )}
                       <p className="mt-1 text-[13.5px] leading-[1.5] text-secondary">{m.why}</p>
-                      {!d && <div className="mt-3">{m.cta}</div>}
+                      {!d && m.cta && <div className="mt-3">{m.cta}</div>}
                     </div>
                     <span
                       className="hidden sm:grid h-11 w-11 rounded-full bg-[#F3F7F2] place-items-center text-[#0E2B26] shrink-0"
@@ -491,6 +682,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
               })}
             </ol>
           </section>
+          <InstallApp />
         </div>
         {/* The newest sign-ups, ready to message */}
         {stats && stats.recent.length > 0 && (
@@ -501,7 +693,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
               right={
                 <Link
                   to={`${base}/crew`}
-                  className="text-[13.5px] font-bold text-[#0F8F80] inline-flex items-center gap-1"
+                  className="text-[13.5px] font-bold text-[#0B6B60] inline-flex items-center gap-1"
                 >
                   All {stats.total} <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -549,7 +741,9 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       <section className="amb-card-dark p-5 sm:p-7" data-tour="today-week">
         <div className="flex items-end justify-between gap-3 flex-wrap">
           <div>
-            <div className="amb-eyebrow text-[#FFB238]">This week at {place || "your uni"}</div>
+            <div className="amb-eyebrow text-[#FFB238]">
+              {creator ? "This week" : `This week at ${place || "your uni"}`}
+            </div>
             <h2 className="amb-title mt-2 text-[24px] sm:text-[28px]">
               {stats
                 ? stats.week
@@ -589,7 +783,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
             className="amb-card p-5 block hover:-translate-y-0.5 transition-transform"
             data-tour="today-ladder"
           >
-            <div className="amb-eyebrow text-[#0F8F80]">Your ladder</div>
+            <div className="amb-eyebrow text-[#0B6B60]">Your ladder</div>
             <div className="amb-title mt-2 text-[22px]">
               {ladder.next
                 ? `${ladder.toGo} more for ${creator ? ladder.next.reward.replace("uni trip", "trip") : ladder.next.reward}`
@@ -632,7 +826,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
             !runsTrip && "md:col-span-2",
           )}
         >
-          <div className="amb-eyebrow text-[#0F8F80]">The league · this month</div>
+          <div className="amb-eyebrow text-[#0B6B60]">The league · this month</div>
           <div className="amb-title mt-2 text-[22px]">
             {!rows
               ? "…"
@@ -723,10 +917,8 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
           page={page}
           uniShortName={uni ? uniShort(uni) : ""}
           creator={creator}
-          onSent={() => {
-            mark(hi);
-            toggle("hi", true);
-          }}
+          messaged={has(hi)}
+          onSent={() => mark(hi)}
           onClose={() => setHi(null)}
         />
       )}
@@ -797,17 +989,15 @@ function ShareSheet({
 }) {
   const [pick, setPick] = useState(versions[0]!.key);
   const text = (versions.find((v) => v.key === pick) ?? versions[0]!).text;
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
-  }, [onClose]);
+  const sheet = useSheet(onClose);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   return (
     <>
       <div className="amb-sheet-backdrop" onClick={onClose} aria-hidden />
       <div
-        className="amb-sheet md:!top-auto md:!bottom-6 md:!right-6 md:!w-[440px]"
+        ref={sheet}
+        tabIndex={-1}
+        className="amb-sheet outline-none md:!top-auto md:!bottom-6 md:!right-6 md:!w-[440px]"
         role="dialog"
         aria-modal="true"
         aria-label="Share the trip"
@@ -815,7 +1005,7 @@ function ShareSheet({
         <div className="amb-sheet-grip" />
         <div className="flex items-start justify-between gap-3 pb-3">
           <div>
-            <div className="amb-eyebrow text-[#0F8F80]">Share</div>
+            <div className="amb-eyebrow text-[#0B6B60]">Share</div>
             <div className="amb-title text-[24px] mt-1">{title}</div>
           </div>
           <button
