@@ -1,18 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Check, Copy, Instagram, MessageCircle, Search, X } from "lucide-react";
+import { Check, Copy, Instagram, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Pending, SkeletonRows, cn, toast } from "@/components/desk/kit";
-import {
-  PageHead,
-  Face,
-  ago,
-  copyText,
-  instagramDm,
-  instagramProfile,
-  whatsappShare,
-  useSheet,
-} from "@/components/portal/amb";
+import { PageHead, Face, ago, copyText, instagramProfile, useSheet } from "@/components/portal/amb";
 import {
   hiMessages,
   placeName,
@@ -56,6 +47,7 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
   const { has, mark } = useMessaged(uni?.id);
   const [filter, setFilter] = useState<Filter>("new");
   const [search, setSearch] = useState("");
+  const [shown, setShown] = useState(50);
   const [open, setOpen] = useState<SignUp | null>(null);
   const s = statsQ.data;
   const place = placeName(uni);
@@ -187,14 +179,26 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
           </div>
         ) : (
           <ul>
-            {rows.map((r) => (
+            {rows.slice(0, shown).map((r) => (
               <PersonRow key={signUpKey(r)} r={r} messaged={has(r)} onOpen={() => setOpen(r)} />
             ))}
           </ul>
         )}
-        {s && s.recent.length >= 50 && (
+        {rows.length > shown && (
+          <div className="p-3 border-t border-line">
+            <button
+              type="button"
+              className="amb-btn amb-btn-line w-full"
+              onClick={() => setShown(shown + 50)}
+            >
+              Show {Math.min(50, rows.length - shown)} more
+            </button>
+          </div>
+        )}
+        {s && s.recent.length < s.total && (
           <p className="px-4 py-3 text-[12.5px] text-muted border-t border-line">
-            Your newest 50 sign-ups. Message these first: newest sign-ups reply most.
+            Your newest {s.recent.length} of {s.total}. Start at the top: the newest sign-ups reply
+            most.
           </p>
         )}
       </div>
@@ -308,18 +312,18 @@ export function SayHiSheet({
   const sheet = useSheet(onClose);
   const name = person.name ?? "Someone";
 
-  async function send(open: "instagram" | "whatsapp" | null) {
+  async function send(open: "instagram" | null) {
     const ok = await copyText(text);
-    if (!ok && open !== "whatsapp") {
+    if (!ok) {
       toast("Couldn't copy. Press and hold the message to copy it.");
       return;
     }
     onSent();
     if (open === "instagram" && person.instagram) {
-      toast.success("Copied. Paste it in the chat and send.");
-      window.open(instagramDm(person.instagram), "_blank", "noopener");
-    } else if (open === "whatsapp") {
-      window.open(whatsappShare(text), "_blank", "noopener");
+      toast.success("Copied. On their profile, tap Message and paste it.");
+      // Their profile, not an ig.me DM link: Meta only promises those for business accounts, and most students'
+      // are personal. The profile opens in the Instagram app on a phone, one tap from Message.
+      window.open(instagramProfile(person.instagram), "_blank", "noopener");
     } else toast.success("Copied");
     onClose();
   }
@@ -392,34 +396,23 @@ export function SayHiSheet({
               <Instagram className="h-5 w-5" aria-hidden /> Copy and open their Instagram
             </button>
           ) : (
-            <button
-              type="button"
-              className="amb-btn amb-btn-amber amb-btn-lg w-full"
-              onClick={() => void send("whatsapp")}
-            >
-              <MessageCircle className="h-5 w-5" aria-hidden /> Send it on WhatsApp
-            </button>
+            <p className="rounded-2xl bg-white px-4 py-3 text-[13.5px] leading-[1.5] text-secondary">
+              {name} didn&apos;t give an Instagram, so there&apos;s no way to message them from
+              here. If you know them, copy it and send it the way you usually talk.
+            </p>
           )}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="amb-btn amb-btn-line flex-1"
-              onClick={() => void send(null)}
-            >
-              <Copy className="h-4 w-4" aria-hidden /> Just copy it
-            </button>
-            {person.instagram && (
-              <a
-                href={instagramProfile(person.instagram)}
-                target="_blank"
-                rel="noreferrer"
-                className="amb-btn amb-btn-line flex-1"
-                onClick={() => void copyText(text)}
-              >
-                Their profile
-              </a>
-            )}
-          </div>
+          <button
+            type="button"
+            className={
+              person.instagram
+                ? "amb-btn amb-btn-line w-full"
+                : "amb-btn amb-btn-amber amb-btn-lg w-full"
+            }
+            onClick={() => void send(null)}
+          >
+            <Copy className="h-4 w-4" aria-hidden />{" "}
+            {person.instagram ? "Just copy it" : "Copy the message"}
+          </button>
         </div>
       </div>
     </>

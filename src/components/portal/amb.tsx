@@ -174,12 +174,6 @@ export function whatsappShare(text: string) {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
-/** An Instagram DM with someone, by handle: the app on a phone, the website elsewhere. */
-export function instagramDm(handle: string) {
-  const h = handle.replace(/^@/, "").trim();
-  return `https://ig.me/m/${encodeURIComponent(h)}`;
-}
-
 export function instagramProfile(handle: string) {
   const h = handle.replace(/^@/, "").trim();
   return `https://instagram.com/${encodeURIComponent(h)}`;
