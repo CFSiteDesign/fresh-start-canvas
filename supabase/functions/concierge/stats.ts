@@ -81,7 +81,7 @@ export function giveawayView(g: GiveawayStats) {
     trip_deposits_at_the_uni: g.booked,
     where_signups_came_from: (g.sources ?? []).slice(0, 8).map((s) => `${sourceLabel(s.source)}: ${s.n}`),
     top_mate_bringers: (g.leaders ?? []).slice(0, 3).map((l) => `${l.name ?? "Someone"}: ${l.mates} mate${l.mates === 1 ? "" : "s"}`),
-    where: "The Giveaway tab has the list and a QR code for every poster spot.",
+    where: "Crew, then Sign-ups, has everyone who entered, with Say hi for each person. The Giveaway page (Post, then Giveaway) has their link and a QR code for every poster spot.",
   };
 }
 
