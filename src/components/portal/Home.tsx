@@ -625,7 +625,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
               sub={
                 allDone
                   ? "All done. Legend. Come back tomorrow."
-                  : "Five minutes, three taps. Do these and the trip fills."
+                  : "Three small jobs, about five minutes. Little and often is how trips fill."
               }
               right={<DoneRing n={doneCount} of={today.length} />}
             />
@@ -918,6 +918,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
             ...(parents ? [{ key: "parents", label: "For parents", text: parents.text }] : []),
           ]}
           url={pitch.url}
+          destination={trip.destination}
           title={
             creator
               ? `${creator}'s ${trip.destination} trip`
@@ -994,12 +995,14 @@ function ShareSheet({
   versions,
   url,
   title,
+  destination,
   onClose,
   onShared,
 }: {
   versions: { key: string; label: string; text: string }[];
   url: string;
   title: string;
+  destination: string;
   onClose: () => void;
   onShared: () => void;
 }) {
@@ -1052,8 +1055,8 @@ function ShareSheet({
         </div>
         {pick === "parents" && (
           <p className="mt-2 text-[12.5px] text-muted">
-            Parents often pay, or help. Send them this so they've got the facts, not just &ldquo;can
-            I go to Cambodia?&rdquo;
+            Parents often pay, or help. Send them this so they&apos;ve got the facts, not just &ldquo;can
+            I go to {destination}?&rdquo;
           </p>
         )}
         <div className="mt-4 grid gap-2">
