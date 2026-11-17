@@ -12,10 +12,13 @@ import { tripApi, type TripPageData } from "@/lib/student/api";
 import { firstTouch, myToken, rememberMe, rememberTouch } from "@/lib/student/local";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, buildSchedule, daysUntil, gbp, gbpCeil, itineraryFor, longDate, type Plan } from "@/lib/student/shared";
 
-type Search = { r?: string | undefined };
+type Search = { r?: string | undefined; t?: string | undefined };
 
 export const Route = createFileRoute("/_mm/trip/$uni/")({
-  validateSearch: (s: Record<string, unknown>): Search => ({ r: typeof s["r"] === "string" ? s["r"] : undefined }),
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    r: typeof s["r"] === "string" ? s["r"] : undefined,
+    t: typeof s["t"] === "string" ? s["t"] : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Mad Monkey · Uni trip" },
@@ -29,14 +32,19 @@ export const Route = createFileRoute("/_mm/trip/$uni/")({
 
 function TripPage() {
   const { uni: slug } = Route.useParams();
-  const { r } = Route.useSearch();
+  const { r, t } = Route.useSearch();
   const navigate = useNavigate();
   // Who they are on this device, and the mate's link they first came in on. Read once in the browser.
+  // A private link from one of our emails (?t=) remembers who they are, then drops out of the address bar.
   const [who, setWho] = useState<{ token: string | null; ref: string | null } | null>(null);
   useEffect(() => {
+    if (t) {
+      rememberMe(t);
+      void navigate({ to: "/trip/$uni", params: { uni: slug }, search: r ? { r } : {}, replace: true });
+    }
     rememberTouch(r, undefined);
-    setWho({ token: myToken(), ref: r ?? firstTouch().ref });
-  }, [r]);
+    setWho({ token: t ?? myToken(), ref: r ?? firstTouch().ref });
+  }, [r, t, slug, navigate]);
 
   const pageQ = useQuery({ queryKey: ["mm-trip", slug, who], queryFn: () => tripApi.page(slug, who!.token, who!.ref), enabled: who !== null });
   const data = pageQ.data;

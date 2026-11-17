@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Footer, Header } from "@/components/mm/Chrome";
-import { TERMS, longDate } from "@/lib/student/shared";
+import { FRIEND_DISCOUNT_PENCE, LADDER, TERMS, afterTripLine, gbp, longDate } from "@/lib/student/shared";
 // Drafted from Ewan's demo and updated for how the giveaway works. The reply window, the prize rules and the
 // promoter line are drafts for Ewan to confirm. A lawyer should read this before the first draw.
 const TERM_DATES = TERMS.map(
@@ -33,6 +33,11 @@ const BOOKING_TERMS = [
   "A £50 deposit secures a place. The balance is due 30 days before departure, whichever payment plan you choose.",
   "Referral discounts come off the balance, never the deposit. They are provisional until the final balance date and are recalculated against bookings that are confirmed and not refunded.",
   "Referral discounts do not stack with any other offer. There is a maximum total discount per booking.",
+  // Built from the ladder itself, so the terms can't fall out of step with the trip page.
+  `The mates ladder: every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off. As they book, you get: ${LADDER.filter((r) => !r.free)
+    .map((r) => `${r.mates} ${r.mates === 1 ? "mate" : "mates"}, ${r.you.charAt(0).toLowerCase()}${r.you.slice(1)}`)
+    .join("; ")}. Money off isn't added up: you get the highest you reach. At ${LADDER.find((r) => r.free)?.mates ?? 10} mates your balance is waived, and your £50 deposit is refunded after the final balance date, as long as those bookings still stand. Whoever brings the most mates at each uni also travels free.`,
+  `Keep going: everyone on a uni trip gets ${afterTripLine()}, subject to availability, with a code we send before departure. It can't be exchanged for cash.`,
   "Cancellations and refunds: the £50 deposit is non-refundable. Payments towards the balance are fully refundable until you have paid 35% of your trip price (your deposit counts towards the 35%), and never within 30 days of departure. Once you have paid 35% of your trip price, nothing you have paid is refundable. If Mad Monkey cancels the trip, you get a full refund. Instead of cancelling, you can transfer your spot to someone else for free up to the day before departure. To cancel or transfer, contact Mad Monkey.",
 ];
 

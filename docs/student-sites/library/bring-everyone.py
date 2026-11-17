@@ -33,7 +33,9 @@ UNIS = {
     "loughborough": dict(trip="Indonesia", who="Loughborough", tag="Loughborough uni trip"),
     "queens": dict(trip="Thailand", who="Queen's Belfast", tag="Queen's Belfast uni trip"),
 }
-LADDER = ["Free-flow drinks on arrival night", "10% off food and drink all trip", "£30 off your trip", "£60 off your trip"]
+# (mates, what the organiser gets): six and ten added 18 Nov 2026.
+LADDER = [(1, "Free-flow drinks on arrival night"), (2, "10% off food and drink all trip"), (3, "£30 off your trip"),
+          (4, "£60 off your trip"), (6, "£100 off your trip"), (10, "Your trip free")]
 
 CSS = """
 :root{--ink:#0a0a0a;--bone:#f5efe2;--lime:#ccff01;--pink:#ff01aa;--cyan:#00fef3;--orange:#ff6600;--yellow:#ffc000}
@@ -65,6 +67,7 @@ body{font-family:Montserrat,sans-serif;position:relative;color:var(--bone);-webk
 .rung .t{font-weight:900;font-size:36px;text-transform:uppercase;letter-spacing:-.015em;white-space:nowrap}
 .rung.end{height:98px;margin:0;justify-content:space-between}
 .rung.end .t{font-size:46px}.rung.end .p{font-weight:900;font-size:76px;letter-spacing:-.04em;white-space:nowrap}
+.tight .rung{height:54px}.tight .rung .k{width:44px;height:44px;font-size:24px}.tight .rung .t{font-size:32px}.tight .rung.end{height:86px}.tight .rung.end .t{font-size:42px}
 .tap{position:absolute;left:0;width:1080px;top:1600px;text-align:center;font-weight:900;font-size:42px;letter-spacing:-.01em;text-transform:uppercase}
 .fine{position:absolute;left:60px;width:960px;top:1782px;text-align:center;font-weight:700;font-size:20px;line-height:1.25;color:#f5efe2c8}
 .lime{background:var(--lime)}.cyan{background:var(--cyan)}.bone{background:var(--bone)}.orange{background:var(--orange)}.pink{background:var(--pink)}.yellow{background:var(--yellow)}
@@ -130,10 +133,11 @@ def stories(slug, u):
              cta="Tap the link and book ↓", fine=f"Mates who book on your link get £15 off. {trip_fine}"),
         dict(id="flatmates", ray="#00302e", shadow="#00807a", tape="cyan", tap="cyan", burst=("#ff01aa", "GO<br>FREE", 100),
              head=[("Bring your", "cyan"), ("Flatmates", "bone")], win="The more you bring, the more you get",
-             tiles="".join(rung(i + 1, r) for i, r in enumerate(LADDER))
+             tight=True,
+             tiles="".join(rung(m, r) for m, r in LADDER)
              + f'<div class="tile rung end cyan"><span class="t" data-fit="900">Most mates at {who} goes free</span></div>',
              cta="Tap the link and book ↓",
-             fine=f"For mates who book on your link. Perks stack; cash off is the top rung you reach. Mates get £15 off. {trip_fine}"),
+             fine=f"For mates who book on your link. Perks stack; cash off is the top rung you reach. At 10 the balance goes and the deposit's refunded. Mates get £15 off. {trip_fine}"),
         dict(id="everyone", ray="#2e2400", shadow="#a37a00", tape="yellow", tap="yellow", burst=("#ffc000", f"{days}<br>DAYS", 100),
              head=[("Bring", "yellow", 200), ("Everyone", "bone")], win=u.get("crowd", "Coursemates. Housemates. The lot."),
              tiles="".join(rung(i + 1, r) for i, r in enumerate(route))
@@ -158,7 +162,7 @@ def render(slug):
 <div class="tape {s["tape"]}"><div data-fit="1040">{tape}</div></div>
 <div class="head">{head}</div>
 <div class="win" data-fit="900">{s["win"]}</div>
-<div class="tiles">{s["tiles"]}</div>
+<div class="tiles{' tight' if s.get('tight') else ''}">{s["tiles"]}</div>
 <div class="tap" style="color:var(--{s["tap"]})">{s["cta"]}</div>
 <div class="fine">{s["fine"]}</div>
 <script>document.fonts.ready.then(()=>{{{JS}}});</script>

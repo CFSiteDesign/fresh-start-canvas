@@ -25,6 +25,8 @@ export const BAKED_LADDER = [
   "10% off food and drink all trip",
   "£30 off your trip",
   "£60 off your trip",
+  "£100 off your trip",
+  "Your trip free",
 ];
 export const BAKED_FRIEND_DISCOUNT_PENCE = 1500;
 export const BAKED_DEPOSIT_PENCE = 5000;
@@ -57,7 +59,7 @@ export function bringEveryoneCaption(
   const route = t.route.join(" → ");
   const body = {
     friends: `${t.short} is going to ${t.destination} ${flag} Bring your friends: every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off. ${t.days} days, ${route}. ${hold}. Flights not included.`,
-    flatmates: `Bring your flatmates to ${t.destination} ${flag} The more of you that book, the more you get: free-flow drinks on arrival night, 10% off food and drink, then £30 and £60 off your trip. Most mates at ${t.short} goes free 🏆`,
+    flatmates: `Bring your flatmates to ${t.destination} ${flag} The more of you that book, the more you get: free-flow drinks on arrival night, 10% off food and drink, then £30, £60 and £100 off your trip, and bring 10 and your trip's free. Most mates at ${t.short} goes free too 🏆`,
     everyone: `Bring everyone 🙌 ${t.short}'s ${t.destination} trip ${flag} ${t.days} days, ${route}. ${gbp(t.price_pence)} all in on the ground, flights not. ${hold}.`,
   }[id];
   return `${body} ${t.url}\n#ad Mad Monkey ambassador`;

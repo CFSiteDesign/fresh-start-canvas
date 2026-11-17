@@ -6,7 +6,7 @@ import { itineraryFor } from "./itineraries.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE } from "./money.ts";
 import { blankTrip, emptyData, MemoryStore } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
-import { bookedPage, confirmDeposit, deskBookings, deskCommissions, LADDER, nextRung, refundBooking, refundQuote, refundQuotes, refundShare, rungFor, startBooking, tripHome, tripPage, updateTripSettings, weeklyPrice, type Payment } from "./trip.ts";
+import { afterTripLine, bookedPage, confirmDeposit, crewLine, deskBookings, deskCommissions, LADDER, nextRung, refundBooking, refundQuote, refundQuotes, refundShare, rungFor, startBooking, tripHome, tripPage, updateTripSettings, weeklyPrice, type Payment } from "./trip.ts";
 
 const NOW = new Date("2026-10-07T12:00:00Z");
 
@@ -62,13 +62,34 @@ Deno.test("each trip carries its own hero badge", () => {
   assertEquals(itineraryFor({ destination: "Vietnam" }), null);
 });
 
-Deno.test("the ladder: perks stack, cash is the highest rung reached", () => {
+Deno.test("the ladder: perks stack, cash is the highest rung reached, and ten mates is the trip free", () => {
   assertEquals(rungFor(0), null);
   assertEquals(rungFor(3)?.cashPence, 3000);
-  assertEquals(rungFor(9)?.cashPence, 6000);
+  assertEquals(rungFor(5)?.cashPence, 6000);
+  assertEquals(rungFor(9)?.cashPence, 10000);
+  assertEquals(rungFor(12)?.free, true);
   assertEquals(nextRung(2)?.mates, 3);
-  assertEquals(nextRung(4), null);
+  assertEquals(nextRung(4)?.mates, 6);
+  assertEquals(nextRung(6)?.you, "Your trip free");
+  assertEquals(nextRung(10), null);
   assertEquals(LADDER[3]!.you, "£60 off your trip");
+  assertEquals(LADDER.map((r) => r.mates), [1, 2, 3, 4, 6, 10]);
+  assertEquals(crewLine(), "£100 off at 6 mates and your trip free at 10");
+  assertEquals(afterTripLine(), "15% off beds at every Mad Monkey hostel for 60 days after the trip");
+});
+
+Deno.test("six mates takes £100 off the organiser's balance, and ten makes it free: they've paid the deposit and owe nothing", async () => {
+  const store = freshStore();
+  Object.assign(store.data.unis[0]!, { soft_cap: 20, hard_cap: 30 });
+  const org = await book(store, "Olly Organiser", "07700900100");
+  const code = (await store.entrantBy("token", org.token))!.referral_code!;
+  const mates = ["Ann", "Bea", "Cal", "Dev", "Eli", "Fay", "Gus", "Hal", "Ivy", "Jon"];
+  for (const [i, m] of mates.slice(0, 6).entries()) await book(store, `${m} Smith`, `0770090012${i}`, code);
+  assertEquals((await bookedPage(store, org.bookingId, NOW)).booking!.owed_pence, 39500 - DEPOSIT_PENCE - 10000);
+  for (const [i, m] of mates.slice(6).entries()) await book(store, `${m} Jones`, `0770090013${i}`, code);
+  const page = await bookedPage(store, org.bookingId, NOW);
+  assertEquals(page.mates, 10);
+  assertEquals(page.booking!.owed_pence, 0);
 });
 
 Deno.test("a mate's link: £15 off for them, a rung for you, commission for the ambassador", async () => {

@@ -2,15 +2,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
 import { Btn, Empty, Headline, Icon, Labelled, Panel, PanelHeader, Pending, Segmented, Skeleton, SkeletonRows, SkeletonStats, Stat, Tag, Toggle, cn, toast } from "@/components/desk/kit";
-import { shortDate } from "@/lib/desk";
+import { shortDate, timeAgo } from "@/lib/desk";
 import { startTour } from "@/lib/tours";
 import { tripDeskApi } from "@/lib/student/api";
 import { DEPOSIT_PENCE, gbp, longDate, weeklyPrice, type DeskTrip, type RefundReason, type TripPatch } from "@/lib/student/shared";
 import { ukNumber } from "@/components/giveaway/common";
 
-type Tab = "trips" | "bookings" | "ladders" | "commission";
+type Tab = "sales" | "trips" | "bookings" | "ladders" | "commission";
 
 const TABS: [Tab, string, string][] = [
+  ["sales", "Sales", "How far each uni's sign-ups have got, and who's worth a WhatsApp today."],
   ["trips", "Trips", "Each uni's destination, dates, price, spots and ambassador."],
   ["bookings", "Bookings", "Who's paid, who's behind, refunds."],
   ["ladders", "Ladders", "Most mates booked at each uni. The top spot goes free."],
@@ -23,7 +24,7 @@ function useTrips() {
 
 /** The desk's Uni trips page: Ewan's admin for the trip, in the desk's own look. */
 export function TripsPage() {
-  const [tab, setTab] = useState<Tab>("trips");
+  const [tab, setTab] = useState<Tab>("sales");
   const tripsQ = useTrips();
   const trips = tripsQ.data?.trips;
   const live = trips?.filter((t) => t.ready) ?? [];
@@ -49,10 +50,105 @@ export function TripsPage() {
           </div>
         )}
       </Panel>
+      {tab === "sales" && <Sales />}
       {tab === "trips" && <Trips />}
       {tab === "bookings" && <Bookings />}
       {tab === "ladders" && <Ladders />}
       {tab === "commission" && <Commission />}
+    </div>
+  );
+}
+
+/** The sales engine on the desk: its switch, each uni's funnel, and the people worth a WhatsApp from Ewan today. */
+function Sales() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["tr-sales"], queryFn: tripDeskApi.sales });
+  const toggle = useMutation({
+    mutationFn: (on: boolean) => tripDeskApi.salesLive(on),
+    onSuccess: (_r, on) => {
+      toast.success(on ? "Trip emails are on. The first go out within the hour, in UK daytime." : "Trip emails are off. Nothing more goes.");
+      void qc.invalidateQueries({ queryKey: ["tr-sales"] });
+    },
+    onError: () => toast.error("Couldn't change that. Try again."),
+  });
+  if (!q.data) return <Pending query={q} boxed><Panel><SkeletonRows rows={5} /></Panel></Pending>;
+  const { live, unis, hot } = q.data;
+  const steps: [keyof (typeof unis)[number], string][] = [
+    ["signups", "Signed up"],
+    ["emailed", "Had a trip email"],
+    ["opened", "Opened the trip"],
+    ["started", "Started booking"],
+    ["booked", "Booked"],
+  ];
+  return (
+    <div className="space-y-4">
+      <Panel>
+        <div className="p-4 flex items-center gap-4 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <div className="text-[14px] font-semibold text-ink">Trip emails are {live ? "on" : "off"}</div>
+            <div className="text-[13px] text-secondary">
+              Five emails to every sign-up from your Gmail, 4 to 5 days apart: first look, the plan, their crew, keep going after, last call. Plus a
+              nudge the day after a booking stops before the deposit, and &quot;now get your crew&quot; when one clears. {live ? "A few go each hour in UK daytime." : "Nothing sends until this is on."}
+            </div>
+          </div>
+          <Toggle checked={live} onChange={(on) => toggle.mutate(on)} disabled={toggle.isPending} label="Trip emails" />
+        </div>
+      </Panel>
+
+      {!unis.length ? (
+        <Panel><Empty text="No trips on sale yet" /></Panel>
+      ) : (
+        <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-4 items-start">
+          {unis.map((u) => (
+            <Panel key={u.id}>
+              <PanelHeader title={`${u.uni} · ${u.destination}`} tip={`${u.spotsLeft} spots still open.`} />
+              <div className="p-4 space-y-2.5">
+                {steps.map(([k, label]) => {
+                  const n = u[k] as number;
+                  return (
+                    <div key={k} className="grid grid-cols-[130px_1fr_44px] items-center gap-3">
+                      <span className="text-[13px] text-secondary">{label}</span>
+                      <span className="h-2 rounded-full bg-surface-2 overflow-hidden">
+                        <span className="block h-full bg-ink" style={{ width: `${u.signups ? Math.max(n ? 3 : 0, (n / u.signups) * 100) : 0}%` }} />
+                      </span>
+                      <span className="text-right text-[13px] font-semibold tabular-nums text-ink">{n}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </Panel>
+          ))}
+        </div>
+      )}
+
+      <Panel>
+        <PanelHeader
+          title="Worth a WhatsApp today"
+          tip="Started booking and stopped before the deposit, or opened their trip page in the last two weeks. Organisers (they brought mates into the giveaway) come first. Tap WhatsApp: your message is ready, check it and send."
+        />
+        {!hot.length ? (
+          <Empty text="Nobody yet" hint="People show up here once they open their trip page from an email, or start booking." />
+        ) : (
+          hot.map((p) => (
+            <div key={p.id} className="row">
+              <span className="flex-1 min-w-0">
+                <span className="block truncate text-[13.5px] font-medium text-ink">{p.name}</span>
+                <span className="block text-[12px] text-muted">
+                  {p.uni} · {p.stage === "started" ? "Started booking" : "Opened the trip"} {timeAgo(p.at)} · {p.emails} of 5 emails
+                </span>
+              </span>
+              {p.brought > 0 && <Tag tone="gold" tip="Mates they brought into the giveaway. They count for them when they book.">Brought {p.brought}</Tag>}
+              {p.whatsapp ? (
+                <a href={p.whatsapp} target="_blank" rel="noreferrer" className="btn-base h-8 px-3 rounded-full bg-ink text-white text-[12.5px] hover:opacity-90">
+                  WhatsApp
+                </a>
+              ) : (
+                <span className="text-[12px] text-muted">No number</span>
+              )}
+            </div>
+          ))
+        )}
+      </Panel>
     </div>
   );
 }
@@ -191,7 +287,7 @@ function TripCard({ t, first, advisors, itineraries }: { t: DeskTrip; first: boo
             <Btn type="submit" variant="primary" size="sm" className="ml-auto" disabled={save.isPending}>Save {t.short}</Btn>
           </div>
         </form>
-        <div className="text-[12px] text-muted">The ladder&apos;s cash rungs (£30 at 3 mates, £60 at 4) were sized for a £365 trip. If a price moves a lot, ask TheoroX to re-scale them.</div>
+        <div className="text-[12px] text-muted">The ladder&apos;s cash rungs (£30 at 3 mates, £60 at 4, £100 at 6, and the trip free at 10) were sized for a £365 trip. If a price moves a lot, ask TheoroX to re-scale them.</div>
       </div>
     </Panel>
   );
@@ -305,7 +401,11 @@ function Ladders() {
             l.rows.map((r, i) => (
               <div key={`${r.name}-${i}`} className="row">
                 <span className="w-6 text-[13px] font-semibold tabular-nums text-muted">{i + 1}</span>
-                <span className="flex-1 min-w-0 truncate text-[13.5px] text-ink">{r.name}{i === 0 && <span className="ml-2 text-[12px] text-success">going free if it holds</span>}</span>
+                <span className="flex-1 min-w-0 truncate text-[13.5px] text-ink">
+                  {r.name}
+                  {i === 0 && <span className="ml-2 text-[12px] text-success">going free if it holds</span>}
+                  {r.free && <span className="ml-2 text-[12px] text-gold-ink">10 mates: refund their £50 deposit</span>}
+                </span>
                 <span className="text-[12px] text-muted truncate hidden sm:inline">{r.rung}</span>
                 <span className="text-[13px] font-semibold tabular-nums text-ink">{r.mates}</span>
               </div>

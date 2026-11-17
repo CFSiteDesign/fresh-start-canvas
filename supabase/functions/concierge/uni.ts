@@ -8,7 +8,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { bringEveryoneFor } from "../_shared/portal/bring-everyone.ts";
 import { tripPackFor, tripPosterFor, tripVideoFor } from "../_shared/portal/trip-videos.ts";
 import { carouselOfTheWeek, tripCarouselsFor, tripReelsFor } from "../_shared/portal/trip-carousels.ts";
-import { tripPage, tripReady, LADDER, type TripStore } from "../_shared/student/trip.ts";
+import { afterTripLine, tripPage, tripReady, LADDER, type TripStore } from "../_shared/student/trip.ts";
 import { buildSchedule } from "../_shared/student/plans.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../_shared/student/money.ts";
 import { payableFrom } from "../_shared/student/earnings.ts";
@@ -145,7 +145,10 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
         friend_discount: `${gbp(FRIEND_DISCOUNT_PENCE)} off for every mate who books on someone's link`,
         ladder_for_the_booker: LADDER.map((r) => `${r.mates} mate${r.mates === 1 ? "" : "s"} book: ${r.you}`),
         top_prize: "Whoever brings the most mates at the uni gets their trip free.",
+        free_at_ten: "At 10 mates the booker's balance is waived and their £50 deposit is refunded after the final balance date, as long as those bookings still stand.",
+        the_pitch: "They're doing Southeast Asia this summer anyway: get the whole group chat (six to ten mates) on the trip and start it together.",
       },
+      after_the_trip: `Everyone on the trip gets ${afterTripLine()}, subject to availability. Mad Monkey sends the code before they fly.`,
       trip_page: `${site}/trip/${uni.slug}`,
       ...(it
         ? {

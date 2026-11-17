@@ -11,7 +11,7 @@ import {
 import { saveFiles } from "@/lib/save-files";
 
 // Bump the version when the images change, or phones keep the old ones.
-const V = 1;
+const V = 2;
 const src = (slug: string, id: BringEveryoneId) => `/ambassador/uni-trip/${slug}-${id}.jpg?v=${V}`;
 
 type Trip = {

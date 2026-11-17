@@ -46,6 +46,12 @@ export type UniTrip = {
   trip_ambassador_id: string | null;
 };
 
+/** One person on the desk's sales board (sales-board.ts). */
+export type SalesRow = Pick<
+  Entrant,
+  "id" | "university_id" | "first_name" | "last_name" | "whatsapp" | "email" | "token" | "referred_by" | "entered_at" | "trip_emails_sent" | "trip_emails_off" | "trip_viewed_at"
+>;
+
 export type TripFields = Omit<UniTrip, "id" | "name" | "short_name" | "slug" | "giveaway_live" | "giveaway_opened_at">;
 
 export type Booking = {
@@ -65,6 +71,10 @@ export type Booking = {
   /** What actually went back to their card when it was refunded. */
   refunded_pence: number;
   refund_reason: RefundReason | null;
+  /** The sales engine's two one-off emails (trip-emails.ts): the nudge when it stopped before the deposit, and
+   *  "now get your crew" once the deposit cleared. */
+  nudged_at?: string | null;
+  crew_emailed_at?: string | null;
   created_at: string;
 };
 
@@ -134,6 +144,23 @@ export interface TripStore extends GiveawayStore {
   entrantsDuePack(universityIds: string[], enteredBy: Date, limit: number): Promise<Entrant[]>;
   /** Marks the info pack as sent to this entrant and anyone else on the same email address. */
   markPackEmailed(entrantId: string, emailNormalised: string | null, at: string): Promise<void>;
+  /** People at these unis who've had the info pack, aren't switched off and have trip emails to come, whose last
+   *  email from us went before `lastBy`. Oldest first. */
+  entrantsDueTripEmail(universityIds: string[], lastBy: Date, limit: number): Promise<Entrant[]>;
+  /** Records trip email `step` for this entrant and anyone else on the same address. */
+  markTripEmailed(entrantId: string, emailNormalised: string | null, step: number, at: string): Promise<void>;
+  setTripEmailsOff(entrantId: string, off: boolean): Promise<void>;
+  /** Bookings that stopped before the deposit, started between `from` and `to`, not nudged yet. Oldest first. */
+  bookingsToNudge(from: Date, to: Date, limit: number): Promise<Booking[]>;
+  /** Bookings whose deposit cleared since `since` that haven't had "now get your crew" yet. Oldest first. */
+  bookingsToCrewEmail(since: Date, limit: number): Promise<Booking[]>;
+  /** Notes that they opened their trip page as themselves. */
+  markTripViewed(entrantId: string, at: string): Promise<void>;
+  /** A value from the settings table the desk can change without a deploy, or null. */
+  setting(key: string): Promise<unknown>;
+  setSetting(key: string, value: unknown): Promise<void>;
+  /** Everyone signed up at these unis, with just what the desk's sales board needs. */
+  salesRows(universityIds: string[]): Promise<SalesRow[]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -174,14 +201,17 @@ export function weeklyPrice(u: { price_pence: number; departure_date: string }, 
   };
 }
 
-export type Rung = { mates: number; you: string; cashPence: number };
+export type Rung = { mates: number; you: string; cashPence: number; free?: boolean };
 
 /** A cash rung. The label is built from the amount so the two can't drift apart. */
 const cash = (mates: number, cashPence: number): Rung => ({ mates, cashPence, you: `${gbp(cashPence)} off your trip` });
+/** The top rung: the whole balance comes off, and the desk refunds their deposit (deskLadders flags it). */
+const free = (mates: number): Rung => ({ mates, cashPence: 0, free: true, you: "Your trip free" });
 
 // Every mate who books gets FRIEND_DISCOUNT_PENCE off. The booker climbs this.
 // Perks stack on the way up; cash off is the highest rung reached, not a sum.
-// Above four there are no more rungs: whoever brings the most at each uni goes free.
+// Six and ten are for whoever gets the whole group chat on (Ewan, 18 Nov 2026): £100 off at six, and at ten the trip
+// is free, the travel trade's one free place in ten. Whoever brings the most at each uni still goes free as well.
 //
 // The cash rungs are sized against the trip price. They started at £40 and £80
 // against a £475 trip; at £365 that is the same share of the trip, rounded down
@@ -191,7 +221,24 @@ export const LADDER: Rung[] = [
   { mates: 2, you: "10% off food and drink all trip", cashPence: 0 },
   cash(3, 3000),
   cash(4, 6000),
+  cash(6, 10000),
+  free(10),
 ];
+
+/** How many trip emails each giveaway sign-up gets (trip-emails.ts). Here so the stores can read it without a cycle. */
+export const TRIP_EMAIL_STEPS = 5;
+
+/** The top of the ladder in words, for copy: "£100 off at 6 mates and your trip free at 10". */
+export function crewLine() {
+  return LADDER.filter((r) => r.free || r.cashPence >= 10000)
+    .map((r, i) => `${r.free ? "your trip free" : `${gbp(r.cashPence)} off`} at ${r.mates}${i ? "" : " mates"}`)
+    .join(" and ");
+}
+
+/** For everyone on a uni trip, to keep travelling with us after it (Ewan, 18 Nov 2026). Mad Monkey sends the code
+ *  before they fly; it's on the trip page, the booked page, the emails and the terms. */
+export const AFTER_TRIP = { percent: 15, days: 60 };
+export const afterTripLine = () => `${AFTER_TRIP.percent}% off beds at every Mad Monkey hostel for ${AFTER_TRIP.days} days after the trip`;
 
 export function rungFor(mates: number): Rung | null {
   return [...LADDER].reverse().find((r) => mates >= r.mates) ?? null;
@@ -234,7 +281,7 @@ export async function recalcBooking(store: TripStore, bookingId: string) {
   const balance = booking.total_pence - DEPOSIT_PENCE;
   const rung = rungFor(await store.tripReferralCount(booking.entrant_id));
   const maxReferrerDiscount = balance - booking.friend_discount_pence; // Can't go below the deposit.
-  const referrerDiscount = Math.min(rung?.cashPence ?? 0, maxReferrerDiscount);
+  const referrerDiscount = rung?.free ? maxReferrerDiscount : Math.min(rung?.cashPence ?? 0, maxReferrerDiscount);
 
   const paid = payments.filter((p) => p.kind === "instalment" && p.paid_at).reduce((s, p) => s + p.amount_pence, 0);
   const owed = Math.max(0, balance - booking.friend_discount_pence - referrerDiscount - paid);
@@ -360,6 +407,8 @@ export async function tripPage(store: TripStore, slug: string, opts: { token?: s
   if (!u || !tripReady(u)) return { trip: null };
   let me = await entrantByToken(store, opts.token);
   if (me && me.university_id !== u.id) me = null;
+  // The sales board's "opened the trip": someone we know, looking at their own uni's trip. Never at the page's expense.
+  if (me) await store.markTripViewed(me.id, now.toISOString()).catch(() => undefined);
 
   const active = me ? (await store.bookingsFor({ entrantId: me.id, universityId: u.id, paidOnly: true })).find((b) => b.status === "active") : null;
   if (active) return { trip: publicTrip(u), booked: active.id };
@@ -987,7 +1036,9 @@ export async function deskLadders(store: TripStore) {
           uni: shortUniName(u),
           rows: rows.map((r) => {
             const p = people.find((x) => x.id === r.entrant_id);
-            return { name: p ? displayName(p) : "Someone", mates: r.mates, rung: rungFor(r.mates)?.you ?? null };
+            const rung = rungFor(r.mates);
+            // The free rung waives the balance on its own; their deposit is refunded by hand.
+            return { name: p ? displayName(p) : "Someone", mates: r.mates, rung: rung?.you ?? null, free: !!rung?.free };
           }),
         };
       }),

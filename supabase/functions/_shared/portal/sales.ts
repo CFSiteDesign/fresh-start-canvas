@@ -5,6 +5,7 @@
 // they change: the Concierge and My trip show the live ones.
 
 import type { Region } from "./region.ts";
+import { AFTER_TRIP, LADDER } from "../student/trip.ts";
 
 export type Playbook = {
   id: string;
@@ -80,7 +81,8 @@ export const PLAYBOOKS: Playbook[] = [
         heading: "Use the mates ladder",
         points: [
           "Every mate who books on someone's link gets £15 off.",
-          "The person who brought them climbs the ladder: 1 mate, a free-flow drinks voucher on arrival night. 2 mates, 10% off food and drink all trip. 3 mates, £30 off. 4 mates, £60 off.",
+          `The person who brought them climbs the ladder: ${LADDER.map((r) => `${r.mates} ${r.mates === 1 ? "mate" : "mates"}, ${r.you.charAt(0).toLowerCase()}${r.you.slice(1).replace(" your trip", "")}`).join(". ")}.`,
+          `Sell the whole group chat: they're all doing Southeast Asia this summer anyway, so start it together on the trip. Everyone on it gets ${AFTER_TRIP.percent}% off Mad Monkey beds for ${AFTER_TRIP.days} days after, to keep going.`,
           "Whoever brings the most mates at your uni goes free.",
           "Find the student who's organising their flat or society, and sell to them first.",
         ],

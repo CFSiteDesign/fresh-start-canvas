@@ -293,7 +293,8 @@ export const TEMPLATES: Template[] = [
             lines: [{ text: "Every mate" }, { text: "gets £15 off.", hl: true }],
             size: 104,
           },
-          { t: "ladder", rungs: LADDER.map((r) => [String(r.mates), r.you] as [string, string]) },
+          // The money end of the ladder (£30 up to the trip free at ten): six rungs crowd out the photo.
+          { t: "ladder", rungs: LADDER.slice(-4).map((r) => [String(r.mates), r.you] as [string, string]) },
           { t: "photo", id: o.photo, tilt: 1 },
           {
             t: "text",

@@ -106,6 +106,11 @@ function Detail({ id }: { id: string }) {
   const voidEntry = useMutation({ mutationFn: (entryId: string) => deskApi.voidEntry(entryId), onSuccess: () => (toast.success("Voided. Their totals are recounted."), refresh()), onError: (e) => toast.error(e.message) });
   const voidMate = useMutation({ mutationFn: (referralId: string) => deskApi.voidReferral(referralId), onSuccess: () => (toast.success("Voided, and the 5 entries it paid with it."), refresh()), onError: (e) => toast.error(e.message) });
   const mark = useMutation({ mutationFn: (messaged: boolean) => deskApi.messaged(id, messaged), onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const tripEmails = useMutation({
+    mutationFn: (on: boolean) => deskApi.tripEmails(id, on),
+    onSuccess: (_r, on) => (toast.success(on ? "Trip emails back on." : "No more trip emails to them."), refresh()),
+    onError: (e) => toast.error(e.message),
+  });
 
   if (!d) return <Panel><Pending query={q}><div className="p-4 space-y-3" aria-busy><Skeleton className="h-4 w-40" /><Skeleton className="h-3 w-56" /><Skeleton className="h-40 w-full rounded-xl" /></div></Pending></Panel>;
   if (!d.entrant) return <Panel><Empty text="They're not on the list any more" /></Panel>;
@@ -134,6 +139,7 @@ function Detail({ id }: { id: string }) {
           <Field label="Came from" value={e.source ?? "direct"} />
           <Field label="Welcome email" value={e.emailedAt ? `sent ${shortDate(e.emailedAt)}` : "not sent"} />
           <Field label="Trip info pack email" value={e.packEmailedAt ? `sent ${shortDate(e.packEmailedAt)}` : "not sent"} />
+          <Field label="Trip emails" value={e.tripEmails.off ? `stopped after ${e.tripEmails.sent} of 4` : `${e.tripEmails.sent} of 4 sent`} />
           <Field label="Instagram" value={e.instagram ? `@${e.instagram}${e.follows ? ", says they follow" : ""}` : "not added"} />
           <Field label="Share code" value={e.shareCode ?? ""} mono />
         </div>
@@ -141,6 +147,7 @@ function Detail({ id }: { id: string }) {
           {link && <a href={link} target="_blank" rel="noreferrer" className="btn-base h-7 px-2.5 text-[12.5px] border-line-strong bg-surface text-ink hover:bg-surface-2">{welcomeVia(e) === "email" ? "Email them" : "WhatsApp them"}<Icon name="external" className="w-3.5 h-3.5" /></a>}
           <Btn size="sm" onClick={() => copyLink(linksFor(e).me, "their private page link")} tip="Their own entries page. Private: only send it to them.">Their page link</Btn>
           <Btn size="sm" variant="ghost" disabled={mark.isPending} onClick={() => mark.mutate(!e.messagedAt)}>{e.messagedAt ? "Mark not messaged" : "Mark as messaged"}</Btn>
+          <Btn size="sm" variant="ghost" disabled={tripEmails.isPending} onClick={() => tripEmails.mutate(e.tripEmails.off)} tip='For a "no thanks" reply: no more trip emails to them.'>{e.tripEmails.off ? "Restart trip emails" : "Stop trip emails"}</Btn>
         </div>
 
         <div>
