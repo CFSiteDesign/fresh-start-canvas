@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { PageHead } from "@/components/portal/amb";
 import { CopyBtn } from "@/components/concierge/Reply";
@@ -105,7 +106,9 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
   const opened = uni?.giveaway_opened_at ?? null;
   const doubled = inLaunchWeek() || !!doubleWeek(opened);
 
-  const ladder = LADDER.map((r) => `${r.mates} mate${r.mates === 1 ? "" : "s"} = ${r.you.toLowerCase()}`).join(", ");
+  const ladder = LADDER.map(
+    (r) => `${r.mates} mate${r.mates === 1 ? "" : "s"} = ${r.you.toLowerCase()}`,
+  ).join(", ");
 
   // A creator's own posts: they're bringing their mates and followers, so it's "my trip" and "come with me".
   const creatorGiveaway: Post[] = win
@@ -171,116 +174,147 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
   const giveaway: Post[] = creator
     ? creatorGiveaway
     : win
-    ? [
-        {
-          title: "Bio link",
-          where: "Instagram and TikTok bio",
-          text: `Win a free trip to Southeast Asia 🌴 Free to enter ↓\n${win}`,
-        },
-        {
-          title: "Story with a link sticker",
-          where: "Instagram story",
-          text: `${short} students: Mad Monkey are giving away a free trip every term and 7 free nights every month 🌴 Free to enter, takes 10 seconds. Link below 👇\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
-        },
-        {
-          title: "Post of the week",
-          where: "Instagram post or TikTok caption",
-          text: `Free trip to Southeast Asia for ${short} students?? 🤯 Mad Monkey are giving one away every term, plus 7 free nights every month. Free to enter: link in bio. Share this to your story for +${entryValue("story", undefined, opened)} entries 🔁\n#ad #madmonkey #${short.toLowerCase().replace(/\s+/g, "")}\n${NOT_INSTAGRAM}`,
-        },
-        {
-          title: "Draw reminder",
-          where: "Story, the week of a draw",
-          text: `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
-        },
-        {
-          title: "Group chat",
-          where: "WhatsApp, society and flat chats",
-          text: `Not a scam I promise 😂 Mad Monkey are giving ${short} students a free trip to SE Asia every term + 7 free nights every month. Takes 10 seconds: your first name, your WhatsApp and your email: ${win}\nEvery mate who gets in on your link gets you +${referralValue(undefined, opened)} entries${doubled ? " this week" : ""}.`,
-        },
-      ]
-    : [];
+      ? [
+          {
+            title: "Bio link",
+            where: "Instagram and TikTok bio",
+            text: `Win a free trip to Southeast Asia 🌴 Free to enter ↓\n${win}`,
+          },
+          {
+            title: "Story with a link sticker",
+            where: "Instagram story",
+            text: `${short} students: Mad Monkey are giving away a free trip every term and 7 free nights every month 🌴 Free to enter, takes 10 seconds. Link below 👇\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+          },
+          {
+            title: "Post of the week",
+            where: "Instagram post or TikTok caption",
+            text: `Free trip to Southeast Asia for ${short} students?? 🤯 Mad Monkey are giving one away every term, plus 7 free nights every month. Free to enter: link in bio. Share this to your story for +${entryValue("story", undefined, opened)} entries 🔁\n#ad #madmonkey #${short.toLowerCase().replace(/\s+/g, "")}\n${NOT_INSTAGRAM}`,
+          },
+          {
+            title: "Draw reminder",
+            where: "Story, the week of a draw",
+            text: `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+          },
+          {
+            title: "Group chat",
+            where: "WhatsApp, society and flat chats",
+            text: `Not a scam I promise 😂 Mad Monkey are giving ${short} students a free trip to SE Asia every term + 7 free nights every month. Takes 10 seconds: your first name, your WhatsApp and your email: ${win}\nEvery mate who gets in on your link gets you +${referralValue(undefined, opened)} entries${doubled ? " this week" : ""}.`,
+          },
+        ]
+      : [];
 
   const tripPosts: Post[] = creator
     ? creatorTrip
     : trip
-    ? [
-        {
-          title: "Trip launch",
-          where: "Instagram post or TikTok caption",
-          text: `${short}'s end-of-year trip is HERE 🔥 ${trip.days} days in ${trip.destination}: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Link in bio.\n#ad Mad Monkey ambassador`,
-        },
-        {
-          title: "Spots going",
-          where: "Story with a link sticker",
-          text: `${trip.spots.remaining} spots left on the ${short} ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
-        },
-        {
-          title: "Bring your mates",
-          where: "Story or post",
-          text: `Booking ${short}'s ${trip.destination} trip with mates? Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
-        },
-        {
-          title: "Group chat",
-          where: "WhatsApp, society and flat chats",
-          text: `Who's coming to ${trip.destination} 🌴 ${short}'s end-of-year trip: ${trip.days} days, ${trip.route.join(" → ")}. Beds, transfers, parties and activities all in, flights not. ${gbp(DEPOSIT_PENCE)} to hold a spot then ${trip.weekly.hook}. ${trip.url}`,
-        },
-      ]
-    : [];
+      ? [
+          {
+            title: "Trip launch",
+            where: "Instagram post or TikTok caption",
+            text: `${short}'s end-of-year trip is HERE 🔥 ${trip.days} days in ${trip.destination}: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Link in bio.\n#ad Mad Monkey ambassador`,
+          },
+          {
+            title: "Spots going",
+            where: "Story with a link sticker",
+            text: `${trip.spots.remaining} spots left on the ${short} ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
+          },
+          {
+            title: "Bring your mates",
+            where: "Story or post",
+            text: `Booking ${short}'s ${trip.destination} trip with mates? Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
+          },
+          {
+            title: "Group chat",
+            where: "WhatsApp, society and flat chats",
+            text: `Who's coming to ${trip.destination} 🌴 ${short}'s end-of-year trip: ${trip.days} days, ${trip.route.join(" → ")}. Beds, transfers, parties and activities all in, flights not. ${gbp(DEPOSIT_PENCE)} to hold a spot then ${trip.weekly.hook}. ${trip.url}`,
+          },
+        ]
+      : [];
 
   return (
     <div className="space-y-5">
       {header}
 
-      <PushCarousel demo={demo} />
+      <JumpRow />
 
-      <TripCarousel trip={trip} uni={short} />
+      <Jump id="rtp-week" label="This week">
+        <PushCarousel demo={demo} />
+      </Jump>
 
-      <TripReels trip={trip} uni={short} />
+      <Jump id="rtp-carousels" label="Carousels">
+        <TripCarousel trip={trip} uni={short} />
+      </Jump>
 
-      <HowTripWorks trip={trip} uni={short} />
+      <Jump id="rtp-reels" label="Reels">
+        <TripReels trip={trip} uni={short} />
+      </Jump>
 
-      <InfoPack trip={trip} uni={short} />
+      <Jump id="rtp-how" label="Trip video">
+        <HowTripWorks trip={trip} uni={short} />
+      </Jump>
 
-      <BringEveryone trip={trip} uni={short} />
+      <Jump id="rtp-pack" label="Info pack">
+        <InfoPack trip={trip} uni={short} />
+      </Jump>
+
+      <Jump id="rtp-stories" label="Trip stories">
+        <BringEveryone trip={trip} uni={short} />
+      </Jump>
 
       {/* Posters go up around campus: not for a creator. */}
-      {!creator && <CampusPoster trip={trip} uni={short} />}
+      {!creator && (
+        <Jump id="rtp-poster" label="Poster">
+          <CampusPoster trip={trip} uni={short} />
+        </Jump>
+      )}
 
-      <Panel tour="guide-pdf">
-        <div className="p-4 flex items-center gap-4 flex-wrap">
-          <div className="min-w-0 flex-1">
-            <div className="text-[14px] font-semibold text-ink">The ambassador guide</div>
-            <div className="text-[13px] text-secondary">
-              The giveaway, the trip, the mates ladder and your four things every week, on one page.
+      <Jump id="rtp-guide" label="Guide">
+        <Panel tour="guide-pdf">
+          <div className="p-4 flex items-center gap-4 flex-wrap">
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-semibold text-ink">The ambassador guide</div>
+              <div className="text-[13px] text-secondary">
+                The giveaway, the trip, the mates ladder and your four things every week, on one
+                page.
+              </div>
             </div>
+            <a
+              href={GUIDE_PDF}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-base h-9 px-4 rounded-full bg-ink text-white text-[13px] hover:opacity-90"
+            >
+              Open the PDF <Icon name="external" className="w-3.5 h-3.5" />
+            </a>
           </div>
-          <a
-            href={GUIDE_PDF}
-            target="_blank"
-            rel="noreferrer"
-            className="btn-base h-9 px-4 rounded-full bg-ink text-white text-[13px] hover:opacity-90"
-          >
-            Open the PDF <Icon name="external" className="w-3.5 h-3.5" />
-          </a>
-        </div>
-      </Panel>
+        </Panel>
+      </Jump>
 
-      <AnnounceVideo uni={short} />
+      <Jump id="rtp-announce" label="Announce it">
+        <AnnounceVideo uni={short} />
+      </Jump>
 
-      <VideoLibrary
-        uni={short}
-        creator={!!creator}
-        win={win}
-        trip={trip ? { url: trip.url, destination: trip.destination, weekly: trip.weekly.hook } : null}
-        region={region}
-      />
+      <Jump id="rtp-videos" label="Videos">
+        <VideoLibrary
+          uni={short}
+          creator={!!creator}
+          win={win}
+          trip={
+            trip ? { url: trip.url, destination: trip.destination, weekly: trip.weekly.hook } : null
+          }
+          region={region}
+        />
+      </Jump>
 
       <p className="text-[12.5px] text-muted">
         Keep the &quot;#ad&quot; on anything you post: it&apos;s the law for paid promotion.
         Giveaway posts also need the Instagram line.
       </p>
 
-      <div className="grid grid-cols-1 min-[900px]:grid-cols-2 gap-5 items-start">
+      <div
+        id="rtp-captions"
+        data-jump="Captions"
+        className="scroll-mt-36 grid grid-cols-1 min-[900px]:grid-cols-2 gap-5 items-start"
+      >
         <Section
           title="Giveaway"
           posts={giveaway}
@@ -318,5 +352,55 @@ function Section({ title, posts, empty }: { title: string; posts: Post[]; empty:
         ))
       )}
     </div>
+  );
+}
+
+/** One part of the page, with an anchor the jump row can scroll to. Empty parts (nothing made yet) get no chip. */
+function Jump({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  return (
+    <div id={id} data-jump={label} className="scroll-mt-36">
+      {children}
+    </div>
+  );
+}
+
+/** "Jump to": a chip for each part of the page that has something in it, so nobody scrolls past twelve sections. */
+function JumpRow() {
+  const [items, setItems] = useState<{ id: string; label: string }[]>([]);
+  useEffect(() => {
+    let last = "";
+    const scan = () => {
+      const found = [...document.querySelectorAll<HTMLElement>("[data-jump]")]
+        .filter((e) => e.offsetHeight > 0)
+        .map((e) => ({ id: e.id, label: e.dataset["jump"] ?? "" }));
+      const key = found.map((f) => f.id).join(",");
+      if (key !== last) {
+        last = key;
+        setItems(found);
+      }
+    };
+    scan();
+    const main = document.querySelector("main");
+    const mo = main ? new MutationObserver(scan) : null;
+    if (main && mo) mo.observe(main, { childList: true, subtree: true });
+    return () => mo?.disconnect();
+  }, []);
+  if (items.length < 3) return null;
+  return (
+    <nav aria-label="Jump to" className="amb-tabs -mx-4 px-4 sm:mx-0 sm:px-0">
+      {items.map((i) => (
+        <a
+          key={i.id}
+          href={`#${i.id}`}
+          className="amb-tab"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById(i.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        >
+          {i.label}
+        </a>
+      ))}
+    </nav>
   );
 }
