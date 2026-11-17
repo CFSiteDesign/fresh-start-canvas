@@ -225,6 +225,13 @@
       "when": 1794830186577,
       "tag": "0031_content_trends_team_and_ambassadors_only",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794948559175,
+      "tag": "0032_double_week_trip_emails_signups_sales_engine",
+      "breakpoints": true
     }
   ]
 }

@@ -801,6 +801,10 @@ export type Database = {
           referred_by: string | null
           source: string | null
           token: string
+          trip_emailed_at: string | null
+          trip_emails_off: boolean
+          trip_emails_sent: number
+          trip_viewed_at: string | null
           university_id: string
           user_agent: string | null
           welcome_emailed_at: string | null
@@ -826,6 +830,10 @@ export type Database = {
           referred_by?: string | null
           source?: string | null
           token: string
+          trip_emailed_at?: string | null
+          trip_emails_off?: boolean
+          trip_emails_sent?: number
+          trip_viewed_at?: string | null
           university_id: string
           user_agent?: string | null
           welcome_emailed_at?: string | null
@@ -851,6 +859,10 @@ export type Database = {
           referred_by?: string | null
           source?: string | null
           token?: string
+          trip_emailed_at?: string | null
+          trip_emails_off?: boolean
+          trip_emails_sent?: number
+          trip_viewed_at?: string | null
           university_id?: string
           user_agent?: string | null
           welcome_emailed_at?: string | null
@@ -1405,10 +1417,12 @@ export type Database = {
       trip_bookings: {
         Row: {
           created_at: string
+          crew_emailed_at: string | null
           deposit_paid_at: string | null
           entrant_id: string
           friend_discount_pence: number
           id: string
+          nudged_at: string | null
           plan: string
           referred_by_booking_id: string | null
           referrer_discount_pence: number
@@ -1423,10 +1437,12 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          crew_emailed_at?: string | null
           deposit_paid_at?: string | null
           entrant_id: string
           friend_discount_pence?: number
           id?: string
+          nudged_at?: string | null
           plan: string
           referred_by_booking_id?: string | null
           referrer_discount_pence?: number
@@ -1441,10 +1457,12 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          crew_emailed_at?: string | null
           deposit_paid_at?: string | null
           entrant_id?: string
           friend_discount_pence?: number
           id?: string
+          nudged_at?: string | null
           plan?: string
           referred_by_booking_id?: string | null
           referrer_discount_pence?: number
@@ -1598,6 +1616,7 @@ export type Database = {
           destination: string | null
           flights_included: boolean
           giveaway_live: boolean
+          giveaway_opened_at: string | null
           hard_cap: number
           hard_cap_released: boolean
           hashtags: string[]
@@ -1628,6 +1647,7 @@ export type Database = {
           destination?: string | null
           flights_included?: boolean
           giveaway_live?: boolean
+          giveaway_opened_at?: string | null
           hard_cap?: number
           hard_cap_released?: boolean
           hashtags?: string[]
@@ -1658,6 +1678,7 @@ export type Database = {
           destination?: string | null
           flights_included?: boolean
           giveaway_live?: boolean
+          giveaway_opened_at?: string | null
           hard_cap?: number
           hard_cap_released?: boolean
           hashtags?: string[]
