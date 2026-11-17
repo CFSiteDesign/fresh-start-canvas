@@ -147,7 +147,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       // asked again next time
     }
   };
-  const { done, toggle } = useDoneToday();
+  const { done, toggle } = useDoneToday(uni?.id ?? (demo ? "demo" : null));
   const [share, setShare] = useState(false);
   const [hi, setHi] = useState<SignUp | null>(null);
   const [party, setParty] = useState(false);

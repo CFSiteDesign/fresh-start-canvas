@@ -6,27 +6,22 @@ import { DEMO_AMBASSADOR, DEMO_LEADS } from "@/components/portal/demo";
 import { uniShort, useMyUni, type MyUni } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { includedLine } from "@/lib/parents";
 import { tripApi } from "@/lib/student/api";
-import {
-  DEPOSIT_PENCE,
-  PRIVATE_SALE,
-  creatorFor,
-  gbp,
-  itineraryFor,
-  longDate,
-} from "@/lib/student/shared";
+import { signUpKey, type SignUp } from "@/components/portal/words";
+import { creatorFor } from "@/lib/student/shared";
+
+export {
+  hiMessages,
+  isPrivateSale,
+  parentPitch,
+  signUpKey,
+  tripPitch,
+} from "@/components/portal/words";
+export type { SignUp, TripPage } from "@/components/portal/words";
 
 // What the Today page and the Crew page read. The query keys match the tabs that already read the same things
 // (My trip, Giveaway, League), so moving between them never loads anything twice.
 
-export type SignUp = {
-  name: string | null;
-  instagram?: string | null;
-  at: string;
-  source: string | null;
-  booked: boolean;
-};
 export type GiveawayStats = {
   total: number;
   week: number;
@@ -56,7 +51,7 @@ export function useTripPage(uni: MyUni | null | undefined) {
   });
 }
 
-/** The uni's giveaway: sign-ups, this week, mates, bookings, and the newest 50 (first name and Instagram only). */
+/** The uni's giveaway: sign-ups, this week, mates, bookings, and the newest 500 (first name and Instagram only). */
 export function useGiveawayStats(uni: MyUni | null | undefined) {
   return useQuery({
     queryKey: ["my-giveaway", uni?.id],
@@ -119,94 +114,6 @@ export function useRecentLeads(demo?: boolean) {
   });
 }
 
-export type TripPage = NonNullable<ReturnType<typeof useTripPage>["data"]>;
-
-/** A trip sold in private chats only (Thailand for now, desk.ts PRIVATE_SALE): Mad Monkey can't advertise it, so the
- *  portal never offers to share it, post it or pitch it to sign-ups. They talk about it when someone asks. */
-export function isPrivateSale(page: TripPage | undefined) {
-  return !!page?.trip && PRIVATE_SALE.has(page.trip.destination);
-}
-
-/** The trip in words, for a group chat or a story: real price, real dates, real spots. Null for a private-sale trip. */
-export function tripPitch(page: TripPage | undefined, origin: string) {
-  const trip = page?.trip;
-  if (!trip || !page.weekly || isPrivateSale(page)) return null;
-  const url = `${origin}/trip/${trip.slug}`;
-  const when = longDate(new Date(`${trip.departs}T00:00:00Z`));
-  const left = page.spots ? ` Only ${page.spots.remaining} spots left.` : "";
-  if (trip.creator)
-    return {
-      url,
-      text: `I'm taking a crew to ${trip.destination} 🌴 ${trip.days} days (${trip.route.join(" → ")}), from ${when}. ${gbp(DEPOSIT_PENCE)} holds your spot and the rest is ${page.weekly.hook}.${left} Come with me: ${url}`,
-    };
-  return {
-    url,
-    text: `${trip.short}'s end-of-year trip is on sale 🌴 ${trip.days} days in ${trip.destination} (${trip.route.join(" → ")}), from ${when}. ${gbp(DEPOSIT_PENCE)} holds your spot and the rest is ${page.weekly.hook}.${left} ${url}`,
-  };
-}
-
-/** The trip for a parent: written as the student, about what's organised and how it's paid. Only what the trip
- *  page itself says: what's included comes from the itinerary, the money from the live price. */
-export function parentPitch(page: TripPage | undefined, origin: string) {
-  const trip = page?.trip;
-  if (!trip || !page.weekly || isPrivateSale(page)) return null;
-  const url = `${origin}/trip/${trip.slug}`;
-  const when = longDate(new Date(`${trip.departs}T00:00:00Z`));
-  const it = itineraryFor({ destination: trip.destination, itinerary_key: trip.itinerary_key });
-  const whose = trip.creator
-    ? `a Mad Monkey trip with ${trip.creator}`
-    : `${trip.short}'s end-of-year trip with Mad Monkey`;
-  const included = includedLine(it?.included ?? []);
-  return {
-    url,
-    text: `Hi! This is the trip I'd love to do: ${whose}, ${trip.days} days in ${trip.destination} from ${when}.${included ? ` ${included}` : ""} ${gbp(DEPOSIT_PENCE)} holds my place and the rest is ${page.weekly.hook}, all paid off before we go. Everything's here: ${url}`,
-  };
-}
-
-/** The three ways to say hi to someone who entered the giveaway. First name and trip facts only. */
-export function hiMessages(p: {
-  name: string;
-  uniShort: string;
-  creator: string | null;
-  page: TripPage | undefined;
-  origin: string;
-}) {
-  const first = (p.name || "").trim().split(/\s+/)[0] || "there";
-  // A private-sale trip isn't pitched to anyone who hasn't asked: just a hello.
-  const trip = isPrivateSale(p.page) ? null : p.page?.trip;
-  const weekly = p.page?.weekly?.hook;
-  const url = trip ? `${p.origin}/trip/${trip.slug}` : null;
-  const left = p.page?.spots?.remaining;
-  const where = trip ? trip.destination : "Southeast Asia";
-  const month = trip
-    ? new Date(`${trip.departs}T00:00:00Z`).toLocaleDateString("en-GB", {
-        month: "long",
-        timeZone: "UTC",
-      })
-    : null;
-  const whose = p.creator ? "my" : `${p.uniShort}'s`;
-  const out: { key: string; label: string; text: string }[] = [
-    {
-      key: "hi",
-      label: "Friendly hello",
-      text: `Hey ${first}! Thanks for entering the giveaway 🙌 fingers crossed for the draw!${trip ? ` Have you seen ${whose} trip to ${where}${month ? ` in ${month}` : ""}? ${trip.days} days, and ${gbp(DEPOSIT_PENCE)} holds a spot.` : ""} Any questions, just ask 😊`,
-    },
-  ];
-  if (trip && weekly && url)
-    out.push({
-      key: "pitch",
-      label: "The trip, with the price",
-      text: `Hey ${first}! You're in the draw 🤞 Quick one: ${p.creator ? `I'm taking a crew to ${where}` : `${p.uniShort}'s end-of-year trip is going to ${where}`}${month ? ` in ${month}` : ""}, ${trip.days} days (${trip.route.join(" → ")}). ${gbp(DEPOSIT_PENCE)} holds your spot, then it's ${weekly}. Fancy it? ${url}`,
-    });
-  if (trip && url && typeof left === "number")
-    out.push({
-      key: "nudge",
-      label: "Spots are going",
-      text: `Hey ${first}, only ${left} spots left on the ${where} trip now 👀 Want one? ${gbp(DEPOSIT_PENCE)} holds it: ${url}`,
-    });
-  return out;
-}
-
 /** Who they've already messaged, on this phone. Keyed by name and sign-up time, since that's all the portal sees. */
 export function useMessaged(uniId: string | null | undefined) {
   const key = `amb-messaged:${uniId ?? "none"}`;
@@ -219,25 +126,23 @@ export function useMessaged(uniId: string | null | undefined) {
     }
   }, [key]);
   function mark(s: SignUp) {
-    const next = { ...map, [signUpKey(s)]: Date.now() };
-    setMap(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // still marked for this visit
-    }
+    setMap((prev) => {
+      const next = { ...prev, [signUpKey(s)]: Date.now() };
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {
+        // still marked for this visit
+      }
+      return next;
+    });
   }
   return { messaged: map, mark, has: (s: SignUp) => !!map[signUpKey(s)] };
 }
 
-export function signUpKey(s: SignUp) {
-  return `${(s.name ?? "").toLowerCase()}|${s.at}`;
-}
-
-/** The moves they've ticked today, on this phone. */
-export function useDoneToday() {
+/** The moves they've ticked today, on this phone, for this uni (the team views several ambassadors on one browser). */
+export function useDoneToday(scope: string | null) {
   const today = new Date().toLocaleDateString("en-CA");
-  const key = `amb-moves:${today}`;
+  const key = `amb-moves:${today}:${scope ?? "none"}`;
   const [done, setDone] = useState<string[]>([]);
   useEffect(() => {
     try {
@@ -247,16 +152,18 @@ export function useDoneToday() {
     }
   }, [key]);
   function toggle(id: string, on?: boolean) {
-    const has = done.includes(id);
-    const want = on ?? !has;
-    if (want === has) return;
-    const next = want ? [...done, id] : done.filter((d) => d !== id);
-    setDone(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // ticked for this visit
-    }
+    setDone((prev) => {
+      const has = prev.includes(id);
+      const want = on ?? !has;
+      if (want === has) return prev;
+      const next = want ? [...prev, id] : prev.filter((d) => d !== id);
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {
+        // ticked for this visit
+      }
+      return next;
+    });
   }
   return { done, toggle };
 }
