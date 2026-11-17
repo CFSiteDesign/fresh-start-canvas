@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
-import { PageHead } from "@/components/portal/amb";
+import { PageHead, Pips } from "@/components/portal/amb";
 import { CopyBtn, LinkCard } from "@/components/concierge/Reply";
 import {
   Empty,
@@ -10,7 +11,6 @@ import {
   Pending,
   SkeletonLines,
   SkeletonStats,
-  Stat,
   Tag,
 } from "@/components/desk/kit";
 import { useMyUni } from "@/components/portal/useMyUni";
@@ -140,81 +140,55 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
     <div className="space-y-5">
       {header}
 
-      <Panel>
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-line">
-          <Stat
-            label="Spots left"
-            value={spots.remaining}
-            suffix={`of ${spots.tiles}`}
-            tone={spots.tone === "orange" ? "danger" : spots.tone === "yellow" ? "gold" : "success"}
-            tip={
-              spots.released
-                ? "The extra spots are open. Tell everyone."
-                : "A spot is gone the moment a £50 deposit clears."
-            }
-          />
-          <Stat
-            label="Booked"
-            value={spots.sold}
-            tone="violet"
-            hint={
-              spots.booked > spots.sold
-                ? `+ ${spots.booked - spots.sold} reserved: ${viewKind === "uni" ? "the trip ambassador's place" : "your place"}`
-                : undefined
-            }
-            tip={`Students whose £50 deposit has cleared. The reserved spot is the trip ambassador's own place, held for them for when they hit ${AMBASSADOR_FREE_AT} bookings.`}
-          />
-          <Stat
-            label="Departs in"
-            value={daysUntil(departs)}
-            suffix="days"
-            hint={longDate(departs)}
-          />
-          {commission !== null ? (
-            <Stat
-              label={viewKind === "uni" ? "Earning the trip ambassador" : "Earning you commission"}
-              value={commission ? commission.count : "…"}
-              suffix={commission && commission.count === 1 ? "booking" : "bookings"}
-              tone="success"
-              hint="See the Earnings tab"
-              tip="Every booking at your uni earns you a share of the commission, set out in your agreement. The Earnings tab shows what's on its way and what's paid."
-            />
-          ) : (
-            <Stat
-              label="Commission"
-              value="Every booking"
-              tone="success"
-              hint="Earns your uni's trip ambassador"
-            />
+      {/* The trip, the way the ALL IN site shows one: the picture, the name, the route, then the numbers. */}
+      <section className="amb-photo rounded-[28px] min-h-[420px] flex flex-col justify-end" data-tour="trip-hero">
+        <img src={tripPhoto(trip.destination)} alt="" />
+        <div className="p-5 sm:p-8">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="amb-chip amb-chip-amber">{spots.released ? "Extra spots open" : "On sale"}</span>
+            <span className="amb-chip amb-chip-dark">{daysUntil(departs)} days to go</span>
+          </div>
+          <h2 className="amb-display amb-shadowed mt-3 text-[40px] sm:text-[60px] text-[#F3F7F2]">
+            {trip.days} days in {trip.destination}
+          </h2>
+          <p className="amb-shadowed mt-2 text-[15px] sm:text-[17px] font-semibold text-[#FFB238]">{trip.route.join(" → ")}</p>
+          <p className="amb-shadowed mt-1 text-[14px] text-[#E8F0EA]">
+            Departs {longDate(departs)} · {gbp(trip.price_pence)} · flights {trip.flights_included ? "included" : "not included"}
+          </p>
+          <div className="mt-5 grid grid-cols-3 gap-2.5 max-w-[620px]">
+            <HeroFig value={spots.remaining} label={`left of ${spots.tiles}`} />
+            <HeroFig value={spots.sold} label={spots.booked > spots.sold ? `booked, +${spots.booked - spots.sold} reserved` : "booked"} />
+            <HeroFig value={weekly.label} label="a week, after £50" small />
+          </div>
+        </div>
+      </section>
+
+      {(demo || isTripAmbassador || commission !== null) && (
+        <div className="grid gap-4 md:grid-cols-2">
+          {(demo || isTripAmbassador) && (
+            <div className="amb-card-dark p-5">
+              <div className="amb-eyebrow text-[#FFB238]">Your free trip</div>
+              <div className="amb-title mt-2 text-[22px]">
+                {spots.sold >= AMBASSADOR_FREE_AT ? `You're going free 🎉` : `${AMBASSADOR_FREE_AT - spots.sold} more and you go free`}
+              </div>
+              <Pips value={Math.min(spots.sold, AMBASSADOR_FREE_AT)} max={AMBASSADOR_FREE_AT} className="mt-4" />
+              <p className="mt-3 text-[13px] text-[#C9D9D1]">
+                {spots.sold} of {AMBASSADOR_FREE_AT} spots sold. A spot counts the moment a £50 deposit clears.
+              </p>
+            </div>
+          )}
+          {commission !== null && (
+            <div className="amb-card p-5">
+              <div className="amb-eyebrow text-[#0F8F80]">{viewKind === "uni" ? "Earning the trip ambassador" : "Earning you commission"}</div>
+              <div className="amb-title mt-2 text-[22px]">
+                {commission ? `${commission.count} ${commission.count === 1 ? "booking" : "bookings"}` : "…"}
+              </div>
+              <p className="mt-2 text-[13.5px] text-secondary">
+                Every booking at your uni earns you a share of the commission, set out in your agreement. Earnings shows what&apos;s on its way and what&apos;s paid.
+              </p>
+            </div>
           )}
         </div>
-      </Panel>
-
-      {(demo || isTripAmbassador) && (
-        <Panel>
-          <PanelHeader
-            title="Your free trip"
-            tip={`Sell ${AMBASSADOR_FREE_AT} spots to students (a £50 deposit each) and you go completely free.`}
-          />
-          <div className="p-4 space-y-2">
-            <div className="h-2.5 rounded-full bg-surface-2 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-success transition-all"
-                style={{ width: `${Math.min(100, (spots.sold / AMBASSADOR_FREE_AT) * 100)}%` }}
-              />
-            </div>
-            <div className="text-[14px] text-ink">
-              {spots.sold >= AMBASSADOR_FREE_AT ? (
-                <span className="font-semibold">You&apos;re going free 🎉 {spots.sold} spots sold.</span>
-              ) : (
-                <>
-                  <span className="font-semibold tabular-nums">{spots.sold} of {AMBASSADOR_FREE_AT}</span> spots sold.{" "}
-                  {AMBASSADOR_FREE_AT - spots.sold} more and you go free.
-                </>
-              )}
-            </div>
-          </div>
-        </Panel>
       )}
 
       <FunFacts
@@ -312,6 +286,24 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function tripPhoto(destination: string) {
+  const d = destination.toLowerCase();
+  if (d.includes("cambodia")) return "/stories/cambodia-pubcrawl.jpg";
+  if (d.includes("indonesia") || d.includes("bali")) return "/stories/indonesia-gili.jpg";
+  if (d.includes("vietnam")) return "/stories/vietnam-hero.jpg";
+  if (d.includes("laos")) return "/stories/laos-vangvieng.jpg";
+  return "/stories/volleyball.jpg";
+}
+
+function HeroFig({ value, label, small }: { value: ReactNode; label: string; small?: boolean }) {
+  return (
+    <div className="rounded-[18px] bg-[#081A17]/55 backdrop-blur-md border border-white/12 px-3.5 py-3">
+      <div className={small ? "amb-num text-[22px] sm:text-[26px] text-[#FFB238]" : "amb-num text-[30px] sm:text-[34px] text-[#F3F7F2]"}>{value}</div>
+      <div className="mt-1 text-[11.5px] sm:text-[12.5px] font-semibold text-[#C9D9D1] leading-tight">{label}</div>
     </div>
   );
 }

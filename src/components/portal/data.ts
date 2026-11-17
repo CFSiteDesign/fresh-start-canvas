@@ -7,7 +7,7 @@ import { uniShort, useMyUni, type MyUni } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { tripApi } from "@/lib/student/api";
-import { DEPOSIT_PENCE, creatorFor, gbp, longDate } from "@/lib/student/shared";
+import { DEPOSIT_PENCE, creatorFor, gbp, itineraryFor, longDate } from "@/lib/student/shared";
 
 // What the Today page and the Crew page read. The query keys match the tabs that already read the same things
 // (My trip, Giveaway, League), so moving between them never loads anything twice.
@@ -105,6 +105,23 @@ export function tripPitch(page: TripPage | undefined, origin: string) {
   return {
     url,
     text: `${trip.short}'s end-of-year trip is on sale 🌴 ${trip.days} days in ${trip.destination} (${trip.route.join(" → ")}), from ${when}. ${gbp(DEPOSIT_PENCE)} holds your spot and the rest is ${page.weekly.hook}.${left} ${url}`,
+  };
+}
+
+/** The trip for a parent: written as the student, about what's organised and how it's paid. Only what the trip
+ *  page itself says: what's included comes from the itinerary, the money from the live price. */
+export function parentPitch(page: TripPage | undefined, origin: string) {
+  const trip = page?.trip;
+  if (!trip || !page.weekly) return null;
+  const url = `${origin}/trip/${trip.slug}`;
+  const when = longDate(new Date(`${trip.departs}T00:00:00Z`));
+  const it = itineraryFor({ destination: trip.destination, itinerary_key: trip.itinerary_key });
+  const picks = (it?.included ?? []).filter((i) => /bed|transport|crew/i.test(i)).slice(0, 3).map((i) => i.replace(/\.$/, "").toLowerCase());
+  const whose = trip.creator ? `a Mad Monkey trip with ${trip.creator}` : `${trip.short}'s end-of-year trip with Mad Monkey`;
+  const included = picks.length ? ` It's all organised: ${picks.join("; ")}.` : "";
+  return {
+    url,
+    text: `Hi! This is the trip I'd love to do: ${whose}, ${trip.days} days in ${trip.destination} from ${when}.${included} ${gbp(DEPOSIT_PENCE)} holds my place and the rest is ${page.weekly.hook}, all paid off before we go. Everything's here: ${url}`,
   };
 }
 

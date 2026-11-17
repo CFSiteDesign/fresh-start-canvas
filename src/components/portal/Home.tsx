@@ -8,6 +8,7 @@ import { Face, Figure, Heading, Pips, ago, copyText, whatsappShare } from "@/com
 import { SayHiSheet } from "@/components/portal/Crew";
 import { useDoubleWeek } from "@/components/portal/DoubleWeek";
 import {
+  parentPitch,
   placeName,
   signUpKey,
   tripPitch,
@@ -80,6 +81,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const first = demo ? "Maya" : (meta.name?.trim().split(/\s+/)[0] ?? "");
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const pitch = tripPitch(page, origin);
+  const parents = parentPitch(page, origin);
 
   const sold = page?.spots?.sold ?? 0;
   const runsTrip = !!demo || viewKind === "uni" || (!!advisorId && uni?.trip_ambassador_id === advisorId);
@@ -263,46 +265,88 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
         </div>
       </section>
 
-      {/* Today's three moves */}
-      <section data-tour="today-moves">
-        <Heading
-          title="Today's three"
-          sub={allDone ? "All done. Legend. Come back tomorrow." : "Five minutes, three taps. Do these and the trip fills."}
-          right={<DoneRing n={doneCount} of={today.length} />}
-        />
-        <ol className="mt-4 grid gap-3">
-          {today.map((m, i) => {
-            const d = isDone(m);
-            return (
-              <li key={m.id} className={cn("amb-card p-4 sm:p-5 flex gap-3.5 transition-opacity", d && "opacity-70")}>
-                <button
-                  type="button"
-                  aria-label={d ? "Not done" : "Done"}
-                  aria-pressed={d}
-                  disabled={m.auto && m.id === "post" && postLog.streak.postedToday}
-                  onClick={() => {
-                    if (m.id === "post") {
-                      if (postLog.canLog && !postLog.streak.postedToday) void postLog.log("today");
-                      toggle("post", true);
-                    } else toggle(m.id);
-                  }}
-                  className={cn("amb-check mt-0.5", d && "on")}
-                >
-                  {d ? <Check className="h-4 w-4" strokeWidth={3} /> : <span className="text-[12px] font-black text-muted">{i + 1}</span>}
-                </button>
-                <div className="min-w-0 flex-1">
-                  <div className={cn("text-[16.5px] font-extrabold leading-snug amb-wide", d && "line-through decoration-2 decoration-[#1BC4AF]")}>{m.title}</div>
-                  <p className="mt-1 text-[13.5px] leading-[1.5] text-secondary">{m.why}</p>
-                  {!d && <div className="mt-3">{m.cta}</div>}
-                </div>
-                <span className="hidden sm:grid h-11 w-11 rounded-full bg-[#F3F7F2] place-items-center text-[#0E2B26] shrink-0" aria-hidden>
-                  {m.icon}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+      <div className="grid gap-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
+        {/* Today's three moves */}
+        <section data-tour="today-moves">
+          <Heading
+            title="Today's three"
+            sub={allDone ? "All done. Legend. Come back tomorrow." : "Five minutes, three taps. Do these and the trip fills."}
+            right={<DoneRing n={doneCount} of={today.length} />}
+          />
+          <ol className="mt-4 grid gap-3">
+            {today.map((m, i) => {
+              const d = isDone(m);
+              return (
+                <li key={m.id} className={cn("amb-card p-4 sm:p-5 flex gap-3.5 transition-opacity", d && "opacity-70")}>
+                  <button
+                    type="button"
+                    aria-label={d ? "Not done" : "Done"}
+                    aria-pressed={d}
+                    disabled={m.auto && m.id === "post" && postLog.streak.postedToday}
+                    onClick={() => {
+                      if (m.id === "post") {
+                        if (postLog.canLog && !postLog.streak.postedToday) void postLog.log("today");
+                        toggle("post", true);
+                      } else toggle(m.id);
+                    }}
+                    className={cn("amb-check mt-0.5", d && "on")}
+                  >
+                    {d ? <Check className="h-4 w-4" strokeWidth={3} /> : <span className="text-[12px] font-black text-muted">{i + 1}</span>}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className={cn("text-[16.5px] font-extrabold leading-snug amb-wide", d && "line-through decoration-2 decoration-[#1BC4AF]")}>{m.title}</div>
+                    <p className="mt-1 text-[13.5px] leading-[1.5] text-secondary">{m.why}</p>
+                    {!d && <div className="mt-3">{m.cta}</div>}
+                  </div>
+                  <span className="hidden sm:grid h-11 w-11 rounded-full bg-[#F3F7F2] place-items-center text-[#0E2B26] shrink-0" aria-hidden>
+                    {m.icon}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        {/* The newest sign-ups, ready to message */}
+        {stats && stats.recent.length > 0 && (
+          <section>
+            <Heading
+              title="New sign-ups"
+              sub="Say hi while you're fresh in their mind. First names and Instagram only."
+              right={
+                <Link to={`${base}/crew`} className="text-[13.5px] font-bold text-[#0F8F80] inline-flex items-center gap-1">
+                  All {stats.total} <ArrowRight className="h-4 w-4" />
+                </Link>
+              }
+            />
+            <div className="mt-4 amb-card overflow-hidden">
+              {stats.recent.slice(0, 4).map((r) => {
+                const messaged = has(r);
+                return (
+                  <div key={signUpKey(r)} className="flex items-center gap-3 px-4 py-3 border-b border-line last:border-b-0">
+                    <Face name={r.name ?? "?"} size={40} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-bold truncate">{r.name ?? "Someone"}</div>
+                      <div className="text-[12.5px] text-muted truncate">
+                        {r.instagram ? `@${r.instagram} · ` : ""}
+                        {ago(r.at)}
+                      </div>
+                    </div>
+                    {r.booked ? (
+                      <span className="amb-chip amb-chip-lagoon">Booked 🎉</span>
+                    ) : (
+                      <button type="button" onClick={() => setHi(r)} className={cn("amb-btn amb-btn-sm", messaged ? "amb-btn-line" : "amb-btn-amber")}>
+                        {messaged ? "Again" : "Say hi"}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+      </div>
 
       {/* This week, in numbers */}
       <section className="amb-card-dark p-5 sm:p-7" data-tour="today-week">
@@ -322,45 +366,6 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
           <Figure value={page?.spots ? page.spots.remaining : "…"} label="spots left" tone="mist" hint={page?.spots ? `of ${page.spots.tiles}` : undefined} />
         </div>
       </section>
-
-      {/* The newest sign-ups, ready to message */}
-      {stats && stats.recent.length > 0 && (
-        <section>
-          <Heading
-            title="New sign-ups"
-            sub="Say hi while you're fresh in their mind. First names and Instagram only."
-            right={
-              <Link to={`${base}/crew`} className="text-[13.5px] font-bold text-[#0F8F80] inline-flex items-center gap-1">
-                All {stats.total} <ArrowRight className="h-4 w-4" />
-              </Link>
-            }
-          />
-          <div className="mt-4 amb-card overflow-hidden">
-            {stats.recent.slice(0, 4).map((r) => {
-              const messaged = has(r);
-              return (
-                <div key={signUpKey(r)} className="flex items-center gap-3 px-4 py-3 border-b border-line last:border-b-0">
-                  <Face name={r.name ?? "?"} size={40} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-bold truncate">{r.name ?? "Someone"}</div>
-                    <div className="text-[12.5px] text-muted truncate">
-                      {r.instagram ? `@${r.instagram} · ` : ""}
-                      {ago(r.at)}
-                    </div>
-                  </div>
-                  {r.booked ? (
-                    <span className="amb-chip amb-chip-lagoon">Booked 🎉</span>
-                  ) : (
-                    <button type="button" onClick={() => setHi(r)} className={cn("amb-btn amb-btn-sm", messaged ? "amb-btn-line" : "amb-btn-amber")}>
-                      {messaged ? "Again" : "Say hi"}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {/* The ladder and the league */}
       <section className="grid gap-4 md:grid-cols-2">
@@ -442,7 +447,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
         </div>
       </section>
 
-      {share && pitch && trip && <ShareSheet text={pitch.text} url={pitch.url} title={creator ? `${creator}'s ${trip.destination} trip` : `${uni ? uniShort(uni) : ""}'s ${trip.destination} trip`} onClose={() => setShare(false)} onShared={() => toggle("share", true)} />}
+      {share && pitch && trip && <ShareSheet versions={[{ key: "chat", label: "Group chat", text: pitch.text }, ...(parents ? [{ key: "parents", label: "For parents", text: parents.text }] : [])]} url={pitch.url} title={creator ? `${creator}'s ${trip.destination} trip` : `${uni ? uniShort(uni) : ""}'s ${trip.destination} trip`} onClose={() => setShare(false)} onShared={() => toggle("share", true)} />}
       {hi && (
         <SayHiSheet
           person={hi}
@@ -487,7 +492,9 @@ function DoneRing({ n, of }: { n: number; of: number }) {
 }
 
 /** Share the trip: WhatsApp with the words ready, or copy the words or the link. */
-function ShareSheet({ text, url, title, onClose, onShared }: { text: string; url: string; title: string; onClose: () => void; onShared: () => void }) {
+function ShareSheet({ versions, url, title, onClose, onShared }: { versions: { key: string; label: string; text: string }[]; url: string; title: string; onClose: () => void; onShared: () => void }) {
+  const [pick, setPick] = useState(versions[0]!.key);
+  const text = (versions.find((v) => v.key === pick) ?? versions[0]!).text;
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", esc);
@@ -508,7 +515,17 @@ function ShareSheet({ text, url, title, onClose, onShared }: { text: string; url
             <X className="h-4 w-4" />
           </button>
         </div>
+        {versions.length > 1 && (
+          <div className="flex gap-2 mb-3">
+            {versions.map((v) => (
+              <button key={v.key} type="button" onClick={() => setPick(v.key)} className={cn("amb-tab", pick === v.key && "active")}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="rounded-2xl bg-white p-4 text-[14.5px] leading-[1.55] whitespace-pre-wrap">{text}</div>
+        {pick === "parents" && <p className="mt-2 text-[12.5px] text-muted">Parents often pay, or help. Send them this so they've got the facts, not just &ldquo;can I go to Cambodia?&rdquo;</p>}
         <div className="mt-4 grid gap-2">
           <a href={whatsappShare(text)} target="_blank" rel="noreferrer" className="amb-btn amb-btn-amber amb-btn-lg w-full" onClick={() => { onShared(); onClose(); }}>
             <MessageCircle className="h-5 w-5" /> Send on WhatsApp
