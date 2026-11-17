@@ -29,6 +29,7 @@ import { useDoubleWeek } from "@/components/portal/DoubleWeek";
 import { InstallApp } from "@/components/portal/InstallApp";
 import {
   isPrivateSale,
+  localScope,
   parentPitch,
   placeName,
   useAmbassadorFirstName,
@@ -39,6 +40,7 @@ import {
   useLeague,
   useMessaged,
   useRecentLeads,
+  useLocal,
   useSeen,
   useTripPage,
   type SignUp,
@@ -86,39 +88,21 @@ type Move = {
 type Pick = { id: string; title: string; target?: number };
 
 /** The day's three moves, picked once a day from what's useful that morning and kept (on this phone) until
- *  midnight. Before everything has loaded there's no plan yet. */
+ *  midnight. Picked only once everything they're picked from has loaded, and never over a plan already saved today. */
 function useDayPlan(scope: string | null, candidates: Move[], ready: boolean): Pick[] {
   const day = new Date().toLocaleDateString("en-CA");
-  const key = scope ? `amb-plan:${day}:${scope}` : null;
-  const [plan, setPlan] = useState<Pick[] | null>(null);
+  const plan = useLocal<Pick[] | null>(scope ? `amb-plan:${day}:${scope}` : null, null);
   useEffect(() => {
-    if (!key) return setPlan(null);
-    try {
-      const v = JSON.parse(localStorage.getItem(key) ?? "null") as Pick[] | null;
-      setPlan(Array.isArray(v) && v.length ? v : null);
-    } catch {
-      setPlan(null);
-    }
-  }, [key]);
-  useEffect(() => {
-    if (!key || plan || !ready) return;
-    const picked = candidates
-      .slice(0, 3)
-      .map((c) => ({ id: c.id, title: c.title, ...(c.target ? { target: c.target } : {}) }));
-    setPlan(picked);
-    try {
-      localStorage.setItem(key, JSON.stringify(picked));
-    } catch {
-      // kept for this visit
-    }
-  }, [key, plan, ready, candidates]);
-  if (plan) return plan;
-  // Not picked yet: show what would be picked, so the page doesn't wait.
-  return ready
-    ? candidates
+    if (!plan.loaded || !ready || plan.value?.length) return;
+    plan.set(
+      candidates
         .slice(0, 3)
-        .map((c) => ({ id: c.id, title: c.title, ...(c.target ? { target: c.target } : {}) }))
-    : [];
+        .map((c) => ({ id: c.id, title: c.title, ...(c.target ? { target: c.target } : {}) })),
+    );
+    // Picked from the candidates of the render where everything became ready; later renders don't re-pick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan.loaded, plan.value, ready]);
+  return plan.loaded && plan.value?.length ? plan.value : [];
 }
 
 /** Today: the one page an ambassador needs most days. Where they are, the three things worth doing today, and the
@@ -127,34 +111,24 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const base = demo ? "/demo" : "/portal";
   const { uni, advisorId, viewKind } = useMyUni(demo);
   const pageQ = useTripPage(uni);
-  const statsQ = useGiveawayStats(uni);
+  const statsQ = useGiveawayStats(uni, demo);
+  const scope = localScope(uni, demo);
   const leagueQ = useLeague(demo);
   const leadsQ = useRecentLeads(demo);
   const postLog = usePostLog(demo);
-  const { has, mark, messaged } = useMessaged(uni?.id);
-  const [bioDone, setBioDone] = useState(true);
-  useEffect(() => {
-    try {
-      setBioDone(!!localStorage.getItem(`amb-bio:${uni?.id ?? "none"}`));
-    } catch {
-      setBioDone(true);
-    }
-  }, [uni?.id]);
-  const markBioDone = () => {
-    try {
-      localStorage.setItem(`amb-bio:${uni?.id ?? "none"}`, "1");
-    } catch {
-      // asked again next time
-    }
-  };
-  const { done, toggle } = useDoneToday(uni?.id ?? (demo ? "demo" : null));
+  const { has, mark, messaged, loaded: messagedLoaded } = useMessaged(scope);
+  // Their giveaway link in their bio: asked for once, then never again on this phone.
+  const bio = useLocal<boolean>(scope ? `amb-bio:${scope}` : null, false);
+  const bioDone = bio.value;
+  const markBioDone = () => bio.set(true);
+  const { done, toggle, loaded: doneLoaded } = useDoneToday(scope);
   const [share, setShare] = useState(false);
   const [hi, setHi] = useState<SignUp | null>(null);
   const [party, setParty] = useState(false);
 
   const page = pageQ.data;
   // A booking since they last looked: worth a party.
-  const newBookings = useSeen(uni?.id ? `amb-seen-sold:${uni.id}` : null, pageQ.data?.spots?.sold);
+  const newBookings = useSeen(scope ? `amb-seen-sold:${scope}` : null, pageQ.data?.spots?.sold);
   const [fresh, setFresh] = useState(false);
   useEffect(() => {
     try {
@@ -288,7 +262,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
     candidates.push({
       id: "share",
       title: "Drop the trip in a group chat",
-      why: `${page?.spots ? `${page.spots.remaining} spots left. ` : ""}${gbp(DEPOSIT_PENCE)} holds a spot, then it's ${page?.weekly?.hook ?? "a little a week"}.`,
+      why: `${spotsLeft(page?.spots?.remaining)}${gbp(DEPOSIT_PENCE)} holds a spot, then it's ${page?.weekly?.hook ?? "a little a week"}.`,
       icon: <Link2 className="h-5 w-5" />,
       done: done.includes("share"),
       cta: (
@@ -378,12 +352,15 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
 
   // Ready once everything that picks the moves has loaded, so the day's three aren't picked from half the data.
   const ready =
-    uni !== undefined &&
+    !!uni &&
     !pageQ.isLoading &&
     !statsQ.isLoading &&
     !leadsQ.isLoading &&
-    postLog.loaded;
-  const plan = useDayPlan(uni?.id ?? (demo ? "demo" : null), candidates, ready);
+    postLog.loaded &&
+    messagedLoaded &&
+    doneLoaded &&
+    bio.loaded;
+  const plan = useDayPlan(scope, candidates, ready);
   const today = plan.map((pick) => {
     const live = candidates.find((c) => c.id === pick.id);
     // A move that's gone since the morning (everyone's messaged, the answer's passed on) was done.
@@ -854,7 +831,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
           </div>
           <p className="mt-1.5 text-[13.5px] text-secondary">
             {!rows || you < 0
-              ? "Every sign-up at your uni is a point, every trip deposit is 10."
+              ? `Every sign-up ${creator ? "on your giveaway" : "at your uni"} is a point, every trip deposit is 10.`
               : you === 0
                 ? "Stay there: every sign-up is a point, every deposit 10."
                 : `${gap} ${gap === 1 ? "point" : "points"} behind #${you}. One deposit is 10.`}
@@ -935,6 +912,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
           uniShortName={uni ? uniShort(uni) : ""}
           creator={creator}
           messaged={has(hi)}
+          demo={demo}
           onSent={() => mark(hi)}
           onClose={() => setHi(null)}
         />
@@ -958,8 +936,14 @@ function headline(p: {
   if (p.runsTrip && p.toFree > 0)
     return `${hey}${p.toFree} ${p.toFree === 1 ? "booking" : "bookings"} to a free trip.`;
   if (p.runsTrip && p.next) return `Your trip's free. Next up: ${p.next}.`;
-  if (p.remaining !== null) return `${hey}${p.remaining} spots left for ${p.destination}.`;
+  if (p.remaining)
+    return `${hey}${p.remaining} ${p.remaining === 1 ? "spot" : "spots"} left for ${p.destination}.`;
   return `Hey ${p.first || "you"}.`;
+}
+
+/** "27 spots left. " or "1 spot left. ", nothing when it's full or unknown. */
+function spotsLeft(n: number | undefined) {
+  return n ? `${n} ${n === 1 ? "spot" : "spots"} left. ` : "";
 }
 
 function DoneRing({ n, of }: { n: number; of: number }) {
@@ -1055,8 +1039,8 @@ function ShareSheet({
         </div>
         {pick === "parents" && (
           <p className="mt-2 text-[12.5px] text-muted">
-            Parents often pay, or help. Send them this so they&apos;ve got the facts, not just &ldquo;can
-            I go to {destination}?&rdquo;
+            Parents often pay, or help. Send them this so they&apos;ve got the facts, not just
+            &ldquo;can I go to {destination}?&rdquo;
           </p>
         )}
         <div className="mt-4 grid gap-2">

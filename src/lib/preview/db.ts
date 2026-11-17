@@ -1,5 +1,7 @@
-// The made-up database behind the design preview (mode.ts). Dev only. It answers the portal's reads with example
-// rows: Maya at Exeter, a Cambodia trip, a few dozen sign-ups. Writes do nothing. No real student is in here.
+// The made-up database behind the design preview (mode.ts). Dev only. It answers everything that goes through `db`
+// with example rows (Maya at Exeter, a Cambodia trip, a few dozen sign-ups) and drops writes. Code that talks to the
+// Supabase client directly isn't covered, which is why the preview won't start in a browser signed in for real.
+// No real student is in here.
 
 const now = Date.now();
 const ago = (h: number) => new Date(now - h * 3600e3).toISOString();

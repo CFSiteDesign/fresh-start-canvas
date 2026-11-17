@@ -21,3 +21,22 @@ export const DEMO_LEADS: LeadRow[] = [
   lead("demo-4", { name: "Tom", interested_in: "Bali", travel_window: "December", group_size: "2", notes: "First time abroad without family.", status: "booked", created_at: ago(80) }),
   lead("demo-5", { name: "Sam", interested_in: "Bali", travel_window: "Summer", group_size: "1", notes: "Went quiet after the first reply.", status: "lost", created_at: ago(200) }),
 ];
+
+/** Example sign-ups for the demo's Today and Crew (and its Giveaway list): made up, so the team can show the portal
+ *  without real students' names on screen. Their Instagram is never opened from the demo. */
+export const DEMO_SIGNUPS = [
+  ["Jess", "jess.example", 3, "story", false],
+  ["Priya", "priya.example", 9, "bio", false],
+  ["Tom", null, 20, "library", false],
+  ["Sam", "sam.example", 31, "friend", true],
+  ["Ellie", "ellie.example", 44, "story", false],
+  ["Ben", "ben.example", 52, "su", false],
+  ["Grace", null, 70, "halls", false],
+  ["Noah", "noah.example", 90, "story", false],
+].map(([name, instagram, hours, source, booked]) => ({
+  name: name as string,
+  instagram: instagram as string | null,
+  at: ago(hours as number),
+  source: source as string,
+  booked: booked as boolean,
+}));

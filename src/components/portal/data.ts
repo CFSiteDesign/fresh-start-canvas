@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import type { LeadRow } from "@/components/concierge/Leads";
-import { DEMO_AMBASSADOR, DEMO_LEADS } from "@/components/portal/demo";
+import { DEMO_AMBASSADOR, DEMO_LEADS, DEMO_SIGNUPS } from "@/components/portal/demo";
 import { uniShort, useMyUni, type MyUni } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -51,18 +51,36 @@ export function useTripPage(uni: MyUni | null | undefined) {
   });
 }
 
-/** The uni's giveaway: sign-ups, this week, mates, bookings, and the newest 500 (first name and Instagram only). */
-export function useGiveawayStats(uni: MyUni | null | undefined) {
-  return useQuery({
-    queryKey: ["my-giveaway", uni?.id],
-    enabled: !!uni?.id,
-    staleTime: 60_000,
-    queryFn: async () => {
+/** The uni's giveaway: sign-ups, this week, mates, bookings, and the newest 500 (first name and Instagram only).
+ *  The demo keeps the uni's real numbers but shows example people (demo.ts), never real students. */
+export function useGiveawayStats(uni: MyUni | null | undefined, demo?: boolean) {
+  return useQuery({ ...giveawayStatsQuery(uni, demo), enabled: !!uni?.id, staleTime: 60_000 });
+}
+
+/** The query itself, for pages that read it with their own conditions (the Giveaway page, only once it's live). */
+export function giveawayStatsQuery(uni: MyUni | null | undefined, demo?: boolean) {
+  return {
+    queryKey: demo ? ["my-giveaway", uni?.id, "demo"] : ["my-giveaway", uni?.id],
+    queryFn: async (): Promise<GiveawayStats> => {
       const { data, error } = await db.rpc("ambassador_giveaway", { uni: uni!.id });
       if (error) throw new Error(error.message);
-      return data as GiveawayStats;
+      const stats = data as GiveawayStats;
+      if (!demo) return stats;
+      return {
+        ...stats,
+        recent: DEMO_SIGNUPS,
+        leaders: [
+          { name: "Priya", mates: 3 },
+          { name: "Sam", mates: 2 },
+        ],
+      };
     },
-  });
+  };
+}
+
+/** Where the portal keeps this ambassador's things on the phone: their uni, and the demo apart from the real one. */
+export function localScope(uni: MyUni | null | undefined, demo?: boolean) {
+  return uni?.id ? (demo ? `demo-${uni.id}` : uni.id) : null;
 }
 
 /** This month's league, with the ambassador's own row marked. */
@@ -116,56 +134,28 @@ export function useRecentLeads(demo?: boolean) {
 
 /** Who they've already messaged, on this phone. Keyed by name and sign-up time, since that's all the portal sees. */
 export function useMessaged(uniId: string | null | undefined) {
-  const key = `amb-messaged:${uniId ?? "none"}`;
-  const [map, setMap] = useState<Record<string, number>>({});
-  useEffect(() => {
-    try {
-      setMap(JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, number>);
-    } catch {
-      setMap({});
-    }
-  }, [key]);
-  function mark(s: SignUp) {
-    setMap((prev) => {
-      const next = { ...prev, [signUpKey(s)]: Date.now() };
-      try {
-        localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        // still marked for this visit
-      }
-      return next;
-    });
-  }
-  return { messaged: map, mark, has: (s: SignUp) => !!map[signUpKey(s)] };
+  const l = useLocal<Record<string, number>>(uniId ? `amb-messaged:${uniId}` : null, EMPTY_MAP);
+  return {
+    messaged: l.value,
+    loaded: l.loaded,
+    mark: (s: SignUp) => l.set((prev) => ({ ...prev, [signUpKey(s)]: Date.now() })),
+    has: (s: SignUp) => !!l.value[signUpKey(s)],
+  };
 }
 
 /** The moves they've ticked today, on this phone, for this uni (the team views several ambassadors on one browser). */
 export function useDoneToday(scope: string | null) {
   const today = new Date().toLocaleDateString("en-CA");
-  const key = `amb-moves:${today}:${scope ?? "none"}`;
-  const [done, setDone] = useState<string[]>([]);
-  useEffect(() => {
-    try {
-      setDone(JSON.parse(localStorage.getItem(key) ?? "[]") as string[]);
-    } catch {
-      setDone([]);
-    }
-  }, [key]);
+  const l = useLocal<string[]>(scope ? `amb-moves:${today}:${scope}` : null, EMPTY_LIST);
   function toggle(id: string, on?: boolean) {
-    setDone((prev) => {
+    l.set((prev) => {
       const has = prev.includes(id);
       const want = on ?? !has;
       if (want === has) return prev;
-      const next = want ? [...prev, id] : prev.filter((d) => d !== id);
-      try {
-        localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        // ticked for this visit
-      }
-      return next;
+      return want ? [...prev, id] : prev.filter((d) => d !== id);
     });
   }
-  return { done, toggle };
+  return { done: l.value, loaded: l.loaded, toggle };
 }
 
 /** The name the portal calls their uni (or "Amber" on a creator's). */
@@ -177,42 +167,32 @@ export function placeName(uni: MyUni | null | undefined) {
 export { DEMO_AMBASSADOR };
 
 /** A number they've seen before, kept on this phone: is it higher now, and by how much. `markSeen` stores the
- *  current value. The first time there's nothing stored, it counts as seen. */
+ *  current value. The first time there's nothing stored, it counts as seen. Every part of the page that watches the
+ *  same key agrees (the dot on Crew goes the moment Crew is opened). */
 export function useSeen(key: string | null, value: number | undefined) {
-  const [stored, setStored] = useState<number | null | undefined>(undefined);
-  useEffect(() => {
-    if (!key) return;
-    try {
-      const v = localStorage.getItem(key);
-      setStored(v === null ? null : Number(v));
-    } catch {
-      setStored(null);
-    }
-  }, [key]);
-  const ready = key !== null && stored !== undefined && typeof value === "number";
-  const delta = ready && stored !== null ? Math.max(0, value - stored) : 0;
-  function markSeen() {
-    if (!key || typeof value !== "number") return;
-    try {
-      localStorage.setItem(key, String(value));
-    } catch {
-      // seen for this visit only
-    }
-    setStored(value);
-  }
+  const l = useLocal<number | null>(key, null);
+  const ready = l.loaded && typeof value === "number";
+  const delta = ready && l.value !== null ? Math.max(0, value - l.value) : 0;
   // Nothing stored yet: start counting from now.
   useEffect(() => {
-    if (ready && stored === null) markSeen();
+    if (ready && l.value === null) l.set(value!);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, stored]);
-  return { delta, isNew: delta > 0, markSeen };
+  }, [ready, l.value, value]);
+  return {
+    delta,
+    isNew: delta > 0,
+    markSeen: () => {
+      if (typeof value === "number") l.set(value);
+    },
+  };
 }
 
 /** New sign-ups since they last opened Crew: the dot on Crew in the bottom bar. */
 export function useNewSignUps(demo?: boolean) {
   const { uni } = useMyUni(demo);
-  const stats = useGiveawayStats(uni).data;
-  return useSeen(uni?.id ? `amb-seen-signups:${uni.id}` : null, stats?.total);
+  const stats = useGiveawayStats(uni, demo).data;
+  const scope = localScope(uni, demo);
+  return useSeen(scope ? `amb-seen-signups:${scope}` : null, stats?.total);
 }
 
 /** The ambassador's first name, from their record (so the team viewing as someone sees that person's name). */
@@ -229,4 +209,62 @@ export function useAmbassadorFirstName(demo?: boolean) {
     },
   });
   return q.data ?? "";
+}
+
+const EMPTY_MAP: Record<string, number> = {};
+const EMPTY_LIST: string[] = [];
+const LOCAL_EVENT = "amb-local";
+
+/** A value kept on this phone (localStorage). Every part of the page reading the same key shares it: when one saves
+ *  it, the others see it at once. `loaded` stays false until it's been read for the current key, so nothing is decided
+ *  from a default, or from another ambassador's value when the team switches who they're viewing. */
+export function useLocal<T>(key: string | null, fallback: T) {
+  const [state, setState] = useState<{ key: string | null; value: T }>({
+    key: null,
+    value: fallback,
+  });
+  useEffect(() => {
+    if (!key) {
+      setState({ key: null, value: fallback });
+      return;
+    }
+    const read = () => {
+      let value = fallback;
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw !== null) value = JSON.parse(raw) as T;
+      } catch {
+        // unreadable or blocked: the default
+      }
+      setState({ key, value });
+    };
+    read();
+    const onSave = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === key) read();
+    };
+    window.addEventListener(LOCAL_EVENT, onSave);
+    return () => window.removeEventListener(LOCAL_EVENT, onSave);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const loaded = key !== null && state.key === key;
+  function set(next: T | ((prev: T) => T)) {
+    if (!key) return;
+    // Start from what's saved, so two parts saving one after the other don't lose either change.
+    let prev = loaded ? state.value : fallback;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) prev = JSON.parse(raw) as T;
+    } catch {
+      // keep what's in memory
+    }
+    const value = typeof next === "function" ? (next as (p: T) => T)(prev) : next;
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // kept for this visit only
+    }
+    setState({ key, value });
+    window.dispatchEvent(new CustomEvent(LOCAL_EVENT, { detail: key }));
+  }
+  return { value: loaded ? state.value : fallback, loaded, set };
 }

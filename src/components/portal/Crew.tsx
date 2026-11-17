@@ -6,6 +6,7 @@ import { Pending, SkeletonRows, cn, toast } from "@/components/desk/kit";
 import { PageHead, Face, ago, copyText, instagramProfile, useSheet } from "@/components/portal/amb";
 import {
   hiMessages,
+  localScope,
   placeName,
   signUpKey,
   useGiveawayStats,
@@ -42,9 +43,9 @@ type Filter = "new" | "messaged" | "booked" | "all";
 export function CrewTab({ demo }: { demo?: boolean | undefined }) {
   const base = demo ? "/demo" : "/portal";
   const { uni, signedIn, q: uniQ } = useMyUni(demo);
-  const statsQ = useGiveawayStats(uni);
+  const statsQ = useGiveawayStats(uni, demo);
   const pageQ = useTripPage(uni);
-  const { has, mark } = useMessaged(uni?.id);
+  const { has, mark } = useMessaged(localScope(uni, demo));
   const [filter, setFilter] = useState<Filter>("new");
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(50);
@@ -215,6 +216,7 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
           uniShortName={uni ? uniShort(uni) : ""}
           creator={creator}
           messaged={has(open)}
+          demo={demo}
           onSent={() => mark(open)}
           onClose={() => setOpen(null)}
         />
@@ -283,6 +285,7 @@ export function SayHiSheet({
   uniShortName,
   creator,
   messaged,
+  demo,
   onSent,
   onClose,
 }: {
@@ -291,7 +294,9 @@ export function SayHiSheet({
   uniShortName: string;
   creator: string | null;
   /** They've messaged this person before: start on the follow-up. */
-  messaged?: boolean;
+  messaged?: boolean | undefined;
+  /** The team's demo: example people, so nothing opens. */
+  demo?: boolean | undefined;
   onSent: () => void;
   onClose: () => void;
 }) {
@@ -312,20 +317,16 @@ export function SayHiSheet({
   const sheet = useSheet(onClose);
   const name = person.name ?? "Someone";
 
-  async function send(open: "instagram" | null) {
-    const ok = await copyText(text);
-    if (!ok) {
-      toast("Couldn't copy. Press and hold the message to copy it.");
-      return;
-    }
+  /** Copy it, count them as messaged, close. Started inside the tap, so the browser allows the copy. */
+  function copyAndClose(toastText: string) {
+    void copyText(text).then((ok) =>
+      ok
+        ? toast.success(toastText)
+        : toast("Couldn't copy. Press and hold the message to copy it."),
+    );
     onSent();
-    if (open === "instagram" && person.instagram) {
-      toast.success("Copied. On their profile, tap Message and paste it.");
-      // Their profile, not an ig.me DM link: Meta only promises those for business accounts, and most students'
-      // are personal. The profile opens in the Instagram app on a phone, one tap from Message.
-      window.open(instagramProfile(person.instagram), "_blank", "noopener");
-    } else toast.success("Copied");
-    onClose();
+    // Closed just after the tap, so a link's own opening isn't cut short by the sheet going.
+    window.setTimeout(onClose, 250);
   }
 
   return (
@@ -388,13 +389,23 @@ export function SayHiSheet({
         <div className="amb-eyebrow text-[#0B6B60] mt-4 mb-2">2 · Send it</div>
         <div className="grid gap-2">
           {person.instagram ? (
-            <button
-              type="button"
+            // A real link, so phones open it straight from the tap (a window opened after the copy can be blocked).
+            // Their profile, not an ig.me DM link: Meta only promises those for business accounts, and most
+            // students' are personal. On a phone it opens in the Instagram app, one tap from Message.
+            <a
+              href={instagramProfile(person.instagram)}
+              target="_blank"
+              rel="noreferrer"
               className="amb-btn amb-btn-amber amb-btn-lg w-full"
-              onClick={() => void send("instagram")}
+              onClick={(e) => {
+                if (demo) {
+                  e.preventDefault();
+                  copyAndClose("Copied. In the real portal, this opens their Instagram.");
+                } else copyAndClose("Copied. On their profile, tap Message and paste it.");
+              }}
             >
               <Instagram className="h-5 w-5" aria-hidden /> Copy and open their Instagram
-            </button>
+            </a>
           ) : (
             <p className="rounded-2xl bg-white px-4 py-3 text-[13.5px] leading-[1.5] text-secondary">
               {name} didn&apos;t give an Instagram, so there&apos;s no way to message them from
@@ -408,7 +419,7 @@ export function SayHiSheet({
                 ? "amb-btn amb-btn-line w-full"
                 : "amb-btn amb-btn-amber amb-btn-lg w-full"
             }
-            onClick={() => void send(null)}
+            onClick={() => copyAndClose("Copied")}
           >
             <Copy className="h-4 w-4" aria-hidden />{" "}
             {person.instagram ? "Just copy it" : "Copy the message"}

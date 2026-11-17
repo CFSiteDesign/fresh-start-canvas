@@ -29,7 +29,8 @@ export function tripPitch(page: TripPage | undefined, origin: string) {
   if (!trip || !page.weekly || isPrivateSale(page)) return null;
   const url = `${origin}/trip/${trip.slug}`;
   const when = longDate(new Date(`${trip.departs}T00:00:00Z`));
-  const left = page.spots ? ` Only ${page.spots.remaining} spots left.` : "";
+  const n = page.spots?.remaining;
+  const left = n ? ` Only ${n} ${n === 1 ? "spot" : "spots"} left.` : "";
   if (trip.creator)
     return {
       url,
@@ -94,11 +95,12 @@ export function hiMessages(p: {
       label: "The trip, with the price",
       text: `Hey ${first}! You're in the draw 🤞 Quick one: ${p.creator ? `I'm taking a crew to ${where}` : `${p.uniShort}'s end-of-year trip is going to ${where}`}${month ? ` in ${month}` : ""}, ${trip.days} days (${trip.route.join(" → ")}). ${gbp(DEPOSIT_PENCE)} holds your spot, then it's ${weekly}. Fancy it? ${url}`,
     });
-  if (trip && url && typeof left === "number")
+  // Only while there are spots to go for: never "only 0 left".
+  if (trip && url && typeof left === "number" && left > 0)
     out.push({
       key: "nudge",
       label: "Spots are going",
-      text: `Hey ${first}, only ${left} spots left on the ${where} trip now 👀 Want one? ${gbp(DEPOSIT_PENCE)} holds it: ${url}`,
+      text: `Hey ${first}, only ${left} ${left === 1 ? "spot" : "spots"} left on the ${where} trip now 👀 Want ${left === 1 ? "it" : "one"}? ${gbp(DEPOSIT_PENCE)} holds it: ${url}`,
     });
   return out;
 }

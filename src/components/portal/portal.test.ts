@@ -129,6 +129,32 @@ describe("what the portal says about a trip", () => {
   });
 });
 
+describe("spots", () => {
+  it("never says 0 spots, and says 1 spot", () => {
+    const full = { ...page(), spots: { ...page().spots!, remaining: 0 } } as TripPage;
+    expect(tripPitch(full, "https://x")?.text).not.toMatch(/spots? left/);
+    expect(
+      hiMessages({
+        name: "Jo",
+        uniShort: "Exeter",
+        creator: null,
+        page: full,
+        origin: "https://x",
+      }).map((m) => m.key),
+    ).toEqual(["hi", "pitch"]);
+    const one = { ...page(), spots: { ...page().spots!, remaining: 1 } } as TripPage;
+    expect(tripPitch(one, "https://x")?.text).toContain("Only 1 spot left.");
+    const nudge = hiMessages({
+      name: "Jo",
+      uniShort: "Exeter",
+      creator: null,
+      page: one,
+      origin: "https://x",
+    }).find((m) => m.key === "nudge");
+    expect(nudge?.text).toContain("only 1 spot left on the Cambodia trip now 👀 Want it?");
+  });
+});
+
 describe("saying hi to a sign-up", () => {
   it("offers a hello, the trip with its price, and spots going, by their first name", () => {
     const m = hiMessages({

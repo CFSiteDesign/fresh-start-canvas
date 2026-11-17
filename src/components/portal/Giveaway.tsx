@@ -21,20 +21,20 @@ import { download } from "@/components/giveaway/common";
 import { QrCode, qrSvg } from "@/components/mm/QrCode";
 import { LaunchGraphics } from "@/components/portal/LaunchGraphics";
 import { StoryStudio } from "@/components/portal/StoryStudio";
+import { giveawayStatsQuery, type GiveawayStats } from "@/components/portal/data";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
-import { db } from "@/lib/db";
 import { studentApi } from "@/lib/student/api";
-import { cleanSource, creatorFor, doubleWeek, entryValue, inLaunchWeek, nextDraws, shortDate } from "@/lib/student/shared";
+import {
+  cleanSource,
+  creatorFor,
+  doubleWeek,
+  entryValue,
+  inLaunchWeek,
+  nextDraws,
+  shortDate,
+} from "@/lib/student/shared";
 
-type Stats = {
-  total: number;
-  week: number;
-  mates: number;
-  booked: number;
-  sources: { source: string | null; n: number }[];
-  leaders: { name: string | null; mates: number }[];
-  recent: { name: string | null; instagram?: string | null; at: string; source: string | null; booked: boolean }[];
-};
+type Stats = GiveawayStats;
 
 const SPOTS = [
   ["library", "Library"],
@@ -50,15 +50,8 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
   const { q: uniQ, uni, signedIn } = useMyUni(demo);
   const live = !!uni?.slug && !!uni.giveaway_live;
 
-  const statsQ = useQuery({
-    queryKey: ["my-giveaway", uni?.id],
-    enabled: live,
-    queryFn: async () => {
-      const { data, error } = await db.rpc("ambassador_giveaway", { uni: uni!.id });
-      if (error) throw new Error(error.message);
-      return data as Stats;
-    },
-  });
+  // The demo shows the uni's real numbers with example people, never real students (data.ts).
+  const statsQ = useQuery({ ...giveawayStatsQuery(uni, demo), enabled: live });
 
   const standingsQ = useQuery({
     queryKey: ["uni-standings"],
@@ -70,7 +63,7 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
   const header = (
     <PageHead
       eyebrow="Giveaway"
-      title={creatorFor(uni?.slug) ? "Your giveaway." : "Your uni's giveaway."}
+      title={!uni || creatorFor(uni.slug) ? "Your giveaway." : "Your uni's giveaway."}
       sub={
         creatorFor(uni?.slug)
           ? "Your giveaway link, over 40 ready-made stories, and who's signed up through it."
@@ -109,7 +102,9 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
         <Panel>
           <Empty
             text={
-              uni ? `${creatorFor(uni.slug) ? "Your" : `${uniShort(uni)}'s`} giveaway isn't live yet` : "You're not linked to a uni yet"
+              uni
+                ? `${creatorFor(uni.slug) ? "Your" : `${uniShort(uni)}'s`} giveaway isn't live yet`
+                : "You're not linked to a uni yet"
             }
             hint="Ewan will send you the link the moment it's open. Its first week is your double week: every entry counts double, so plan to post a lot that week."
           />
@@ -139,7 +134,11 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
               label="Signed up"
               value={s.total}
               tone="violet"
-              tip={creator ? "People in the draws through your link." : "Students at your uni in the draws."}
+              tip={
+                creator
+                  ? "People in the draws through your link."
+                  : "Students at your uni in the draws."
+              }
             />
             <Stat
               label="This week"
@@ -185,10 +184,19 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
                 <span className="text-ink">{draws.termDate}</span>
               </div>
               <p className="pt-1 text-[12.5px] text-muted">
-                Story your link again in the days before each draw. {creator ? "Everyone gets" : "Students get"} +
-                {entryValue("entered", undefined, uni.giveaway_opened_at)} for getting in, +{entryValue("referral", undefined, uni.giveaway_opened_at)} for every mate, +
-                {entryValue("follow", undefined, uni.giveaway_opened_at)} for following us and +{entryValue("story", undefined, uni.giveaway_opened_at)} for sharing the
-                post of the week{inLaunchWeek() ? " (launch week: all doubled)" : doubleWeek(uni.giveaway_opened_at) ? ` (your double week: all doubled until ${doubleWeek(uni.giveaway_opened_at)!.label})` : ""}.
+                Story your link again in the days before each draw.{" "}
+                {creator ? "Everyone gets" : "Students get"} +
+                {entryValue("entered", undefined, uni.giveaway_opened_at)} for getting in, +
+                {entryValue("referral", undefined, uni.giveaway_opened_at)} for every mate, +
+                {entryValue("follow", undefined, uni.giveaway_opened_at)} for following us and +
+                {entryValue("story", undefined, uni.giveaway_opened_at)} for sharing the post of the
+                week
+                {inLaunchWeek()
+                  ? " (launch week: all doubled)"
+                  : doubleWeek(uni.giveaway_opened_at)
+                    ? ` (your double week: all doubled until ${doubleWeek(uni.giveaway_opened_at)!.label})`
+                    : ""}
+                .
               </p>
             </div>
           </Panel>
@@ -196,28 +204,32 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
         </div>
 
         <div className="space-y-5">
-          {!creator && <Panel>
-            <PanelHeader
-              title={`Uni vs uni: ${standingsQ.data?.monthName ?? "this month"}`}
-              tip="New sign-ups at each uni this month. The uni on top at the end of the month wins bragging rights."
-            />
-            {!standingsQ.data ? (
-              <Pending query={standingsQ}>
-                <SkeletonRows rows={4} />
-              </Pending>
-            ) : (
-              standingsQ.data.rows.slice(0, 8).map((r, i) => (
-                <div key={r.slug} className={`row ${r.slug === uni?.slug ? "bg-surface-2" : ""}`}>
-                  <span className="w-6 text-[12px] text-muted tabular-nums">{i + 1}</span>
-                  <span className="flex-1 text-[13.5px] text-ink">
-                    {r.short}
-                    {r.slug === uni?.slug ? " (you)" : ""}
-                  </span>
-                  <span className="text-[13px] font-semibold tabular-nums text-ink">{r.signups}</span>
-                </div>
-              ))
-            )}
-          </Panel>}
+          {!creator && (
+            <Panel>
+              <PanelHeader
+                title={`Uni vs uni: ${standingsQ.data?.monthName ?? "this month"}`}
+                tip="New sign-ups at each uni this month. The uni on top at the end of the month wins bragging rights."
+              />
+              {!standingsQ.data ? (
+                <Pending query={standingsQ}>
+                  <SkeletonRows rows={4} />
+                </Pending>
+              ) : (
+                standingsQ.data.rows.slice(0, 8).map((r, i) => (
+                  <div key={r.slug} className={`row ${r.slug === uni?.slug ? "bg-surface-2" : ""}`}>
+                    <span className="w-6 text-[12px] text-muted tabular-nums">{i + 1}</span>
+                    <span className="flex-1 text-[13.5px] text-ink">
+                      {r.short}
+                      {r.slug === uni?.slug ? " (you)" : ""}
+                    </span>
+                    <span className="text-[13px] font-semibold tabular-nums text-ink">
+                      {r.signups}
+                    </span>
+                  </div>
+                ))
+              )}
+            </Panel>
+          )}
 
           <Panel>
             <PanelHeader
@@ -246,7 +258,10 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
               title="Recent sign-ups"
               tip="First names and Instagram. Students signed up to Mad Monkey, so their numbers and emails stay with Ewan."
               right={
-                <Link to={demo ? "/demo/crew" : "/portal/crew"} className="text-[12.5px] font-bold text-[#0B6B60]">
+                <Link
+                  to={demo ? "/demo/crew" : "/portal/crew"}
+                  className="text-[12.5px] font-bold text-[#0B6B60]"
+                >
                   Say hi in Crew →
                 </Link>
               }
@@ -263,7 +278,9 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
                   <div key={i} className="row">
                     <span className="flex-1 min-w-0 truncate text-[13.5px] text-ink">
                       {r.name ?? "Someone"}
-                      {r.instagram && <span className="ml-1.5 text-[12px] text-muted">@{r.instagram}</span>}
+                      {r.instagram && (
+                        <span className="ml-1.5 text-[12px] text-muted">@{r.instagram}</span>
+                      )}
                     </span>
                     {r.booked && <Tag tone="success">Booked trip</Tag>}
                     {r.source && <span className="text-[12px] text-muted">{r.source}</span>}

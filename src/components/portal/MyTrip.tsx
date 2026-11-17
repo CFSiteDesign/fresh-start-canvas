@@ -219,8 +219,8 @@ export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
                   : "…"}
               </div>
               <p className="mt-2 text-[13.5px] text-secondary">
-                Every booking at your uni earns you a share of the commission, set out in your
-                agreement. Earnings shows what&apos;s on its way and what&apos;s paid.
+                Every booking {creatorFor(uni?.slug) ? "on your trip" : "at your uni"} earns you a share of the
+                commission, set out in your agreement. Earnings shows what&apos;s on its way and what&apos;s paid.
               </p>
             </div>
           )}
