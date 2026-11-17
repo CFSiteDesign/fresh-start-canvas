@@ -38,6 +38,8 @@ type Props = {
   /** Deal coach: the same Concierge, but it reads the room first and decides whether to hold their hand or close. */
   coach?: boolean | undefined;
   placeholder?: string | undefined;
+  /** A question to put in the box ready to send (the portal's Today page links here with one). Never sent by itself. */
+  prefill?: string | undefined;
 };
 
 async function loadMessages(threadId: string) {
@@ -58,6 +60,7 @@ export function ConciergeChat({
   testUniversity,
   coach,
   placeholder,
+  prefill,
 }: Props) {
   const queryClient = useQueryClient();
   const { session } = useAuth();
@@ -74,7 +77,10 @@ export function ConciergeChat({
     else url.searchParams.delete("chat");
     window.history.replaceState(window.history.state, "", url);
   }
-  const [text, setText] = useState("");
+  const [text, setText] = useState(prefill ?? "");
+  useEffect(() => {
+    if (prefill) setText(prefill);
+  }, [prefill]);
   // Screenshots waiting to go with the next message: a student's DM, a comment, a post they want feedback on.
   const [shots, setShots] = useState<Shot[]>([]);
   const picker = useRef<HTMLInputElement>(null);

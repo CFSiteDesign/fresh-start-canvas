@@ -1,0 +1,21 @@
+// Design preview (dev only): the portal with made-up data and no sign-in, so its pages can be looked at and
+// screenshotted on this Mac without a login or the live database. Turn it on with ?mm-preview=ambassador (or
+// =team for /demo) on localhost; ?mm-preview=off turns it off. A production build never includes it:
+// every use is behind import.meta.env.DEV.
+
+export type PreviewMode = false | "team" | "ambassador";
+
+function read(): PreviewMode {
+  if (!import.meta.env.DEV || typeof window === "undefined") return false;
+  try {
+    const asked = new URLSearchParams(window.location.search).get("mm-preview");
+    if (asked === "off") window.localStorage.removeItem("mm-preview");
+    else if (asked === "team" || asked === "ambassador") window.localStorage.setItem("mm-preview", asked);
+    const v = window.localStorage.getItem("mm-preview");
+    return v === "team" || v === "ambassador" ? v : false;
+  } catch {
+    return false;
+  }
+}
+
+export const PREVIEW: PreviewMode = read();

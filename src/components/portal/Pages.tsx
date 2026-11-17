@@ -1,7 +1,8 @@
 import { ConciergeChat } from "@/components/concierge/ConciergeChat";
 import { LeadsView, type LeadRow } from "@/components/concierge/Leads";
 import { LinkBuilder } from "@/components/concierge/LinkBuilder";
-import { Headline, Tip } from "@/components/desk/kit";
+import { Tip } from "@/components/desk/kit";
+import { PageHead } from "@/components/portal/amb";
 import { LaunchCard } from "@/components/portal/LaunchWeek";
 import { useMyUni } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
@@ -26,16 +27,17 @@ const STARTERS = [
 ] as const;
 
 /** `testUniversity`: answer as an ambassador at this uni (the demo, where nobody signed in is one). */
-export function ConciergeTab({ testUniversity }: { testUniversity?: string | undefined }) {
+export function ConciergeTab({ testUniversity, ask }: { testUniversity?: string | undefined; ask?: string | undefined }) {
   // The team viewing as an ambassador gets answers as an ambassador at that uni.
   const { uni } = useMyUni();
   const { role } = useAuth();
   const asUni = testUniversity ?? (role === "team" ? (uni?.name ?? undefined) : undefined);
   return (
     <div className="space-y-5">
-      <Headline
-        title="Concierge"
-        sub="Ask it anything. A reply for a student, what to post, captions and TikTok scripts, how you're doing, the trips. Paste a message or add a screenshot. Anything Ewan needs goes straight to him."
+      <PageHead
+        eyebrow="The Concierge"
+        title="Ask it anything."
+        sub="A reply for a student, what to post, a caption or a TikTok script, how you're doing. Paste a message or add a screenshot. Prices and dates are checked live, and anything Ewan needs goes straight to him."
       />
       <LaunchCard />
       <ConciergeChat
@@ -43,6 +45,7 @@ export function ConciergeTab({ testUniversity }: { testUniversity?: string | und
         starters={STARTERS}
         intro="What can I help with?"
         testUniversity={asUni}
+        prefill={ask}
       />
       <Tip text="Chats are kept so Ewan can help, then deleted." align="left">
         <p className="text-[12px] text-muted cursor-help">
@@ -57,9 +60,10 @@ export function ConciergeTab({ testUniversity }: { testUniversity?: string | und
 export function LinkTab() {
   return (
     <div className="space-y-5">
-      <Headline
-        title="Booking link"
-        sub="Trip, date, how many people. You get a link that opens the checkout ready to go. Copy it or share it."
+      <PageHead
+        eyebrow="Booking link"
+        title="A link that books them."
+        sub="Trip, date, how many people. You get a link that opens the checkout ready to go, with your code on it. Copy it or share it."
       />
       <LinkBuilder />
     </div>
@@ -81,9 +85,10 @@ export function LeadsTab({ example }: { example?: LeadRow[] | undefined }) {
       : undefined;
   return (
     <div className="space-y-5">
-      <Headline
-        title="My leads"
-        sub="Students you've handed to Ewan, and the questions he's picking up for you."
+      <PageHead
+        eyebrow="My leads"
+        title="Handed to Ewan."
+        sub="Students you've passed to Ewan, and the questions he's picking up for you. Check where each one's at, and nudge the quiet ones."
       />
       <LeadsView team={false} example={example} {...(filter ? { filter } : {})} />
     </div>

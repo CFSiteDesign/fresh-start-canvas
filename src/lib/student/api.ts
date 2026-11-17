@@ -3,6 +3,7 @@
 // only) the same rules run against made-up data in this browser instead.
 
 import { supabase } from "@/integrations/supabase/client";
+import { PREVIEW } from "@/lib/preview/mode";
 import type {
   ActionResult,
   DeskDraw,
@@ -33,7 +34,7 @@ import type {
   TripPatch,
 } from "./shared";
 
-export const DEMO = import.meta.env.DEV && import.meta.env["VITE_STUDENT_DEMO"] === "1";
+export const DEMO = import.meta.env.DEV && (import.meta.env["VITE_STUDENT_DEMO"] === "1" || !!PREVIEW);
 
 type Body = Record<string, unknown>;
 

@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { ConciergeTab } from "@/components/portal/Pages";
-import { DEMO_AMBASSADOR } from "@/components/portal/demo";
+import { TodayTab } from "@/components/portal/Home";
 
 export const Route = createFileRoute("/demo/")({
-  component: () => <ConciergeTab testUniversity={DEMO_AMBASSADOR.uni} />,
+  component: () => <TodayTab demo />,
 });

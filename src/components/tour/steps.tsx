@@ -52,48 +52,51 @@ export function studentSteps(name: string): TourStep[] {
   ];
 }
 
-/** `base` is where the portal lives: /portal for real, /demo for the example ambassador. */
+/** `base` is where the portal lives: /portal for real, /demo for the example ambassador. The portal's map (nav.ts) has five
+ *  sections: on a phone they're in the bottom bar and a section's pages are tabs along its top; on a big screen the
+ *  sections are in the header. `link` finds whichever of those is on screen. */
 export function portalSteps({ firstName, code, preview, base = "/portal" }: { firstName: string; code: string | null; preview: boolean; base?: string }): TourStep[] {
-  const tab = (path: string) => `header a[href="${base}${path}"]`;
+  const link = (path: string) => [`header a[href="${base}${path}"]`, `.amb-tabs a[href="${base}${path}"]`, `.amb-bottom a[href="${base}${path}"]`];
   const page = (path: string) => `${base}${path}` as TourPath;
   return [
-    { title: firstName ? `Welcome, ${firstName} \u{1F44B}` : "Welcome \u{1F44B}", body: "This is your Mad Monkey toolkit: answers for students, things to post, and training. A few minutes and you'll know where everything is." },
+    { title: firstName ? `Welcome, ${firstName} \u{1F44B}` : "Welcome \u{1F44B}", body: "This is your Mad Monkey HQ: what to do today, who to message, things to post, and your trip. Two minutes and you'll know where everything is." },
 
-    // Talk to students.
-    { route: page(""), target: tab(""), placement: "bottom", title: "Concierge: ask anything", body: "A student's question, what to post, a caption or a TikTok script, how you're doing. Bring it all here." },
-    { route: page(""), target: "main textarea", placement: "top", title: "Paste it in, or add a screenshot", body: "A student's message exactly as it came, or a screenshot of the DM. You get a quick read and a reply to send as yourself. Captions and scripts come with a Copy button." },
-    { title: "It never guesses", body: "Prices and dates are checked live on the Mad Monkey site. Ready to book, big groups or anything tricky goes to Ewan automatically." },
+    // Today.
+    { route: page(""), target: ['[data-tour="today-hero"]', ...link("")], placement: "bottom", title: "Today: where you stand", body: "How many bookings to your free trip, how long until you go, and one tap to share the trip in a group chat." },
+    { route: page(""), target: ['[data-tour="today-moves"]', ...link("")], placement: "top", title: "Today's three", body: "The three things worth doing today, picked from your sign-ups, your leads and your posts. Five minutes. Tick them off and the trip fills." },
 
-    // Your trip and giveaway.
-    { route: page("/trip"), target: tab("/trip"), placement: "bottom", title: "My trip", body: "Your uni's trip: the dates, the price, how many spots are left, and the link that books students on it." },
-    { route: page("/earnings"), target: tab("/earnings"), placement: "bottom", title: "Earnings", body: "What your bookings earn you: what's on its way, what's being paid and what's paid. Commission is paid by bank transfer once a booking can't be refunded any more: when the student's paid 35% of their trip." },
-    { route: page("/giveaway"), target: tab("/giveaway"), placement: "bottom", title: "Giveaway", body: "Your uni's giveaway link, a QR code for every poster spot, and who has signed up through it. Every sign-up is someone to talk to about the trip." },
-
-    { route: page("/league"), target: tab("/league"), placement: "bottom", title: "League", body: "How every ambassador is doing: who's first, second and third, with sign-ups and trip deposits. Score is your giveaway sign-ups this month plus 10 for every trip deposit paid. Nothing motivates like seeing the table." },
-
-    // Marketing and content.
-    { route: page("/marketing"), target: ['[data-tour="guide-pdf"]', tab("/marketing")], placement: "bottom", title: "Marketing", body: "The ambassador guide PDF and ready-made posts and messages. Copy, paste, post." },
-    { route: page("/ideas"), target: ['[data-tour="ideas-views"]', tab("/ideas")], placement: "bottom", title: "Content ideas", body: <>Ideas for TikTok and Instagram, with hooks to open on. <b className="text-ink">Story studio</b> makes the picture for you, and <b className="text-ink">This week</b> is a posting plan that changes every Monday. Post in portrait.</> },
-
-    // Sell.
-    { route: page("/sell"), target: ['[data-tour="sell-lessons"]', '[data-tour="sell-nav"]', tab("/sell")], placement: "right", title: "Sell: learn how", body: "Short lessons: the Mad Monkey method, reading the room, the trips, and what to say when someone hesitates. Start with the method." },
-    { route: page("/sell"), target: "main textarea", placement: "top", title: "Deal coach", body: "Paste what a student said, or the whole chat. The coach tells you where they are, whether to hold their hand or go for the close, and writes the reply, plus a softer one." },
-    { route: page("/sell"), target: "main textarea", placement: "top", title: "Not every message wants a close", body: "A vague \"idk\" needs a question, not a price. A \"how do I pay?\" needs the link. It also tells you what not to say and what to send if they push back." },
-
-    // Hand over and get help.
-    { route: page("/link"), target: tab("/link"), placement: "bottom", title: "Booking link", body: "Pick a trip, a date and how many. You get a checkout link to copy or share." },
+    // Crew.
+    { route: page("/crew"), target: ['[data-tour="crew-list"]', ...link("/crew")], placement: "top", title: "Crew: everyone who signed up", body: "Everyone who entered your giveaway, newest first. Tap Say hi, pick a message, and it's copied while their Instagram opens. A message by name is what turns a sign-up into a booking." },
+    { route: page("/leads"), target: link("/leads"), placement: "bottom", title: "My leads", body: "Students you've handed to Ewan, and where they're at." },
+    { route: page("/link"), target: link("/link"), placement: "bottom", title: "Booking link", body: "Pick a trip, a date and how many. You get a checkout link to copy or share." },
     preview
       ? { title: "Their code", body: <>Each ambassador sees their own code here, like <span className="mono text-ink">MAYAEXETER</span>. Every booking with it counts for them.</> }
       : code
         ? { title: "Your code", body: <>Yours is <span className="mono text-ink">{code}</span>. Students can type it at checkout too, and every booking with it counts for you.</> }
         : { title: "Your code", body: "Ewan is setting up your booking code. It'll go on every link you make." },
-    { route: page("/leads"), target: tab("/leads"), placement: "bottom", title: "My leads", body: "Everyone you've handed to Ewan, and where they're at." },
-    { target: '[data-tour="ask-ewan"]', placement: "bottom", title: "Ask Ewan", body: "Stuck, or something the Concierge couldn't answer? Message Ewan straight from here." },
+
+    // Post.
+    { route: page("/marketing"), target: ['[data-tour="guide-pdf"]', ...link("/marketing")], placement: "bottom", title: "Post: ready to post", body: "Stories, carousels and reels made with your trip, plus the ambassador guide. Save, copy the caption, post." },
+    { route: page("/ideas"), target: ['[data-tour="ideas-views"]', ...link("/ideas")], placement: "bottom", title: "Content ideas", body: <>Ideas for TikTok and Instagram, with hooks to open on. <b className="text-ink">Story studio</b> makes the picture for you, and <b className="text-ink">This week</b> is a posting plan that changes every Monday. Post in portrait.</> },
+    { route: page("/giveaway"), target: link("/giveaway"), placement: "bottom", title: "Giveaway", body: "Your giveaway link, a QR code for every poster spot, and the giveaway stories. Every sign-up lands in Crew." },
+
+    // Trip.
+    { route: page("/trip"), target: link("/trip"), placement: "bottom", title: "My trip", body: "Your trip: the dates, the price, how many spots are left, and the words to send." },
+    { route: page("/sell"), target: ['[data-tour="sell-lessons"]', '[data-tour="sell-nav"]', ...link("/sell")], placement: "right", title: "Sell: learn how", body: "Short lessons: the Mad Monkey method, reading the room, the trips, and what to say when someone hesitates. Start with the method." },
+    { route: page("/sell"), target: "main textarea", placement: "top", title: "Deal coach", body: "Paste what a student said, or the whole chat. The coach tells you where they are, whether to hold their hand or go for the close, and writes the reply, plus a softer one." },
+
+    // Me.
+    { route: page("/earnings"), target: link("/earnings"), placement: "bottom", title: "Me: earnings", body: "What your bookings earn you: what's on its way, what's being paid and what's paid. Commission is paid by bank transfer once a booking can't be refunded any more: when the student's paid 35% of their trip." },
+    { route: page("/league"), target: link("/league"), placement: "bottom", title: "League", body: "How every ambassador is doing this month. Score is your giveaway sign-ups plus 10 for every trip deposit paid." },
+
+    // The Concierge and Ewan.
+    { route: page("/concierge"), target: ['[data-tour="concierge-button"]', "main textarea"], placement: "bottom", title: "Ask: the Concierge", body: "A student's question, a caption, a TikTok script, how you're doing. Tap Ask from anywhere. Prices and dates are checked live, and anything tricky goes to Ewan." },
+    { route: page("/concierge"), target: "main textarea", placement: "top", title: "Paste it in, or add a screenshot", body: "A student's message exactly as it came, or a screenshot of the DM. You get a reply to send as yourself." },
+    { target: '[data-tour="menu"]', placement: "bottom", title: "Ewan, and this tour", body: "Your initial, top right: WhatsApp or email Ewan, replay this tour, or sign out." },
 
     // Where to start.
-    { route: page(""), title: "Your first week", body: <>Post your giveaway link. Pick one idea from <b className="text-ink">This week</b>. Reply to every student with the Deal coach. Hand anyone serious to Ewan.</> },
+    { route: page(""), title: "Your first week", body: <>Do <b className="text-ink">Today's three</b> every day. Say hi to every sign-up in <b className="text-ink">Crew</b>. Reply to students with the <b className="text-ink">Deal coach</b>. Hand anyone serious to Ewan.</> },
     { title: "Want a closer look?", body: <>There are two short deep dives: how the <b className="text-ink">Deal coach</b> works, and how <b className="text-ink">Content ideas</b> works for TikTok, Instagram posts and stories. Look for the <b className="text-ink">Deep dive</b> button on the Sell and Content ideas pages.</> },
-    { target: '[data-tour="replay"]', placement: "bottom", title: "You're set", body: "Replay this any time from here." },
   ];
 }
 

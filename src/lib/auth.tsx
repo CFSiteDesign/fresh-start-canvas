@@ -4,6 +4,8 @@ import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/db";
+import { PREVIEW_SESSION_USER } from "@/lib/preview/db";
+import { PREVIEW } from "@/lib/preview/mode";
 
 export type Role = "team" | "ambassador";
 
@@ -44,6 +46,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const lastUser = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
+    // The dev-only design preview: signed in as the made-up Maya (an ambassador) or as the team, no login.
+    if (import.meta.env.DEV && PREVIEW) {
+      setState({
+        session: { user: PREVIEW_SESSION_USER, access_token: "preview", refresh_token: "", expires_in: 3600, token_type: "bearer" } as unknown as Session,
+        loading: false,
+        role: PREVIEW,
+        advisorId: PREVIEW === "ambassador" ? "adv-preview" : null,
+        toursSeen: { "ambassador-tour": true, "coach-deep-dive": true, "ideas-deep-dive": true, "desk-flow": true, students: true },
+      });
+      return;
+    }
     let active = true;
     const apply = async (session: Session | null) => {
       const p = await loadProfile(session);

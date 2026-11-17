@@ -1,3 +1,5 @@
+import { previewConcierge } from "@/lib/preview/db";
+import { PREVIEW } from "@/lib/preview/mode";
 import { supabase } from "@/integrations/supabase/client";
 
 export type Thread = {
@@ -70,6 +72,11 @@ export type LinkResult =
   | { error: string };
 
 export async function callConcierge<T>(body: Record<string, unknown>): Promise<T> {
+  if (import.meta.env.DEV && PREVIEW) {
+    const r = previewConcierge(body) as { error?: string };
+    if (r.error) throw new Error(r.error);
+    return r as T;
+  }
   const { data, error } = await supabase.functions.invoke("concierge", { body });
   if (error) {
     // Surface the function's own message rather than the generic one.
