@@ -105,6 +105,36 @@ function TripPage() {
         </div>
       </section>
 
+      {/* What travellers say, then the parents: the two things that turn a "maybe" into a booking. */}
+      <section className="mm-rays py-14">
+        <div className="mx-auto max-w-md px-4">
+          <p className="mm-eyebrow text-mm-lime">4.9/5 from 53,000+ travellers</p>
+          <h2 className="mm-display mt-2 text-[2.6rem]">Don&apos;t take our word for it.</h2>
+          <div className="mt-6 space-y-4">
+            {QUOTES.map((q) => (
+              <figure key={q.who} className="mm-card p-5">
+                <blockquote className="text-lg font-semibold leading-snug">&ldquo;{q.text}&rdquo;</blockquote>
+                <figcaption className="mm-eyebrow mt-3">{q.who}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-mm-bone/60">Travellers on Mad Monkey trips, in their own words.</p>
+
+          <div className="mt-10 border-3 border-mm-bone p-5">
+            <h3 className="mm-display text-3xl">Need to ask your parents?</h3>
+            <p className="mt-2 font-medium">Send them the facts: what&apos;s included, who looks after you out there, and how it&apos;s paid.</p>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(parentText({ name, creator: trip.creator, days: trip.days, destination: trip.destination, departs, included: it?.included ?? [], weekly: weekly.hook, paidBy: new Date(trip.finalDate), url: typeof window === "undefined" ? "" : `${window.location.origin}/trip/${slug}` }))}`}
+              target="_blank"
+              rel="noreferrer"
+              className="mm-btn mm-btn-lime mt-5 w-full"
+            >
+              Send it to my parents →
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* Booking: the price, then the plan picker. */}
       <section id="book" className="scroll-mt-4 py-14">
         <div className="mx-auto max-w-md px-4">
@@ -166,6 +196,20 @@ function TripPage() {
       </div>
     </main>
   );
+}
+
+/** Mad Monkey travellers, word for word, with name and age only (the ALL IN trip data, trips.testimonials). */
+const QUOTES = [
+  { text: "I met 15 amazing girls who will be friends for life. There is no going back once you do a monkey trip — also every hostel had this crazy view!", who: "Mia, 24" },
+  { text: "Booked the Vietnam tour solo and was so nervous, but I'd met half the group within an hour. If you're thinking of doing it solo — just book it. 10/10.", who: "Sofia, 23" },
+  { text: "I had an amazing experience on the Ha Giang Loop group tour. My driver was incredibly kind and professional. I felt safe every second.", who: "Aston, 25" },
+] as const;
+
+/** The trip for a parent, as the student: what's organised and how it's paid, only what this page says. */
+function parentText(p: { name: string; creator: string | null; days: number; destination: string; departs: Date; included: string[]; weekly: string; paidBy: Date; url: string }) {
+  const picks = p.included.filter((i) => /bed|transport|crew/i.test(i)).slice(0, 3).map((i) => i.replace(/\.$/, "").toLowerCase());
+  const whose = p.creator ? `a Mad Monkey trip with ${p.creator}` : `${p.name}'s end-of-year trip with Mad Monkey`;
+  return `Hi! I'd love to go on ${whose}: ${p.days} days in ${p.destination} from ${longDate(p.departs)}.${picks.length ? ` It's all organised: ${picks.join("; ")}.` : ""} ${gbp(DEPOSIT_PENCE)} holds my place and the rest is ${p.weekly}, all paid off by ${longDate(p.paidBy)}. Everything's here: ${p.url}`;
 }
 
 const fmt = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });
