@@ -124,7 +124,7 @@ type BtnProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onDrag" | "onDrag
 export function Btn({ variant, size, className, children, tip, tipAlign, ...rest }: BtnProps) {
   const reduce = useReducedMotion();
   const v = {
-    primary: "bg-ink border-ink text-white hover:bg-[#26262c] hover:border-[#26262c]",
+    primary: "bg-ink border-ink text-white hover:bg-ink/85 hover:border-ink/85",
     ghost: "border-transparent text-secondary hover:bg-surface-2 hover:text-ink",
     outline: "border-line-strong bg-surface text-ink hover:bg-surface-2",
     danger: "border-line-strong bg-surface text-danger hover:bg-danger-tint hover:border-danger/30",

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { PageHead } from "@/components/portal/amb";
 import { useState } from "react";
@@ -244,6 +245,11 @@ export function GiveawayTab({ demo }: { demo?: boolean | undefined }) {
             <PanelHeader
               title="Recent sign-ups"
               tip="First names and Instagram. Students signed up to Mad Monkey, so their numbers and emails stay with Ewan."
+              right={
+                <Link to={demo ? "/demo/crew" : "/portal/crew"} className="text-[12.5px] font-bold text-[#0F8F80]">
+                  Say hi in Crew →
+                </Link>
+              }
             />
             {!s ? (
               <Pending query={statsQ}>

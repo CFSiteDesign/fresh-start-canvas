@@ -228,7 +228,7 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
                 {payFrom ? `: ${longDate(payFrom)} for ${short}'s trip` : ""}.
               </li>
               <li>A booking that gets refunded doesn&apos;t earn commission.</li>
-              <li>Make sure Ewan has your bank details: send them with Ask Ewan at the top.</li>
+              <li>Make sure Ewan has your bank details: send them to Ewan: tap your initial, top right, then WhatsApp Ewan.</li>
             </ul>
           </Panel>
 

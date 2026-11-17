@@ -144,7 +144,7 @@ export function SellTab({ demo }: { demo?: boolean | undefined }) {
               <button type="button" onClick={() => setOpen(COACH)} className="underline">
                 Deal coach
               </button>
-              , or use Ask Ewan at the top.
+              , or ask Ewan: tap your initial, top right.
             </p>
           </div>
         )}
