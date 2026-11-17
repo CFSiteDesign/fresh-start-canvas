@@ -3,7 +3,7 @@ import { Check, Copy, Instagram, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { Pending, SkeletonRows, cn, toast } from "@/components/desk/kit";
-import { PageHead, Face, ago, copyText, instagramProfile, useSheet } from "@/components/portal/amb";
+import { PageHead, Face, ago, copyNow, copyText, instagramProfile, useSheet } from "@/components/portal/amb";
 import {
   hiMessages,
   localScope,
@@ -36,17 +36,25 @@ export function sourceLabel(s: string | null | undefined) {
   return SOURCES[s] ?? s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ");
 }
 
-type Filter = "new" | "messaged" | "booked" | "all";
+export type CrewFilter = "new" | "checkin" | "messaged" | "booked" | "all";
+type Filter = CrewFilter;
 
 /** The people who entered their giveaway, as a list to work through: say hi to each one, by name, on Instagram.
  *  The database only ever sends first names and Instagram handles here (the giveaway terms say so). */
-export function CrewTab({ demo }: { demo?: boolean | undefined }) {
+export function CrewTab({
+  demo,
+  initialFilter,
+}: {
+  demo?: boolean | undefined;
+  /** Open on this list (Today's "Check in with 2 people" opens it on Check in). */
+  initialFilter?: CrewFilter | undefined;
+}) {
   const base = demo ? "/demo" : "/portal";
   const { uni, signedIn, q: uniQ } = useMyUni(demo);
   const statsQ = useGiveawayStats(uni, demo);
   const pageQ = useTripPage(uni);
-  const { has, mark, messaged } = useMessaged(localScope(uni, demo));
-  const [filter, setFilter] = useState<Filter>("new");
+  const { has, mark, messaged, checkedIn, due } = useMessaged(localScope(uni, demo));
+  const [filter, setFilter] = useState<Filter>(initialFilter ?? "new");
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(50);
   const [open, setOpen] = useState<SignUp | null>(null);
@@ -64,22 +72,24 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
     const rows = s?.recent ?? [];
     return {
       new: rows.filter((r) => !r.booked && !has(r)).length,
+      checkin: rows.filter((r) => due(r)).length,
       messaged: rows.filter((r) => !r.booked && has(r)).length,
       booked: rows.filter((r) => r.booked).length,
       all: rows.length,
     };
-  }, [s, has]);
+  }, [s, has, due]);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase().replace(/^@/, "");
     return (s?.recent ?? []).filter((r) => {
       if (filter === "new" && (r.booked || has(r))) return false;
+      if (filter === "checkin" && !due(r)) return false;
       if (filter === "messaged" && (r.booked || !has(r))) return false;
       if (filter === "booked" && !r.booked) return false;
       if (q && !`${r.name ?? ""} ${r.instagram ?? ""}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [s, filter, search, has]);
+  }, [s, filter, search, has, due]);
 
   if (!signedIn)
     return <PageHead title="Your crew" sub="Sign in as an ambassador to see who's signed up." />;
@@ -116,28 +126,31 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
             {(
               [
                 ["new", "To message"],
+                ["checkin", "Check in"],
                 ["messaged", "Messaged"],
                 ["booked", "Booked"],
                 ["all", "Everyone"],
               ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setFilter(k)}
-                className={cn("amb-tab", filter === k && "active")}
-              >
-                {label}
-                <span
-                  className={cn(
-                    "tabular-nums text-[12px]",
-                    filter === k ? "text-[#FFB238]" : "text-muted",
-                  )}
+            )
+              .filter(([k]) => k !== "checkin" || counts.checkin > 0 || filter === "checkin")
+              .map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setFilter(k)}
+                  className={cn("amb-tab", filter === k && "active")}
                 >
-                  {counts[k]}
-                </span>
-              </button>
-            ))}
+                  {label}
+                  <span
+                    className={cn(
+                      "tabular-nums text-[12px]",
+                      filter === k ? "text-[#FFB238]" : "text-muted",
+                    )}
+                  >
+                    {counts[k]}
+                  </span>
+                </button>
+              ))}
           </div>
           <label className="relative block">
             <Search
@@ -170,7 +183,11 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
         ) : !rows.length ? (
           <div className="p-8 text-center">
             <div className="amb-title text-[20px]">
-              {filter === "new" ? "You've messaged everyone here 🙌" : "Nobody here"}
+              {filter === "new"
+                ? "You've messaged everyone here 🙌"
+                : filter === "checkin"
+                  ? "Nobody to check in with right now"
+                  : "Nobody here"}
             </div>
             <p className="mt-1.5 text-[14px] text-secondary">
               {filter === "new"
@@ -186,6 +203,8 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
                 tour={i === 0 ? "crew-first" : undefined}
                 r={r}
                 messagedAt={messaged[signUpKey(r)]}
+                checkedInAt={checkedIn[signUpKey(r)]}
+                due={due(r)}
                 onOpen={() => setOpen(r)}
               />
             ))}
@@ -250,20 +269,33 @@ function Chip({ n, label, accent }: { n: number; label: string; accent?: boolean
 function PersonRow({
   r,
   messagedAt,
+  checkedInAt,
+  due,
   onOpen,
   tour,
 }: {
   /** The first row, for the walkthrough to point at. */
   tour?: string | undefined;
   r: SignUp;
-  /** When they last messaged this person, if they have. */
+  /** When they first said hi to this person, if they have. */
   messagedAt: number | undefined;
+  /** When they checked in with them, if they have. */
+  checkedInAt: number | undefined;
+  /** Time for the one friendly check-in (data.ts checkInDue). */
+  due: boolean;
   onOpen: () => void;
 }) {
   const name = r.name ?? "Someone";
   const messaged = !!messagedAt;
-  // Three days on and not booked: time for a friendly second message.
-  const due = !!messagedAt && !r.booked && Date.now() - messagedAt >= 3 * 86_400_000;
+  const status = r.booked
+    ? { label: "Booked", chip: "amb-chip-lagoon" }
+    : due
+      ? { label: "Check in", chip: "amb-chip-moon" }
+      : checkedInAt
+        ? { label: "Checked in", chip: "amb-chip-mist" }
+        : messaged
+          ? { label: "Messaged", chip: "amb-chip-mist" }
+          : null;
   return (
     <li
       data-tour={tour}
@@ -273,15 +305,11 @@ function PersonRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-[15px] font-bold truncate">{name}</span>
-          {r.booked && (
-            <span className="amb-chip amb-chip-lagoon h-[22px] text-[11.5px]">Booked</span>
-          )}
-          {!r.booked && messaged && !due && (
-            <span className="amb-chip amb-chip-mist h-[22px] text-[11.5px]">
-              <Check className="h-3 w-3" /> Messaged
+          {status && (
+            <span className={cn("amb-chip h-[22px] text-[11.5px]", status.chip)}>
+              {status.chip === "amb-chip-mist" && <Check className="h-3 w-3" />} {status.label}
             </span>
           )}
-          {due && <span className="amb-chip amb-chip-moon h-[22px] text-[11.5px]">Check in</span>}
         </div>
         <div className="text-[12.5px] text-muted truncate">
           {r.instagram ? `@${r.instagram}` : "No Instagram given"}
@@ -345,16 +373,21 @@ export function SayHiSheet({
   const sheet = useSheet(onClose);
   const name = person.name ?? "Someone";
 
-  /** Copy it, count them as messaged, close. Started inside the tap, so the browser allows the copy. */
-  function copyAndClose(toastText: string) {
-    void copyText(text).then((ok) =>
-      ok
-        ? toast.success(toastText)
-        : toast("Couldn't copy. Press and hold the message to copy it."),
-    );
+  // Copied by the backup clipboard after the instant copy said no: the next tap on the link can just open it.
+  const [copied, setCopied] = useState(false);
+
+  /** It's on their clipboard: count them as messaged, say so, close. Closed just after the tap, so a link's own
+   *  opening isn't cut short by the sheet going. */
+  function sentAndClose(toastText: string) {
     onSent();
-    // Closed just after the tap, so a link's own opening isn't cut short by the sheet going.
+    toast.success(toastText);
     window.setTimeout(onClose, 250);
+  }
+
+  /** Copy, and only count it as sent if the copy worked. */
+  async function copyOnly() {
+    if (copyNow(text) || (await copyText(text))) sentAndClose("Copied");
+    else toast("Couldn't copy. Press and hold the message to copy it.");
   }
 
   return (
@@ -417,23 +450,47 @@ export function SayHiSheet({
         <div className="amb-eyebrow text-[#0B6B60] mt-4 mb-2">2 · Send it</div>
         <div className="grid gap-2">
           {person.instagram ? (
-            // A real link, so phones open it straight from the tap (a window opened after the copy can be blocked).
-            // Their profile, not an ig.me DM link: Meta only promises those for business accounts, and most
-            // students' are personal. On a phone it opens in the Instagram app, one tap from Message.
-            <a
-              href={instagramProfile(person.instagram)}
-              target="_blank"
-              rel="noreferrer"
-              className="amb-btn amb-btn-amber amb-btn-lg w-full"
-              onClick={(e) => {
-                if (demo) {
+            demo ? (
+              // The demo's people are examples: nothing to open, and no link a long-press could follow.
+              <button
+                type="button"
+                className="amb-btn amb-btn-amber amb-btn-lg w-full"
+                onClick={async () => {
+                  if (copyNow(text) || (await copyText(text)))
+                    sentAndClose("Copied. In the real portal, this opens their Instagram.");
+                  else toast("Couldn't copy. Press and hold the message to copy it.");
+                }}
+              >
+                <Instagram className="h-5 w-5" aria-hidden /> Copy and open their Instagram
+              </button>
+            ) : (
+              // A real link, so phones open it straight from the tap (a window opened after an await can be
+              // blocked). It only opens once the words are on the clipboard. Their profile, not an ig.me DM link:
+              // Meta only promises those for business accounts, and most students' are personal. On a phone it
+              // opens in the Instagram app, one tap from Message.
+              <a
+                href={instagramProfile(person.instagram)}
+                target="_blank"
+                rel="noreferrer"
+                className="amb-btn amb-btn-amber amb-btn-lg w-full"
+                onClick={(e) => {
+                  if (copied || copyNow(text)) {
+                    sentAndClose("Copied. On their profile, tap Message and paste it.");
+                    return;
+                  }
+                  // The instant copy didn't work: don't open Instagram with nothing to paste.
                   e.preventDefault();
-                  copyAndClose("Copied. In the real portal, this opens their Instagram.");
-                } else copyAndClose("Copied. On their profile, tap Message and paste it.");
-              }}
-            >
-              <Instagram className="h-5 w-5" aria-hidden /> Copy and open their Instagram
-            </a>
+                  void copyText(text).then((ok) => {
+                    if (ok) {
+                      setCopied(true);
+                      toast.success("Copied. Tap again to open their Instagram.");
+                    } else toast("Couldn't copy. Press and hold the message to copy it.");
+                  });
+                }}
+              >
+                <Instagram className="h-5 w-5" aria-hidden /> Copy and open their Instagram
+              </a>
+            )
           ) : (
             <p className="rounded-2xl bg-white px-4 py-3 text-[13.5px] leading-[1.5] text-secondary">
               {name} didn&apos;t give an Instagram, so there&apos;s no way to message them from
@@ -447,7 +504,7 @@ export function SayHiSheet({
                 ? "amb-btn amb-btn-line w-full"
                 : "amb-btn amb-btn-amber amb-btn-lg w-full"
             }
-            onClick={() => copyAndClose("Copied")}
+            onClick={() => void copyOnly()}
           >
             <Copy className="h-4 w-4" aria-hidden />{" "}
             {person.instagram ? "Just copy it" : "Copy the message"}

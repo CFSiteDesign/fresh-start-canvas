@@ -116,7 +116,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const leagueQ = useLeague(demo);
   const leadsQ = useRecentLeads(demo);
   const postLog = usePostLog(demo);
-  const { has, mark, messaged, loaded: messagedLoaded } = useMessaged(scope);
+  const { has, mark, messaged, checkedIn, due, loaded: messagedLoaded } = useMessaged(scope);
   // Their giveaway link in their bio: asked for once, then never again on this phone.
   const bio = useLocal<boolean>(scope ? `amb-bio:${scope}` : null, false);
   const bioDone = bio.value;
@@ -124,8 +124,6 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const { done, toggle, loaded: doneLoaded } = useDoneToday(scope);
   const [share, setShare] = useState(false);
   const [hi, setHi] = useState<SignUp | null>(null);
-  // Which job opened the Say hi sheet, so sending from "Check in" ticks that job.
-  const [hiFrom, setHiFrom] = useState<"hi" | "follow">("hi");
   const [party, setParty] = useState(false);
 
   const page = pageQ.data;
@@ -184,7 +182,9 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   );
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
+  // First hellos and check-ins are counted apart: three check-ins don't say hi to anyone new.
   const messagedToday = Object.values(messaged).filter((t) => t >= startOfDay.getTime()).length;
+  const checkedInToday = Object.values(checkedIn).filter((t) => t >= startOfDay.getTime()).length;
   const giveawayUrl = uni?.slug && uni.giveaway_live ? `${origin}/win/${uni.slug}` : null;
 
   // Every move worth making today, most useful first. The first three are fixed for the day (useDayPlan), so a
@@ -227,7 +227,6 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
             type="button"
             className="amb-btn amb-btn-amber amb-btn-sm"
             onClick={() => {
-              setHiFrom("hi");
               setHi(p);
             }}
           >
@@ -264,19 +263,14 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
     ),
   });
   // People they said hi to 3 to 30 days ago who haven't booked: a second message gets replies the first didn't.
-  const followUps = (stats?.recent ?? []).filter((r) => {
-    if (r.booked || !r.instagram) return false;
-    const t = messaged[signUpKey(r)];
-    return !!t && Date.now() - t >= 3 * 86_400_000 && Date.now() - t < 30 * 86_400_000;
-  });
+  const followUps = (stats?.recent ?? []).filter((r) => due(r));
   if (followUps.length) {
     const p = followUps[0]!;
+    const target = Math.min(3, followUps.length);
     candidates.push({
       id: "follow",
-      title:
-        followUps.length === 1
-          ? `Check in with ${p.name ?? "them"}`
-          : `Check in with ${followUps.length} people`,
+      target,
+      title: target === 1 ? `Check in with ${p.name ?? "them"}` : `Check in with ${target} people`,
       why: "You said hi a few days ago. A friendly second message often gets the reply the first one didn't.",
       icon: <MessageCircle className="h-5 w-5" />,
       done: done.includes("follow"),
@@ -286,14 +280,17 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
             type="button"
             className="amb-btn amb-btn-amber amb-btn-sm"
             onClick={() => {
-              setHiFrom("follow");
               setHi(p);
             }}
           >
             Message {p.name ?? "them"}
           </button>
           {followUps.length > 1 && (
-            <Link to={`${base}/crew`} className="amb-btn amb-btn-line amb-btn-sm">
+            <Link
+              to={`${base}/crew`}
+              search={{ filter: "checkin" } as never}
+              className="amb-btn amb-btn-line amb-btn-sm"
+            >
               All {followUps.length}
             </Link>
           )}
@@ -415,13 +412,14 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
         cta: null,
         done: true,
       } as Move;
-    if (live.id === "hi") {
+    if (live.id === "hi" || live.id === "follow") {
       const target = pick.target ?? live.target ?? 1;
+      const sent = live.id === "hi" ? messagedToday : checkedInToday;
       return {
         ...live,
         title: pick.title,
-        progress: `${Math.min(messagedToday, target)} of ${target} messaged today`,
-        done: live.done || messagedToday >= target,
+        progress: `${Math.min(sent, target)} of ${target} ${live.id === "hi" ? "messaged" : "checked in"} today`,
+        done: live.done || sent >= target,
       };
     }
     return live;
@@ -753,7 +751,6 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
                       <button
                         type="button"
                         onClick={() => {
-                          setHiFrom("hi");
                           setHi(r);
                         }}
                         className={cn(
@@ -959,10 +956,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
           creator={creator}
           messaged={has(hi)}
           demo={demo}
-          onSent={() => {
-            mark(hi);
-            if (hiFrom === "follow") toggle("follow", true);
-          }}
+          onSent={() => mark(hi)}
           onClose={() => setHi(null)}
         />
       )}

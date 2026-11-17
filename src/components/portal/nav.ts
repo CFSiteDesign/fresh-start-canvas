@@ -91,3 +91,11 @@ export const leadsSearch = (s: Record<string, unknown>): LeadsSearch => ({
     : {}),
   ...(typeof s["lead"] === "string" && s["lead"] ? { lead: s["lead"] } : {}),
 });
+
+/** Crew's address: ?filter= opens one list (Today's "Check in with 2 people" opens Check in). */
+export type CrewSearch = { filter?: "new" | "checkin" | "messaged" | "booked" | "all" };
+const CREW_FILTERS = ["new", "checkin", "messaged", "booked", "all"] as const;
+export const crewSearch = (s: Record<string, unknown>): CrewSearch =>
+  typeof s["filter"] === "string" && (CREW_FILTERS as readonly string[]).includes(s["filter"])
+    ? { filter: s["filter"] as NonNullable<CrewSearch["filter"]> }
+    : {};

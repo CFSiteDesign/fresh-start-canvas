@@ -27,10 +27,11 @@ import {
   DEPOSIT_PENCE,
   FRIEND_DISCOUNT_PENCE,
   LADDER,
+  PRIVATE_SALE,
   creatorFor,
-  gbp,
   doubleWeek,
   entryValue,
+  gbp,
   inLaunchWeek,
   longDate,
   nextDraws,
@@ -153,11 +154,15 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           where: "Instagram post, TikTok or story",
           text: `Building my crew for ${trip.destination} 🌴 ${trip.days} days, ${trip.route.join(" → ")}. Comment "IN" if you're coming and I'll send you the link 👀\n#ad Mad Monkey ambassador`,
         },
-        {
-          title: "Spots going",
-          where: "Story with a link sticker",
-          text: `${trip.spots.remaining} spots left on my ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
-        },
+        ...(trip.spots.remaining > 0
+          ? [
+              {
+                title: "Spots going",
+                where: "Story with a link sticker",
+                text: `${spotsWord(trip.spots.remaining)} left on my ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
+              },
+            ]
+          : []),
         {
           title: "Bring your mates",
           where: "Story or post",
@@ -203,32 +208,40 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         ]
       : [];
 
-  const tripPosts: Post[] = creator
-    ? creatorTrip
-    : trip
-      ? [
-          {
-            title: "Trip launch",
-            where: "Instagram post or TikTok caption",
-            text: `${short}'s end-of-year trip is HERE 🔥 ${trip.days} days in ${trip.destination}: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Link in bio.\n#ad Mad Monkey ambassador`,
-          },
-          {
-            title: "Spots going",
-            where: "Story with a link sticker",
-            text: `${trip.spots.remaining} spots left on the ${short} ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
-          },
-          {
-            title: "Bring your mates",
-            where: "Story or post",
-            text: `Booking ${short}'s ${trip.destination} trip with mates? Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
-          },
-          {
-            title: "Group chat",
-            where: "WhatsApp, society and flat chats",
-            text: `Who's coming to ${trip.destination} 🌴 ${short}'s end-of-year trip: ${trip.days} days, ${trip.route.join(" → ")}. Beds, transfers, parties and activities all in, flights not. ${gbp(DEPOSIT_PENCE)} to hold a spot then ${trip.weekly.hook}. ${trip.url}`,
-          },
-        ]
-      : [];
+  // A private-sale trip (Thailand) is sold in private chats only: Mad Monkey can't advertise it, so no captions.
+  const privateSale = !!trip && PRIVATE_SALE.has(trip.destination);
+  const tripPosts: Post[] = privateSale
+    ? []
+    : creator
+      ? creatorTrip
+      : trip
+        ? [
+            {
+              title: "Trip launch",
+              where: "Instagram post or TikTok caption",
+              text: `${short}'s end-of-year trip is HERE 🔥 ${trip.days} days in ${trip.destination}: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Link in bio.\n#ad Mad Monkey ambassador`,
+            },
+            ...(trip.spots.remaining > 0
+              ? [
+                  {
+                    title: "Spots going",
+                    where: "Story with a link sticker",
+                    text: `${spotsWord(trip.spots.remaining)} left on the ${short} ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
+                  },
+                ]
+              : []),
+            {
+              title: "Bring your mates",
+              where: "Story or post",
+              text: `Booking ${short}'s ${trip.destination} trip with mates? Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
+            },
+            {
+              title: "Group chat",
+              where: "WhatsApp, society and flat chats",
+              text: `Who's coming to ${trip.destination} 🌴 ${short}'s end-of-year trip: ${trip.days} days, ${trip.route.join(" → ")}. Beds, transfers, parties and activities all in, flights not. ${gbp(DEPOSIT_PENCE)} to hold a spot then ${trip.weekly.hook}. ${trip.url}`,
+            },
+          ]
+        : [];
 
   return (
     <div className="space-y-5">
@@ -323,7 +336,11 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         <Section
           title={creator ? "Your trip" : "Uni trip"}
           posts={tripPosts}
-          empty={`${creator ? "Your" : `${short}'s`} trip isn't on sale yet. Posts appear here when it is.`}
+          empty={
+            privateSale && trip
+              ? `${trip.destination} is sold in private chats only for now, so there's nothing to post about it. When someone asks, the Concierge gives you the details and the link.`
+              : `${creator ? "Your" : `${short}'s`} trip isn't on sale yet. Posts appear here when it is.`
+          }
         />
       </div>
     </div>
@@ -403,4 +420,9 @@ function JumpRow() {
       ))}
     </nav>
   );
+}
+
+/** "27 spots" or "1 spot". */
+function spotsWord(n: number) {
+  return `${n} ${n === 1 ? "spot" : "spots"}`;
 }

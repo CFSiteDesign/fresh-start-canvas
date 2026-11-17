@@ -132,15 +132,48 @@ export function useRecentLeads(demo?: boolean) {
   });
 }
 
-/** Who they've already messaged, on this phone. Keyed by name and sign-up time, since that's all the portal sees. */
-export function useMessaged(uniId: string | null | undefined) {
-  const l = useLocal<Record<string, number>>(uniId ? `amb-messaged:${uniId}` : null, EMPTY_MAP);
+/** Who they've messaged, on this phone: when they first said hi, and when they checked in (the one friendly second
+ *  message). Keyed by name and sign-up time, since that's all the portal sees. */
+export function useMessaged(scope: string | null | undefined) {
+  const hi = useLocal<Record<string, number>>(scope ? `amb-messaged:${scope}` : null, EMPTY_MAP);
+  const checked = useLocal<Record<string, number>>(
+    scope ? `amb-checkedin:${scope}` : null,
+    EMPTY_MAP,
+  );
   return {
-    messaged: l.value,
-    loaded: l.loaded,
-    mark: (s: SignUp) => l.set((prev) => ({ ...prev, [signUpKey(s)]: Date.now() })),
-    has: (s: SignUp) => !!l.value[signUpKey(s)],
+    /** When they first said hi, by person. */
+    messaged: hi.value,
+    /** When they checked in, by person. */
+    checkedIn: checked.value,
+    loaded: hi.loaded && checked.loaded,
+    /** A message sent: the hello the first time, the check-in after that. */
+    mark: (s: SignUp) => {
+      const k = signUpKey(s);
+      if (!hi.value[k]) hi.set((prev) => (prev[k] ? prev : { ...prev, [k]: Date.now() }));
+      else checked.set((prev) => ({ ...prev, [k]: Date.now() }));
+    },
+    has: (s: SignUp) => !!hi.value[signUpKey(s)],
+    /** Said hi 3 to 30 days ago, not checked in since, not booked, and on Instagram: time for one friendly check-in. */
+    due: (s: SignUp, now = Date.now()) => checkInDue(s, hi.value, checked.value, now),
   };
+}
+
+export function checkInDue(
+  s: SignUp,
+  messaged: Record<string, number>,
+  checkedIn: Record<string, number>,
+  now = Date.now(),
+) {
+  const k = signUpKey(s);
+  const t = messaged[k];
+  return (
+    !!t &&
+    !checkedIn[k] &&
+    !s.booked &&
+    !!s.instagram &&
+    now - t >= 3 * 86_400_000 &&
+    now - t < 30 * 86_400_000
+  );
 }
 
 /** The moves they've ticked today, on this phone, for this uni (the team views several ambassadors on one browser). */
@@ -223,6 +256,7 @@ export function useLocal<T>(key: string | null, fallback: T) {
     key: null,
     value: fallback,
   });
+  useEffect(tidyOldDays, []);
   useEffect(() => {
     if (!key) {
       setState({ key: null, value: fallback });
@@ -258,13 +292,32 @@ export function useLocal<T>(key: string | null, fallback: T) {
       // keep what's in memory
     }
     const value = typeof next === "function" ? (next as (p: T) => T)(prev) : next;
+    setState({ key, value });
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // kept for this visit only
+      // Not saved (storage full or blocked): kept in memory for this visit. The others aren't told, or they'd
+      // re-read storage and undo it.
+      return;
     }
-    setState({ key, value });
     window.dispatchEvent(new CustomEvent(LOCAL_EVENT, { detail: key }));
   }
   return { value: loaded ? state.value : fallback, loaded, set };
+}
+
+let tidied = false;
+/** The day-by-day keys (the day's plan, its ticks, its party) are only needed for today: drop anything over a week
+ *  old, once a visit, so a browser that views many ambassadors doesn't fill up. */
+function tidyOldDays() {
+  if (tidied) return;
+  tidied = true;
+  try {
+    const cutoff = new Date(Date.now() - 7 * 86_400_000).toLocaleDateString("en-CA");
+    for (const k of Object.keys(localStorage)) {
+      const m = /^amb-(?:plan|moves|party):(\d{4}-\d{2}-\d{2})/.exec(k);
+      if (m && m[1]! < cutoff) localStorage.removeItem(k);
+    }
+  } catch {
+    // nothing to tidy
+  }
 }

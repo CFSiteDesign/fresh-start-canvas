@@ -73,14 +73,15 @@ export function leagueView(rows: LeagueRow[], uni?: string | null) {
   };
 }
 
-export function giveawayView(g: GiveawayStats) {
+/** `anonymous`: a team member testing as a uni (the demo): numbers only, never a real student's name. */
+export function giveawayView(g: GiveawayStats, anonymous = false) {
   return {
     signups_all_time: g.total,
     signups_last_7_days: g.week,
     mates_brought_in: g.mates,
     trip_deposits_at_the_uni: g.booked,
     where_signups_came_from: (g.sources ?? []).slice(0, 8).map((s) => `${sourceLabel(s.source)}: ${s.n}`),
-    top_mate_bringers: (g.leaders ?? []).slice(0, 3).map((l) => `${l.name ?? "Someone"}: ${l.mates} mate${l.mates === 1 ? "" : "s"}`),
+    top_mate_bringers: (g.leaders ?? []).slice(0, 3).map((l) => `${anonymous ? "A student" : (l.name ?? "Someone")}: ${l.mates} mate${l.mates === 1 ? "" : "s"}`),
     where: "Crew, then Sign-ups, has everyone who entered, with Say hi for each person. The Giveaway page (Post, then Giveaway) has their link and a QR code for every poster spot.",
   };
 }
@@ -191,7 +192,8 @@ export async function myStats(c: StatsCtx) {
       ? safe(async () => {
           const { data, error } = await c.asUser.rpc("ambassador_giveaway", { uni: c.uni!.id });
           if (error) throw error;
-          return giveawayView(data as GiveawayStats);
+          // A team member testing (the demo) gets numbers, never real students' names.
+          return giveawayView(data as GiveawayStats, !c.advisorId);
         })
       : Promise.resolve({ note: "Their uni's giveaway isn't open yet." }),
     c.advisorId

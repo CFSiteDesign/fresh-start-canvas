@@ -213,3 +213,30 @@ export function useSheet(onClose: () => void) {
   }, []);
   return ref;
 }
+
+/** Copy right now, inside the tap, and know at once whether it worked (copyText can only say so later). For a link
+ *  that should only open once the words are on the clipboard. Also starts the modern clipboard copy, as a backup. */
+export function copyNow(text: string) {
+  if (typeof document === "undefined") return false;
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("aria-hidden", "true");
+  // 16px so an iPhone doesn't zoom in; off to the side but still selectable.
+  ta.style.cssText = "position:fixed;top:0;left:-9999px;opacity:0;font-size:16px";
+  document.body.appendChild(ta);
+  const before = document.activeElement as HTMLElement | null;
+  let ok = false;
+  try {
+    ta.focus({ preventScroll: true });
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  ta.remove();
+  before?.focus?.({ preventScroll: true });
+  if (navigator.clipboard?.writeText)
+    void navigator.clipboard.writeText(text).catch(() => undefined);
+  return ok;
+}
