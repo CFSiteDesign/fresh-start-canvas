@@ -63,8 +63,8 @@ export function TrendsPanel() {
               )}
               {clip && (
                 <p className="text-[12.5px] text-secondary">
-                  <span className="font-semibold text-ink">Video:</span> {clip.title}, in the Marketing
-                  tab&apos;s Video library
+                  <span className="font-semibold text-ink">Video:</span> {clip.title}, in Ready to
+                  post&apos;s Video library
                 </p>
               )}
               {x.hook && (

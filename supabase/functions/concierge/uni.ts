@@ -98,23 +98,23 @@ export async function uniView(store: TripStore, uni: UniRow, siteBase: string, f
           }
         : {}),
       how_the_trip_works_video: tripVideoFor(t)
-        ? "Ready: on the Marketing tab, under How the trip works, as an Instagram story or for TikTok and Reels, with their uni's name in. No dates in it."
-        : "Not made yet: tell them Ewan can get theirs made, and it appears on the Marketing tab under How the trip works.",
+        ? "Ready: on Ready to post (Post), under How the trip works, as an Instagram story or for TikTok and Reels, with their uni's name in. No dates in it."
+        : "Not made yet: tell them Ewan can get theirs made, and it appears on Ready to post (Post) under How the trip works.",
       trip_carousels: tripCarouselsFor(t)
-        ? `Ready: on the Marketing tab, under This week's trip post. Five Instagram carousels that sell the trip (Why this trip, The adventure side, The nightlife, The plan, How it works), a new one every Monday; this week's is "${carouselOfTheWeek(now).title}". Save all the slides, copy the caption (their uni and trip link are in it), post as a carousel. Any of the five can be posted any week.`
-        : "Not made yet: tell them Ewan can get theirs made, and they appear on the Marketing tab under This week's trip post.",
+        ? `Ready: on Ready to post (Post), under This week's trip post. Five Instagram carousels that sell the trip (Why this trip, The adventure side, The nightlife, The plan, How it works), a new one every Monday; this week's is "${carouselOfTheWeek(now).title}". Save all the slides, copy the caption (their uni and trip link are in it), post as a carousel. Any of the five can be posted any week.`
+        : "Not made yet: tell them Ewan can get theirs made, and they appear on Ready to post (Post) under This week's trip post.",
       trip_reels: tripReelsFor(t)
-        ? "Ready: on the Marketing tab, under Trip reels. Two 15-second reels for Instagram Reels and TikTok, The nightlife and The adventure side, with no sound so they add a trending one, and a caption with their uni and trip link. Good to post between the weekly carousels."
-        : "Not made yet: tell them Ewan can get theirs made, and they appear on the Marketing tab under Trip reels.",
+        ? "Ready: on Ready to post (Post), under Trip reels. Two 15-second reels for Instagram Reels and TikTok, The nightlife and The adventure side, with no sound so they add a trending one, and a caption with their uni and trip link. Good to post between the weekly carousels."
+        : "Not made yet: tell them Ewan can get theirs made, and they appear on Ready to post (Post) under Trip reels.",
       info_pack: tripPackFor(t)
-        ? "Ready: on the Marketing tab, under Trip info pack. A PDF of the whole trip (every day, what's in, booking and refunds, a page for parents, their name and a QR code on the back) with a message to copy. No dates or weekly price in it."
-        : "Not made yet: tell them Ewan can get theirs made, and it appears on the Marketing tab under Trip info pack.",
+        ? "Ready: on Ready to post (Post), under Trip info pack. A PDF of the whole trip (every day, what's in, booking and refunds, a page for parents, their name and a QR code on the back) with a message to copy. No dates or weekly price in it."
+        : "Not made yet: tell them Ewan can get theirs made, and it appears on Ready to post (Post) under Trip info pack.",
       bring_everyone_stories: bringEveryoneFor(t)
-        ? "Ready: on the Marketing tab, under Bring everyone. Three stories with their uni, route and price on (Bring your friends, Bring your flatmates, Bring everyone), each with a caption. No dates on them."
-        : "Not made yet: tell them Ewan can get theirs made, and they appear on the Marketing tab under Bring everyone.",
+        ? "Ready: on Ready to post (Post), under Bring everyone. Three stories with their uni, route and price on (Bring your friends, Bring your flatmates, Bring everyone), each with a caption. No dates on them."
+        : "Not made yet: tell them Ewan can get theirs made, and they appear on Ready to post (Post) under Bring everyone.",
       campus_poster: tripPosterFor(t)
-        ? "Ready: on the Marketing tab, under Campus poster. An A4 PDF (prints at A3 too) with their uni, the route, the price and a QR code to their trip page. They print it and put it up around campus; worth checking the SU's poster rules first. Not the giveaway poster, which is on the Giveaway tab."
-        : "Not made yet: tell them Ewan can get theirs made, and it appears on the Marketing tab under Campus poster. The giveaway poster on the Giveaway tab is ready now.",
+        ? "Ready: on Ready to post (Post), under Campus poster. An A4 PDF (prints at A3 too) with their uni, the route, the price and a QR code to their trip page. They print it and put it up around campus; worth checking the SU's poster rules first. Not the giveaway poster, which is on the Giveaway tab."
+        : "Not made yet: tell them Ewan can get theirs made, and it appears on Ready to post (Post) under Campus poster. The giveaway poster on the Giveaway tab is ready now.",
       // The My trip tab's fun facts: one a week, and one per stop. Good for captions and DMs.
       fun_facts: funFactsFor(t.destination, it ? it.stops.map((x) => x.name) : t.route),
       departs: longDate(departs),
