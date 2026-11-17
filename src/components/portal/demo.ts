@@ -3,7 +3,10 @@ import type { LeadRow } from "@/components/concierge/Leads";
 /** The example ambassador the /demo page is shown as. Her code is the example the tour already uses. */
 export const DEMO_AMBASSADOR = { name: "Maya Patel", firstName: "Maya", uni: "University of Exeter", code: "MAYAEXETER" } as const;
 
-const ago = (hours: number) => new Date(Date.now() - hours * 3600e3).toISOString();
+// From the top of the hour, so the examples keep the same times across reloads (the portal remembers people by
+// name and sign-up time).
+const HOUR = Math.floor(Date.now() / 3600e3) * 3600e3;
+const ago = (hours: number) => new Date(HOUR - hours * 3600e3).toISOString();
 
 function lead(id: string, fields: Partial<LeadRow>): LeadRow {
   return {

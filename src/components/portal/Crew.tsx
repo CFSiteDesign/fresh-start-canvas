@@ -45,7 +45,7 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
   const { uni, signedIn, q: uniQ } = useMyUni(demo);
   const statsQ = useGiveawayStats(uni, demo);
   const pageQ = useTripPage(uni);
-  const { has, mark } = useMessaged(localScope(uni, demo));
+  const { has, mark, messaged } = useMessaged(localScope(uni, demo));
   const [filter, setFilter] = useState<Filter>("new");
   const [search, setSearch] = useState("");
   const [shown, setShown] = useState(50);
@@ -181,7 +181,12 @@ export function CrewTab({ demo }: { demo?: boolean | undefined }) {
         ) : (
           <ul>
             {rows.slice(0, shown).map((r) => (
-              <PersonRow key={signUpKey(r)} r={r} messaged={has(r)} onOpen={() => setOpen(r)} />
+              <PersonRow
+                key={signUpKey(r)}
+                r={r}
+                messagedAt={messaged[signUpKey(r)]}
+                onOpen={() => setOpen(r)}
+              />
             ))}
           </ul>
         )}
@@ -241,8 +246,20 @@ function Chip({ n, label, accent }: { n: number; label: string; accent?: boolean
   );
 }
 
-function PersonRow({ r, messaged, onOpen }: { r: SignUp; messaged: boolean; onOpen: () => void }) {
+function PersonRow({
+  r,
+  messagedAt,
+  onOpen,
+}: {
+  r: SignUp;
+  /** When they last messaged this person, if they have. */
+  messagedAt: number | undefined;
+  onOpen: () => void;
+}) {
   const name = r.name ?? "Someone";
+  const messaged = !!messagedAt;
+  // Three days on and not booked: time for a friendly second message.
+  const due = !!messagedAt && !r.booked && Date.now() - messagedAt >= 3 * 86_400_000;
   return (
     <li className="flex items-center gap-3 px-3 sm:px-4 py-3 border-b border-line last:border-b-0">
       <Face name={name} size={42} />
@@ -252,11 +269,12 @@ function PersonRow({ r, messaged, onOpen }: { r: SignUp; messaged: boolean; onOp
           {r.booked && (
             <span className="amb-chip amb-chip-lagoon h-[22px] text-[11.5px]">Booked</span>
           )}
-          {!r.booked && messaged && (
+          {!r.booked && messaged && !due && (
             <span className="amb-chip amb-chip-mist h-[22px] text-[11.5px]">
               <Check className="h-3 w-3" /> Messaged
             </span>
           )}
+          {due && <span className="amb-chip amb-chip-moon h-[22px] text-[11.5px]">Check in</span>}
         </div>
         <div className="text-[12.5px] text-muted truncate">
           {r.instagram ? `@${r.instagram}` : "No Instagram given"}
@@ -269,9 +287,12 @@ function PersonRow({ r, messaged, onOpen }: { r: SignUp; messaged: boolean; onOp
         <button
           type="button"
           onClick={onOpen}
-          className={cn("amb-btn amb-btn-sm shrink-0", messaged ? "amb-btn-line" : "amb-btn-amber")}
+          className={cn(
+            "amb-btn amb-btn-sm shrink-0",
+            messaged && !due ? "amb-btn-line" : "amb-btn-amber",
+          )}
         >
-          {messaged ? "Again" : "Say hi"}
+          {due ? "Check in" : messaged ? "Again" : "Say hi"}
         </button>
       )}
     </li>

@@ -3,7 +3,8 @@
 // Supabase client directly isn't covered, which is why the preview won't start in a browser signed in for real.
 // No real student is in here.
 
-const now = Date.now();
+// From the top of the hour, so example sign-ups keep the same times across reloads.
+const now = Math.floor(Date.now() / 3600e3) * 3600e3;
 const ago = (h: number) => new Date(now - h * 3600e3).toISOString();
 const day = (d: number) => new Date(now - d * 86_400_000).toLocaleDateString("en-CA");
 
