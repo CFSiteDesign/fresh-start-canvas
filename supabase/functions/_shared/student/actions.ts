@@ -20,6 +20,8 @@ import {
   type GiveawayDeskStore,
 } from "./desk.ts";
 import { addInstagram, claimStory, enter, home, mePage, standings, uniPage, type EnterContext } from "./giveaway.ts";
+import { deskSales, LIVE_SETTING } from "./sales-board.ts";
+import { DEFAULT_SITE } from "./site.ts";
 import {
   bookedPage,
   checkoutPage,
@@ -138,6 +140,14 @@ export async function tripDeskAction(store: TripStore, action: string, body: Bod
     }
     case "hard_cap":
       return toggleHardCap(store, str(body["id"]));
+    case "sales": {
+      // Links in the hot list's messages use the desk's own address, so a preview site links to itself.
+      const site = typeof body["site"] === "string" && /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(body["site"]) ? body["site"] : DEFAULT_SITE;
+      return deskSales(store, site);
+    }
+    case "sales_live":
+      await store.setSetting(LIVE_SETTING, body["on"] === true);
+      return { ok: true };
     case "bookings":
       return deskBookings(store, optStr(body["university_id"]));
     case "refund_quote":

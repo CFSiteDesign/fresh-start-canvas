@@ -45,7 +45,7 @@ Started 7 October 2026. Ported from Ewan's working demo (`jj2ybpr4tn-blip/mad-mo
 - **Spots** count down; a spot is taken when the deposit clears; the desk can release the hard cap.
 - **Booking:** £50 deposit, then weekly, monthly or in full, all finishing 30 days before departure. Asks only for what's missing: passport name, email, WhatsApp.
 - **Stripe:** Checkout takes the deposit (or the full price) and saves the card. A daily job charges instalments as they fall due. A failed charge marks the payment late and sends a pay link.
-- **Mates ladder:** every mate who books on your link gets £15 off. You: 1 mate a free-flow drinks voucher, 2 mates 10% off food and drink, 3 mates £30 off, 4 mates £60 off. Most mates at each uni goes free. Off the balance, never the deposit. Refunds drop the rung.
+- **Mates ladder:** every mate who books on your link gets £15 off. You: 1 mate a free-flow drinks voucher, 2 mates 10% off food and drink, 3 mates £30 off, 4 mates £60 off, 6 mates £100 off, 10 mates the trip free (balance waived, deposit refunded after the final balance date). Whoever brings the most mates at each uni also goes free. Off the balance, never the deposit (except the refund at 10). Refunds drop the rung. Everyone on a uni trip gets 15% off Mad Monkey beds for 60 days after it (18 Nov 2026).
 - **Commission:** $50 per booking to the uni's trip ambassador, shown in the portal and the desk.
 
 ## How it's built

@@ -1,5 +1,7 @@
 // Hourly job: emails the next few giveaway sign-ups their uni's trip info pack (../_shared/student/pack-email.ts), then
-// the next of the four trip emails (../_shared/student/trip-emails.ts) to whoever is due one.
+// the sales engine (../_shared/student/trip-emails.ts): "now get your crew" to new bookers and a nudge to bookings that
+// stopped before the deposit, then the next of the five trip emails to whoever is due one. The sales engine only runs
+// while the desk's trip emails switch is on.
 // - Only in UK daytime (9am to 9pm), so nobody gets it in the night.
 // - At most PER_RUN a run, a few seconds apart, oldest sign-ups first; each person about a day after they signed up.
 // - Stops at the first failed send and tries again next hour.
@@ -9,7 +11,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { packHours, sendPackEmails } from "../_shared/student/pack-email.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
-import { sendTripEmails } from "../_shared/student/trip-emails.ts";
+import { sendBookingEmails, sendTripEmails } from "../_shared/student/trip-emails.ts";
 import { DEFAULT_SITE } from "../_shared/student/welcome-email.ts";
 
 // At most this many emails a run in all, info packs first.
@@ -31,7 +33,11 @@ Deno.serve(async (req) => {
   for (const r of packs) if (!r.sent && r.reason !== "already booked") console.error("Info pack email not sent:", r.entrant, r.reason);
   // A failed pack send means Gmail's unhappy: leave the trip emails for the next run.
   const packsSent = packs.filter((r) => r.sent).length;
-  const trips = packs.some((r) => !r.sent && r.reason !== "already booked") ? [] : await sendTripEmails(store, { site, limit: PER_RUN - packsSent, now, pause });
-  for (const r of trips) if (!r.sent && r.reason !== "booked") console.error("Trip email not sent:", r.entrant, r.step, r.reason);
-  return Response.json({ ran: now.toISOString(), packs: packsSent, trip_emails: trips.filter((r) => r.sent).length, results: [...packs, ...trips] });
+  const gmailOk = !packs.some((r) => !r.sent && r.reason !== "already booked");
+  // Bookings first: they're about a booking that just happened, so they shouldn't wait behind the drip.
+  const bookings = gmailOk ? await sendBookingEmails(store, { site, limit: PER_RUN - packsSent, now, pause }) : [];
+  const bookingsSent = bookings.filter((r) => r.sent).length;
+  const trips = gmailOk && bookings.every((r) => r.sent) ? await sendTripEmails(store, { site, limit: PER_RUN - packsSent - bookingsSent, now, pause }) : [];
+  for (const r of [...bookings, ...trips]) if (!r.sent && r.reason !== "booked") console.error("Trip email not sent:", r.entrant, r.kind ?? r.step, r.reason);
+  return Response.json({ ran: now.toISOString(), packs: packsSent, booking_emails: bookingsSent, trip_emails: trips.filter((r) => r.sent).length, results: [...packs, ...bookings, ...trips] });
 });

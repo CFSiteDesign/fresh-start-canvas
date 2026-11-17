@@ -9,7 +9,7 @@ import { Ticker } from "@/components/mm/Giveaway";
 import { Ladder } from "@/components/mm/Ladder";
 import { ShareTools } from "@/components/mm/ShareTools";
 import { tripApi, type BookedData } from "@/lib/student/api";
-import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, extraProblem, gbp, itineraryFor, longDate, planExtra, rungFor, shortDate, type ExtraMode } from "@/lib/student/shared";
+import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, afterTripLine, crewLine, extraProblem, gbp, itineraryFor, longDate, planExtra, rungFor, shortDate, type ExtraMode } from "@/lib/student/shared";
 
 type Search = { b?: string | undefined; paid?: string | undefined };
 
@@ -94,7 +94,8 @@ function Booked({ data, slug }: { data: BookedData; slug: string }) {
       title: "Pay as you go",
       body: upcoming[0] ? `Next payment ${gbp(upcoming[0].amount_pence, { exact: true })} on ${shortDate(new Date(upcoming[0].due_date))}. Done by ${longDate(finalDate)}.` : "All paid. Nothing more to do but pack.",
     },
-    { title: "Bring your mates", body: `Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder.` },
+    { title: "Bring your mates", body: `Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${crewLine()}.` },
+    { title: "Keep going", body: `${afterTripLine().replace(/^./, (c) => c.toUpperCase())}, to see the rest of Southeast Asia. We send your code before you fly.` },
     { title: "Fly in", body: `Land in time for a free pre-night on ${shortDate(preNight)}. Day 1 is ${longDate(departs)}.` },
   ];
 

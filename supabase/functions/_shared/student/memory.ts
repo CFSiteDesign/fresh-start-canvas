@@ -4,7 +4,7 @@
 
 import type { Draw, Entrant, Entry, NewDraw, NewEntrant, NewEntry, NewReferral, Referral, Uni } from "./giveaway.ts";
 import type { EntrantFilter, GiveawayDeskStore } from "./desk.ts";
-import type { Advisor, Booking, Commission, NewBooking, NewCommission, NewPayment, Payment, TripFields, TripStore, UniTrip } from "./trip.ts";
+import { TRIP_EMAIL_STEPS, type Advisor, type Booking, type Commission, type NewBooking, type NewCommission, type NewPayment, type Payment, type TripFields, type TripStore, type UniTrip } from "./trip.ts";
 
 export type MemoryData = {
   unis: UniTrip[];
@@ -16,6 +16,7 @@ export type MemoryData = {
   payments: Payment[];
   commissions: Commission[];
   advisors: Advisor[];
+  settings?: Record<string, unknown>;
 };
 
 export function emptyData(): MemoryData {
@@ -77,7 +78,7 @@ export class MemoryStore implements GiveawayDeskStore, TripStore {
   async entrantsDueTripEmail(universityIds: string[], lastBy: Date, limit: number) {
     const last = (e: Entrant) => e.trip_emailed_at ?? e.pack_emailed_at ?? "";
     return this.data.entrants
-      .filter((e) => universityIds.includes(e.university_id) && e.email && e.pack_emailed_at && !e.trip_emails_off && (e.trip_emails_sent ?? 0) < 4 && last(e) <= lastBy.toISOString())
+      .filter((e) => universityIds.includes(e.university_id) && e.email && e.pack_emailed_at && !e.trip_emails_off && (e.trip_emails_sent ?? 0) < TRIP_EMAIL_STEPS && last(e) <= lastBy.toISOString())
       .sort((a, b) => last(a).localeCompare(last(b)))
       .slice(0, limit);
   }
@@ -90,6 +91,33 @@ export class MemoryStore implements GiveawayDeskStore, TripStore {
     const e = this.data.entrants.find((x) => x.id === entrantId);
     if (e) e.trip_emails_off = off;
     this.onChange();
+  }
+  async bookingsToNudge(from: Date, to: Date, limit: number) {
+    return this.data.bookings
+      .filter((b) => b.status === "pending" && !b.deposit_paid_at && !b.nudged_at && b.created_at >= from.toISOString() && b.created_at <= to.toISOString())
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .slice(0, limit);
+  }
+  async bookingsToCrewEmail(since: Date, limit: number) {
+    return this.data.bookings
+      .filter((b) => b.status === "active" && b.deposit_paid_at && b.deposit_paid_at >= since.toISOString() && !b.crew_emailed_at)
+      .sort((a, b) => a.deposit_paid_at!.localeCompare(b.deposit_paid_at!))
+      .slice(0, limit);
+  }
+  async markTripViewed(entrantId: string, at: string) {
+    const e = this.data.entrants.find((x) => x.id === entrantId);
+    if (e) e.trip_viewed_at = at;
+    this.onChange();
+  }
+  async setting(key: string) {
+    return this.data.settings?.[key] ?? null;
+  }
+  async setSetting(key: string, value: unknown) {
+    this.data.settings = { ...this.data.settings, [key]: value };
+    this.onChange();
+  }
+  async salesRows(universityIds: string[]) {
+    return this.data.entrants.filter((e) => universityIds.includes(e.university_id));
   }
   async entrantsById(ids: string[]) {
     return this.data.entrants.filter((e) => ids.includes(e.id));

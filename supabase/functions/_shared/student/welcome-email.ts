@@ -19,7 +19,8 @@ import { monthlyPrize, referralValue, shortUniName } from "./giveaway.ts";
 import { DEPOSIT_PENCE, gbp } from "./money.ts";
 import type { Advisor, TripStore, UniTrip } from "./trip.ts";
 
-export const DEFAULT_SITE = "https://all-in-concierge.lovable.app";
+import { DEFAULT_SITE } from "./site.ts";
+export { DEFAULT_SITE };
 
 /** A photo for each trip that has one, from the site's own photos. */
 export const TRIP_PHOTO: Record<string, string> = {

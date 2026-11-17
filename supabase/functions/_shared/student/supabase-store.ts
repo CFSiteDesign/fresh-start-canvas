@@ -6,7 +6,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import type { EntrantFilter, GiveawayDeskStore } from "./desk.ts";
 import type { Draw, DrawKind, Entrant, Entry, NewDraw, NewEntrant, NewEntry, NewReferral, Referral, Uni } from "./giveaway.ts";
-import type { Advisor, Booking, Commission, NewBooking, NewCommission, NewPayment, Payment, TripFields, TripStore, UniTrip } from "./trip.ts";
+import { TRIP_EMAIL_STEPS, type Advisor, type Booking, type SalesRow, type Commission, type NewBooking, type NewCommission, type NewPayment, type Payment, type TripFields, type TripStore, type UniTrip } from "./trip.ts";
 
 // Every column of a uni, not a list: a database that hasn't had the newest migration yet (giveaway_opened_at, from
 // 20261116100000_double_week.sql) still answers, and the double week just doesn't start until it has.
@@ -69,7 +69,7 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
         .not("email", "is", null)
         .not("pack_emailed_at", "is", null)
         .eq("trip_emails_off", false)
-        .lt("trip_emails_sent", 4)
+        .lt("trip_emails_sent", TRIP_EMAIL_STEPS)
         .or(`and(trip_emailed_at.is.null,pack_emailed_at.lte.${by}),trip_emailed_at.lte.${by}`)
         .order("trip_emailed_at", { ascending: true, nullsFirst: true })
         .order("pack_emailed_at", { ascending: true })
@@ -82,6 +82,59 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
   }
   async setTripEmailsOff(entrantId: string, off: boolean) {
     must(await this.db.from("entrants").update({ trip_emails_off: off }).eq("id", entrantId));
+  }
+  async bookingsToNudge(from: Date, to: Date, limit: number) {
+    return must<Booking[]>(
+      await this.db
+        .from("trip_bookings")
+        .select("*")
+        .eq("status", "pending")
+        .is("deposit_paid_at", null)
+        .is("nudged_at", null)
+        .gte("created_at", from.toISOString())
+        .lte("created_at", to.toISOString())
+        .order("created_at", { ascending: true })
+        .limit(limit),
+    );
+  }
+  async bookingsToCrewEmail(since: Date, limit: number) {
+    return must<Booking[]>(
+      await this.db
+        .from("trip_bookings")
+        .select("*")
+        .eq("status", "active")
+        .gte("deposit_paid_at", since.toISOString())
+        .is("crew_emailed_at", null)
+        .order("deposit_paid_at", { ascending: true })
+        .limit(limit),
+    );
+  }
+  async markTripViewed(entrantId: string, at: string) {
+    must(await this.db.from("entrants").update({ trip_viewed_at: at }).eq("id", entrantId));
+  }
+  async setting(key: string) {
+    const row = must<{ value: unknown } | null>(await this.db.from("settings").select("value").eq("key", key).maybeSingle());
+    return row?.value ?? null;
+  }
+  async setSetting(key: string, value: unknown) {
+    must(await this.db.from("settings").upsert({ key, value, updated_at: new Date().toISOString() }));
+  }
+  async salesRows(universityIds: string[]) {
+    if (!universityIds.length) return [];
+    const out: SalesRow[] = [];
+    // A page at a time: the API stops at 1,000 rows.
+    for (let from = 0; ; from += 1000) {
+      const page = must<SalesRow[]>(
+        await this.db
+          .from("entrants")
+          .select("id, university_id, first_name, last_name, whatsapp, email, token, referred_by, entered_at, trip_emails_sent, trip_emails_off, trip_viewed_at")
+          .in("university_id", universityIds)
+          .order("created_at", { ascending: true })
+          .range(from, from + 999),
+      );
+      out.push(...page);
+      if (page.length < 1000) return out;
+    }
   }
   async entrantsById(ids: string[]) {
     if (!ids.length) return [];

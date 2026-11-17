@@ -70,11 +70,13 @@ export type Entrant = {
   welcome_emailed_at?: string | null;
   /** When the trip info pack email went (pack-email.ts), so it never goes twice to the same address. */
   pack_emailed_at?: string | null;
-  /** How many of the four trip emails (trip-emails.ts) have gone, and when the last one did. */
+  /** How many of the trip emails (trip-emails.ts) have gone, and when the last one did. */
   trip_emails_sent?: number;
   trip_emailed_at?: string | null;
   /** No more trip emails: they replied "no thanks" (switched off on the desk), or they booked. */
   trip_emails_off?: boolean;
+  /** When they last opened their uni's trip page as themselves (their device, or a private link from an email). */
+  trip_viewed_at?: string | null;
   ip: string | null;
   user_agent: string | null;
   created_at: string;

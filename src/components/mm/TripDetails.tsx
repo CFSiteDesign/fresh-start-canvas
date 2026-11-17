@@ -1,7 +1,7 @@
 
 import type { ReactNode } from "react";
 
-import type { Itinerary } from "@/lib/student/shared";
+import { afterTripLine, type Itinerary } from "@/lib/student/shared";
 import { Starburst } from "./Starburst";
 
 /** The trip's hero photo as a tilted polaroid, with one starburst carrying the headline perk. */
@@ -118,6 +118,14 @@ export function TripDetails({ it, days }: { it: Itinerary; days: number }) {
               </li>
             ))}
           </ul>
+        </section>
+        {/* Ewan, 18 Nov 2026: the trip is the start of their summer, not all of it. */}
+        <section className="mm-tile bg-mm-cyan p-5">
+          <h3 className="mm-display text-3xl">Then keep going.</h3>
+          <p className="mt-3 font-semibold">
+            The flight home can wait. Everyone on the trip gets {afterTripLine()}, from Hanoi to Bali. We send your
+            code before you fly.
+          </p>
         </section>
       </div>
 

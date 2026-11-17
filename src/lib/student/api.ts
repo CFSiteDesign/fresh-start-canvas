@@ -119,6 +119,7 @@ export const tripApi = {
 };
 
 const tripDesk = <T,>(action: string, body: Body = {}) => desk<T>(action, body, "trip-admin");
+type DeskSales = Awaited<ReturnType<typeof import("../../../supabase/functions/_shared/student/sales-board.ts").deskSales>>;
 
 export const tripDeskApi = {
   trips: () => tripDesk<Awaited<ReturnType<typeof deskTrips>>>("trips"),
@@ -130,6 +131,10 @@ export const tripDeskApi = {
   /** Sends the money back to the card through the ALL IN site's Stripe, then frees the spot. */
   refund: (booking_id: string, reason: RefundReason) => tripDesk<ActionResult>("refund", { booking_id, reason }),
   ladders: () => tripDesk<Awaited<ReturnType<typeof deskLadders>>>("ladders"),
+  /** The sales board: each uni's funnel, and who's worth a WhatsApp today. */
+  sales: () => tripDesk<DeskSales>("sales", { site: window.location.origin }),
+  /** The sales engine's switch: the trip emails, the booking nudges and "now get your crew". */
+  salesLive: (on: boolean) => tripDesk<ActionResult>("sales_live", { on }),
   commissions: () => tripDesk<Awaited<ReturnType<typeof deskCommissions>>>("commissions"),
   /** Sent by bank transfer: marks the commission paid, so the ambassador's Earnings tab shows it. */
   commissionPaid: (ids: string[]) => tripDesk<ActionResult>("commission_paid", { ids }),

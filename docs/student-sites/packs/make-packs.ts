@@ -11,7 +11,7 @@ import QRCode from "npm:qrcode@1.5.4";
 
 import { ITINERARIES } from "../../../supabase/functions/_shared/student/itineraries.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../../../supabase/functions/_shared/student/money.ts";
-import { LADDER } from "../../../supabase/functions/_shared/student/trip.ts";
+import { afterTripLine, LADDER } from "../../../supabase/functions/_shared/student/trip.ts";
 import { TRIPS } from "../../../supabase/functions/_shared/portal/trip-videos.ts";
 
 const here = decodeURIComponent(new URL(".", import.meta.url).pathname);
@@ -297,7 +297,8 @@ for (const [slug, u] of Object.entries(cfg.unis)) {
       <div class="step"><b>2</b><div><h3>Pay the rest weekly or monthly</h3><p>Small card payments, all done 30 days before you go. Your dates and today's weekly price are on the trip page.</p></div></div>
       <div class="step"><b>3</b><div><h3>Bring your mates</h3><p>Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off. And you unlock these as they book:</p>
         <div class="ladder">${LADDER.map((r) => `<div><i>${r.mates}</i><span>${esc(r.you)}</span></div>`).join("")}</div>
-        <div class="free">Whoever brings the most mates goes free.</div></div></div>
+        <div class="free">Whoever brings the most mates goes free.</div>
+        <p style="margin-top:8px">Then keep going: everyone on the trip gets ${esc(afterTripLine())}.</p></div></div>
     </div>
     <div class="change"><div class="eye">If plans change</div><ul>
       <li>The ${gbp(DEPOSIT_PENCE)} deposit isn't refundable.</li>
