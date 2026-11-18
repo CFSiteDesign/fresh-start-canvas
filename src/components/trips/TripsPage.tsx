@@ -88,7 +88,8 @@ function Sales() {
             <div className="text-[14px] font-semibold text-ink">Trip emails are {live ? "on" : "off"}</div>
             <div className="text-[13px] text-secondary">
               Five emails to every sign-up from your Gmail, 4 to 5 days apart: first look, the plan, their crew, keep going after, last call. Plus a
-              nudge the day after a booking stops before the deposit, and &quot;now get your crew&quot; when one clears. {live ? "A few go each hour in UK daytime." : "Nothing sends until this is on."}
+              nudge the day after a booking stops before the deposit, and &quot;now get your crew&quot; when one clears. At Christmas (18 to 22 Dec), one
+              for their parents, and the five pause till the 28th. {live ? "A few go each hour in UK daytime." : "Nothing sends until this is on."}
             </div>
           </div>
           <Toggle checked={live} onChange={(on) => toggle.mutate(on)} disabled={toggle.isPending} label="Trip emails" />

@@ -4,7 +4,7 @@
 //   2 Revision week   what's actually on the plan, from the day-by-day plan
 //   3 Your crew       get the whole group chat on it, 6 to 10 mates, and the ladder for whoever does
 //   4 Keep going      the trip is the start of their summer: 15% off Mad Monkey beds for 60 days after it
-//   5 Last one        the spots still open, and the weekly amount only goes up from here
+//   5 Cheapest now    the spots still open, and the weekly amount only goes up from here
 // Who they are changes the words. Organisers (they've brought mates into the giveaway) hear "you've already got a crew",
 // because those mates count for them when they book. A mate someone brought in hears who brought them and that they get
 // £15 off for it, which is true: their first-touch referrer counts when they book.
@@ -16,11 +16,15 @@
 // books, or who replies "no thanks" and is switched off on the desk (entrants.trip_emails_off). Sent by the hourly
 // trip-pack-email job, a few an hour in UK daytime, through Ewan's Gmail like the welcome email, and only while the
 // desk's "trip emails" switch (settings.trip_emails_live) is on.
+// Christmas 2026 (Ewan, 19 Nov): one more, while they're home, for their parents (christmasEmail), to everyone who
+// hasn't booked, whether they've had all five or not. It goes 18 to 22 December, and the five pause from 18 to 27
+// December so it's the only one over Christmas. None of the five promises it's the last email, so this breaks no promise.
 
 import { tripPackFor } from "../portal/trip-videos.ts";
 import { creatorFor } from "./creators.ts";
 import { PRIVATE_SALE, type GiveawayDeskStore } from "./desk.ts";
 import { shortUniName } from "./giveaway.ts";
+import { itineraryFor } from "./itineraries.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "./money.ts";
 import { tripDates } from "./pack-email.ts";
 import { salesEngineLive } from "./sales-board.ts";
@@ -106,12 +110,21 @@ const OPT_OUT = 'P.S. Not for you? Reply "no thanks" and I won\'t email about th
 
 type Email = { subject: string; text: string; html: string };
 
-/** Paragraphs (a list is a string[]) as plain text and as the same words in simple HTML. */
-function render(subject: string, paragraphs: (string | string[])[]): Email {
-  const text = paragraphs.map((p) => (Array.isArray(p) ? p.map((x) => `- ${x}`).join("\n") : p)).join("\n\n");
+/** A paragraph, a list (string[]), or a heading that starts a new part of the email, in bold under a line. */
+type Paragraph = string | string[] | { heading: string };
+
+/** Paragraphs as plain text and as the same words in simple HTML. */
+function render(subject: string, paragraphs: Paragraph[]): Email {
+  const text = paragraphs.map((p) => (Array.isArray(p) ? p.map((x) => `- ${x}`).join("\n") : typeof p === "string" ? p : p.heading)).join("\n\n");
   const link = (s: string) => esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,:;)]/g, (u) => `<a href="${u}">${u}</a>`);
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222">${paragraphs
-    .map((p) => (Array.isArray(p) ? `<ul style="margin:0 0 14px;padding-left:22px">${p.map((x) => `<li>${link(x)}</li>`).join("")}</ul>` : `<p style="margin:0 0 14px">${link(p).replace(/\n/g, "<br>")}</p>`))
+    .map((p) =>
+      Array.isArray(p)
+        ? `<ul style="margin:0 0 14px;padding-left:22px">${p.map((x) => `<li>${link(x)}</li>`).join("")}</ul>`
+        : typeof p === "string"
+          ? `<p style="margin:0 0 14px">${link(p).replace(/\n/g, "<br>")}</p>`
+          : `<p style="margin:22px 0 14px;padding-top:16px;border-top:1px solid #ddd;font-weight:bold">${esc(p.heading)}</p>`,
+    )
     .join("")}</div>`;
   return { subject, text, html };
 }
@@ -191,9 +204,9 @@ export function tripEmail(step: number, i: TripEmailInput): Email {
       `The first ${i.days} days are ${i.price} all in, ${deposit} holds your spot, and it's ${i.weekly} after that: ${i.url}`,
     ];
   } else {
-    subject = to("Last one from me on this");
+    subject = to("Now's the cheapest it'll be");
     body = [
-      "I'll leave you alone after this one, promise.",
+      "Quick one, then I'll leave you to it.",
       `${whose} is ${i.dates}. ${i.spotsLeft} of the ${i.spots} spots are still open.`,
       `Right now it's ${deposit} to hold yours and ${i.weekly} after that. The weekly amount goes up a little each week as ${i.month} gets closer, because there are fewer weeks left to pay it off, so now's the cheapest it'll be.`,
       `If you've been thinking about it: ${i.url}`,
@@ -231,6 +244,57 @@ export function crewEmail(i: Pick<TripEmailInput, "firstName" | "uni" | "destina
   ]);
 }
 
+/** Christmas 2026: the email for their parents goes from 18 December to the end of the 22nd, and the five pause from
+ *  the 18th until the 28th, so it's the only one over Christmas. UK midnight is UTC midnight in December. */
+export const CHRISTMAS = {
+  from: new Date("2026-12-18T00:00:00Z"),
+  to: new Date("2026-12-23T00:00:00Z"),
+  fiveBack: new Date("2026-12-28T00:00:00Z"),
+};
+/** How old our last email to them has to be before the Christmas one goes, so it never lands on top of another. */
+export const CHRISTMAS_GAP_DAYS = 3;
+const christmasSending = (now: Date) => now >= CHRISTMAS.from && now < CHRISTMAS.to;
+const fivePaused = (now: Date) => now >= CHRISTMAS.from && now < CHRISTMAS.fiveBack;
+
+export type ChristmasInput = Pick<
+  TripEmailInput,
+  "firstName" | "uni" | "creator" | "destination" | "days" | "dates" | "price" | "weekly" | "spots" | "spotsLeft" | "url" | "pack"
+> & {
+  /** What the trip's own day-by-day plan says is included, and isn't (itineraries.ts). */
+  included: string[];
+  notIncluded: string[];
+};
+
+/** Christmas: one for their parents, while they're home, written so it can be forwarded as it is. The trip in a
+ *  parent's terms: only what its own plan says is included (the drinks left out: not what a parent's asking about),
+ *  what isn't, and what it costs. A parent replying to a forward reaches their son or daughter, not Ewan, so questions
+ *  come through them. */
+export function christmasEmail(i: ChristmasInput): Email {
+  const { first, hi, to } = addressed(i.firstName);
+  const trip = i.creator
+    ? `This is a Mad Monkey trip to ${i.destination} with ${i.uni}: ${i.days} days, ${i.dates}.`
+    : `This is ${i.uni}'s end-of-year trip with Mad Monkey: ${i.days} days in ${i.destination}, ${i.dates}.`;
+  const open = `${i.spotsLeft} of the ${i.spots} ${i.spotsLeft === 1 ? "places is" : "places are"} still open.`;
+  return render(to("One for your parents this Christmas"), [
+    hi,
+    `If you're home for Christmas, this one's for your parents. Everything they'll want to know about ${i.uni}'s ${i.destination} trip is below, so you can forward it or just show them on your phone.`,
+    { heading: first ? `For ${first}'s parents` : "For your parents" },
+    `${trip} ${open}`,
+    "What's included:",
+    i.included.filter((x) => !/drink/i.test(x)),
+    "Not included:",
+    i.notIncluded,
+    `The trip is ${i.price}. ${gbp(DEPOSIT_PENCE)} holds a place, then it's ${i.weekly}, all paid off before the trip.`,
+    `Every day of the plan is in the info pack: ${i.pack}`,
+    `The trip page: ${i.url}`,
+    first
+      ? `Any questions, ask ${first} to reply to me on this email and I'll answer them myself.`
+      : "Any questions, reply to me on this email and I'll answer them myself.",
+    "Have a great Christmas,\nEwan\nMad Monkey",
+    OPT_OUT,
+  ]);
+}
+
 /** 4 to 5 days, different for each person, so the emails don't all land in step. */
 export function gapFor(id: string) {
   let h = 0;
@@ -254,20 +318,21 @@ async function emailTrips(store: TripStore, unis: UniTrip[], site: string) {
 }
 
 type Opts = { site: string; limit: number; now?: Date; send?: Send; pause?: () => Promise<void> };
-type Result = { entrant: string; step?: number; kind?: "nudge" | "crew"; sent: boolean; reason?: string };
+type Result = { entrant: string; step?: number; kind?: "nudge" | "crew" | "christmas"; sent: boolean; reason?: string };
 
 const monthOf = (u: ReadyTrip) => new Date(`${u.departure_date}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
 const nameOf = (u: ReadyTrip) => creatorFor(u.slug)?.name ?? shortUniName(u);
 
 /**
  * Sends the next trip emails: each person's next step, once their last email from us is 4 to 5 days old, oldest
- * first, at most `limit`. Stops at the first failed send, so a Gmail problem doesn't burn through the list.
+ * first, at most `limit`. Stops at the first failed send, so a Gmail problem doesn't burn through the list. Paused over
+ * Christmas (18 to 27 December), when the Christmas email is the only one.
  */
 export async function sendTripEmails(store: TripStore & Pick<GiveawayDeskStore, "referralsBy">, opts: Opts) {
   const now = opts.now ?? new Date();
   const send = opts.send ?? sendWelcomeMail;
   const results: Result[] = [];
-  if (opts.limit <= 0 || !(await salesEngineLive(store))) return results;
+  if (opts.limit <= 0 || fivePaused(now) || !(await salesEngineLive(store))) return results;
   const trips = await emailTrips(store, await store.tripUnis(), opts.site);
   if (!trips.size) return results;
   const due = await store.entrantsDueTripEmail([...trips.keys()], new Date(now.getTime() - TRIP_EMAIL_GAP_DAYS * DAY), opts.limit * 4);
@@ -363,6 +428,65 @@ export async function sendBookingEmails(store: TripStore, opts: Opts) {
       return nudgeEmail({ firstName: e.first_name, uni: nameOf(u), destination: u.destination, spots: s.tiles, spotsLeft: s.remaining, url: `${opts.site}/trip/${u.slug}?t=${e.token}` });
     });
     if (ok === false) return results;
+  }
+  return results;
+}
+
+/**
+ * Christmas: the email for their parents, once each, 18 to 22 December, at most `limit`. Everyone at a trip on sale
+ * with places left who's had the info pack, isn't switched off and hasn't booked, whether they've had all five trip
+ * emails or not, once our last email to them is 3 days old. It becomes their latest trip email (trip_emailed_at), so
+ * the five carry on 4 to 5 days after it, from the 28th. That's also how nobody gets it twice: with the five paused,
+ * only the Christmas email sets that after the 18th. Stops at the first failed send.
+ */
+export async function sendChristmasEmails(store: TripStore, opts: Opts) {
+  const now = opts.now ?? new Date();
+  const send = opts.send ?? sendWelcomeMail;
+  const results: Result[] = [];
+  if (opts.limit <= 0 || !christmasSending(now) || !(await salesEngineLive(store))) return results;
+  const all = await emailTrips(store, await store.tripUnis(), opts.site);
+  const trips = new Map([...all].filter(([, t]) => t.spotsLeft > 0 && itineraryFor(t.u)));
+  if (!trips.size) return results;
+  const lastBy = new Date(Math.min(now.getTime() - CHRISTMAS_GAP_DAYS * DAY, CHRISTMAS.from.getTime() - 1));
+  const due = await store.entrantsDueChristmasEmail([...trips.keys()], lastBy, opts.limit * 4);
+  const seen = new Set<string>();
+  for (const e of due) {
+    if (results.filter((r) => r.sent).length >= opts.limit) break;
+    if (!e.email) continue;
+    const key = e.email_normalised ?? e.email.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const trip = trips.get(e.university_id);
+    if (!trip) continue;
+    // Booked: they don't need selling to, and the five stop for them too.
+    if ((await store.bookingsFor({ entrantId: e.id })).some((b) => b.status === "active")) {
+      await store.setTripEmailsOff(e.id, true);
+      results.push({ entrant: e.id, kind: "christmas", sent: false, reason: "booked" });
+      continue;
+    }
+    const { u, pack } = trip;
+    const plan = itineraryFor(u)!;
+    const mail = christmasEmail({
+      firstName: e.first_name,
+      uni: nameOf(u),
+      creator: !!creatorFor(u.slug),
+      destination: u.destination,
+      days: u.trip_days,
+      dates: tripDates(u.departure_date, u.return_date),
+      price: gbp(u.price_pence),
+      weekly: weeklyPrice(u, now).hook,
+      spots: trip.spots,
+      spotsLeft: trip.spotsLeft,
+      url: `${opts.site}/trip/${u.slug}?t=${e.token}`,
+      pack,
+      included: plan.included,
+      notIncluded: plan.notIncluded,
+    });
+    if (results.length) await opts.pause?.();
+    const r = await send({ to: e.email, subject: mail.subject, html: mail.html, text: mail.text });
+    results.push({ entrant: e.id, kind: "christmas", ...r });
+    if (!r.sent) break;
+    await store.markChristmasEmailed(e.id, e.email_normalised, now.toISOString());
   }
   return results;
 }

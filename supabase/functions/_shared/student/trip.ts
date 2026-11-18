@@ -149,6 +149,11 @@ export interface TripStore extends GiveawayStore {
   entrantsDueTripEmail(universityIds: string[], lastBy: Date, limit: number): Promise<Entrant[]>;
   /** Records trip email `step` for this entrant and anyone else on the same address. */
   markTripEmailed(entrantId: string, emailNormalised: string | null, step: number, at: string): Promise<void>;
+  /** People at these unis who've had the info pack and aren't switched off, however many trip emails they've had,
+   *  whose last email from us went before `lastBy`. Oldest first. For the Christmas email. */
+  entrantsDueChristmasEmail(universityIds: string[], lastBy: Date, limit: number): Promise<Entrant[]>;
+  /** Records the Christmas email as the latest trip email to this entrant and anyone else on the same address. */
+  markChristmasEmailed(entrantId: string, emailNormalised: string | null, at: string): Promise<void>;
   setTripEmailsOff(entrantId: string, off: boolean): Promise<void>;
   /** Bookings that stopped before the deposit, started between `from` and `to`, not nudged yet. Oldest first. */
   bookingsToNudge(from: Date, to: Date, limit: number): Promise<Booking[]>;

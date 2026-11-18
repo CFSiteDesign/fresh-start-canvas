@@ -3,9 +3,10 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 
 import { deskAction, tripDeskAction } from "./actions.ts";
 import { enter } from "./giveaway.ts";
+import { ITINERARIES } from "./itineraries.ts";
 import { MemoryStore, blankTrip, emptyData } from "./memory.ts";
 import { deskSales, hotMessage, LIVE_SETTING } from "./sales-board.ts";
-import { crewEmail, gapFor, nudgeEmail, sendBookingEmails, sendTripEmails, tripEmail } from "./trip-emails.ts";
+import { christmasEmail, crewEmail, gapFor, nudgeEmail, sendBookingEmails, sendChristmasEmails, sendTripEmails, tripEmail } from "./trip-emails.ts";
 import { tripPage } from "./trip.ts";
 import type { OutgoingEmail } from "./welcome-email.ts";
 
@@ -57,7 +58,7 @@ Deno.test("the five emails: personal, about the trip, the live facts in, and a w
     "Amy, nobody remembers revision week",
     "Amy, who are you taking?",
     "Amy, the trip's just the start",
-    "Amy, last one from me on this",
+    "Amy, now's the cheapest it'll be",
   ]);
   const one = tripEmail(1, input).text;
   assert(one.startsWith("Hi Amy,") && one.includes("Liverpool has its own trip this summer: 12 days in Indonesia, 12–24 June 2027, and there are only 25 spots."));
@@ -153,7 +154,7 @@ Deno.test("the first goes 4 to 5 days after the info pack, then one every 4 to 5
     assertEquals(amy.trip_emails_sent, step);
   }
   const amys = sent.filter((m) => m.to === "amy@example.com").map((m) => m.subject);
-  assertEquals(amys, ["Amy, first look: Liverpool's Indonesia trip", "Amy, nobody remembers revision week", "Amy, who are you taking?", "Amy, the trip's just the start", "Amy, last one from me on this"]);
+  assertEquals(amys, ["Amy, first look: Liverpool's Indonesia trip", "Amy, nobody remembers revision week", "Amy, who are you taking?", "Amy, the trip's just the start", "Amy, now's the cheapest it'll be"]);
   await sendTripEmails(s, { site: "https://x", limit: 10, now: new Date(t + 10 * DAY), send });
   assertEquals(sent.filter((m) => m.to === "amy@example.com").length, 5);
   assert(gapFor("a") >= 4 * DAY && gapFor("a") < 5 * DAY);
@@ -261,4 +262,96 @@ Deno.test("the sales board: each uni's funnel, and who to WhatsApp, started-book
   assert(decodeURIComponent(board.hot[1]!.whatsapp!).includes(`https://x/trip/liverpool?t=${ben.token}`));
   assertEquals(board.hot.find((p) => p.name === "Amy"), undefined);
   assert(!hotMessage({ firstName: "Jo", stage: "opened", uni: "Liverpool", destination: "Indonesia", url: "u" }).includes("—"));
+});
+
+Deno.test("Christmas: one for their parents, ready to forward, with only what the trip's own plan includes", () => {
+  const indo = ITINERARIES["Indonesia"]!;
+  const xmas = { ...input, included: indo.included, notIncluded: indo.notIncluded };
+  const m = christmasEmail(xmas);
+  assertEquals(m.subject, "Amy, one for your parents this Christmas");
+  assert(m.text.startsWith("Hi Amy,\n\nIf you're home for Christmas, this one's for your parents. Everything they'll want to know about Liverpool's Indonesia trip is below, so you can forward it or just show them on your phone."));
+  assert(m.text.includes("For Amy's parents\n\nThis is Liverpool's end-of-year trip with Mad Monkey: 12 days in Indonesia, 12–24 June 2027. 24 of the 25 places are still open."));
+  assert(m.text.includes("What's included:\n\n- Dorm beds at Mad Monkey, every night\n- All transfers, fast boats between the islands and the airport shuttle\n- Every activity on the plan, the three-day surf camp included\n- 4 breakfasts, 5 lunches and 5 dinners\n- 24/7 local crew\n- Free pre-night: arrive the night before, it's on us"));
+  // The drinks stay out: not what a parent's asking about. Everything that isn't included is there.
+  assert(!m.text.includes("free drinks"));
+  assert(m.text.includes("Not included:\n\n- Flights\n- Travel insurance\n- Extra food, drink and spending money\n- Upgrades and add-ons"));
+  assert(m.text.includes("The trip is £395. £50 holds a place, then it's £13.27 a week, all paid off before the trip."));
+  assert(m.text.includes("Every day of the plan is in the info pack: https://x/packs/liverpool.pdf\n\nThe trip page: https://x/trip/liverpool?t=tok"));
+  // A parent replying to a forward reaches Amy, so their questions come through her.
+  assert(m.text.includes("Any questions, ask Amy to reply to me on this email and I'll answer them myself."));
+  assert(m.text.includes("Have a great Christmas,\nEwan\nMad Monkey") && m.text.includes('Reply "no thanks"'));
+  assert(!m.text.includes("—"));
+  assert(m.html.includes('border-top:1px solid #ddd;font-weight:bold">For Amy\'s parents</p>'));
+  assert(m.html.includes('<a href="https://x/trip/liverpool?t=tok">https://x/trip/liverpool?t=tok</a>') && m.html.includes('<a href="https://x/packs/liverpool.pdf">'));
+
+  // No name: still reads right, and a name can't break the page.
+  const anon = christmasEmail({ ...xmas, firstName: null });
+  assertEquals(anon.subject, "One for your parents this Christmas");
+  assert(anon.text.startsWith("Hi there,") && anon.text.includes("\n\nFor your parents\n\n") && anon.text.includes("Any questions, reply to me on this email"));
+  assert(christmasEmail({ ...xmas, firstName: "<b>Jo</b>" }).html.includes("For &lt;b&gt;Jo&lt;/b&gt;'s parents"));
+  assert(christmasEmail({ ...xmas, spotsLeft: 1 }).text.includes("1 of the 25 places is still open."));
+
+  // A creator's own trip: no uni in it, and the Angkor Wat pass on the not-included list.
+  const cam = ITINERARIES["Cambodia"]!;
+  const amber = christmasEmail({ ...input, uni: "Amber", creator: true, destination: "Cambodia", days: 14, dates: "17–30 June 2027", included: cam.included, notIncluded: cam.notIncluded });
+  assert(amber.text.includes("This is a Mad Monkey trip to Cambodia with Amber: 14 days, 17–30 June 2027."));
+  assert(amber.text.includes("about Amber's Cambodia trip") && amber.text.includes("- Angkor Wat entry pass (bought on the day, bring ID)"));
+  assert(!/\buni\b|students|end-of-year|free drinks/i.test(amber.text), amber.text);
+});
+
+Deno.test("Christmas: once each from 18 December, finished the five or not, never on top of another email; the five pause till the 28th", async () => {
+  const s = store();
+  const at = (iso: string) => new Date(iso);
+  const go = (when: string, send: (m: OutgoingEmail) => Promise<{ sent: boolean }>) => sendChristmasEmails(s, { site: "https://x", limit: 10, now: at(when), send });
+  const five = (when: string, send: (m: OutgoingEmail) => Promise<{ sent: boolean }>) => sendTripEmails(s, { site: "https://x", limit: 10, now: at(when), send });
+  // Amy has had all five; Ben is part way, his last on the 16th; Cat has only had the info pack.
+  const amy = await signUp(s, "liverpool", "Amy", 1, 30);
+  Object.assign(amy, { trip_emails_sent: 5, trip_emailed_at: "2026-12-06T10:00:00Z" });
+  const ben = await signUp(s, "liverpool", "Ben", 2, 30);
+  Object.assign(ben, { trip_emails_sent: 2, trip_emailed_at: "2026-12-16T12:00:00Z" });
+  const cat = await signUp(s, "liverpool", "Cat", 3, 30);
+  cat.pack_emailed_at = "2026-12-01T10:00:00Z";
+  // Dan said no thanks, Eve has booked, Gus only signed up on the 18th.
+  const dan = await signUp(s, "liverpool", "Dan", 4, 30);
+  assertEquals(await deskAction(s, "trip_emails", { id: dan.id, on: false }), { ok: true });
+  const eve = await signUp(s, "liverpool", "Eve", 5, 30);
+  s.data.bookings.push({ id: "b-eve", entrant_id: eve.id, university_id: "u7", status: "active" } as never);
+  const gus = await signUp(s, "liverpool", "Gus", 6, null);
+  gus.pack_emailed_at = "2026-12-19T10:00:00Z";
+  // Amelia entered on Amy's email address too: one email to that address, not two.
+  const amelia = await signUp(s, "liverpool", "Amelia", 7, 30);
+  Object.assign(amelia, { email: amy.email, email_normalised: amy.email_normalised, trip_emails_sent: 5, trip_emailed_at: "2026-12-07T10:00:00Z" });
+  const { sent, send } = outbox();
+
+  assertEquals(await go("2026-12-17T12:00:00Z", send), []);
+  await go("2026-12-18T10:00:00Z", send);
+  assertEquals(sent.map((m) => m.to).sort(), ["amy@example.com", "cat@example.com"]);
+  assertEquals(eve.trip_emails_off, true);
+  const toCat = sent.find((m) => m.to === "cat@example.com")!;
+  assertEquals(toCat.subject, "Cat, one for your parents this Christmas");
+  assert(toCat.text.includes("For Cat's parents") && toCat.text.includes(`https://x/trip/liverpool?t=${cat.token}`) && toCat.text.includes("https://x/packs/liverpool.pdf"));
+  assertEquals(sent.find((m) => m.to === "amy@example.com")!.subject, "Amy, one for your parents this Christmas");
+  // The five are paused over Christmas.
+  assertEquals(await five("2026-12-18T10:00:00Z", send), []);
+
+  // Ben's goes once his last email is 3 days old. Nobody gets it twice.
+  await go("2026-12-19T13:00:00Z", send);
+  assertEquals(sent.length, 3);
+  assertEquals(sent[2]!.to, "ben@example.com");
+  await go("2026-12-22T20:00:00Z", send);
+  assertEquals(sent.length, 3);
+  // It isn't one of the five.
+  assertEquals([amy.trip_emails_sent, ben.trip_emails_sent, cat.trip_emails_sent ?? 0], [5, 2, 0]);
+
+  // Over after the 22nd, and the five wait till the 28th.
+  assertEquals(await go("2026-12-23T10:00:00Z", send), []);
+  assertEquals(await five("2026-12-27T20:00:00Z", send), []);
+  await five("2026-12-28T10:00:00Z", send);
+  assertEquals(sent.slice(3).map((m) => m.subject).sort(), ["Ben, who are you taking?", "Cat, first look: Liverpool's Indonesia trip", "Gus, first look: Liverpool's Indonesia trip"]);
+
+  // Nothing at all while the desk's switch is off.
+  const off = store(false);
+  const zoe = await signUp(off, "liverpool", "Zoe", 8, 30);
+  zoe.pack_emailed_at = "2026-12-01T10:00:00Z";
+  assertEquals(await sendChristmasEmails(off, { site: "https://x", limit: 10, now: at("2026-12-18T10:00:00Z"), send }), []);
 });

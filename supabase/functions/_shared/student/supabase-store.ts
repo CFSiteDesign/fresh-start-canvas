@@ -80,6 +80,27 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
     must(await this.db.from("entrants").update({ trip_emails_sent: step, trip_emailed_at: at }).eq("id", entrantId));
     if (emailNormalised) must(await this.db.from("entrants").update({ trip_emails_sent: step, trip_emailed_at: at }).eq("email_normalised", emailNormalised).lt("trip_emails_sent", step));
   }
+  async entrantsDueChristmasEmail(universityIds: string[], lastBy: Date, limit: number) {
+    if (!universityIds.length) return [];
+    const by = lastBy.toISOString();
+    return must<Entrant[]>(
+      await this.db
+        .from("entrants")
+        .select("*")
+        .in("university_id", universityIds)
+        .not("email", "is", null)
+        .not("pack_emailed_at", "is", null)
+        .eq("trip_emails_off", false)
+        .or(`and(trip_emailed_at.is.null,pack_emailed_at.lte.${by}),trip_emailed_at.lte.${by}`)
+        .order("trip_emailed_at", { ascending: true, nullsFirst: true })
+        .order("pack_emailed_at", { ascending: true })
+        .limit(limit),
+    );
+  }
+  async markChristmasEmailed(entrantId: string, emailNormalised: string | null, at: string) {
+    must(await this.db.from("entrants").update({ trip_emailed_at: at }).eq("id", entrantId));
+    if (emailNormalised) must(await this.db.from("entrants").update({ trip_emailed_at: at }).eq("email_normalised", emailNormalised));
+  }
   async setTripEmailsOff(entrantId: string, off: boolean) {
     must(await this.db.from("entrants").update({ trip_emails_off: off }).eq("id", entrantId));
   }
