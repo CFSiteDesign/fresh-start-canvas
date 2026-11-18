@@ -39,6 +39,9 @@ word, name and age only) and Send it to my parents.
 grey for 4 to 8 seconds. Now `useTripPage` (`data.ts`) works the trip out in the browser the moment it has the
 uni's row and its bookings count (`tripBasics` in `trip.ts`, the same rules the function runs; `trip_test.ts`
 checks they agree), shows that, then swaps in the function's answer. Every page that shows the trip reads it there.
+Today's top also waits for the ambassador's first name (`useAmbassadorFirstName`), which comes in alongside the uni:
+on the live site it sometimes landed a moment after the rest, so the headline gained "Eva," in front of them.
+Checked live on 19 Nov 2026: Today's top in 1.2 to 1.7 seconds and My trip in 0.9, while the function took 2 to 5.
 
 **Data:** one migration, `20261118090000_ambassador_sees_all_signups.sql`, lets the portal show every sign-up
 (up to 500, still first name and Instagram only) instead of the newest 50. Liverpool had 245.

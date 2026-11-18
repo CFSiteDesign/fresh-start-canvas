@@ -221,7 +221,8 @@ export function useNewSignUps(demo?: boolean) {
   return useSeen(scope ? `amb-seen-signups:${scope}` : null, stats?.total);
 }
 
-/** The ambassador's first name, from their record (so the team viewing as someone sees that person's name). */
+/** The ambassador's first name, from their record (so the team viewing as someone sees that person's name).
+ *  `loading` until it's in: Today's top waits for it, so the name isn't added to the headline in front of them. */
 export function useAmbassadorFirstName(demo?: boolean) {
   const { advisorId } = useMyUni(demo);
   const q = useQuery({
@@ -234,7 +235,7 @@ export function useAmbassadorFirstName(demo?: boolean) {
       return ((data as { name?: string } | null)?.name ?? "").trim().split(/\s+/)[0] ?? "";
     },
   });
-  return q.data ?? "";
+  return { first: q.data ?? "", loading: q.isLoading };
 }
 
 const EMPTY_MAP: Record<string, number> = {};

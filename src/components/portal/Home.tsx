@@ -155,7 +155,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const stats = statsQ.data;
   const creator = creatorFor(uni?.slug)?.name ?? null;
   const place = placeName(uni);
-  const first = useAmbassadorFirstName(demo);
+  const { first, loading: nameLoading } = useAmbassadorFirstName(demo);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const pitch = tripPitch(page, origin);
   const privateSale = isPrivateSale(page);
@@ -459,9 +459,10 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
         </p>
       </div>
     );
-  // The top waits for the trip, so the headline doesn't change in front of them. It's quick: useTripPage works the
-  // trip out the moment the uni and its bookings count are in, without waiting for the trip function.
-  const heroLoading = uni === undefined || (!!uni.slug && pageQ.isLoading);
+  // The top waits for the trip and the name, so the headline doesn't change in front of them. It's quick: useTripPage
+  // works the trip out the moment the uni and its bookings count are in, without waiting for the trip function, and
+  // the name comes in alongside the uni.
+  const heroLoading = uni === undefined || (!!uni.slug && pageQ.isLoading) || nameLoading;
 
   return (
     <div className="space-y-7">
