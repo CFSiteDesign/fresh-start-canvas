@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { PageHead } from "@/components/portal/amb";
 import { useState } from "react";
 
@@ -6,13 +5,13 @@ import { CopyBtn } from "@/components/concierge/Reply";
 import { ConciergeChat } from "@/components/concierge/ConciergeChat";
 import { Btn, Panel, Tag, cn } from "@/components/desk/kit";
 import { RegionSwitch } from "@/components/portal/RegionSwitch";
+import { useTripPage } from "@/components/portal/data";
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
 import { forRegion } from "@/lib/region";
 import { startTour } from "@/lib/tours";
 import { quickReplies } from "@/lib/quick-replies";
 import { PLAYBOOKS as ALL, type Playbook } from "@/lib/sales";
-import { tripApi } from "@/lib/student/api";
 import { DEPOSIT_PENCE, gbp, itineraryFor, longDate } from "@/lib/student/shared";
 
 const GROUPS: Playbook["group"][] = ["Master class", "Basics", "Trips", "Conversations"];
@@ -156,11 +155,7 @@ export function SellTab({ demo }: { demo?: boolean | undefined }) {
 /** The questions students always ask, with an answer to copy, filled in from their uni's live trip and giveaway. */
 function QuickReplies({ demo, onCoach }: { demo?: boolean | undefined; onCoach: () => void }) {
   const { uni } = useMyUni(demo);
-  const pageQ = useQuery({
-    queryKey: ["my-trip-page", uni?.slug],
-    enabled: !!uni?.slug,
-    queryFn: () => tripApi.page(uni!.slug!, null, null),
-  });
+  const pageQ = useTripPage(uni, demo);
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const short = uni ? uniShort(uni) : "your uni";
   const p = pageQ.data;

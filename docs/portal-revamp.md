@@ -1,8 +1,8 @@
 # The ambassador portal revamp (November 2026)
 
 Ewan asked on 18 Nov 2026 for the Concierge to feel less like a commercial dashboard and more like the new ALL IN
-site, built around what gets students booked. This is what changed, how it goes live, and what's still open.
-Branch: `portal-revamp`. Nothing here is live until Ewan says so.
+site, built around what gets students booked. This is what changed, how it went live, and what's still open.
+Built on branch `portal-revamp`; live since Ewan published it on 18 Nov 2026.
 
 ## What changed
 
@@ -34,6 +34,11 @@ days after the hello, someone who hasn't booked is marked Check in, once: one fr
 the team's Scoreboard messages point ambassadors at Today and Crew; the Concierge's prompt knows the new layout; a
 new app icon (canopy with an amber disc); the student trip page gets three Mad Monkey travellers' quotes (word for
 word, name and age only) and Send it to my parents.
+
+**Speed.** The trip function takes 3 to 5 seconds to answer, so on the live site the top of Today and My trip sat
+grey for 4 to 8 seconds. Now `useTripPage` (`data.ts`) works the trip out in the browser the moment it has the
+uni's row and its bookings count (`tripBasics` in `trip.ts`, the same rules the function runs; `trip_test.ts`
+checks they agree), shows that, then swaps in the function's answer. Every page that shows the trip reads it there.
 
 **Data:** one migration, `20261118090000_ambassador_sees_all_signups.sql`, lets the portal show every sign-up
 (up to 500, still first name and Instagram only) instead of the newest 50. Liverpool had 245.

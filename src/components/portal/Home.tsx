@@ -110,7 +110,7 @@ function useDayPlan(scope: string | null, candidates: Move[], ready: boolean): P
 export function TodayTab({ demo }: { demo?: boolean | undefined }) {
   const base = demo ? "/demo" : "/portal";
   const { uni, advisorId, viewKind } = useMyUni(demo);
-  const pageQ = useTripPage(uni);
+  const pageQ = useTripPage(uni, demo);
   const statsQ = useGiveawayStats(uni, demo);
   const scope = localScope(uni, demo);
   const leagueQ = useLeague(demo);
@@ -459,7 +459,8 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
         </p>
       </div>
     );
-  // The top waits for the trip, so the headline doesn't change in front of them.
+  // The top waits for the trip, so the headline doesn't change in front of them. It's quick: useTripPage works the
+  // trip out the moment the uni and its bookings count are in, without waiting for the trip function.
   const heroLoading = uni === undefined || (!!uni.slug && pageQ.isLoading);
 
   return (

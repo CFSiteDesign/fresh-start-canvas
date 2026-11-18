@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { LeadRow } from "@/components/concierge/Leads";
 import { DEMO_AMBASSADOR, DEMO_LEADS, DEMO_SIGNUPS } from "@/components/portal/demo";
@@ -7,7 +7,13 @@ import { uniShort, useMyUni, type MyUni } from "@/components/portal/useMyUni";
 import { useAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { tripApi } from "@/lib/student/api";
-import { checkInDue, signUpKey, type SignUp } from "@/components/portal/words";
+import {
+  checkInDue,
+  quickTripPage,
+  signUpKey,
+  type SignUp,
+  type TripPage,
+} from "@/components/portal/words";
 import { creatorFor } from "@/lib/student/shared";
 
 export {
@@ -41,13 +47,18 @@ export type LeagueRow = {
   deposits?: number;
 };
 
-/** The uni's trip, live: what it is, spots and the weekly price. */
-export function useTripPage(uni: MyUni | null | undefined) {
+/** The uni's trip, live: what it is, spots and the weekly price. Every page that shows the trip reads it here.
+ *  The trip function takes a few seconds to answer, so until it does, the same page is worked out from the uni's row
+ *  and its paid bookings (quickTripPage, tested to match), and nothing waits for it. */
+export function useTripPage(uni: MyUni | null | undefined, demo?: boolean) {
+  const paid = useGiveawayStats(uni, demo).data?.booked;
+  const quick = useMemo(() => quickTripPage(uni, paid), [uni, paid]);
   return useQuery({
     queryKey: ["my-trip-page", uni?.slug],
     enabled: !!uni?.slug,
     staleTime: 60_000,
-    queryFn: () => tripApi.page(uni!.slug!, null, null),
+    queryFn: (): Promise<TripPage> => tripApi.page(uni!.slug!, null, null),
+    placeholderData: () => quick,
   });
 }
 

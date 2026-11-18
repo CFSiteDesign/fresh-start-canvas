@@ -52,7 +52,7 @@ export function CrewTab({
   const base = demo ? "/demo" : "/portal";
   const { uni, signedIn, q: uniQ } = useMyUni(demo);
   const statsQ = useGiveawayStats(uni, demo);
-  const pageQ = useTripPage(uni);
+  const pageQ = useTripPage(uni, demo);
   const { has, mark, messaged, checkedIn, due } = useMessaged(localScope(uni, demo));
   const [filter, setFilter] = useState<Filter>(initialFilter ?? "new");
   const [search, setSearch] = useState("");
@@ -101,7 +101,8 @@ export function CrewTab({
         title={
           s ? (
             <>
-              {s.total} {s.total === 1 ? "sign-up" : "sign-ups"}.
+              {s.total} {/* Kept whole: a phone would otherwise split it at the hyphen. */}
+              <span className="whitespace-nowrap">{s.total === 1 ? "sign-up" : "sign-ups"}.</span>
               <br className="hidden sm:block" /> Let&apos;s get them booked.
             </>
           ) : (

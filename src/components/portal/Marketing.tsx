@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { PageHead } from "@/components/portal/amb";
@@ -21,8 +20,8 @@ import { PushCarousel } from "@/components/portal/PushCarousel";
 import { TripCarousel } from "@/components/portal/TripCarousel";
 import { TripReels } from "@/components/portal/TripReels";
 import { VideoLibrary } from "@/components/portal/VideoLibrary";
+import { useTripPage } from "@/components/portal/data";
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
-import { tripApi } from "@/lib/student/api";
 import {
   DEPOSIT_PENCE,
   FRIEND_DISCOUNT_PENCE,
@@ -49,11 +48,7 @@ type Post = { title: string; where: string; text: string };
 export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
   const { q: uniQ, uni, signedIn } = useMyUni(demo);
   const { region } = useRegion(demo);
-  const tripQ = useQuery({
-    queryKey: ["my-trip-page", uni?.slug],
-    enabled: !!uni?.slug,
-    queryFn: () => tripApi.page(uni!.slug!, null, null),
-  });
+  const tripQ = useTripPage(uni, demo);
 
   const header = (
     <PageHead

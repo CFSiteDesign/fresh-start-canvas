@@ -6,7 +6,7 @@ import { itineraryFor } from "./itineraries.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE } from "./money.ts";
 import { blankTrip, emptyData, MemoryStore } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
-import { afterTripLine, bookedPage, confirmDeposit, crewLine, deskBookings, deskCommissions, LADDER, nextRung, refundBooking, refundQuote, refundQuotes, refundShare, rungFor, startBooking, tripHome, tripPage, updateTripSettings, weeklyPrice, type Payment } from "./trip.ts";
+import { afterTripLine, bookedPage, confirmDeposit, crewLine, deskBookings, deskCommissions, LADDER, nextRung, refundBooking, refundQuote, refundQuotes, refundShare, rungFor, startBooking, tripBasics, tripHome, tripPage, updateTripSettings, weeklyPrice, type Payment } from "./trip.ts";
 
 const NOW = new Date("2026-10-07T12:00:00Z");
 
@@ -52,6 +52,30 @@ Deno.test("Indonesia is £395 and the weekly figure is always exact", () => {
   assert(cambodia.underATenner);
   assertEquals(cambodia.hook, "less than £10 a week");
   assert(/^£\d+\.\d{2}$/.test(cambodia.label), cambodia.label);
+});
+
+Deno.test("the portal's quick trip page says exactly what the trip function says", async () => {
+  const store = freshStore();
+  const same = async () => {
+    const u = (await store.tripUniBySlug("loughborough"))!;
+    const page = await tripPage(store, "loughborough", {}, NOW);
+    assertEquals<unknown>(tripBasics(u, await store.paidBookingCount(u.id), NOW), {
+      trip: page.trip,
+      spots: page.spots,
+      weekly: page.weekly,
+    });
+  };
+  // Nobody booked, then one booked (the soft cap is 2), then a place held back and the hard cap released.
+  await same();
+  await book(store, "Olivia Smith", "07700900201");
+  await same();
+  await store.updateTrip("u1", { reserved_spots: 1, hard_cap_released: true });
+  await same();
+  // Switched off: no trip, from both.
+  await store.updateTrip("u1", { trip_live: false });
+  const off = (await store.tripUniBySlug("loughborough"))!;
+  assertEquals(tripBasics(off, 1, NOW), { trip: null });
+  assertEquals(await tripPage(store, "loughborough", {}, NOW), { trip: null });
 });
 
 Deno.test("each trip carries its own hero badge", () => {

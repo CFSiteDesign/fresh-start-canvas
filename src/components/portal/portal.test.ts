@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { conciergeSearch, leadsSearch, sectionFor } from "@/components/portal/nav";
+import type { MyUni } from "@/components/portal/useMyUni";
 import {
   checkInDue,
   hiMessages,
   isPrivateSale,
   parentPitch,
+  quickTripPage,
   signUpKey,
   tripPitch,
   type TripPage,
@@ -193,6 +195,67 @@ describe("saying hi to a sign-up", () => {
     expect(
       signUpKey({ name: "Olivia", at: "2026-11-18T09:00:00Z", source: null, booked: false }),
     ).toBe("olivia|2026-11-18T09:00:00Z");
+  });
+});
+
+describe("the trip, straight away", () => {
+  // The uni's row as the portal loads it (every column), Liverpool-style: Indonesia, £395, 25 spots.
+  const row = (over: Record<string, unknown> = {}) =>
+    ({
+      id: "u1",
+      name: "University of Liverpool",
+      short_name: "Liverpool",
+      slug: "liverpool",
+      giveaway_live: true,
+      trip_ambassador_id: "adv-1",
+      destination: "Indonesia",
+      itinerary_key: null,
+      route: "Uluwatu, Nusa Lembongan, Gili Trawangan, Kuta Lombok",
+      trip_days: 12,
+      departure_date: "2027-06-12",
+      return_date: null,
+      price_pence: 39500,
+      soft_cap: 25,
+      hard_cap: 30,
+      hard_cap_released: false,
+      reserved_spots: 0,
+      flights_included: false,
+      trip_live: true,
+      ...over,
+    }) as unknown as MyUni;
+  const now = new Date("2026-11-18T12:00:00Z");
+
+  it("works out the trip, its spots and its weekly price from the uni's row", () => {
+    const p = quickTripPage(row(), 3, now);
+    expect(p?.trip?.destination).toBe("Indonesia");
+    expect(p?.trip?.route).toEqual(["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"]);
+    expect(p?.trip?.departs).toBe("2027-06-12");
+    expect(p?.spots?.sold).toBe(3);
+    expect(p?.spots?.remaining).toBe(22);
+    expect(p?.weekly?.hook).toMatch(/^£\d+\.\d{2} a week$/);
+    // So the pitch is ready the moment the page is.
+    expect(tripPitch(p, "https://x")?.text).toContain("Only 22 spots left");
+  });
+
+  it("is a creator's trip when the slug is a creator's", () => {
+    expect(quickTripPage(row({ slug: "ambers-crew" }), 0, now)?.trip?.creator).toBe("Amber");
+  });
+
+  it("has no trip when it's switched off or not set up, as the trip function says", () => {
+    expect(quickTripPage(row({ trip_live: false }), 0, now)).toEqual({ trip: null });
+    expect(quickTripPage(row({ price_pence: null }), 0, now)).toEqual({ trip: null });
+  });
+
+  it("waits rather than guesses: no bookings count yet, or a row without the trip's columns", () => {
+    expect(quickTripPage(row(), undefined, now)).toBeUndefined();
+    expect(quickTripPage(undefined, 3, now)).toBeUndefined();
+    expect(
+      quickTripPage(
+        { id: "u1", name: "University of Liverpool", short_name: null, slug: "liverpool" },
+        3,
+        now,
+      ),
+    ).toBeUndefined();
   });
 });
 

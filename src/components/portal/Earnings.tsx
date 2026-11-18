@@ -3,11 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { PageHead } from "@/components/portal/amb";
 import { Empty, Panel, PanelHeader, Pending, SkeletonRows, SkeletonStats, Stat, Tag } from "@/components/desk/kit";
 import { BonusLadder } from "@/components/portal/Bonuses";
+import { useTripPage } from "@/components/portal/data";
 import { DEMO_AMBASSADOR } from "@/components/portal/demo";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
 import { shortDate } from "@/lib/desk";
-import { tripApi } from "@/lib/student/api";
 import {
   ambassadorAmount,
   commissionState,
@@ -76,11 +76,7 @@ export function EarningsTab({ demo }: { demo?: boolean | undefined }) {
     },
   });
   // The same trip page the My trip tab reads, for the free place.
-  const pageQ = useQuery({
-    queryKey: ["my-trip-page", uni?.slug],
-    enabled: !!uni?.slug,
-    queryFn: () => tripApi.page(uni!.slug!, null, null),
-  });
+  const pageQ = useTripPage(uni, demo);
 
   const header = (
     <PageHead eyebrow="Earnings" title="What you've earned." sub="What your bookings earn you, what's on its way, and when it's paid. Plus the bonuses you're climbing towards." />

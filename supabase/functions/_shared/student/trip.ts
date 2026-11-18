@@ -357,6 +357,18 @@ export type PublicTrip = {
   soft_cap: number;
 };
 
+/**
+ * The trip page as someone the page doesn't know sees it (tripPage below, with no token): the trip, its spots and
+ * its weekly price, from the uni's row and its paid bookings alone. The ambassador portal works this out the moment
+ * it has the row, so its pages show the trip at once instead of waiting a few seconds for the trip function, then
+ * takes the function's answer, which says the same (trip_test.ts). Just these three: who's booked this week and the
+ * leader need the database.
+ */
+export function tripBasics(u: UniTrip, paid: number, now = new Date()) {
+  if (!tripReady(u)) return { trip: null };
+  return { trip: publicTrip(u), spots: spotsState(u, paid), weekly: weeklyPrice(u, now) };
+}
+
 function publicTrip(u: ReadyTrip): PublicTrip {
   return {
     name: u.name,

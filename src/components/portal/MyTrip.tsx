@@ -13,11 +13,10 @@ import {
   SkeletonStats,
   Tag,
 } from "@/components/desk/kit";
-import { tripPitch } from "@/components/portal/data";
+import { tripPitch, useTripPage } from "@/components/portal/data";
 import { useMyUni } from "@/components/portal/useMyUni";
 import { db } from "@/lib/db";
 import { factOfTheWeek, routeFacts } from "@/lib/fun-facts";
-import { tripApi } from "@/lib/student/api";
 import {
   AMBASSADOR_FREE_AT,
   DEPOSIT_PENCE,
@@ -36,11 +35,7 @@ import {
 export function MyTripTab({ demo }: { demo?: boolean | undefined }) {
   const { q: uniQ, uni, advisorId, signedIn, viewKind } = useMyUni(demo);
 
-  const pageQ = useQuery({
-    queryKey: ["my-trip-page", uni?.slug],
-    enabled: !!uni?.slug,
-    queryFn: () => tripApi.page(uni!.slug!, null, null),
-  });
+  const pageQ = useTripPage(uni, demo);
 
   // Whose earnings to show: the ambassador's own if they run the trip, or the uni's trip ambassador when the team views the whole uni.
   const earner = demo

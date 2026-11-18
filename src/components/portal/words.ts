@@ -2,9 +2,20 @@
 // messages to say hi to someone who entered their giveaway. Pure functions of the live trip, so they're tested
 // (portal.test.ts) and never state anything the trip data doesn't.
 
+import type { MyUni } from "@/components/portal/useMyUni";
 import { includedLine } from "@/lib/parents";
-import type { TripPageData } from "@/lib/student/api";
-import { DEPOSIT_PENCE, PRIVATE_SALE, gbp, itineraryFor, longDate } from "@/lib/student/shared";
+import {
+  DEPOSIT_PENCE,
+  PRIVATE_SALE,
+  gbp,
+  itineraryFor,
+  longDate,
+  tripBasics,
+  type PublicTrip,
+  type Spots,
+  type UniTrip,
+  type weeklyPrice,
+} from "@/lib/student/shared";
 
 /** One person who entered the giveaway, as the portal sees them: first name and Instagram only. */
 export type SignUp = {
@@ -15,7 +26,35 @@ export type SignUp = {
   booked: boolean;
 };
 
-export type TripPage = TripPageData;
+/** The trip as the portal reads it: what it is, its spots and its weekly price. The trip function's page carries more
+ *  (who's booked this week, the leader, a visitor's own booking), but the portal never shows those, which is what lets
+ *  quickTripPage stand in for it. */
+export type TripPage = {
+  trip: PublicTrip | null;
+  spots?: Spots | undefined;
+  weekly?: ReturnType<typeof weeklyPrice> | undefined;
+};
+
+/** The trip page worked out here, from the uni's own row and its paid bookings: tripBasics (trip.ts), the rules the
+ *  trip function runs, tested to give the same answer. The function takes a few seconds; this is instant, so the
+ *  portal shows the trip straight away and swaps in the function's page when it lands. Undefined until both are
+ *  known, or if the row is missing the trip's columns. */
+export function quickTripPage(
+  uni: MyUni | null | undefined,
+  paid: number | undefined,
+  now = new Date(),
+): TripPage | undefined {
+  if (!uni || typeof paid !== "number") return undefined;
+  const u = uni as Partial<UniTrip>;
+  if (
+    typeof u.trip_live !== "boolean" ||
+    typeof u.soft_cap !== "number" ||
+    typeof u.hard_cap !== "number" ||
+    typeof u.hard_cap_released !== "boolean"
+  )
+    return undefined;
+  return tripBasics(u as UniTrip, paid, now);
+}
 
 /** A trip sold in private chats only (Thailand for now, desk.ts PRIVATE_SALE): Mad Monkey can't advertise it, so the
  *  portal never offers to share it, post it or pitch it to sign-ups. They talk about it when someone asks. */

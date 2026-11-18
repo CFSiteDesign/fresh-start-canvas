@@ -12,6 +12,7 @@ import {
   cn,
   toast,
 } from "@/components/desk/kit";
+import { useTripPage } from "@/components/portal/data";
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
 import { callConcierge, type TripView } from "@/lib/concierge";
 import { db } from "@/lib/db";
@@ -30,7 +31,7 @@ import {
   type Poster,
 } from "@/lib/story-art";
 import { TEMPLATES, missing, type Opts, type StudioData, type Template } from "@/lib/story-templates";
-import { studentApi, tripApi } from "@/lib/student/api";
+import { studentApi } from "@/lib/student/api";
 import {
   LAUNCH_WEEK,
   daysUntil,
@@ -125,11 +126,7 @@ export function useStudioData(demo?: boolean) {
   const { region } = useRegion(demo);
   const live = !!uni?.slug && !!uni.giveaway_live;
 
-  const tripQ = useQuery({
-    queryKey: ["my-trip-page", uni?.slug],
-    enabled: !!uni?.slug,
-    queryFn: () => tripApi.page(uni!.slug!, null, null),
-  });
+  const tripQ = useTripPage(uni, demo);
   const allInQ = useQuery({
     queryKey: ["concierge-trips"],
     queryFn: () => callConcierge<{ trips: TripView[] }>({ action: "trips" }),
