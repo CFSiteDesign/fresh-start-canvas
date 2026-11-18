@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Avatar, Btn, Empty, Field, Icon, Panel, PanelHeader, Pending, Skeleton, SkeletonRows, Tag, cn, toast } from "@/components/desk/kit";
 import { shortDate, timeAgo } from "@/lib/desk";
 import { deskApi } from "@/lib/student/api";
-import { monthName, shortDate as dayMonth, termByKey, type DeskEntrant } from "@/lib/student/shared";
+import { TRIP_EMAIL_STEPS, monthName, shortDate as dayMonth, termByKey, type DeskEntrant } from "@/lib/student/shared";
 import { SOURCE_LABEL, contactLine, csv, download, linksFor, ukNumber, useGiveawayUnis, useWelcomeTrips, welcomeLink, welcomeVia } from "./common";
 import { Pager } from "./Pager";
 
@@ -139,7 +139,7 @@ function Detail({ id }: { id: string }) {
           <Field label="Came from" value={e.source ?? "direct"} />
           <Field label="Welcome email" value={e.emailedAt ? `sent ${shortDate(e.emailedAt)}` : "not sent"} />
           <Field label="Trip info pack email" value={e.packEmailedAt ? `sent ${shortDate(e.packEmailedAt)}` : "not sent"} />
-          <Field label="Trip emails" value={e.tripEmails.off ? `stopped after ${e.tripEmails.sent} of 4` : `${e.tripEmails.sent} of 4 sent`} />
+          <Field label="Trip emails" value={e.tripEmails.off ? `stopped after ${e.tripEmails.sent} of ${TRIP_EMAIL_STEPS}` : `${e.tripEmails.sent} of ${TRIP_EMAIL_STEPS} sent`} />
           <Field label="Instagram" value={e.instagram ? `@${e.instagram}${e.follows ? ", says they follow" : ""}` : "not added"} />
           <Field label="Share code" value={e.shareCode ?? ""} mono />
         </div>
