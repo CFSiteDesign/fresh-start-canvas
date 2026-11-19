@@ -23,7 +23,7 @@ export function TripPhoto({ src, alt, caption, badge }: { src: string; alt: stri
 }
 
 /** Everything the deposit pays for: snapshot, route, highlights, day by day, in and out. */
-export function TripDetails({ it, days }: { it: Itinerary; days: number }) {
+export function TripDetails({ it, days, places }: { it: Itinerary; days: number; places: number }) {
   return (
     <div>
       <h2 className="mm-display text-[2.6rem]">What you&apos;re paying for.</h2>
@@ -34,7 +34,9 @@ export function TripDetails({ it, days }: { it: Itinerary; days: number }) {
         <Stat big={`${days}`} label="days" bg="bg-mm-lime" />
         {/* Counted from the plan, so it stays true if the itinerary changes. */}
         <Stat big={`${it.days.reduce((n, d) => n + (d.included?.length ?? 0), 0)}`} label="parties & activities" bg="bg-mm-pink" />
-        <Stat big={`${it.stops.filter((s) => s.name !== "Sleeper bus").length}`} label="stops" bg="bg-mm-cyan" />
+        {/* The places on the route line at the top, so the two always agree. Not the route below: that has a stop for
+            every stay, and Vietnam's goes back through Hanoi twice. */}
+        <Stat big={`${places}`} label="stops" bg="bg-mm-cyan" />
         <Stat big="0" label="planning" bg="bg-mm-yellow" />
       </ul>
 
@@ -158,10 +160,11 @@ function Route({ stops }: { stops: Itinerary["stops"] }) {
     <div className="mt-12">
       <h3 className="mm-display text-3xl">The route.</h3>
       <ol className="relative mt-5 ml-4 border-l-3 border-dashed border-mm-ink pl-7">
-        {stops.map((s) => {
+        {stops.map((s, i) => {
           const bus = s.name === "Sleeper bus";
           return (
-            <li key={s.name} className="relative pb-6 last:pb-0">
+            // A place can come up twice (Vietnam's Hanoi), so its place in the route keeps it apart.
+            <li key={`${i}-${s.name}`} className="relative pb-6 last:pb-0">
               <span className={`absolute top-0.5 -left-[42px] size-6 rounded-full border-3 border-mm-ink ${bus ? "bg-mm-paper" : "bg-mm-pink"}`} />
               <p className={`mm-display leading-none ${bus ? "text-lg opacity-70" : "text-3xl"}`}>{s.name}</p>
               <p className="mt-1 text-sm font-bold">

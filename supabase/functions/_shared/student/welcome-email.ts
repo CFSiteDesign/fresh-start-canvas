@@ -26,11 +26,14 @@ export { DEFAULT_SITE };
 export const TRIP_PHOTO: Record<string, string> = {
   Cambodia: "/stories/cambodia-kohrong.jpg",
   Indonesia: "/stories/indonesia-gili.jpg",
+  Vietnam: "/stories/vietnam-hero.jpg",
 };
-/** Three moments from each trip's own film, at the top of its ticket (public/email). */
+/** Three moments from each trip's own film, at the top of its ticket (public/email). Vietnam's: the river jump, the
+ *  crew behind the Mad Monkey flag in Ha Giang and the cave backflip. */
 export const TRIP_STRIP: Record<string, string> = {
   Cambodia: "/email/cambodia.jpg",
   Indonesia: "/email/indonesia.jpg",
+  Vietnam: "/email/vietnam.jpg",
 };
 /** For anyone whose uni has no trip on sale yet. */
 const DEFAULT_PHOTO = "/stories/volleyball.jpg";

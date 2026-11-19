@@ -2,7 +2,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
 import { enter, mePage } from "./giveaway.ts";
-import { itineraryFor } from "./itineraries.ts";
+import { ITINERARIES, itineraryFor } from "./itineraries.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE } from "./money.ts";
 import { blankTrip, emptyData, MemoryStore } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
@@ -83,7 +83,19 @@ Deno.test("each trip carries its own hero badge", () => {
   assertEquals(itineraryFor({ destination: "Cambodia" })?.badge, { word: "NESTIVAL", line: "ticket included" });
   assertEquals(itineraryFor({ destination: "Thailand" })?.badge, { word: "TUBING", line: "in Pai, included" });
   assertEquals(itineraryFor({ destination: "Thailand" })?.days.length, 11);
-  assertEquals(itineraryFor({ destination: "Vietnam" }), null);
+  assertEquals(itineraryFor({ destination: "Vietnam" })?.badge, { word: "HA GIANG", line: "loop, included" });
+  assertEquals(itineraryFor({ destination: "Vietnam" })?.days.length, 14);
+  assertEquals(itineraryFor({ destination: "Laos" }), null);
+});
+
+Deno.test("every plan's days run 1 to the last, its stops add up to one night fewer, and it has no em dashes", () => {
+  for (const [key, it] of Object.entries(ITINERARIES)) {
+    assertEquals(it.days.map((d) => d.day), it.days.map((_, i) => i + 1), key);
+    assertEquals(it.stops.reduce((n, s) => n + s.nights, 0), it.days.length - 1, key);
+    // The first four highlights are the checkout chips.
+    assert(it.highlights.length >= 4, key);
+    assert(!JSON.stringify(it).includes("—"), `${key} has an em dash`);
+  }
 });
 
 Deno.test("the ladder: perks stack, cash is the highest rung reached, and ten mates is the trip free", () => {

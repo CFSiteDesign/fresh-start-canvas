@@ -64,6 +64,7 @@ const STOPS: [RegExp, string, string][] = [
   [/hanoi/i, "Hanoi", "Hanoi's Train Street has a train passing within a metre of people's front doors."],
   [/ha long|lan ha/i, "Lan Ha Bay", "Lan Ha Bay sits right next to Ha Long Bay, with the same limestone islands and fewer boats."],
   [/ha giang/i, "Ha Giang", "The Ma Pi Leng Pass on the Ha Giang Loop is often called the most beautiful road in Vietnam."],
+  [/ninh binh|tam coc/i, "Ninh Binh", "Ninh Binh is nicknamed 'Ha Long Bay on land', and the boat rowers at Tam Coc often row with their feet."],
   [/da ?nang/i, "Danang", "Danang's Dragon Bridge breathes fire and water on weekend nights."],
   [/hoi an/i, "Hoi An", "Hoi An's old town is a UNESCO World Heritage Site, and its Japanese Covered Bridge dates from the 1590s."],
   [/luang prabang/i, "Luang Prabang", "The whole of Luang Prabang's old town is a UNESCO World Heritage Site."],

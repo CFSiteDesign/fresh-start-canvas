@@ -104,7 +104,7 @@ function TripPage() {
       <section className="mm-on-bone mm-dots pt-16 pb-14">
         <div className="mx-auto max-w-md px-4">
           {it ? (
-            <TripDetails it={it} days={trip.days} />
+            <TripDetails it={it} days={trip.days} places={trip.route.length} />
           ) : (
             <div>
               <h2 className="mm-display text-[2.6rem]">What you&apos;re paying for.</h2>

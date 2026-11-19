@@ -11,7 +11,8 @@
       "askLine": "Amber's running this trip. Message any time, about anything on it."
     },
     "liverpool": { "uni": "Liverpool", "trip": "Indonesia", "ambassador": "Eva", "instagram": "evakrugerxx" },
-    "loughborough": { "uni": "Loughborough", "trip": "Indonesia", "ambassador": "Charlie", "instagram": "charl1edann" }
+    "loughborough": { "uni": "Loughborough", "trip": "Indonesia", "ambassador": "Charlie", "instagram": "charl1edann" },
+    "nottingham": { "uni": "Nottingham", "trip": "Vietnam", "ambassador": "Angelica", "instagram": "angelicaskybg" }
   },
   "trips": {
     "Indonesia": {
@@ -37,6 +38,19 @@
       "parents": "stories/cambodia-pubcrawl.jpg",
       "know": "stories/cambodia-2.jpg",
       "back": "stories/film/koh-sdach-pier.jpg"
+    },
+    "Vietnam": {
+      "headline": "Hanoi to Hoi An, all sorted.",
+      "places": "5 stops",
+      "flyIn": "Hanoi (HAN)",
+      "flyOut": "Da Nang (DAD)",
+      "govuk": "gov.uk/foreign-travel-advice/vietnam",
+      "cover": "stories/vietnam-hero.jpg",
+      "trip": "stories/film/ha-giang-mountains.jpg",
+      "parents": "stories/film/flag-crew.jpg",
+      "know": "stories/film/river-jump.jpg",
+      "back": "stories/film/long-table.jpg",
+      "sleep": "Most nights are at Mad Monkey hostels. The rest: a night on the boat in Lan Ha Bay, three in mountain homestays and one on the sleeper bus, always with your group."
     }
   }
 }

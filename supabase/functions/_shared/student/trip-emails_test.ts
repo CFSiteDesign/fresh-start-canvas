@@ -355,3 +355,21 @@ Deno.test("Christmas: once each from 18 December, finished the five or not, neve
   zoe.pack_emailed_at = "2026-12-01T10:00:00Z";
   assertEquals(await sendChristmasEmails(off, { site: "https://x", limit: 10, now: at("2026-12-18T10:00:00Z"), send }), []);
 });
+
+Deno.test("Vietnam: a Nottingham sign-up gets the five, with the boat party, the White Party and the Loop, and its own info pack", async () => {
+  const data = emptyData();
+  const VIET = { trip_live: true, destination: "Vietnam", route: "Hanoi,Lan Ha Bay,Ha Giang,Ninh Binh,Hoi An", trip_days: 14, price_pence: 49500 };
+  data.unis.push({ id: "u9", name: "University of Nottingham", short_name: "Nottingham", slug: "nottingham", giveaway_live: true, ...blankTrip(), ...VIET, departure_date: "2027-06-23", return_date: "2027-07-06", soft_cap: 25 } as never);
+  data.settings = { [LIVE_SETTING]: true };
+  const s = new MemoryStore(data);
+  const amy = await signUp(s, "nottingham", "Amy", 1, 6);
+  const { sent, send } = outbox();
+  await sendTripEmails(s, { site: "https://x", limit: 10, now: NOW, send });
+  assertEquals(sent.map((m) => m.subject), ["Amy, first look: Nottingham's Vietnam trip"]);
+  assert(sent[0]!.text.includes("start it here: a boat party on Lan Ha Bay, the White Party in Hanoi, four days riding the Ha Giang Loop and a sunset pool party in Hoi An. Every bed, boat, bus and transfer sorted."));
+  await sendTripEmails(s, { site: "https://x", limit: 10, now: new Date(NOW.getTime() + gapFor(amy.id) + 60_000), send });
+  const two = sent[1]!.text;
+  assert(two.includes("you're riding the Ma Pi Leng Pass on the Ha Giang Loop with people from Nottingham"));
+  assert(two.includes("- Four days on the Ha Giang Loop, staying with local families") && two.includes("All in for £495") && two.includes("https://x/packs/nottingham.pdf"));
+  for (const m of sent) assert(!m.text.includes("—"), "no em dashes");
+});

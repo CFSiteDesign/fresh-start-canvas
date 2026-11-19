@@ -20,7 +20,8 @@ const out = Deno.args[0];
 if (!out) throw new Error("Usage: make-packs.ts <work dir>");
 // group: who's going, when it isn't "<uni> students". askLine: the back page's line under "Ask <name>".
 type Uni = { uni: string; trip: string; ambassador: string; instagram: string | null; group?: string; askLine?: string };
-type Art = { headline: string; places: string; flyIn: string; flyOut: string; govuk: string; cover: string; trip: string; parents: string; know: string; back: string };
+// sleep: the line under "What's in" for a trip whose nights aren't all at Mad Monkey (Vietnam's boat and homestays).
+type Art = { headline: string; places: string; flyIn: string; flyOut: string; govuk: string; cover: string; trip: string; parents: string; know: string; back: string; sleep?: string };
 const cfg = JSON.parse(await Deno.readTextFile(`${here}packs.json`)) as { site: string; unis: Record<string, Uni>; trips: Record<string, Art> };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -108,6 +109,10 @@ h2.d { font-size: 40px; margin-top: 10px }
 .stops::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: 22px; width: 3px; background: #0a0a0a }
 .stop { position: relative; display: flex; align-items: baseline; gap: 10px; padding: 10px 0 10px 36px; font-size: 18px; font-weight: 800 }
 .stop::before { content: ""; position: absolute; left: 0; top: 11px; width: 21px; height: 21px; border-radius: 50%; background: #ccff01; border: 3px solid #0a0a0a }
+/* Six stops or more (Vietnam's seven): tighter, so the route stays on its page. */
+.stops.tight::before { top: 17px; bottom: 17px }
+.tight .stop { padding: 6px 0 6px 36px; font-size: 16px }
+.tight .stop::before { top: 7px }
 .stop span { font-weight: 500; font-size: 14px }
 
 /* The big moments */
@@ -115,6 +120,9 @@ h2.d { font-size: 40px; margin-top: 10px }
 .grid figure .img { height: 178px; background: #222 center / cover no-repeat }
 .grid figcaption { margin-top: 7px; font-weight: 800; font-size: 12.5px; text-transform: uppercase; line-height: 1.2; letter-spacing: .01em }
 .grid figcaption::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #ccff01; margin-right: 6px; vertical-align: 1px }
+/* A big moment with no photo yet (Vietnam's nights out): its name across a lime tile, like the trip page. */
+.grid figure .img.tile { background: #ccff01; display: grid; place-content: center; padding: 0 14px; text-align: center }
+.grid figure .img.tile span { color: #0a0a0a; font-weight: 900; font-size: 25px; line-height: .95; letter-spacing: -.02em; text-transform: uppercase }
 
 /* Day by day */
 .days { margin-top: 14px }
@@ -238,7 +246,7 @@ for (const [slug, u] of Object.entries(cfg.unis)) {
       <div><span class="eye">How active</span><b>${esc(it.physical.split(".")[0]!)}</b></div>
     </div>
     <div class="route"><div class="eye">The route</div>
-      <div class="stops">${it.stops.map((s) => `<div class="stop">${esc(s.name)}<span>${s.nights} ${s.nights === 1 ? "night" : "nights"}</span></div>`).join("")}</div>
+      <div class="stops${it.stops.length > 5 ? " tight" : ""}">${it.stops.map((s) => `<div class="stop">${esc(s.name)}<span>${s.nights} ${s.nights === 1 ? "night" : "nights"}</span></div>`).join("")}</div>
     </div>
   </div>
   ${foot()}
@@ -250,7 +258,12 @@ for (const [slug, u] of Object.entries(cfg.unis)) {
     <h2 class="d">The big <span class="mark">moments.</span></h2>
     <div class="grid">${(
       await Promise.all(
-        it.highlights.filter((h) => h.photo).slice(0, 6).map(async (h) => `<figure><div class="img" style="background-image:url('${await photo(h.photo!)}')"></div><figcaption>${esc(h.name)}</figcaption></figure>`),
+        // The first six, in the itinerary's order: a big moment with no photo yet gets a lime tile with its name.
+        it.highlights.slice(0, 6).map(async (h) =>
+          h.photo
+            ? `<figure><div class="img" style="background-image:url('${await photo(h.photo)}')"></div><figcaption>${esc(h.name)}</figcaption></figure>`
+            : `<figure><div class="img tile"><span>${esc(h.name)}</span></div><figcaption>In the price</figcaption></figure>`,
+        ),
       )
     ).join("")}</div>
   </div>
@@ -282,7 +295,7 @@ for (const [slug, u] of Object.entries(cfg.unis)) {
     <h2 class="d">All in means <span class="mark">all this.</span></h2>
     <div class="ins">${it.included.map((x) => `<div><i>✓</i><span>${esc(x)}</span></div>`).join("")}</div>
     <div class="outs"><div class="eye">Not included</div><ul>${it.notIncluded.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-    <p class="sleep">Every night's at a Mad Monkey hostel, with the rest of your group.</p>
+    <p class="sleep">${esc(art.sleep ?? "Every night's at a Mad Monkey hostel, with the rest of your group.")}</p>
   </div>
   ${foot()}
 </section>`,

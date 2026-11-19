@@ -198,6 +198,67 @@ export const ITINERARIES: Record<string, Itinerary> = {
     ],
     source: "https://madmonkeyhostels.com/all-in-trips/thailand",
   },
+
+  // The official trip departs on Wednesdays: the hostels' nights (the White Party, the Hoi An pool party) fall on set days.
+  Vietnam: {
+    tripCode: "VIET14",
+    // The crew leads: there's no Vietnam night-out photo yet, so the biggest Mad Monkey crew shot does the selling.
+    // Swap in a White Party or pool party picture when one lands.
+    hero: { src: "/stories/film/flag-crew.jpg", alt: "A big Mad Monkey crew on the Ha Giang Loop, arms up behind the Mad Monkey flag" },
+    pitch:
+      "A boat party on Lan Ha Bay, the White Party in Hanoi, then four days riding the Ha Giang Loop through the mountains. Hoi An to finish: a sunset pool party, a cooking class and one last big night out.",
+    badge: { word: "HA GIANG", line: "loop, included" },
+    vibe: "High energy and social",
+    physical: "Light to moderate. Some hangovers, some hikes.",
+    stops: [
+      { name: "Hanoi", nights: 2 },
+      { name: "Lan Ha Bay", nights: 1 },
+      { name: "Hanoi", nights: 1 },
+      { name: "Ha Giang Loop", nights: 4 },
+      { name: "Hanoi", nights: 1 },
+      { name: "Sleeper bus", nights: 1 },
+      { name: "Hoi An", nights: 3 },
+    ],
+    // Order matters: the first four become the checkout chips, so the Loop and the three big nights lead. The nights
+    // have no Vietnam photo yet, so they show as colour tiles with their name across; give them one when it lands.
+    highlights: [
+      { name: "The Ha Giang Loop", photo: `${ASSETS}/vn-hl-ma-pi-leng-C36iXTeT.jpg` },
+      { name: "The White Party" },
+      { name: "Lan Ha Bay boat party" },
+      { name: "Hoi An pool party" },
+      { name: "Train Street, Hanoi", photo: `${ASSETS}/vn-hl-train-street-DDOXuq_k.jpg` },
+      { name: "Ninh Binh by sampan boat", photo: `${ASSETS}/vn-hl-ninh-binh-CtKX7S5H.jpg` },
+      { name: "Basket boats and a cooking class", photo: `${ASSETS}/vn-hl-bamboo-boats-CBnBnAvU.jpg` },
+      { name: "Sunset river cruise in Hoi An", photo: `${ASSETS}/vn-hl-river-cruise-CPGzcO1b.jpg` },
+    ],
+    included: [
+      "Dorm beds at Mad Monkey, a night on the boat in Lan Ha Bay and three mountain homestays",
+      "All transport: transfers to Lan Ha Bay and Ha Giang, the VIP cabin sleeper bus to Hoi An and every boat",
+      "Every activity on the plan, the Ha Giang Loop included",
+      "11 breakfasts, 7 lunches and 5 dinners",
+      "Lots of free drinks",
+      "24/7 local crew",
+      "Free pre-night: arrive the night before, it's on us",
+    ],
+    notIncluded: ["Flights", "Travel insurance", "Spending money", "Upgrades and add-ons"],
+    days: [
+      { day: 1, place: "Hanoi", line: "Land, check in, welcome drinks with the crew. Street food and a bia hoi night, then free karaoke and a pub crawl.", included: ["Welcome drinks", "Street food & bia hoi night"] },
+      { day: 2, place: "Hanoi", line: "Walking tour round Hoan Kiem Lake and the cathedral, ending on Train Street. Music quiz, then out in Hanoi.", included: ["Walking tour & Train Street"], meals: ["Breakfast"] },
+      { day: 3, place: "Hanoi → Lan Ha Bay", line: "Onto the boat for swimming, tubing and beach volleyball. Sunset boat party, then a night on board.", transport: "Transfer to Lan Ha Bay", included: ["Overnight cruise", "Sunset boat party"], meals: ["Breakfast, lunch and dinner"] },
+      { day: 4, place: "Lan Ha Bay → Hanoi", line: "Kayaking round hidden lagoons, then back to Hanoi for the White Party: two hours of free-flow beer and live DJs.", transport: "Transfer back to Hanoi", included: ["Kayaking", "White Party"], meals: ["Breakfast and lunch"] },
+      { day: 5, place: "Hanoi → Ha Giang", line: "Easy morning in Hanoi, then north to Ha Giang. Early night: the Loop starts first thing.", transport: "Transfer to Ha Giang", meals: ["Breakfast"] },
+      { day: 6, place: "Ha Giang Loop", line: "Into the mountains: big views, winding passes and hidden waterfalls. First night in a local homestay.", included: ["Ha Giang Loop", "Homestay"], meals: ["Breakfast, lunch and dinner"] },
+      { day: 7, place: "Ha Giang Loop", line: "The day everyone talks about: the Ma Pi Leng Pass, the Nho Que River far below. Another homestay night.", included: ["Ma Pi Leng Pass", "Homestay"], meals: ["Breakfast, lunch and dinner"] },
+      { day: 8, place: "Ha Giang Loop", line: "Up to Vietnam's northern frontier and its old villages. Dinner and drinks with your homestay hosts.", included: ["Northern villages", "Homestay dinner & drinks"], meals: ["Breakfast, lunch and dinner"] },
+      { day: 9, place: "Ha Giang Loop → Hanoi", line: "The last stretch: jungle passes and secret waterfalls. Say goodbye to the bikes, then back to Hanoi.", transport: "Transfer back to Hanoi", included: ["Ha Giang Loop, last day"], meals: ["Breakfast and lunch"] },
+      { day: 10, place: "Hanoi → Ninh Binh → sleeper bus", line: "Day trip to Ninh Binh: a sampan boat through the caves of Tam Coc. Then the VIP sleeper bus south.", transport: "VIP cabin sleeper bus to Hoi An", included: ["Ninh Binh day tour", "Tam Coc sampan boat"], meals: ["Breakfast and lunch"] },
+      { day: 11, place: "Hoi An", line: "Pool all morning, then the Sunset Pool Party from 4pm: free beer, cocktails and an all-you-can-eat BBQ.", included: ["Sunset Pool Party"], meals: ["All-you-can-eat BBQ + free beer"] },
+      { day: 12, place: "Hoi An", line: "Cycling tour with a lantern workshop and the Japanese Covered Bridge. Karaoke and a pub crawl at night.", included: ["Hoi An cycling tour", "Lantern workshop"], meals: ["Breakfast and lunch"] },
+      { day: 13, place: "Hoi An", line: "Basket boats in the coconut mangroves and a cooking class. Sunset river cruise, then the last big night out.", included: ["Basket boats", "Cooking class", "Sunset river cruise"], meals: ["Breakfast, cooking class lunch"] },
+      { day: 14, place: "Hoi An → home", line: "Last breakfast with the crew, then Da Nang Airport (DAD) for your flight home.", meals: ["Breakfast"] },
+    ],
+    source: "https://madmonkeyhostels.com/all-in-trips/vietnam",
+  },
 };
 
 /** Every itinerary we hold, for the picker on the desk's Uni trips page. */

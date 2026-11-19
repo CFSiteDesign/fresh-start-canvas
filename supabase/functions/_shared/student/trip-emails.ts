@@ -75,6 +75,18 @@ const MOMENTS: Record<string, { teaser: string; sorted: string; picture: string;
       "Sunset cruises and your own private beach on Koh Sdach",
     ],
   },
+  Vietnam: {
+    teaser: "a boat party on Lan Ha Bay, the White Party in Hanoi, four days riding the Ha Giang Loop and a sunset pool party in Hoi An",
+    sorted: "Every bed, boat, bus and transfer sorted.",
+    picture: "you're riding the Ma Pi Leng Pass on the Ha Giang Loop",
+    list: [
+      "A boat party on Lan Ha Bay, then a night on the boat",
+      "The White Party in Hanoi: two hours of free-flow beer and live DJs",
+      "Four days on the Ha Giang Loop, staying with local families",
+      "The caves of Ninh Binh by sampan boat",
+      "A sunset pool party in Hoi An, with free beer and a BBQ",
+    ],
+  },
 };
 
 /** Where Mad Monkey is after the trip: the hostels in the facts (concierge_facts.hostels). */
