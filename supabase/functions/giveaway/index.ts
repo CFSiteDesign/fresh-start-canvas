@@ -8,6 +8,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { BadRequest, publicAction } from "../_shared/student/actions.ts";
+import { salesEngineLive } from "../_shared/student/sales-board.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
 import { DEFAULT_SITE, sendWelcomeEmail } from "../_shared/student/welcome-email.ts";
 
@@ -36,9 +37,10 @@ Deno.serve(async (req) => {
       ip,
       userAgent: req.headers.get("user-agent"),
     });
-    // A new sign-up gets the welcome email straight away (once; nothing goes until it's set up).
+    // A new sign-up gets the welcome email straight away (once; nothing goes until it's set up, or while the desk's
+    // trip emails switch is off, which pauses every giveaway email).
     const done = result as { ok?: boolean; token?: string | null };
-    if (body.action === "enter" && done?.ok && done.token) {
+    if (body.action === "enter" && done?.ok && done.token && (await salesEngineLive(store))) {
       const job = sendWelcomeEmail(store, done.token, site).then((r) => {
         if (!r.sent && !/isn't set|already sent|no email/.test(r.reason ?? "")) console.error("welcome email:", r.reason);
       });

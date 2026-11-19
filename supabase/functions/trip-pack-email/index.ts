@@ -1,8 +1,8 @@
 // Hourly job: emails the next few giveaway sign-ups their uni's trip info pack (../_shared/student/pack-email.ts), then
 // the sales engine (../_shared/student/trip-emails.ts): "now get your crew" to new bookers and a nudge to bookings that
 // stopped before the deposit, then the next of the five trip emails to whoever is due one. From 18 to 22 December the
-// Christmas email for their parents goes instead (the five pause until the 28th). The sales engine only runs while the
-// desk's trip emails switch is on.
+// Christmas email for their parents goes instead (the five pause until the 28th). Nothing here runs, info packs
+// included, while the desk's trip emails switch is off.
 // - Only in UK daytime (9am to 9pm), so nobody gets it in the night.
 // - At most PER_RUN a run, a few seconds apart, oldest sign-ups first; each person about a day after they signed up.
 // - Stops at the first failed send and tries again next hour.
@@ -11,6 +11,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 import { packHours, sendPackEmails } from "../_shared/student/pack-email.ts";
+import { salesEngineLive } from "../_shared/student/sales-board.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
 import { sendBookingEmails, sendChristmasEmails, sendTripEmails } from "../_shared/student/trip-emails.ts";
 import { DEFAULT_SITE } from "../_shared/student/welcome-email.ts";
@@ -28,6 +29,8 @@ Deno.serve(async (req) => {
   if (!packHours(now)) return Response.json({ ran: now.toISOString(), waiting: "outside UK daytime" });
 
   const store = new SupabaseStudentStore(createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!));
+  // The desk's trip emails switch pauses every giveaway email, info packs included.
+  if (!(await salesEngineLive(store))) return Response.json({ ran: now.toISOString(), waiting: "trip emails switched off on the desk" });
   const site = Deno.env.get("SITE_URL")?.trim() || DEFAULT_SITE;
   const pause = () => new Promise<void>((r) => setTimeout(r, 3000 + Math.random() * 4000));
   const packs = await sendPackEmails(store, { site, limit: PACKS_PER_RUN, now, pause });
