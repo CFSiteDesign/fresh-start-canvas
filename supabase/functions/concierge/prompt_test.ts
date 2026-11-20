@@ -18,6 +18,13 @@ Deno.test("ambassadors get the whole job: content, numbers, screenshots, the por
   assert(s.includes("Ambassador-only information"), "ambassadors keep their own facts");
 });
 
+Deno.test("asked what to post today, the Concierge starts with Post today, then this week's plan", () => {
+  const s = buildSystem(FACTS, [], AMB, true);
+  assert(s.includes("When they ask what to post today, start with **Post today**"));
+  assert(s.indexOf("start with **Post today**") < s.indexOf("Then today's post on this week's plan"));
+  assert(s.includes("**The Reveal**"), "the page guide knows the new sections");
+});
+
 Deno.test("Ewan's direct mode keeps its format, gets COPY blocks, and not the portal map", () => {
   const s = buildSystem(FACTS, [], EWAN, true);
   assert(s.includes("DIRECT MODE") && s.includes("COPY blocks"));
