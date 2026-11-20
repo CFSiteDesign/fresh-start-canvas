@@ -48,6 +48,9 @@ node explainer-layers.cjs <dir> public/stories/logo-white.png <slug>
 node explainer.mjs <dir> <dir>/src public final <slug> story  # and again with bio
 ```
 
+`base vietnam` is cut from the library clips and Mad Monkey's own photos, so it doesn't need the brand films (pass any
+folder as the film dir). A trip with five stops (Vietnam) gets five stop timings in the route; the others have four.
+
 Then copy `<dir>/out/<slug>-*` into `public/ambassador/trip`. A trip's days, route and price are on the video, so if they
 change on the desk the portal hides that video until it's remade with the new details in `trip-videos.ts` and `explainer.json`.
 

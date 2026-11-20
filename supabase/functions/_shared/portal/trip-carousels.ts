@@ -54,6 +54,16 @@ export const TRIP_CAROUSELS: Record<string, Set> = {
       how: "How to get on {short}'s Cambodia trip: {deposit} holds your spot, pay the rest weekly, and every mate who books on your link gets {mate} off. Whoever brings the most goes free 🏆",
     },
   },
+  Vietnam: {
+    slides: { why: 7, adventure: 7, nightlife: 7, route: 8, how: 6 },
+    captions: {
+      why: "5 reasons {short}'s Vietnam trip is THE uni trip 🇻🇳 {days} days, Hanoi to Hoi An, and everything's booked for you: beds, boats, buses, parties and activities. {deposit} holds your spot, the rest you pay weekly. Flights not included.",
+      adventure: "Not just a party trip 👀 Four days riding the Ha Giang Loop, the Ma Pi Leng Pass, kayaking on Lan Ha Bay, Ninh Binh by boat and basket boats in Hoi An. All on {short}'s Vietnam trip.",
+      nightlife: "What the nights look like in Vietnam 🌙 A sunset boat party on Lan Ha Bay, the White Party in Hanoi, homestay dinners in the mountains and the Sunset Pool Party in Hoi An. All on {short}'s trip, {days} days.",
+      route: "The plan for {short}'s Vietnam trip 🗺️ Hanoi → Lan Ha Bay → Ha Giang → Ninh Binh → Hoi An. {days} days, beds, transport and activities all in, {price}. Flights not included.",
+      how: "How to get on {short}'s Vietnam trip: {deposit} holds your spot, pay the rest weekly, and every mate who books on your link gets {mate} off. Whoever brings the most goes free 🏆",
+    },
+  },
 };
 
 /** Whose trip a caption says: the uni's ("Exeter's Cambodia trip"), or "my Cambodia trip" for a creator posting their own. */
@@ -99,7 +109,7 @@ export const REELS: { kind: ReelKind; title: string; caption: string }[] = [
 ];
 
 /** The destinations with reels. */
-export const TRIP_REELS = new Set(["Indonesia", "Cambodia"]);
+export const TRIP_REELS = new Set(["Indonesia", "Cambodia", "Vietnam"]);
 
 /** A live trip's reels, or null if its destination has none or the trip has changed since they were made. */
 export function tripReelsFor(t: LiveTrip) {

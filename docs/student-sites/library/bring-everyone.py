@@ -24,6 +24,10 @@ TRIPS = {
     # No Thailand photos yet: a Mad Monkey table, a hostel bar night, and a pub crawl (Bangkok and Chiang Mai have one).
     "Thailand": dict(days=11, price=550, route=["Bangkok", "Chiang Mai", "Pai"],
                      photos=[("film/cheers", 0.45), ("indonesia-night", 0.3), ("cambodia-pubcrawl", 0.35)]),
+    # Mad Monkey's own: the Ha Giang Loop crew on the pass, the crew outside Mad Monkey Hanoi, and Mad Monkey Hoi An's
+    # foam pool party (its Sunset Pool Party).
+    "Vietnam": dict(days=14, price=495, route=["Hanoi", "Lan Ha Bay", "Ha Giang", "Ninh Binh", "Hoi An"],
+                    photos=[("vietnam-hagiang-crew", 0.62), ("vietnam-hanoi-crew", 0.3), ("vietnam-hoian-pool", 0.5)]),
 }
 # who: how the uni reads in a sentence. tag: the tape. crowd: the "Bring everyone" pill.
 UNIS = {
@@ -32,6 +36,7 @@ UNIS = {
     "liverpool": dict(trip="Indonesia", who="Liverpool", tag="Liverpool uni trip"),
     "loughborough": dict(trip="Indonesia", who="Loughborough", tag="Loughborough uni trip"),
     "queens": dict(trip="Thailand", who="Queen's Belfast", tag="Queen's Belfast uni trip"),
+    "nottingham": dict(trip="Vietnam", who="Nottingham", tag="Nottingham uni trip"),
 }
 # (mates, what the organiser gets): six and ten added 18 Nov 2026.
 LADDER = [(1, "Free-flow drinks on arrival night"), (2, "10% off food and drink all trip"), (3, "£30 off your trip"),

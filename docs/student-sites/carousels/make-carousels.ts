@@ -11,6 +11,8 @@
 //
 //   deno run -A make-carousels.ts <creator work dir> --creator                 # the creator's: <trip>-creator-<id>.html
 //   node print-carousels.cjs <creator work dir> ../../../public/ambassador/carousels   # to <trip>-creator/<id>-<n>.jpg
+//
+// Add --only=Vietnam (or a comma list) to make just those trips' pages, so a new trip leaves the others' slides alone.
 
 import { CAROUSELS, type CarouselId } from "../../../supabase/functions/_shared/portal/trip-carousels.ts";
 import { TRIPS } from "../../../supabase/functions/_shared/portal/trip-videos.ts";
@@ -18,8 +20,9 @@ import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "../../../supabase/fun
 
 const pub = decodeURIComponent(new URL("../../../public/", import.meta.url).pathname);
 const creator = Deno.args.includes("--creator");
-const out = Deno.args.find((a) => a !== "--creator");
-if (!out) throw new Error("Usage: make-carousels.ts <work dir> [--creator]");
+const only = Deno.args.find((a) => a.startsWith("--only="))?.slice("--only=".length).split(",");
+const out = Deno.args.find((a) => !a.startsWith("--"));
+if (!out) throw new Error("Usage: make-carousels.ts <work dir> [--creator] [--only=Trip,Trip]");
 
 const CDN = "https://madmonkey-wp.sgp1.cdn.digitaloceanspaces.com";
 const ASSETS = "https://madmonkeyhostels.com/all-in-trips/assets";
@@ -60,7 +63,7 @@ const how = (cover: string): Slide[] => [
   { kind: "cta" },
 ];
 
-const SLIDES: Record<"Indonesia" | "Cambodia", Record<CarouselId, Slide[]>> = {
+const SLIDES: Record<"Indonesia" | "Cambodia" | "Vietnam", Record<CarouselId, Slide[]>> = {
   Indonesia: {
     why: [
       { kind: "cover", photo: "stories/film/sunset-backflip.jpg", eyebrow: "Indonesia · 12 days", title: WORDS.why },
@@ -152,6 +155,56 @@ const SLIDES: Record<"Indonesia" | "Cambodia", Record<CarouselId, Slide[]>> = {
     ],
     how: how("stories/film/palms.jpg"),
   },
+  // Photos: Mad Monkey's own. Tours/PZAZFL is the Ha Giang Loop tour, PFVH6M the Hoi An sunset river cruise, PFTSF6
+  // the Hoi An cooking class and basket boats, PWNXMY the Hoi An bike tour, PLL5BE the Ha Long Bay trip (the same bay
+  // of limestone islands as Lan Ha Bay, next door); destinations/14 is Mad Monkey Hanoi and destinations/11 Mad Monkey
+  // Hoi An (the foam pool party is its Sunset Pool Party). There's no White Party photo yet, so it gets a word slide.
+  Vietnam: {
+    why: [
+      { kind: "cover", photo: `${CDN}/tours/PZAZFL/1794036385539-8.jpeg`, eyebrow: "Vietnam · 14 days", title: WORDS.why },
+      { kind: "photo", photo: `${ASSETS}/vn-hl-old-quarter-D_bEvgZ9.jpg`, n: "1", title: "Zero planning", body: "Every bed, boat, bus and transfer is booked before you land. You just turn up." },
+      { ...crew, photo: `${CDN}/tours/PZAZFL/1794036385243-6.png`, n: "2" },
+      { kind: "photo", photo: `${CDN}/destinations/11/1793169217719-1.png`, n: "3", title: "Nights out and adventures", body: "A boat party, the White Party and a pool party, then four days riding the Ha Giang Loop." },
+      { kind: "photo", photo: `${CDN}/tours/PFVH6M/rz-2e6f6cf07227199a.jpg`, n: "4", title: "5 stops in 14 days", body: "Hanoi, Lan Ha Bay, the Ha Giang Loop, Ninh Binh and Hoi An, all in one trip." },
+      { ...weekly, photo: `${CDN}/tours/PZAZFL/1794036383290-1.jpeg`, n: "5" },
+      { kind: "cta" },
+    ],
+    adventure: [
+      { kind: "cover", photo: `${CDN}/tours/PZAZFL/1794036383591-3.jpeg`, eyebrow: "Vietnam · the adventure side", title: "Not just a *party* trip" },
+      { kind: "photo", photo: `${ASSETS}/vn-hl-ma-pi-leng-C36iXTeT.jpg`, tag: "Day 7", title: "The Ma Pi Leng Pass", body: "The day everyone talks about on the Ha Giang Loop, with the Nho Que River far below." },
+      { kind: "photo", photo: `${CDN}/tours/PZAZFL/1794036385602-9.jpeg`, tag: "Day 9", title: "Secret waterfalls", body: "The last stretch of the Loop: jungle passes and hidden waterfalls, then back to Hanoi." },
+      { kind: "photo", photo: `${CDN}/tours/PLL5BE/1793866192570-3.jpg`, tag: "Day 4", title: "Kayaking the lagoons", body: "Out in kayaks round the hidden lagoons of Lan Ha Bay, the morning after the boat party." },
+      { kind: "photo", photo: `${ASSETS}/vn-hl-ninh-binh-CtKX7S5H.jpg`, tag: "Day 10", title: "Ninh Binh by sampan boat", body: "Through the caves of Tam Coc by boat, then the VIP sleeper bus south to Hoi An." },
+      { kind: "photo", photo: `${CDN}/tours/PFTSF6/1765872741426-2.jpg`, tag: "Day 13", title: "Basket boats", body: "Basket boats in the coconut mangroves outside Hoi An, then a cooking class." },
+      { kind: "cta" },
+    ],
+    nightlife: [
+      { kind: "cover", photo: `${CDN}/destinations/11/1788858294413-1.jpg`, eyebrow: "Vietnam · after dark", title: "What the *nights* look like" },
+      { kind: "photo", photo: `${CDN}/destinations/14/1790053579378-1.png`, tag: "Day 1", title: "Welcome to Hanoi", body: "Welcome drinks with the crew, a street food and bia hoi night, then free karaoke and a pub crawl." },
+      { kind: "photo", photo: `${CDN}/tours/PLL5BE/1793866192735-5.jpg`, tag: "Day 3", title: "A night on the boat", body: "Swimming, tubing and volleyball on Lan Ha Bay, then a sunset boat party on board." },
+      { kind: "text", bg: "ink", big: "2 hours", title: "The White Party", body: "Back in Hanoi the night after the boat: free-flow beer and live DJs." },
+      { kind: "photo", photo: "stories/film/long-table.jpg", tag: "Day 8", title: "Homestay dinner and drinks", body: "Up in the mountains on the Ha Giang Loop, round the table with your homestay hosts." },
+      { kind: "photo", photo: `${CDN}/destinations/11/1793169217719-1.png`, tag: "Day 11", title: "Sunset Pool Party", body: "From 4pm at Mad Monkey Hoi An: free beer, cocktails and an all-you-can-eat BBQ." },
+      { kind: "cta" },
+    ],
+    route: [
+      { kind: "cover", photo: "stories/vietnam-hero.jpg", eyebrow: "Vietnam · 14 days", title: "Here's *the plan*", sub: "Hanoi → Lan Ha Bay → Ha Giang → Ninh Binh → Hoi An" },
+      { kind: "photo", photo: `${ASSETS}/vn-hl-train-street-DDOXuq_k.jpg`, tag: "4 nights", title: "Hanoi", body: "Your base between trips: street food and bia hoi, Train Street, the White Party and a pub crawl." },
+      { kind: "photo", photo: `${CDN}/tours/PLL5BE/1793866192358-1.jpg`, tag: "1 night", title: "Lan Ha Bay", body: "A night on the boat: swimming, tubing and a sunset boat party, then kayaking round hidden lagoons." },
+      { kind: "photo", photo: `${CDN}/tours/PZAZFL/1794036385539-8.jpeg`, tag: "4 nights", title: "The Ha Giang Loop", body: "Four days in the mountains: the Ma Pi Leng Pass, hidden waterfalls and three nights in homestays." },
+      { kind: "photo", photo: `${ASSETS}/vn-hl-ninh-binh-CtKX7S5H.jpg`, tag: "Day trip", title: "Ninh Binh", body: "A sampan boat through the caves of Tam Coc, then the VIP sleeper bus overnight to Hoi An." },
+      { kind: "photo", photo: `${CDN}/tours/PFVH6M/rz-2e6f6cf07227199a.jpg`, tag: "3 nights", title: "Hoi An", body: "The Sunset Pool Party, cycling and lanterns, basket boats, a cooking class and a sunset river cruise." },
+      {
+        kind: "text",
+        bg: "bone",
+        big: "All in",
+        title: "What's included",
+        body: ["Dorm beds at Mad Monkey, a night on the boat and 3 homestays", "Every transfer, boat and the sleeper bus", "Every activity on the plan, the Loop too", "11 breakfasts, 7 lunches, 5 dinners", "Lots of free drinks", "A 24/7 local crew"],
+      },
+      { kind: "cta" },
+    ],
+    how: how(`${CDN}/tours/PWNXMY/1788754509520-1.jpg`),
+  },
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -230,6 +283,7 @@ body { font-family: Montserrat, Arial, sans-serif; background: #333 }
 `;
 
 for (const [trip, sets] of Object.entries(SLIDES) as [keyof typeof SLIDES, Record<CarouselId, Slide[]>][]) {
+  if (only && !only.includes(trip)) continue;
   const facts = TRIPS[trip];
   if (!facts) throw new Error(`No facts for ${trip}`);
   for (const c of CAROUSELS) {

@@ -39,6 +39,10 @@ Deno.test("a set shows only while the trip still matches it", () => {
     "/ambassador/uni-trip/exeter-everyone.jpg",
   ]);
   assertEquals(bringEveryoneFor(liverpool)!.flag, "🇮🇩");
+  const nottingham = { slug: "nottingham", destination: "Vietnam", days: 14, price_pence: 49500, route: ["Hanoi", "Lan Ha Bay", "Ha Giang", "Ninh Binh", "Hoi An"], flights_included: false };
+  assertEquals(bringEveryoneFor(nottingham)!.flag, "🇻🇳");
+  assertEquals(bringEveryoneFor(nottingham)!.stories[2].file, "/ambassador/uni-trip/nottingham-everyone.jpg");
+  assertEquals(bringEveryoneFor({ ...nottingham, route: ["Hanoi", "Ha Giang", "Hoi An"] }), null);
   assertEquals(bringEveryoneFor({ ...exeter, slug: "bristol" }), null);
   assertEquals(bringEveryoneFor({ ...exeter, price_pence: 37500 }), null);
   assertEquals(bringEveryoneFor({ ...exeter, flights_included: true }), null);

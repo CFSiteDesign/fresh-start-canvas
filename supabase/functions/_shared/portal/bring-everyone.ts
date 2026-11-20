@@ -17,6 +17,7 @@ export const BRING_EVERYONE: Record<string, keyof typeof TRIPS> = {
   liverpool: "Indonesia",
   loughborough: "Indonesia",
   queens: "Thailand",
+  nottingham: "Vietnam",
 };
 
 /** What the flatmates story was made from. The tests fail if the live ladder or discounts move. */

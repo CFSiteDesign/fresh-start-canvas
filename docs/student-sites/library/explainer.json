@@ -14,6 +14,11 @@
       "uni": "Loughborough",
       "own": "Loughborough's",
       "trip": "indonesia"
+    },
+    "nottingham": {
+      "uni": "Nottingham",
+      "own": "Nottingham's",
+      "trip": "vietnam"
     }
   },
   "trips": {
@@ -62,6 +67,34 @@
         [
           "Kuta Lombok",
           "3-day surf camp"
+        ]
+      ]
+    },
+    "vietnam": {
+      "country": "Vietnam",
+      "days": 14,
+      "price": 495,
+      "notIncluded": "flights, insurance",
+      "stops": [
+        [
+          "Hanoi",
+          "The White Party"
+        ],
+        [
+          "Lan Ha Bay",
+          "Sunset boat party"
+        ],
+        [
+          "Ha Giang",
+          "4 days on the Loop"
+        ],
+        [
+          "Ninh Binh",
+          "Caves by sampan boat"
+        ],
+        [
+          "Hoi An",
+          "Sunset pool party"
         ]
       ]
     }

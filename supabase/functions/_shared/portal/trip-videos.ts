@@ -23,6 +23,7 @@ export const TRIP_VIDEOS: Record<string, keyof typeof TRIPS> = {
   exeter: "Cambodia",
   liverpool: "Indonesia",
   loughborough: "Indonesia",
+  nottingham: "Vietnam",
 };
 
 export type LiveTrip = {

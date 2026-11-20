@@ -1,7 +1,7 @@
 // deno test --no-lock --allow-read supabase/functions/_shared/portal/trip-carousels_test.ts
 import { assert, assertEquals } from "jsr:@std/assert@1";
 
-import { CAROUSELS, TRIP_CAROUSELS, carouselOfTheWeek, tripCarouselsFor } from "./trip-carousels.ts";
+import { CAROUSELS, TRIP_CAROUSELS, carouselOfTheWeek, tripCarouselsFor, tripReelsFor } from "./trip-carousels.ts";
 
 const exeter = { slug: "exeter", destination: "Cambodia", days: 14, price_pence: 36500, route: ["Phnom Penh", "Siem Reap", "Koh Rong", "Koh Sdach"], flights_included: false };
 const liverpool = { slug: "liverpool", destination: "Indonesia", days: 12, price_pence: 39500, route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"], flights_included: false };
@@ -25,6 +25,10 @@ Deno.test("unis going to the same place share a set, and a changed trip hides it
   assertEquals(tripCarouselsFor({ ...exeter, slug: "ambers-crew" })!.slides("why")[0], "/ambassador/carousels/cambodia-creator/why-1.jpg");
   assertEquals(tripCarouselsFor(liverpool)!.slides("how").at(-1), "/ambassador/carousels/indonesia/how-6.jpg");
   assertEquals(tripCarouselsFor({ ...liverpool, price_pence: 41500 }), null);
+  const nottingham = { slug: "nottingham", destination: "Vietnam", days: 14, price_pence: 49500, route: ["Hanoi", "Lan Ha Bay", "Ha Giang", "Ninh Binh", "Hoi An"], flights_included: false };
+  assertEquals(tripCarouselsFor(nottingham)!.slides("route").at(-1), "/ambassador/carousels/vietnam/route-8.jpg");
+  assert(tripCarouselsFor(nottingham)!.caption("route", "Nottingham", "u").includes("Nottingham's Vietnam trip 🗺️ Hanoi → Lan Ha Bay → Ha Giang → Ninh Binh → Hoi An. 14 days"));
+  assertEquals(tripReelsFor(nottingham)!.file("adventure"), "/ambassador/reels/vietnam-adventure.mp4");
   assertEquals(tripCarouselsFor({ ...liverpool, destination: "Thailand", route: ["Bangkok", "Chiang Mai", "Pai"], days: 11, price_pence: 40000 }), null);
 });
 

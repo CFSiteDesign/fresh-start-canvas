@@ -17,8 +17,13 @@ Deno.test("every uni with a video has its files in the public folder", async () 
   }
 });
 
+const nottingham = { slug: "nottingham", destination: "Vietnam", days: 14, price_pence: 49500, route: ["Hanoi", "Lan Ha Bay", "Ha Giang", "Ninh Binh", "Hoi An"], flights_included: false };
+
 Deno.test("each uni gets its own files", () => {
   assertEquals(tripVideoFor(exeter)!.file("story"), "/ambassador/trip/exeter-story.mp4");
+  assertEquals(tripVideoFor(nottingham)!.file("story"), "/ambassador/trip/nottingham-story.mp4");
+  assertEquals(tripVideoFor(nottingham)!.flag, "🇻🇳");
+  assertEquals(tripVideoFor({ ...nottingham, price_pence: 49000 }), null);
   assertEquals(tripVideoFor(liverpool)!.file("bio"), "/ambassador/trip/liverpool-bio.mp4");
   assertEquals(tripVideoFor(exeter)!.poster("bio"), "/ambassador/trip/exeter-bio.jpg");
   assertEquals(tripVideoFor({ ...exeter, slug: "bristol" }), null);
@@ -39,6 +44,8 @@ Deno.test("the caption has the live price, says flights aren't in, carries #ad a
   assert(caption.includes("Flights not included."));
   assert(caption.includes("#ad Mad Monkey ambassador"));
   assert(!/20\d\d|June|July|January/.test(caption));
+  // Vietnam's route has five stops, and the caption counts them from the live trip.
+  assert(tripVideoCaption({ ...nottingham, short: "Nottingham", weeklyHook: "£17.12 a week" }, "🇻🇳").startsWith("Nottingham is going to Vietnam 🇻🇳 14 days, 5 stops, zero planning."));
 });
 
 Deno.test("every uni with a trip plan has its PDF, and the link only goes out while the trip still matches it", async () => {

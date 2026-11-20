@@ -7,6 +7,7 @@
 //
 // Usage: node reels.mjs <work dir> <public dir>             # writes public/ambassador/reels/<trip>-<kind>.mp4 and .jpg
 //        node reels.mjs <work dir> <public dir> --creator   # writes public/ambassador/reels/<trip>-creator-<kind>.mp4 and .jpg
+// Add --only=vietnam (or a comma list) to make just those trips' reels, so a new trip leaves the others alone.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -18,18 +19,24 @@ const FF = "/opt/homebrew/bin/ffmpeg";
 const FP = "/opt/homebrew/bin/ffprobe";
 const args = process.argv.slice(2);
 const creator = args.includes("--creator");
-const [dir, pub] = args.filter((a) => a !== "--creator");
-if (!dir || !pub) throw new Error("Usage: node reels.mjs <work dir> <public dir> [--creator]");
+const only = args.find((a) => a.startsWith("--only="))?.slice("--only=".length).split(",");
+const [dir, pub] = args.filter((a) => !a.startsWith("--"));
+if (!dir || !pub) throw new Error("Usage: node reels.mjs <work dir> <public dir> [--creator] [--only=trip,trip]");
 // The only words on the reels that say uni, and what a creator's reels say instead (--creator).
 const WORDS = creator ? { tag: "trip", bar: "Mad Monkey trips" } : { tag: "uni trip", bar: "Uni trips" };
 
 const CDN = "https://madmonkey-wp.sgp1.cdn.digitaloceanspaces.com";
 const ASSETS = "https://madmonkeyhostels.com/all-in-trips/assets";
 // The facts on the end card, as in TRIPS (supabase/functions/_shared/portal/trip-videos.ts).
-const FACTS = { indonesia: { name: "Indonesia", days: 12, price: "£395" }, cambodia: { name: "Cambodia", days: 14, price: "£365" } };
+const FACTS = {
+  indonesia: { name: "Indonesia", days: 12, price: "£395" },
+  cambodia: { name: "Cambodia", days: 14, price: "£365" },
+  vietnam: { name: "Vietnam", days: 14, price: "£495" },
+};
 
 const clip = (id, from, dur, label) => ({ clip: `ambassador/library/clips/${id}.mp4`, from, dur, label });
-const photo = (img, dur, label) => ({ img, dur, label });
+// x: where the 9:16 slice sits across a landscape photo, 0 left to 1 right (the middle by default).
+const photo = (img, dur, label, x = 0.5) => ({ img, dur, label, x });
 
 const REELS = {
   "indonesia-nightlife": [
@@ -65,6 +72,26 @@ const REELS = {
     clip("sunrise-run", 0.1, 1.6, "Wellness challenge"),
     photo("stories/film/koh-sdach-pier.jpg", 1.8, "E-bike loop at sunset"),
     photo(`${ASSETS}/preview-kh-hero-Dpe96RL9.jpg`, 1.9, "Your own private beach"),
+  ],
+  // Vietnam: the library's Vietnam and Ha Giang film clips, and Mad Monkey's own photos (destinations/11 is Mad Monkey
+  // Hoi An, destinations/14 Mad Monkey Hanoi; tours/PZAZFL the Ha Giang Loop, PWNXMY the Hoi An bike tour, PFTSF6 the basket boats).
+  // The foam is Mad Monkey Hoi An's pool party; the river at sunset is Hoi An's, with its long bridge.
+  "vietnam-nightlife": [
+    { ...photo(`${CDN}/destinations/11/1788858294413-1.jpg`, 2.2, null, 0.42), hook: "What the nights look like" },
+    clip("vietnam-hook", 4.48, 0.5, null),
+    photo(`${CDN}/destinations/14/1790053579378-1.png`, 1.9, "The Hanoi pub crawl", 0.55),
+    clip("ha-giang-dinner", 1.4, 1.9, "Homestay dinner + drinks"),
+    clip("foam-and-lanterns", 0.1, 1.9, "Sunset pool party"),
+    clip("vietnam-boat-sunset", 2.4, 1.9, "Sunset river cruise"),
+  ],
+  "vietnam-adventure": [
+    { ...clip("vietnam-hook", 0.04, 1.8, null), hook: "Not just a party trip" },
+    clip("ha-giang-ride", 1.28, 1.7, "4 days on the Ha Giang Loop"),
+    photo(`${ASSETS}/vn-hl-ma-pi-leng-C36iXTeT.jpg`, 1.8, "The Ma Pi Leng Pass", 0.72),
+    photo(`${CDN}/tours/PZAZFL/1794036385602-9.jpeg`, 1.7, "Secret waterfalls", 0.45),
+    photo(`${ASSETS}/vn-hl-ninh-binh-CtKX7S5H.jpg`, 1.7, "Ninh Binh by sampan boat"),
+    photo(`${CDN}/tours/PWNXMY/1788754509627-2.jpg`, 1.7, "Cycling round Hoi An", 0.42),
+    photo(`${CDN}/tours/PFTSF6/1765872741426-2.jpg`, 1.8, "Basket boats + a cooking class", 0.6),
   ],
 };
 const END = 3;
@@ -147,7 +174,7 @@ async function shot(s, layer, out) {
   const fr = Math.round(s.dur * 25);
   const words = `[1:v]format=rgba,fade=in:st=0.12:d=0.18:alpha=1[w];[v][w]overlay=0:0:shortest=1,format=yuv420p[o]`;
   if (s.img) {
-    const vf = `scale=-2:5760:flags=lanczos,crop=3240:5760:(iw-3240)/2:0,zoompan=z='1+0.07*on/${fr}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=${fr}:s=1080x1920:fps=25,scale=in_range=pc:out_range=tv,setsar=1`;
+    const vf = `scale=-2:5760:flags=lanczos,crop=3240:5760:(iw-3240)*${s.x ?? 0.5}:0,zoompan=z='1+0.07*on/${fr}':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=${fr}:s=1080x1920:fps=25,scale=in_range=pc:out_range=tv,setsar=1`;
     execFileSync(FF, ["-v", "error", "-y", "-i", await local(s.img), "-loop", "1", "-framerate", "25", "-i", layer, "-filter_complex", `[0:v]${vf}[v];${words}`, "-map", "[o]", "-frames:v", String(fr), "-color_range", "tv", ...hq, out]);
   } else {
     execFileSync(FF, ["-v", "error", "-y", "-ss", String(s.from), "-t", String(s.dur + 0.2), "-i", join(pub, s.clip), "-loop", "1", "-framerate", "25", "-i", layer, "-filter_complex", `[0:v]scale=1080:1920,setpts=PTS-STARTPTS,fps=25,tpad=stop_mode=clone:stop_duration=1,setsar=1[v];${words}`, "-map", "[o]", "-frames:v", String(fr), ...hq, out]);
@@ -157,6 +184,7 @@ async function shot(s, layer, out) {
 const browser = await chromium.launch({ channel: "chrome" });
 mkdirSync(join(pub, "ambassador", "reels"), { recursive: true });
 for (const [reel, shots] of Object.entries(REELS)) {
+  if (only && !only.includes(reel.split("-")[0])) continue;
   const key = creator ? reel.replace("-", "-creator-") : reel; // cambodia-nightlife → cambodia-creator-nightlife
   const L = await layers(browser, key, shots);
   mkdirSync(join(dir, "shots", key), { recursive: true });
