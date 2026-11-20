@@ -356,11 +356,23 @@ function pill(ctx: Ctx, text: string, top: number) {
   return h;
 }
 
-/** A bone row with a hard shadow. Returns its height. */
+/** A bone row with a hard shadow. Returns its height. One line while it reads big enough; a long one goes onto two
+ *  lines rather than shrinking to something nobody can read on a phone. */
 function row(ctx: Ctx, text: string, top: number) {
   const upper = text.toUpperCase();
-  const px = fit(ctx, upper, (p) => MONT(p), 40, 902, 24, -0.015);
-  const h = Math.round(px * 1.22) + 42;
+  let px = fit(ctx, upper, (p) => MONT(p), 40, 902, 34, -0.015);
+  let lines = [upper];
+  if (ctx.measureText(upper).width > 902) {
+    for (px = 36; ; px -= 2) {
+      ctx.font = MONT(px);
+      track(ctx, -0.015, px);
+      lines = wrap(ctx, upper, 902);
+      if ((lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= 902)) || px <= 24)
+        break;
+    }
+  }
+  const lh = Math.round(px * 1.22);
+  const h = lh * lines.length + 42;
   ctx.fillStyle = "#000000";
   ctx.fillRect(60 + 7, top + 7, 960, h);
   ctx.fillStyle = BRAND.ink;
@@ -372,7 +384,7 @@ function row(ctx: Ctx, text: string, top: number) {
   ctx.textBaseline = "middle";
   ctx.font = MONT(px);
   track(ctx, -0.015, px);
-  ctx.fillText(upper, 89, top + h / 2 + 2);
+  lines.forEach((l, i) => ctx.fillText(l, 89, top + 21 + lh * i + lh / 2 + 2));
   return h;
 }
 
