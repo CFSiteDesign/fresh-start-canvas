@@ -47,6 +47,53 @@ function onScreen(r: DOMRect) {
   return r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
 }
 
+/** In a bar that never scrolls away (a sticky header or tab row, a phone's bottom bar), so it's already in view. */
+function inBar(el: HTMLElement) {
+  for (let e: HTMLElement | null = el; e && e !== document.body; e = e.parentElement) {
+    const p = getComputedStyle(e).position;
+    if (p === "sticky" || p === "fixed") return true;
+  }
+  return false;
+}
+
+/** The band of screen nothing sits on top of: under the sticky header (and the portal's tab row) and, on a phone,
+ *  above the bottom bar. Sticky bars count where they stick, so it's the same however far the page is scrolled. */
+function clearBand() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let top = 0;
+  let bottom = vh;
+  for (const el of Array.from(
+    document.querySelectorAll<HTMLElement>("header, nav, .sticky, .fixed"),
+  )) {
+    const cs = getComputedStyle(el);
+    if (cs.position !== "sticky" && cs.position !== "fixed") continue;
+    const r = el.getBoundingClientRect();
+    // Full-width bars only: not a side rail, a floating button, or the tour's own overlay.
+    if (r.width < vw * 0.6 || r.height === 0 || r.height > vh / 3) continue;
+    const stuck = cs.position === "sticky" ? parseFloat(cs.top) : r.top;
+    if (cs.top !== "auto" && Number.isFinite(stuck) && stuck < vh / 2) {
+      top = Math.max(top, stuck + r.height);
+    } else if (cs.position === "fixed" && r.bottom >= vh - 1 && r.top > vh / 2) {
+      bottom = Math.min(bottom, r.top);
+    }
+  }
+  return { top, bottom };
+}
+
+/** Brings a target into the clear band: centred, or its top just under the bars when it's taller than the band.
+ *  Nothing moves when it's already clear. A target in a bar (a tab, a bottom-bar link) only scrolls its own row. */
+function reveal(el: HTMLElement) {
+  el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (inBar(el)) return;
+  const { top, bottom } = clearBand();
+  const r = el.getBoundingClientRect();
+  if (r.top >= top && r.bottom <= bottom) return;
+  const room = bottom - top;
+  const to = r.height > room - 24 ? top + 12 : top + (room - r.height) / 2;
+  window.scrollBy(0, r.top - to);
+}
+
 function place(rect: DOMRect | null, cardH: number, pref: TourStep["placement"]) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -89,17 +136,17 @@ export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep
 
   useModal(rootRef);
 
-  // Scroll only when a step opens. Scrolling from the scroll listener can loop on a sticky rail.
-  // Returns whether the target was found.
+  // Scroll only while a step is opening. Scrolling from the scroll listener can loop on a sticky rail.
+  // `scroll` says whether to bring the target found into view. Returns the target, if there is one.
   const measure = useCallback(
-    (scroll: boolean) => {
+    (scroll: (el: HTMLElement) => boolean) => {
       const el = findTarget(step?.target);
-      if (el && scroll) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (el && scroll(el)) reveal(el);
       const r = el?.getBoundingClientRect();
       // A target that's still off screen is treated as no target: better a centred card than a spotlight on nothing.
       setRect(r && onScreen(r) ? r : null);
       if (cardRef.current) setCardH(cardRef.current.offsetHeight);
-      return !!el;
+      return el;
     },
     [step],
   );
@@ -143,14 +190,21 @@ export function Tour({ steps, label, onEnd, startAt = 0, go }: { steps: TourStep
   }, [i]);
 
   useLayoutEffect(() => {
-    measure(true);
+    measure(() => true);
   }, [measure]);
   useEffect(() => {
     // Layout can still be settling (fonts, a route change) when a step opens, and a page's buttons arrive with
-    // its data, so look again a few times. It scrolls to the target until it has found it once, then follows it.
-    let found = false;
-    const timers = [120, 320, 700, 1200, 2000, 3000, 4500, 7000].map((t) => window.setTimeout(() => { found = measure(!found) || found; }, t));
-    const on = () => measure(false);
+    // its data, so look again a few times. For the first second it keeps the target in view, because opening the
+    // step's page can jump back to the top. After that it only scrolls to a target that's new: the first one found
+    // can be a stand-in (a bottom-bar link) until the page fills in and the real one appears.
+    let seen: HTMLElement | null = null;
+    const look = (settling: boolean) => {
+      seen = measure((el) => settling || el !== seen) ?? seen;
+    };
+    const timers = [120, 320, 700, 1200, 2000, 3000, 4500, 7000].map((t) =>
+      window.setTimeout(() => look(t <= 1200), t),
+    );
+    const on = () => measure(() => false);
     window.addEventListener("resize", on);
     window.addEventListener("scroll", on, true);
     return () => {

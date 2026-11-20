@@ -413,3 +413,13 @@ html:has(.mm) { background: var(--color-mm-ink); color-scheme: dark; }
 }
 
 @media (prefers-reduced-motion: reduce) { .amb-pip.next { animation: none; } }
+
+/* iPhone and iPad Safari zoom the whole page in when you tap a text box whose text is under 16px, and leave it
+   zoomed. So in the portal and on its sign-in page (.amb), text boxes are 16px on iOS only; elsewhere they keep their
+   size. Outside the layers on purpose, so it beats text-[14px] on the Concierge and Deal coach boxes. The student
+   pages' fields are 16px and up already. */
+@supports (-webkit-touch-callout: none) {
+  .amb :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select) {
+    font-size: 16px;
+  }
+}
