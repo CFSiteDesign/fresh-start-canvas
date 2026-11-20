@@ -1,0 +1,698 @@
+// What goes on the stories at the top of Ready to post (Ewan, 20 Nov 2026: "make the content ... next level"):
+// stories that start chats, The Reveal, live numbers and selfie stories, each with the sticker to add and the message
+// to send everyone who answers, plus three reel recipes and today's pick. All of it comes from the ambassador's own trip,
+// so nothing is made up: the price, the weekly amount, the spots and the days are the live trip's, the moments come
+// from its day-by-day plan (itineraries.ts). Pure, so it's tested (story-kit.test.ts); slap.ts draws the stories.
+
+import { PHOTOS, type Photo } from "@/lib/story-art";
+import type { SlapSpec, SlapTheme } from "@/lib/slap";
+import { DEPOSIT_PENCE, gbp, type Itinerary } from "@/lib/student/shared";
+
+/** The ambassador's trip, as the kit needs it. Built from the live trip page (Marketing.tsx). */
+export type KitTrip = {
+  /** The uni's short name, or the creator's first name on a creator's own trip. */
+  uni: string;
+  creator: boolean;
+  destination: string;
+  days: number;
+  route: string[];
+  /** "2027-06-12". */
+  departs: string;
+  price: string;
+  /** "£13.80": the exact weekly amount today. */
+  weeklyLabel: string;
+  /** "£13.80 a week", or "less than £10 a week". */
+  weekly: string;
+  underTen: boolean;
+  spotsLeft: number;
+  spotsTotal: number;
+  /** Students who've paid a deposit (not the ambassador's held place). */
+  sold: number;
+  url: string;
+  /** The ambassador's first name, for "Eva's going. Are you?". Empty if we don't have it. */
+  first: string;
+  itinerary: Itinerary | null;
+  /** US ambassadors: no drinks in shot (many US students are under 21). */
+  avoidDrinks: boolean;
+};
+
+export type Sticker = {
+  kind: "Poll" | "Quiz" | "Question box" | "Emoji slider";
+  text: string;
+  options?: string[];
+};
+
+export type KitStory = {
+  id: string;
+  group: "chat" | "reveal" | "live" | "selfie";
+  title: string;
+  /** One line: why this one works. */
+  why: string;
+  sticker?: Sticker;
+  /** What to do, in order, after saving it. */
+  steps: string[];
+  /** The message to send everyone who answers or replies. */
+  dm: string;
+  spec: SlapSpec;
+};
+
+export type Recipe = {
+  id: string;
+  title: string;
+  why: string;
+  shots: string[];
+  onScreen: string[];
+  sound: string;
+  caption: string;
+};
+
+const AD = "#ad Mad Monkey ambassador";
+const deposit = () => gbp(DEPOSIT_PENCE);
+
+/** How the trip reads in a sentence: "with Liverpool" / "with me", "Liverpool's" / "my", the tape's "Liverpool uni trip". */
+function voice(t: KitTrip) {
+  return {
+    with: t.creator ? "me" : t.uni,
+    whose: t.creator ? "my" : `${t.uni}'s`,
+    tag: t.creator ? `${t.uni}'s trip` : `${t.uni} uni trip`,
+  };
+}
+
+const monthYear = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+const month = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+
+/** Nothing sombre gets the party treatment: the S21 and Killing Fields visit stays off the reveals. */
+const SOMBRE = /\bS21\b|killing fields|genocide|memorial|war museum/i;
+
+/** The trip's own photos (story-art.ts PHOTOS), then the ones that suit anywhere. */
+function photosFor(dest: string): Photo[] {
+  return [...PHOTOS.filter((p) => p.dest === dest), ...PHOTOS.filter((p) => p.dest === "Any")];
+}
+
+/** Photos that only suit a moment that asks for them: the burger for food, the dog and the check-in desk for little else. */
+const NICHE = /burger|hostel-dog|check-in/;
+
+/**
+ * Hands out a trip's photos with no repeats inside one set of stories. Each hint is tried in turn for the first unused
+ * photo it names; with no match it's the next unused one, `from` along: the trip's own first, drinks last, so a drink
+ * in hand only leads where the moment is a party. US ambassadors get no drinks in shot at all (many US students are
+ * under 21), as in Story Studio.
+ */
+function photoPicker(t: Pick<KitTrip, "destination" | "avoidDrinks">, from = 0) {
+  const rank = (p: Photo) => (p.drinks ? 2 : NICHE.test(p.id) ? 1 : 0);
+  const all = photosFor(t.destination).filter((p) => !(t.avoidDrinks && p.drinks));
+  const pool = [0, 1, 2].flatMap((r) => {
+    const group = all.filter((p) => rank(p) === r);
+    const k = group.length ? from % group.length : 0;
+    return [...group.slice(k), ...group.slice(0, k)];
+  });
+  const used = new Set<string>();
+  return (...hints: (RegExp | undefined)[]) => {
+    const free = pool.filter((p) => !used.has(p.src));
+    const left = free.length ? free : pool;
+    let hit: Photo | undefined;
+    for (const h of hints) hit ??= h && left.find((p) => h.test(`${p.id} ${p.label}`));
+    hit ??= left[0]!;
+    used.add(hit.src);
+    return hit.src;
+  };
+}
+
+/** The poll on "this or that": two things on each trip, both real, and the photo that suits them. */
+const PAIRS: Record<string, [string, string, RegExp]> = {
+  Indonesia: ["Boat party", "Surf camp", /boat/i],
+  Cambodia: ["Boat party", "Jungle rave", /boat-party/i],
+  Vietnam: ["Ha Giang Loop", "Bay cruise", /ha-giang|loop/i],
+  Thailand: ["Tubing", "Elephants", /tubing/i],
+};
+
+/** Splits a title into two lines of about the same length, for the big headline. */
+export function twoLines(title: string): [string, string] {
+  const words = title.trim().split(/\s+/);
+  if (words.length < 2) return [title, ""];
+  let best = 1;
+  let bestDiff = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const diff = Math.abs(words.slice(0, i).join(" ").length - words.slice(i).join(" ").length);
+    if (diff < bestDiff) {
+      best = i;
+      bestDiff = diff;
+    }
+  }
+  return [words.slice(0, best).join(" "), words.slice(best).join(" ")];
+}
+
+const stepsFor = (s: Sticker | null, extra: string[] = []) => [
+  "Save it, then post it to your story.",
+  ...(s
+    ? [
+        `Add a ${s.kind.toLowerCase()} sticker in the space in the middle: "${s.text}"${s.options ? `, with ${s.options.map((o) => `"${o}"`).join(" and ")}` : ""}.`,
+      ]
+    : []),
+  "Add a link sticker with your trip link in the space at the bottom.",
+  ...extra,
+];
+
+const FOLLOW_UP =
+  "The next day, open your story's viewers and message everyone who answered with the message below. A chat is how a maybe becomes a booking.";
+
+/** The quiz: the real weekly amount and two bigger guesses, rounded to £5, so the real one always looks the best. */
+export function priceOptions(t: Pick<KitTrip, "weeklyLabel" | "underTen">) {
+  const answer = t.underTen ? "Under £10 a week" : `${t.weeklyLabel} a week`;
+  const real = t.underTen ? 10 : Number(t.weeklyLabel.replace(/[^0-9.]/g, "")) || 10;
+  const up = (x: number) => Math.ceil(x / 5) * 5;
+  const low = up(real * 2.5);
+  const high = Math.max(up(real * 4), low + 10);
+  return { answer, options: [`£${high} a week`, answer, `£${low} a week`] };
+}
+
+export function chatStories(t: KitTrip): KitStory[] {
+  const v = voice(t);
+  const tape = [v.tag, t.destination, `${t.days} days`];
+  const route = t.route.join(" → ");
+  const out: KitStory[] = [];
+  const pick = photoPicker(t);
+  const pair = PAIRS[t.destination];
+  // The pair's photo first, so the one that suits it isn't already taken.
+  const pairPhoto = pair ? pick(pair[2]) : "";
+
+  const poll: Sticker = {
+    kind: "Poll",
+    text: "Would you go?",
+    options: ["YES 🙋", "TELL ME MORE 👀"],
+  };
+  out.push({
+    id: "would-you-go",
+    group: "chat",
+    title: "Would you go?",
+    why: "One tap to answer, and everyone who taps is someone to message.",
+    sticker: poll,
+    steps: stepsFor(poll, [FOLLOW_UP]),
+    dm: `Hey! Saw you voted on my story 🙌 It's ${t.days} days in ${t.destination} with ${v.with}: ${route}. ${deposit()} holds your spot, then it's ${t.weekly}. Everything's here: ${t.url} Who would you bring?`,
+    spec: {
+      theme: "purple",
+      photo: pick(),
+      tape,
+      burst: "VOTE",
+      burstSize: 120,
+      head: [{ text: "Would" }, { text: "you go?" }],
+      pill: `${t.days} days in ${t.destination} with ${v.with}`,
+      gap: 360,
+      cta: "Vote yes and I'll send you the details",
+    },
+  });
+
+  const { answer, options } = priceOptions(t);
+  const quiz: Sticker = { kind: "Quiz", text: "How much a week is the trip?", options };
+  out.push({
+    id: "price-quiz",
+    group: "chat",
+    title: "Guess the price",
+    why: `Everyone guesses high. The real answer, ${answer.toLowerCase()}, does the selling.`,
+    sticker: quiz,
+    steps: stepsFor(quiz, [`Mark "${answer}" as the right answer.`, FOLLOW_UP]),
+    dm: `You played my quiz 😄 The answer: it's ${t.weekly} after the ${deposit()} deposit, for ${t.days} days in ${t.destination} with every bed, transfer and activity sorted. Have a look: ${t.url}`,
+    spec: {
+      theme: "orange",
+      photo: pick(/crew|volleyball|pool-day|foam/i),
+      tape,
+      burst: "QUIZ",
+      burstSize: 120,
+      head: [{ text: "Guess" }, { text: "the price" }],
+      pill: `${t.days} days in ${t.destination}, all sorted`,
+      gap: 380,
+      cta: "The answer's in my link ↓",
+    },
+  });
+
+  if (pair) {
+    const [a, b] = pair;
+    const pick: Sticker = {
+      kind: "Poll",
+      text: "Which one?",
+      options: [a.toUpperCase(), b.toUpperCase()],
+    };
+    out.push({
+      id: "this-or-that",
+      group: "chat",
+      title: `${a} or ${b.toLowerCase()}?`,
+      why: "Easy to answer, and both answers are on the trip.",
+      sticker: pick,
+      steps: stepsFor(pick, [FOLLOW_UP]),
+      dm: `Good pick! Both are on the trip 😄 ${t.days} days in ${t.destination}, and ${deposit()} holds your spot: ${t.url}`,
+      spec: {
+        theme: "magenta",
+        photo: pairPhoto,
+        tape,
+        burst: "PICK\nONE",
+        head: [{ text: a }, { text: `or ${b}?` }],
+        pill: "Which would you pick?",
+        gap: 330,
+        cta: "Both are on the trip ↓",
+      },
+    });
+  }
+
+  const ask: Sticker = {
+    kind: "Question box",
+    text: `Ask me anything about ${v.whose} ${t.destination} trip`,
+  };
+  out.push({
+    id: "ask-me",
+    group: "chat",
+    title: "Ask me anything",
+    why: "Every question is a chat started, and a chance to answer the one thing holding them back.",
+    sticker: ask,
+    steps: stepsFor(ask, [
+      "Answer each question in a DM, not on your story: a chat is how a maybe becomes a booking.",
+      "Not sure of an answer? Ask the Concierge (the Ask button) and it'll tell you.",
+    ]),
+    dm: `Thanks for the question! Here's everything about the trip: ${t.url} ${deposit()} holds your spot, then it's ${t.weekly}.`,
+    spec: {
+      theme: "teal",
+      photo: pick(/selfie|boat-day|backflip/i),
+      tape,
+      burst: "ASK\nME",
+      head: [{ text: "Ask me" }, { text: "anything" }],
+      pill: `About ${v.whose} ${t.destination} trip`,
+      gap: 360,
+      cta: "I'll answer every one",
+    },
+  });
+
+  const slider: Sticker = { kind: "Emoji slider", text: "How ready are you?" };
+  out.push({
+    id: "how-ready",
+    group: "chat",
+    title: "How ready are you?",
+    why: "A slide takes a second, and anyone who slides it all the way is ready to hear more.",
+    sticker: slider,
+    steps: stepsFor(slider, ["Pick the 🔥 emoji for the slider.", FOLLOW_UP]),
+    dm: `Love the energy 🔥 Here's the plan: ${t.days} days in ${t.destination}, ${deposit()} holds your spot, then it's ${t.weekly}. ${t.url} Want the day by day?`,
+    spec: {
+      theme: "gold",
+      photo: pick(/sunrise|sunset|mountains|palms|coast/i),
+      tape,
+      burst: "SLIDE\nIT",
+      head: [{ text: "How ready" }, { text: "are you?" }],
+      pill: `For ${t.days} days in ${t.destination}`,
+      gap: 300,
+      cta: "Slide it and I'll send you the plan",
+    },
+  });
+  return out;
+}
+
+const THEMES: SlapTheme[] = ["purple", "teal", "magenta", "orange", "gold"];
+
+/** Which photos suit a moment, by what it is, best first: "Mad Monkey boat party" gets the boat, "Pizza night" the food. */
+const HINTS: [RegExp, RegExp[]][] = [
+  [/volleyball/i, [/volleyball/i]],
+  [/boat party/i, [/boat-party/i, /boat/i]],
+  [/cruise|boat/i, [/sea-sunset|sunset-water/i, /boat/i]],
+  [/foam/i, [/foam/i]],
+  [/snorkel|manta|underwater/i, [/underwater/i, /sea-float/i, /pov-sea/i]],
+  [/batur|volcano|sunrise/i, [/volcano/i, /sunrise/i]],
+  [/surf|beach|island|kayak|paddle/i, [/coast|backflip|kohrong|beach|palms|pov-sea/i]],
+  [/pool/i, [/pool/i]],
+  [/pub crawl|bar crawl|night out/i, [/pubcrawl/i, /cambodia-2/i, /night/i]],
+  [/party|karaoke|quiz|bingo/i, [/pubcrawl/i, /cambodia-2/i, /night/i, /party/i]],
+  [/pizza|dinner|food|bbq|brunch/i, [/burger/i, /long-table/i]],
+  [/rave|nestival/i, [/kohrong/i, /party/i]],
+  [/loop|ha giang|pass|bike/i, [/ha-giang|helmet|flag/i]],
+  [/waterfall/i, [/waterfall/i]],
+  [/temple|angkor|tour|village|market/i, [/sunrise|palms|pier|coast|mountains/i]],
+];
+/** Every photo a moment's rules name, best first: "BBQ & pool party" tries a pool, then the party, then the food. */
+function hintsFor(text: string): RegExp[] {
+  return HINTS.filter(([moment]) => moment.test(text)).flatMap(([, photos]) => photos);
+}
+
+/** Leads too flat to reveal a day with. */
+const DULL = /^welcome drinks?$|^homestay$|check.?in/i;
+/** Drinking leads and lines, left off for US ambassadors (many US students are under 21). */
+const DRINKY = /pub crawl|bar crawl|\bdrinks?\b|beer|bia hoi|booze|cocktail|white party/i;
+const FILLER = new Set([
+  "day",
+  "days",
+  "last",
+  "one",
+  "two",
+  "three",
+  "first",
+  "final",
+  "the",
+  "a",
+  "an",
+  "and",
+  "of",
+  "more",
+  "another",
+]);
+/** What a lead is about, so "Surf camp day 2" and "Last surf camp day" count as the same as "Surf camp day 1". */
+const about = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w && !FILLER.has(w) && !/^\d+$/.test(w))
+    .sort()
+    .join(" ");
+
+/**
+ * The Reveal: a day of the trip each week, from its day-by-day plan. Days with nothing on are skipped, and so is a day
+ * with nothing new: each one leads with something no earlier day has, from what's included, else a short line of its
+ * plan ("Beach fishing" on the day that repeats the sunset cruise).
+ */
+export function revealStories(t: KitTrip): KitStory[] {
+  const off = (x: string) => SOMBRE.test(x) || (t.avoidDrinks && DRINKY.test(x));
+  const led = new Set<string>();
+  const days = (t.itinerary?.days ?? []).flatMap((d) => {
+    const picks = (d.included ?? []).filter((x) => !off(x));
+    if (!picks.length) return [];
+    const sentences = d.line
+      .split(/(?<=\.)\s+/)
+      .map((x) => x.replace(/\.$/, "").trim())
+      .filter((x) => x && !off(x));
+    const lead = [...picks, ...sentences.filter((x) => x.length <= 28)].find(
+      (x) => !DULL.test(x) && about(x) && !led.has(about(x)),
+    );
+    if (!lead) return [];
+    led.add(about(lead));
+    return [{ ...d, lead, rows: sentences.slice(0, 3) }];
+  });
+  const pick = photoPicker(t);
+  return days.map((d, i) => {
+    const [l1, l2] = twoLines(d.lead);
+    const last = i === days.length - 1;
+    return {
+      id: `reveal-${d.day}`,
+      group: "reveal" as const,
+      title: `Day ${d.day}: ${d.lead}`,
+      why: "Post one a week, in order. People start looking forward to the next one, and to the trip.",
+      steps: stepsFor(null, ["Post the next day a week later."]),
+      dm: `Day ${d.day} is one of the best bits 😄 Every day of the trip is in here: ${t.url}`,
+      spec: {
+        theme: THEMES[i % THEMES.length]!,
+        photo: pick(...hintsFor(d.lead)),
+        tape: ["The reveal", `Day ${d.day}`, t.destination],
+        burst: `DAY\n${d.day}`,
+        burstSize: 130,
+        head: [{ text: l1 }, { text: l2 || d.place }],
+        pill: d.place,
+        rows: d.rows,
+        cta: last ? "Every day's in my link ↓" : "The next day drops next week ↓",
+      },
+    };
+  });
+}
+
+/** Today's numbers: the countdown, the weekly price, the spots, and who's in once three or more have booked. */
+export function liveStories(t: KitTrip, now = new Date()): KitStory[] {
+  const v = voice(t);
+  const toGo = Math.max(
+    0,
+    Math.ceil((new Date(`${t.departs}T00:00:00Z`).getTime() - now.getTime()) / 86_400_000),
+  );
+  const dm = `Here's everything: ${t.url} ${deposit()} holds your spot, then it's ${t.weekly}.`;
+  const steps = stepsFor(null, ["Post a new one when the numbers change: it's made with today's."]);
+  const out: KitStory[] = [];
+  // Three along, so the numbers don't open on the same photo as the stories that start chats.
+  const pick = photoPicker(t, 3);
+  if (toGo > 0)
+    out.push({
+      id: "countdown",
+      group: "live",
+      title: `${toGo} days to go`,
+      why: "A countdown makes it feel real, and close.",
+      steps,
+      dm,
+      spec: {
+        theme: "teal",
+        photo: pick(),
+        tape: [v.tag, `${t.days} days`, `${t.route.length} stops`],
+        burst: monthYear(t.departs).toUpperCase().replace(" ", "\n"),
+        burstSize: 92,
+        head: [{ text: `${toGo} days` }, { text: `to ${t.destination}` }],
+        pill: t.creator ? `${t.uni}'s crew → ${t.destination}` : `${t.uni} → ${t.destination}`,
+        rows: [`${deposit()} holds your spot`, `${t.spotsLeft} of ${t.spotsTotal} spots left`],
+        cta: "Tap the link ↓",
+      },
+    });
+  out.push({
+    id: "weekly",
+    group: "live",
+    title: t.underTen ? "Under £10 a week" : `${t.weeklyLabel} a week`,
+    why: "The weekly amount is the number that makes people say yes.",
+    steps,
+    dm,
+    spec: {
+      theme: "purple",
+      photo: pick(),
+      tape: [v.tag, t.destination, `${t.days} days`],
+      burst: "ALL\nIN",
+      head: [{ text: t.underTen ? "Under £10" : t.weeklyLabel }, { text: "a week" }],
+      pill: `After ${deposit()} to hold your spot`,
+      rows: ["Every bed and transfer", "Every activity on the plan"],
+      cta: "Tap the link ↓",
+      fine: `${t.price} in all. Flights not included.`,
+    },
+  });
+  out.push({
+    id: "spots",
+    group: "live",
+    title: t.sold ? `${t.spotsLeft} spots left` : `Only ${t.spotsTotal} spots`,
+    why: "There really are only so many spots. Saying so gets the maybes moving.",
+    steps,
+    dm,
+    spec: {
+      theme: "orange",
+      photo: pick(),
+      tape: [v.tag, t.destination, `${t.days} days`],
+      burst: t.sold ? `${t.spotsLeft}\nLEFT` : `${t.spotsTotal}\nSPOTS`,
+      head: t.sold
+        ? [{ text: `${t.spotsLeft} spots` }, { text: "left" }]
+        : [{ text: `Only ${t.spotsTotal}` }, { text: "spots" }],
+      pill: `${v.whose} ${t.destination} trip`,
+      rows: [
+        `A spot's yours once your ${deposit()} clears`,
+        `${t.days} days, ${t.route.length} stops`,
+      ],
+      cta: "Grab yours ↓",
+    },
+  });
+  if (t.sold >= 3)
+    out.push({
+      id: "whos-in",
+      group: "live",
+      title: `${t.sold} going already`,
+      why: "Nobody wants to be first. Once a few have booked, say so.",
+      steps,
+      dm,
+      spec: {
+        theme: "gold",
+        photo: pick(),
+        tape: [v.tag, t.destination, `${t.days} days`],
+        burst: "JOIN\nUS",
+        head: [{ text: `${t.sold} going` }, { text: "already" }],
+        pill: `${v.whose} ${t.destination} trip`,
+        rows: [`${t.spotsLeft} spots left`, `${deposit()} holds yours`],
+        cta: "Tap the link ↓",
+      },
+    });
+  return out;
+}
+
+/** Stories with their own photo in the band. `photo` is theirs once they've added one, else a stand-in to preview with. */
+export function selfieStories(t: KitTrip, own: string | null): KitStory[] {
+  const v = voice(t);
+  const pic = own ?? photoPicker(t)(/selfie|boat-day/i);
+  const coming: Sticker = { kind: "Question box", text: "Who's coming with me?" };
+  return [
+    {
+      id: "selfie-going",
+      group: "selfie",
+      title: `I'm going to ${t.destination}`,
+      why: "People trust a mate more than a brand. Your face does the selling.",
+      steps: stepsFor(null, ["Reply to everyone who reacts or replies, with the message below."]),
+      dm: `Ah you saw! 🙌 Honestly come, it's ${t.days} days in ${t.destination} with everything sorted. ${deposit()} holds your spot, then it's ${t.weekly}: ${t.url}`,
+      spec: {
+        theme: "teal",
+        photo: pic,
+        focus: 0.3,
+        tape: [v.tag, monthYear(t.departs)],
+        burst: "COME\nWITH\nME",
+        burstSize: 84,
+        head: [{ text: "I'm going to", size: 150 }, { text: t.destination }],
+        pill: t.first ? `${t.first}'s going. Are you?` : "I'm going. Are you?",
+        rows: [
+          `${t.days} days · ${t.route.length} stops · ${t.spotsTotal} spots`,
+          `${deposit()} holds your spot`,
+        ],
+        cta: "DM me or tap the link ↓",
+      },
+    },
+    {
+      id: "selfie-coming",
+      group: "selfie",
+      title: "Who's coming with me?",
+      why: "Asks your followers straight out, so the ones who want to come tell you.",
+      sticker: coming,
+      steps: stepsFor(coming, [FOLLOW_UP]),
+      dm: `Yes! Come 🙌 It's ${t.days} days in ${t.destination}, ${deposit()} holds your spot and the rest is ${t.weekly}: ${t.url} Bring a mate too, they get money off.`,
+      spec: {
+        theme: "magenta",
+        photo: pic,
+        focus: 0.3,
+        tape: [v.tag, monthYear(t.departs)],
+        burst: "WHO'S\nIN?",
+        head: [{ text: "Who's coming" }, { text: "with me?" }],
+        pill: `${t.days} days in ${t.destination}, ${month(t.departs)}`,
+        gap: 300,
+        cta: "Tap the link ↓",
+      },
+    },
+  ];
+}
+
+/** The trip's big moments (its highlights), each with the day it happens when the plan says: "Day 8: Mad Monkey boat
+ *  party". A highlight goes on the day whose activities share the most of its words (two, or one long one). */
+export function bigMoments(it: Itinerary | null, n = 5, avoidDrinks = false) {
+  if (!it) return [];
+  const words = (s: string) =>
+    new Set(
+      s
+        .toLowerCase()
+        .replace(/[^a-z\s-]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length >= 4),
+    );
+  const out: { day: number; text: string }[] = [];
+  for (const h of it.highlights
+    .filter((x) => !SOMBRE.test(x.name) && !(avoidDrinks && DRINKY.test(x.name)))
+    .slice(0, n)) {
+    const mine = words(h.name);
+    let best: { day: number; score: number } | null = null;
+    for (const d of it.days)
+      for (const x of d.included ?? []) {
+        // Two shared words, or one long one: "canyon" alone would put Pai Canyon on the water park's day.
+        const shared = [...words(x)].filter((w) => mine.has(w));
+        const score = shared.reduce((a, w) => a + w.length, 0);
+        if (
+          (shared.length >= 2 || shared.some((w) => w.length >= 7)) &&
+          (!best || score > best.score)
+        )
+          best = { day: d.day, score };
+      }
+    out.push({ day: best?.day ?? 999, text: best ? `Day ${best.day}: ${h.name}` : h.name });
+  }
+  return out.sort((a, b) => a.day - b.day).map((m) => m.text);
+}
+
+/** Three reels to film on a phone, with the trip's own moments. */
+export function reelRecipes(t: KitTrip): Recipe[] {
+  const v = voice(t);
+  const moments = bigMoments(t.itinerary, 5, t.avoidDrinks);
+  const weekly = t.underTen ? "under £10 a week" : `${t.weeklyLabel} a week`;
+  return [
+    {
+      id: "pov",
+      title: "POV: you said yes",
+      why: "The easiest reel there is: you, then the trip.",
+      shots: [
+        "You at your desk or in the library, looking done with it (2 seconds).",
+        `Hold on that, with the words on screen (below).`,
+        "Cut to four of the trip clips from Videos further down this page (about a second each).",
+        "End on you grinning at the camera.",
+      ],
+      onScreen: [
+        `POV: you said yes to ${v.whose} trip`,
+        `${t.days} days. ${t.route.length} stops. ${t.destination}.`,
+      ],
+      sound: "A trending sound from your For You page, one that builds.",
+      caption: `POV: you said yes to ${v.whose} ${t.destination} trip 🌴 ${t.days} days, and ${deposit()} holds your spot. Link in my bio.\n${AD}`,
+    },
+    {
+      id: "what-it-gets-you",
+      title: `What ${weekly} gets you`,
+      why: "Puts the price next to the best bits, so it looks like the steal it is.",
+      shots: [
+        `Start on the words "What ${weekly} gets you".`,
+        ...moments.map(
+          (m) =>
+            `A clip for "${m}" from Videos below, with those words on screen (1 to 2 seconds).`,
+        ),
+        `End on "${deposit()} holds your spot".`,
+      ],
+      onScreen: [`What ${weekly} gets you`, ...moments, `${deposit()} holds your spot`],
+      sound: "Something upbeat that's trending, with a beat to cut the clips to.",
+      caption: `What ${weekly} gets you: ${t.days} days in ${t.destination} with ${v.with} 🌴 Link in my bio.\n${AD}`,
+    },
+    {
+      id: "packing",
+      title: `Packing for ${t.destination}`,
+      why: "Feels like you're already going, which makes them want to come.",
+      shots: [
+        "Your bag open on the bed.",
+        "Drop in, one by one: swimwear, sunnies, suncream, a going-out top, a dry bag, your passport, a second or so each.",
+        "Zip it up and look at the camera.",
+      ],
+      onScreen: [
+        t.creator ? "Packing for my trip 🧳" : "Packing for my uni trip 🧳",
+        `${month(t.departs)}. ${t.destination}. ${t.creator ? "Who's coming?" : `${t.uni}.`}`,
+      ],
+      sound: "A trending sound with a satisfying beat for each item.",
+      caption: `Packing for ${t.destination} already 🧳 ${t.creator ? "My trip" : `${t.uni}'s trip`}, ${month(t.departs)}. Who's coming? Link in my bio.\n${AD}`,
+    },
+  ];
+}
+
+/** The whole kit for a trip. */
+export function storyKit(t: KitTrip, own: string | null, now = new Date()) {
+  return {
+    chat: chatStories(t),
+    reveal: revealStories(t),
+    live: liveStories(t, now),
+    selfie: selfieStories(t, own),
+    reels: reelRecipes(t),
+  };
+}
+export type Kit = ReturnType<typeof storyKit>;
+
+/** Monday to Sunday, UK time: what to post each day. */
+const WEEK = [
+  "would-you-go",
+  "reveal",
+  "price-quiz",
+  "live",
+  "this-or-that",
+  "ask-me",
+  "how-ready",
+] as const;
+
+/** Today's pick: a different kind of story each day of the week, and the next reveal on Tuesdays. Same all day. */
+export function storyOfTheDay(kit: Kit, now = new Date()): KitStory {
+  const uk = new Date(now.toLocaleString("en-US", { timeZone: "Europe/London" }));
+  const weekday = (uk.getDay() + 6) % 7;
+  const week = Math.floor(
+    Date.UTC(uk.getFullYear(), uk.getMonth(), uk.getDate()) / (7 * 86_400_000),
+  );
+  const slot = WEEK[weekday]!;
+  const all = [...kit.chat, ...kit.live];
+  if (slot === "reveal" && kit.reveal.length) return kit.reveal[week % kit.reveal.length]!;
+  if (slot === "live")
+    return (
+      (week % 2
+        ? kit.live.find((s) => s.id === "weekly")
+        : kit.live.find((s) => s.id === "countdown")) ??
+      kit.live[0] ??
+      kit.chat[0]!
+    );
+  return all.find((s) => s.id === slot) ?? kit.chat[0]!;
+}

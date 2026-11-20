@@ -1,0 +1,252 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  chatStories,
+  liveStories,
+  priceOptions,
+  reelRecipes,
+  revealStories,
+  selfieStories,
+  storyKit,
+  storyOfTheDay,
+  twoLines,
+  type KitStory,
+  type KitTrip,
+} from "@/lib/story-kit";
+import { PHOTOS } from "@/lib/story-art";
+import { itineraryFor } from "@/lib/student/shared";
+
+// Liverpool's Indonesia trip as the portal reads it on a November day: £395, £13.80 a week, 24 of 25 spots.
+function trip(over: Partial<KitTrip> = {}): KitTrip {
+  return {
+    uni: "Liverpool",
+    creator: false,
+    destination: "Indonesia",
+    days: 12,
+    route: ["Uluwatu", "Nusa Lembongan", "Gili Trawangan", "Kuta Lombok"],
+    departs: "2027-06-12",
+    price: "£395",
+    weeklyLabel: "£13.80",
+    weekly: "£13.80 a week",
+    underTen: false,
+    spotsLeft: 24,
+    spotsTotal: 25,
+    sold: 0,
+    url: "https://x/trip/liverpool",
+    first: "Eva",
+    itinerary: itineraryFor({ destination: "Indonesia" }),
+    avoidDrinks: false,
+    ...over,
+  };
+}
+
+/** Every word a story puts in front of a student: on the picture, in the steps and in the message. */
+function words(s: KitStory) {
+  return [
+    s.title,
+    s.why,
+    s.dm,
+    ...s.steps,
+    s.sticker?.text ?? "",
+    ...(s.sticker?.options ?? []),
+    ...s.spec.tape,
+    s.spec.burst,
+    ...s.spec.head.map((h) => h.text),
+    s.spec.pill ?? "",
+    ...(s.spec.rows ?? []),
+    s.spec.cta,
+    s.spec.fine ?? "",
+  ].join("\n");
+}
+
+const NOW = new Date("2026-11-20T12:00:00Z");
+
+describe("the story kit", () => {
+  it("has five stories that start chats, each with its sticker and a message carrying the link and the weekly price", () => {
+    const chat = chatStories(trip());
+    expect(chat.map((s) => s.id)).toEqual([
+      "would-you-go",
+      "price-quiz",
+      "this-or-that",
+      "ask-me",
+      "how-ready",
+    ]);
+    for (const s of chat) {
+      expect(s.sticker).toBeTruthy();
+      expect(s.dm).toContain("https://x/trip/liverpool");
+      expect(s.steps.join(" ")).toContain("link sticker");
+    }
+    expect(chat[0]!.dm).toContain("£13.80 a week");
+    expect(chat[0]!.spec.pill).toBe("12 days in Indonesia with Liverpool");
+    expect(chat[2]!.title).toBe("Boat party or surf camp?");
+  });
+
+  it("never uses an em dash, anywhere a student sees it", () => {
+    const k = storyKit(trip({ sold: 4 }), null, NOW);
+    for (const s of [...k.chat, ...k.reveal, ...k.live, ...k.selfie])
+      expect(words(s)).not.toMatch(/—/);
+    for (const r of k.reels)
+      expect(
+        [r.title, r.why, r.sound, r.caption, ...r.shots, ...r.onScreen].join("\n"),
+      ).not.toMatch(/—/);
+  });
+
+  it("asks the price quiz with the real weekly amount and two bigger guesses", () => {
+    const q = priceOptions({ weeklyLabel: "£13.80", underTen: false });
+    expect(q.answer).toBe("£13.80 a week");
+    expect(q.options).toEqual(["£60 a week", "£13.80 a week", "£35 a week"]);
+    expect(priceOptions({ weeklyLabel: "£9.40", underTen: true }).options).toContain(
+      "Under £10 a week",
+    );
+    // Later in the year the weekly amount climbs, and the guesses climb with it.
+    const late = priceOptions({ weeklyLabel: "£41.20", underTen: false });
+    expect(late.options).toEqual(["£165 a week", "£41.20 a week", "£105 a week"]);
+  });
+
+  it("reveals a day a week from the plan, and keeps the Killing Fields off it", () => {
+    const cambodia = revealStories(
+      trip({ destination: "Cambodia", itinerary: itineraryFor({ destination: "Cambodia" }) }),
+    );
+    const all = cambodia.map(words).join("\n");
+    expect(all).not.toMatch(/S21|Killing Fields/i);
+    const day2 = cambodia.find((s) => s.id === "reveal-2")!;
+    expect(day2.title).toBe("Day 2: Sunset boat cruise");
+    // Travel days with nothing on aren't reveals.
+    expect(cambodia.find((s) => s.id === "reveal-1")).toBeUndefined();
+    const indo = revealStories(trip());
+    expect(indo.find((s) => s.id === "reveal-8")!.spec.head.map((h) => h.text)).toEqual([
+      "Mad Monkey",
+      "boat party",
+    ]);
+    expect(indo.at(-1)!.spec.cta).toBe("Every day's in my link ↓");
+  });
+
+  it("only says who's going once three or more have booked, and counts down only before the trip", () => {
+    expect(liveStories(trip(), NOW).map((s) => s.id)).toEqual(["countdown", "weekly", "spots"]);
+    expect(
+      liveStories(trip({ sold: 3, spotsLeft: 21 }), NOW).find((s) => s.id === "whos-in")!.title,
+    ).toBe("3 going already");
+    expect(
+      liveStories(trip({ departs: "2026-11-01" }), NOW).find((s) => s.id === "countdown"),
+    ).toBeUndefined();
+    const countdown = liveStories(trip(), NOW)[0]!;
+    expect(countdown.title).toBe("204 days to go");
+    expect(liveStories(trip(), NOW).find((s) => s.id === "spots")!.title).toBe("Only 25 spots");
+    expect(
+      liveStories(trip({ sold: 2, spotsLeft: 22 }), NOW).find((s) => s.id === "spots")!.title,
+    ).toBe("22 spots left");
+  });
+
+  it("puts their own photo and name in the selfie stories, and only previews until they add one", () => {
+    const stand = selfieStories(trip(), null);
+    expect(stand[0]!.spec.pill).toBe("Eva's going. Are you?");
+    expect(stand[0]!.spec.photo).not.toMatch(/^blob:/);
+    expect(selfieStories(trip(), "blob:me")[0]!.spec.photo).toBe("blob:me");
+    expect(selfieStories(trip({ first: "" }), null)[0]!.spec.pill).toBe("I'm going. Are you?");
+  });
+
+  it("speaks as a creator on a creator's own trip: my trip, with me, never a uni", () => {
+    const amber = trip({
+      uni: "Amber",
+      creator: true,
+      destination: "Cambodia",
+      itinerary: itineraryFor({ destination: "Cambodia" }),
+    });
+    const k = storyKit(amber, null, NOW);
+    expect(k.chat[0]!.spec.pill).toBe("12 days in Cambodia with me");
+    expect(k.chat.find((s) => s.id === "ask-me")!.spec.pill).toBe("About my Cambodia trip");
+    for (const s of [...k.chat, ...k.live, ...k.selfie]) expect(words(s)).not.toMatch(/\buni\b/i);
+    expect(k.reels.map((r) => r.caption).join("\n")).not.toMatch(/\buni\b/i);
+  });
+
+  it("picks today's story by the day of the week, the same all day", () => {
+    const k = storyKit(trip(), null, NOW);
+    expect(storyOfTheDay(k, new Date("2026-11-23T09:00:00Z")).id).toBe("would-you-go"); // Monday
+    expect(storyOfTheDay(k, new Date("2026-11-24T09:00:00Z")).id).toMatch(/^reveal-/); // Tuesday
+    expect(storyOfTheDay(k, new Date("2026-11-25T21:00:00Z")).id).toBe("price-quiz"); // Wednesday evening
+    expect(storyOfTheDay(k, new Date("2026-11-27T09:00:00Z")).id).toBe("this-or-that"); // Friday
+    expect(storyOfTheDay(k, new Date("2026-11-23T08:00:00Z")).id).toBe(
+      storyOfTheDay(k, new Date("2026-11-23T22:00:00Z")).id,
+    );
+  });
+
+  it("writes three reels with the trip's own moments and the #ad label", () => {
+    const reels = reelRecipes(trip());
+    expect(reels.map((r) => r.id)).toEqual(["pov", "what-it-gets-you", "packing"]);
+    expect(reels[1]!.title).toBe("What £13.80 a week gets you");
+    expect(reels[1]!.onScreen).toContain("Day 8: Mad Monkey boat party");
+    for (const r of reels) expect(r.caption).toContain("#ad Mad Monkey ambassador");
+  });
+
+  it("never repeats a photo inside a set, and matches the photo to the moment", () => {
+    for (const destination of ["Indonesia", "Cambodia", "Vietnam"]) {
+      const k = storyKit(
+        trip({ destination, itinerary: itineraryFor({ destination }), sold: 4 }),
+        null,
+        NOW,
+      );
+      for (const set of [k.chat, k.reveal, k.live]) {
+        const photos = set.map((s) => s.spec.photo);
+        expect(new Set(photos).size, `${destination}: ${photos.join(", ")}`).toBe(photos.length);
+      }
+    }
+    const cambodia = storyKit(
+      trip({ destination: "Cambodia", itinerary: itineraryFor({ destination: "Cambodia" }) }),
+      null,
+      NOW,
+    );
+    const shot = (id: string) =>
+      [...cambodia.chat, ...cambodia.reveal].find((s) => s.id === id)!.spec.photo;
+    expect(shot("this-or-that")).toContain("boat-party");
+    expect(shot("reveal-4")).toContain("burger"); // Pizza night
+    expect(shot("reveal-5")).toContain("cambodia-2"); // Pub crawl: Pub Street
+    expect(shot("reveal-9")).toContain("volleyball"); // Volleyball tournament
+  });
+
+  it("leads each reveal with something new, and skips a day with nothing new or nothing worth leading with", () => {
+    const leads = (destination: string, avoidDrinks = false) =>
+      revealStories(
+        trip({ destination, itinerary: itineraryFor({ destination }), avoidDrinks }),
+      ).map((s) => s.title);
+    const cambodia = leads("Cambodia");
+    // Day 14 repeats day 13's sunset cruise and day 4's pizza night, so it leads with its beach fishing.
+    expect(cambodia).toContain("Day 13: Sunset cruise");
+    expect(cambodia).toContain("Day 14: Beach fishing");
+    // Surf camp is three days running: one reveal, not three.
+    expect(leads("Indonesia").filter((x) => /surf camp/i.test(x))).toEqual([
+      "Day 10: Surf camp day 1",
+    ]);
+    const vietnam = leads("Vietnam");
+    expect(vietnam[0]).toBe("Day 1: Street food & bia hoi night");
+    expect(vietnam.filter((x) => /ha giang loop/i.test(x))).toEqual(["Day 6: Ha Giang Loop"]);
+    // No drinking leads for US ambassadors.
+    expect(leads("Cambodia", true).join("\n")).not.toMatch(/pub crawl/i);
+    expect(leads("Vietnam", true).join("\n")).not.toMatch(/bia hoi|drinks/i);
+  });
+
+  it("keeps drinks out of shot for US ambassadors, and only leads with them on a party day otherwise", () => {
+    const drinks = new Set(PHOTOS.filter((p) => p.drinks).map((p) => p.src));
+    for (const destination of ["Indonesia", "Cambodia", "Vietnam"]) {
+      const us = storyKit(
+        trip({ destination, itinerary: itineraryFor({ destination }), sold: 4, avoidDrinks: true }),
+        null,
+        NOW,
+      );
+      for (const s of [...us.chat, ...us.reveal, ...us.live, ...us.selfie])
+        expect(drinks.has(s.spec.photo), `${destination} ${s.id}`).toBe(false);
+      const uk = storyKit(
+        trip({ destination, itinerary: itineraryFor({ destination }) }),
+        null,
+        NOW,
+      );
+      for (const s of [...uk.chat, ...uk.live])
+        expect(drinks.has(s.spec.photo), `${destination} ${s.id}`).toBe(false);
+    }
+  });
+
+  it("splits a headline into two even lines", () => {
+    expect(twoLines("Mad Monkey boat party")).toEqual(["Mad Monkey", "boat party"]);
+    expect(twoLines("Surf camp day 1")).toEqual(["Surf camp", "day 1"]);
+    expect(twoLines("Tubing")).toEqual(["Tubing", ""]);
+  });
+});

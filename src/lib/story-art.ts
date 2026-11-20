@@ -229,6 +229,9 @@ function load(src: string): Promise<HTMLImageElement> {
   }
   return p;
 }
+/** The same image cache, for the other drawing code (slap.ts). */
+export const loadImage = load;
+
 async function qrImage(value: string): Promise<HTMLImageElement> {
   const url = await QRCode.toDataURL(value, {
     margin: 1,

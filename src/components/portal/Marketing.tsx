@@ -17,10 +17,18 @@ import { CampusPoster } from "@/components/portal/CampusPoster";
 import { HowTripWorks } from "@/components/portal/HowTripWorks";
 import { InfoPack } from "@/components/portal/InfoPack";
 import { PushCarousel } from "@/components/portal/PushCarousel";
+import {
+  ChatStories,
+  LiveStories,
+  PostToday,
+  ReelRecipes,
+  RevealSeries,
+  SelfieStories,
+} from "@/components/portal/StoryKit";
 import { TripCarousel } from "@/components/portal/TripCarousel";
 import { TripReels } from "@/components/portal/TripReels";
 import { VideoLibrary } from "@/components/portal/VideoLibrary";
-import { useTripPage } from "@/components/portal/data";
+import { useAmbassadorFirstName, useTripPage } from "@/components/portal/data";
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
 import {
   DEPOSIT_PENCE,
@@ -32,10 +40,13 @@ import {
   entryValue,
   gbp,
   inLaunchWeek,
+  itineraryFor,
   longDate,
   nextDraws,
   referralValue,
 } from "@/lib/student/shared";
+
+import { selfieStories, storyKit, storyOfTheDay, type KitTrip } from "@/lib/story-kit";
 
 export const GUIDE_PDF = "/ambassador/Mad-Monkey-Ambassador-Guide.pdf";
 const NOT_INSTAGRAM =
@@ -49,6 +60,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
   const { q: uniQ, uni, signedIn } = useMyUni(demo);
   const { region } = useRegion(demo);
   const tripQ = useTripPage(uni, demo);
+  const { first } = useAmbassadorFirstName(demo);
 
   const header = (
     <PageHead
@@ -238,11 +250,60 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           ]
         : [];
 
+  // The story kit at the top (StoryKit.tsx): made for their own trip, never for a private-sale one.
+  const kitTrip: KitTrip | null =
+    trip && !privateSale
+      ? {
+          uni: short,
+          creator: !!creator,
+          destination: trip.destination,
+          days: trip.days,
+          route: trip.route,
+          departs: trip.departs,
+          price: gbp(trip.price_pence),
+          weeklyLabel: trip.weekly.label,
+          weekly: trip.weekly.hook,
+          underTen: trip.weekly.underATenner,
+          spotsLeft: trip.spots.remaining,
+          spotsTotal: trip.spots.tiles,
+          sold: trip.spots.sold,
+          url: trip.url,
+          first,
+          itinerary: itineraryFor({ destination: trip.destination, itinerary_key: trip.itinerary_key }),
+          avoidDrinks: region === "US",
+        }
+      : null;
+  const kit = kitTrip ? storyKit(kitTrip, null) : null;
+
   return (
     <div className="space-y-5">
       {header}
 
       <JumpRow />
+
+      {kit && kitTrip && (
+        <>
+          <Jump id="rtp-today" label="Post today">
+            <PostToday story={storyOfTheDay(kit)} link={kitTrip.url} demo={demo} />
+          </Jump>
+          <Jump id="rtp-chats" label="Start chats">
+            <ChatStories stories={kit.chat} link={kitTrip.url} demo={demo} />
+          </Jump>
+          <Jump id="rtp-reveal" label="The Reveal">
+            <RevealSeries stories={kit.reveal} link={kitTrip.url} demo={demo} />
+          </Jump>
+          <Jump id="rtp-selfie" label="Your face">
+            <SelfieStories build={(photo) => selfieStories(kitTrip, photo)} link={kitTrip.url} demo={demo} />
+          </Jump>
+          <Jump id="rtp-live" label="Numbers">
+            <LiveStories stories={kit.live} link={kitTrip.url} demo={demo} />
+          </Jump>
+          <Jump id="rtp-recipes" label="Reel recipes">
+            <ReelRecipes recipes={kit.reels} />
+          </Jump>
+          <h2 className="amb-title pt-4 text-[22px] sm:text-[26px] text-ink">More to post</h2>
+        </>
+      )}
 
       <Jump id="rtp-week" label="This week">
         <PushCarousel demo={demo} />
