@@ -10,7 +10,7 @@ import { TripDetails, TripPhoto } from "@/components/mm/TripDetails";
 import { includedLine } from "@/lib/parents";
 import { tripApi, type TripPageData } from "@/lib/student/api";
 import { firstTouch, myToken, rememberMe, rememberTouch } from "@/lib/student/local";
-import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, buildSchedule, daysUntil, gbp, gbpCeil, itineraryFor, longDate, type Plan } from "@/lib/student/shared";
+import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, buildSchedule, creatorFor, daysUntil, gbp, gbpCeil, itineraryFor, longDate, type Plan } from "@/lib/student/shared";
 
 type Search = { r?: string | undefined; t?: string | undefined };
 
@@ -19,14 +19,25 @@ export const Route = createFileRoute("/_mm/trip/$uni/")({
     r: typeof s["r"] === "string" ? s["r"] : undefined,
     t: typeof s["t"] === "string" ? s["t"] : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Mad Monkey · Uni trip" },
-      { name: "description", content: "Your uni's end-of-year trip to Asia. £50 holds your spot, pay the rest off weekly." },
-      { property: "og:title", content: "The end-of-year uni trip" },
-      { property: "og:description", content: "Limited spots. £50 holds yours, the rest weekly." },
-    ],
-  }),
+  // A creator's trip (Amber's) previews as theirs in WhatsApp and Instagram, never as a uni trip.
+  head: ({ params }) => {
+    const creator = creatorFor(params.uni);
+    return {
+      meta: creator
+        ? [
+            { title: `Mad Monkey · ${creator.name}'s trip` },
+            { name: "description", content: `Come on ${creator.name}'s Mad Monkey trip to Asia. £50 holds your spot, pay the rest off weekly.` },
+            { property: "og:title", content: `Come on ${creator.name}'s trip` },
+            { property: "og:description", content: "Limited spots. £50 holds yours, the rest weekly." },
+          ]
+        : [
+            { title: "Mad Monkey · Uni trip" },
+            { name: "description", content: "Your uni's end-of-year trip to Asia. £50 holds your spot, pay the rest off weekly." },
+            { property: "og:title", content: "The end-of-year uni trip" },
+            { property: "og:description", content: "Limited spots. £50 holds yours, the rest weekly." },
+          ],
+    };
+  },
   component: TripPage,
 });
 

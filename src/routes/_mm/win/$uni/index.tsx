@@ -6,7 +6,7 @@ import { Footer, Header, Skel } from "@/components/mm/Chrome";
 import { HeroPhoto, PrizeDuo, StackEntries, Ticker, TripCarousel } from "@/components/mm/Giveaway";
 import { studentApi } from "@/lib/student/api";
 import { firstTouch, myToken, rememberMe, rememberTouch } from "@/lib/student/local";
-import { entryValue, referralValue } from "@/lib/student/shared";
+import { creatorFor, entryValue, referralValue } from "@/lib/student/shared";
 
 type Search = { r?: string | undefined; src?: string | undefined };
 
@@ -16,6 +16,18 @@ export const Route = createFileRoute("/_mm/win/$uni/")({
     r: typeof s["r"] === "string" ? s["r"] : undefined,
     src: typeof s["src"] === "string" ? s["src"] : undefined,
   }),
+  // A creator's link (Amber's) shouldn't preview as a uni giveaway in WhatsApp or Instagram.
+  head: ({ params }) => {
+    const creator = creatorFor(params.uni);
+    if (!creator) return {};
+    return {
+      meta: [
+        { name: "description", content: `Enter ${creator.name}'s Mad Monkey giveaway. Bring your mates, get more entries.` },
+        { property: "og:title", content: `${creator.name} × Mad Monkey: win a free trip to SE Asia` },
+        { property: "og:description", content: "Free to enter. 7 free nights every month, a free trip 3 times a year." },
+      ],
+    };
+  },
   component: GiveawaySignup,
 });
 
@@ -54,7 +66,7 @@ function GiveawaySignup() {
             </p>
           )}
           <div className="mt-12">
-            <HeroPhoto />
+            <HeroPhoto creator={!!creator} />
           </div>
           {week && (
             <p className="mm-bubble mt-10 bg-mm-pink text-sm">Double week 🔥 Every entry counts double until {week.label}.</p>
@@ -63,7 +75,7 @@ function GiveawaySignup() {
             Want to win a <span className="mm-mark">free trip</span> to SE Asia?
           </h1>
           <p className="mt-5 text-lg font-medium leading-snug">
-            {creator ? `${creator}'s crew, swap the sofa for a beach.` : name ? `${name}, swap the library for a beach.` : <Skel w="14rem" />} A free trip every term, 7 free nights every month.
+            {creator ? `${creator}'s crew, swap the sofa for a beach.` : name ? `${name}, swap the library for a beach.` : <Skel w="14rem" />} {creator ? "A free trip 3 times a year" : "A free trip every term"}, 7 free nights every month.
           </p>
         </div>
       </section>
@@ -82,15 +94,15 @@ function GiveawaySignup() {
               <Link to="/win" search={{}} className="underline underline-offset-2">Pick your uni</Link>
             </p>
           )}
-          <SignupForm slug={slug} refCode={ref} src={src ?? touch?.src ?? null} ready={!!data?.uni} opened={opened} />
+          <SignupForm slug={slug} refCode={ref} src={src ?? touch?.src ?? null} ready={!!data?.uni} opened={opened} creator={creator} />
         </div>
       </section>
 
-      <Ticker items={[...(name ? [`${name} × Mad Monkey`] : []), "7 free nights every month", "A free trip every term", "Free to enter", "All in"]} />
+      <Ticker items={[...(name ? [`${name} × Mad Monkey`] : []), "7 free nights every month", creator ? "A free trip 3 times a year" : "A free trip every term", "Free to enter", "All in"]} />
 
       <section className="mm-on-bone mm-dots pt-16 pb-14">
         <div className="mx-auto max-w-md px-4">
-          <PrizeDuo />
+          <PrizeDuo creator={!!creator} />
         </div>
       </section>
       <section className="py-14">
@@ -111,7 +123,7 @@ function GiveawaySignup() {
 }
 
 /** First name, WhatsApp and email, plus an optional Instagram and a follow tick that's +1 straight away. */
-function SignupForm({ slug, refCode, src, ready, opened }: { slug: string; refCode: string | null; src: string | null; ready: boolean; opened: string | null }) {
+function SignupForm({ slug, refCode, src, ready, opened, creator }: { slug: string; refCode: string | null; src: string | null; ready: boolean; opened: string | null; creator: string | null }) {
   const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -204,7 +216,7 @@ function SignupForm({ slug, refCode, src, ready, opened }: { slug: string; refCo
             className="mm-field text-lg font-bold"
           />
         </span>
-        <span className="mt-1 block text-xs text-mm-ink/70">You'll need it for the follow and story entries. Your uni's ambassador can see it.</span>
+        <span className="mt-1 block text-xs text-mm-ink/70">You'll need it for the follow and story entries. {creator ? `${creator} can see it.` : "Your uni's ambassador can see it."}</span>
       </label>
       <label className="flex cursor-pointer items-start gap-3 font-medium">
         <input type="checkbox" name="follow" className="mm-check mt-0.5" checked={follows} onChange={(e) => setFollows(e.target.checked)} />

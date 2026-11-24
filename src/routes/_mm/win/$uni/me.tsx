@@ -89,9 +89,10 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
 
       <section className="mt-8 grid grid-cols-2 gap-3">
         <Total label={`${draws.monthName} · ${monthlyPrize().includes("mate") ? "7 free nights for two" : "7 free nights"}`} n={t.month.total} sub={`Drawn ${draws.monthDate}`} />
-        <Total label={`${draws.termLabel} · free trip`} n={t.term.total} sub={`Drawn ${draws.termDate}`} lime />
+        {/* A creator's crew (Amber's) aren't students: same draw, no "term". */}
+        <Total label={data.uni?.creator ? "Free trip draw" : `${draws.termLabel} · free trip`} n={t.term.total} sub={`Drawn ${draws.termDate}`} lime />
       </section>
-      <Breakdown t={t} month={draws.monthName} />
+      <Breakdown t={t} month={draws.monthName} creator={!!data.uni?.creator} />
 
       {me.instagram ? <StoryCard token={token} instagram={me.instagram} done={!!data.storyThisWeek} opened={opened} /> : <AddInstagram token={token} opened={opened} />}
 
@@ -110,7 +111,7 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
 
       <section className="mt-12">
         <h2 className="mm-display text-3xl">{data.uni?.creator ? `${data.uni.creator}'s crew` : data.uni?.short} top ten</h2>
-        <p className="mt-1 text-sm text-mm-bone/70">Most mates brought in this term.</p>
+        <p className="mt-1 text-sm text-mm-bone/70">{data.uni?.creator ? "Most mates brought in before the next trip draw." : "Most mates brought in this term."}</p>
         {data.board!.length === 0 ? (
           <p className="mt-4 font-medium">Nobody on the board yet. First mate in takes the top spot.</p>
         ) : (
@@ -285,7 +286,7 @@ function Total({ label, n, sub, lime }: { label: string; n: number; sub: string;
   );
 }
 
-function Breakdown({ t, month }: { t: Tally; month: string }) {
+function Breakdown({ t, month, creator }: { t: Tally; month: string; creator: boolean }) {
   const rows: [string, number, number][] = [
     ["Entered", t.entered, t.entered],
     ["Following @madmonkeyhostels", t.follow, t.follow],
@@ -298,7 +299,7 @@ function Breakdown({ t, month }: { t: Tally; month: string }) {
         <tr className="border-b-3 border-mm-bone">
           <th className="mm-eyebrow py-2 text-left"><span className="sr-only">Where from</span></th>
           <th className="mm-eyebrow py-2 pl-4 text-right">{month}</th>
-          <th className="mm-eyebrow py-2 pl-4 text-right">Term</th>
+          <th className="mm-eyebrow py-2 pl-4 text-right">{creator ? "Trip draw" : "Term"}</th>
         </tr>
       </thead>
       <tbody>
