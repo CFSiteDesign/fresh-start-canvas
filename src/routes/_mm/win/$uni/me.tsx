@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Footer, Header, Skel } from "@/components/mm/Chrome";
+import { UnlockMeter } from "@/components/mm/Giveaway";
 import { QrCode } from "@/components/mm/QrCode";
 import { ShareTools } from "@/components/mm/ShareTools";
 import { SpotsBoard } from "@/components/mm/SpotsBoard";
@@ -95,6 +96,12 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
       <Breakdown t={t} month={draws.monthName} creator={!!data.uni?.creator} />
 
       {me.instagram ? <StoryCard token={token} instagram={me.instagram} done={!!data.storyThisWeek} opened={opened} /> : <AddInstagram token={token} opened={opened} />}
+
+      {data.unlock && (data.uni?.creator ?? data.uni?.short) && (
+        <div className="mt-10">
+          <UnlockMeter unlock={data.unlock} name={(data.uni?.creator ?? data.uni?.short)!} creator={!!data.uni?.creator} mine />
+        </div>
+      )}
 
       <section className="mm-card mt-10 p-5">
         <p className="mm-eyebrow">Every mate · +{referralValue(undefined, opened)}{dbl ? ` (${dbl}: double)` : ""}</p>

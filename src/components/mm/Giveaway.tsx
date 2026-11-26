@@ -1,5 +1,5 @@
 import { PHOTOS, TRIPS } from "@/lib/student/prizes";
-import { doubleWeek, drawMonth, entryValue, FIRST_DRAW_MONTH, inLaunchWeek, nextDraws } from "@/lib/student/shared";
+import { doubleWeek, drawMonth, entryValue, FIRST_DRAW_MONTH, inLaunchWeek, nextDraws, type Unlock } from "@/lib/student/shared";
 import { Starburst } from "./Starburst";
 
 /** A tilted lime band of scrolling copy. Full-bleed: put it outside the page column. */
@@ -130,6 +130,40 @@ export function StackEntries({ opened = null }: { opened?: string | null } = {})
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** "Unlock your uni": 10 new sign-ups on a giveaway page in a month and it gets its own winner (giveaway.ts OWN_DRAW_AT).
+ *  `mine`: on their own entries page, where their share link is how the meter moves. */
+export function UnlockMeter({ unlock, name, creator = false, mine = false }: { unlock: Unlock; name: string; creator?: boolean; mine?: boolean }) {
+  const who = creator ? `${name}'s crew` : name;
+  const its = creator ? "their" : "its";
+  const pct = Math.min(100, Math.round((unlock.signups / unlock.needed) * 100));
+  const more = (n: number) => `${n} more sign-up${n === 1 ? "" : "s"}`;
+  return (
+    <div className="border-3 border-mm-ink bg-mm-lime p-4 text-mm-ink shadow-[6px_6px_0_0_#f5efe2]">
+      <p className="mm-eyebrow">{unlock.unlocked ? `Unlocked 🔓 ${unlock.monthName}` : `Unlock ${who} · ${unlock.monthName}`}</p>
+      <p className="mm-display mt-1 text-4xl leading-none">
+        {unlock.unlocked ? `${who} has ${its} own winner` : `${unlock.signups} of ${unlock.needed}`}
+      </p>
+      <div
+        className="mt-3 h-4 border-3 border-mm-ink bg-mm-bone"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={unlock.needed}
+        aria-valuenow={Math.min(unlock.signups, unlock.needed)}
+        aria-label={`${who}: ${unlock.signups} of ${unlock.needed} sign-ups this month`}
+      >
+        <div className="h-full bg-mm-ink" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="mt-3 text-sm font-semibold leading-snug">
+        {unlock.unlocked
+          ? `${unlock.signups} signed up in ${unlock.monthName}, so ${who} gets ${its} own 7 free nights winner, picked only from ${who}. Everyone's in the big draw too.`
+          : mine
+            ? `${more(unlock.left)} in ${unlock.monthName} and ${who} gets ${its} own 7 free nights winner, picked only from ${who}. Get your mates in on your link.`
+            : `${more(unlock.left)} in ${unlock.monthName} and ${who} gets ${its} own 7 free nights winner, picked only from ${who}.`}
+      </p>
     </div>
   );
 }

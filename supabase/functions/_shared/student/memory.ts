@@ -206,6 +206,9 @@ export class MemoryStore implements GiveawayDeskStore, TripStore {
   async drawsFor(kind: Draw["kind"], period: string, universityId: string | null) {
     return this.data.draws.filter((d) => d.kind === kind && d.period === period && d.university_id === universityId);
   }
+  async drawsInPeriod(kind: Draw["kind"], period: string) {
+    return this.data.draws.filter((d) => d.kind === kind && d.period === period);
+  }
   async updateDraw(drawId: string, patch: Partial<Pick<Draw, "status" | "confirmed_at" | "note">>) {
     const d = this.data.draws.find((x) => x.id === drawId);
     if (d) Object.assign(d, patch);

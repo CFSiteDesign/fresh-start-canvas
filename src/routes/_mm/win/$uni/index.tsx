@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Footer, Header, Skel } from "@/components/mm/Chrome";
-import { HeroPhoto, PrizeDuo, StackEntries, Ticker, TripCarousel } from "@/components/mm/Giveaway";
+import { HeroPhoto, PrizeDuo, StackEntries, Ticker, TripCarousel, UnlockMeter } from "@/components/mm/Giveaway";
 import { studentApi } from "@/lib/student/api";
 import { firstTouch, myToken, rememberMe, rememberTouch } from "@/lib/student/local";
 import { creatorFor, entryValue, referralValue } from "@/lib/student/shared";
@@ -77,6 +77,11 @@ function GiveawaySignup() {
           <p className="mt-5 text-lg font-medium leading-snug">
             {creator ? `${creator}'s crew, swap the sofa for a beach.` : name ? `${name}, swap the library for a beach.` : <Skel w="14rem" />} {creator ? "A free trip 3 times a year" : "A free trip every term"}, 7 free nights every month.
           </p>
+          {data?.unlock && name && (
+            <div className="mt-8">
+              <UnlockMeter unlock={data.unlock} name={name} creator={!!creator} />
+            </div>
+          )}
         </div>
       </section>
 

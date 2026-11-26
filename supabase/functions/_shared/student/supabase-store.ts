@@ -228,6 +228,9 @@ export class SupabaseStudentStore implements GiveawayDeskStore, TripStore {
     q = universityId ? q.eq("university_id", universityId) : q.is("university_id", null);
     return must<Draw[]>(await q);
   }
+  async drawsInPeriod(kind: DrawKind, period: string) {
+    return must<Draw[]>(await this.db.from("draws").select("*").eq("kind", kind).eq("period", period));
+  }
   async updateDraw(id: string, patch: Partial<Pick<Draw, "status" | "confirmed_at" | "note">>) {
     must(await this.db.from("draws").update(patch).eq("id", id));
   }

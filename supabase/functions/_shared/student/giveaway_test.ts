@@ -4,7 +4,7 @@ import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 import { cleanShareCode, shareCode, SHARE_CODE_PATTERN } from "./codes.ts";
 import { drawMonth, endOfMonth, termFor, weekStart } from "./dates.ts";
 import { pickWinner } from "./draw.ts";
-import { ENTRIES_PER_IP_PER_HOUR, addInstagram, claimStory, enter, entriesInDraw, entryValue, mePage, proveDraw, redraw, referralValue, runDraw, tally, ukMobile, type Entry } from "./giveaway.ts";
+import { ENTRIES_PER_IP_PER_HOUR, OWN_DRAW_AT, addInstagram, claimStory, enter, entriesInDraw, entryValue, mePage, proveDraw, redraw, referralValue, runDraw, tally, ukMobile, uniPage, type Entry } from "./giveaway.ts";
 import { deskEntrant, voidEntry, welcomeMessage, welcomeTripFor } from "./desk.ts";
 import { MemoryStore, blankTrip, emptyData } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
@@ -152,6 +152,27 @@ Deno.test("the draw is weighted, provable and redrawable", async () => {
   assertNotEquals(second.draw.winner_id, first.draw.winner_id);
   assert(!second.draw.snapshot.some((r) => r.id === first.draw.winner_id));
   assertEquals((await store.drawById(first.draw.id))?.status, "voided");
+});
+
+Deno.test("a uni unlocks its own monthly winner at 10 sign-ups, and nobody wins twice in a month", async () => {
+  const store = freshStore();
+  const month = drawMonth();
+  const sign = (i: number) => enter(store, { slug: "exeter", instagram: `exe${1000 + i}`, first_name: "ABCDEFGHIJ"[i]! + "mma", whatsapp: `07700901${String(100 + i).slice(-3)}` });
+  for (let i = 0; i < OWN_DRAW_AT - 1; i++) assert((await sign(i)).ok);
+  const page = await uniPage(store, "exeter");
+  assertEquals(page.unlock, { month, monthName: page.unlock!.monthName, signups: 9, needed: 10, left: 1, unlocked: false });
+  const blocked = await runDraw(store, "monthly", month, "u1");
+  assert(!blocked.ok && blocked.error.includes("Exeter had 9 new sign-ups"), JSON.stringify(blocked));
+  // The shared draw always runs.
+  const shared = await runDraw(store, "monthly", month, null);
+  assert(shared.ok);
+  assert((await sign(9)).ok);
+  assertEquals((await uniPage(store, "exeter")).unlock?.unlocked, true);
+  const own = await runDraw(store, "monthly", month, "u1");
+  assert(own.ok);
+  assert(!own.draw.snapshot.some((r) => r.id === shared.draw.winner_id), "the shared winner sits out the uni's own draw");
+  // The termly draw has no bar.
+  assert((await runDraw(store, "termly", termFor().key, "u1")).ok);
 });
 
 Deno.test("voiding a mate takes the +5 with it", async () => {

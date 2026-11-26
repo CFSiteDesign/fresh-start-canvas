@@ -20,6 +20,10 @@ export function monthlyPrize(month = drawMonth()) {
 }
 export const TERMLY_PRIZE = "A free Mad Monkey trip, any trip you like";
 
+/** A giveaway page (a uni's or a creator's) with this many new sign-ups in a month unlocks its own monthly winner,
+ *  drawn only from people who entered on that page. Everyone is also in the shared monthly draw (Ewan, 26 Nov 2026). */
+export const OWN_DRAW_AT = 10;
+
 export const ENTRY_VALUES = { entered: 1, follow: 1, referral: 5, story: 3 } as const;
 export type EntrySource = keyof typeof ENTRY_VALUES;
 
@@ -154,6 +158,8 @@ export interface GiveawayAdminStore extends GiveawayStore {
   insertDraw(d: NewDraw): Promise<Draw>;
   drawById(id: string): Promise<Draw | null>;
   drawsFor(kind: DrawKind, period: string, universityId: string | null): Promise<Draw[]>;
+  /** Every draw of a kind in a period, whichever uni (or every uni) it was for. */
+  drawsInPeriod(kind: DrawKind, period: string): Promise<Draw[]>;
   updateDraw(id: string, patch: Partial<Pick<Draw, "status" | "confirmed_at" | "note">>): Promise<void>;
 }
 
@@ -268,6 +274,19 @@ export async function home(store: GiveawayStore) {
   return { unis, draws: nextDraws() };
 }
 
+/** "Unlock your uni": how close a giveaway page is to its own monthly winner. */
+export type Unlock = { month: string; monthName: string; signups: number; needed: number; left: number; unlocked: boolean };
+
+export function unlockFor(signups: number, month: string): Unlock {
+  return { month, monthName: monthLabel(month).split(" ")[0] ?? "", signups, needed: OWN_DRAW_AT, left: Math.max(0, OWN_DRAW_AT - signups), unlocked: signups >= OWN_DRAW_AT };
+}
+
+/** New sign-ups on a giveaway page in a draw month, against the bar for its own winner. */
+export async function unlockMeter(store: GiveawayStore, universityId: string, month = drawMonth()) {
+  const signups = (await store.uniSignups(month)).find((c) => c.university_id === universityId)?.signups ?? 0;
+  return unlockFor(signups, month);
+}
+
 /** The sign-up page: the uni, and who sent them if they came in on a mate's link. */
 export async function uniPage(store: GiveawayStore, slug: string, ref?: string | null, token?: string | null) {
   const uni = await store.uniBySlug(slug);
@@ -278,6 +297,7 @@ export async function uniPage(store: GiveawayStore, slug: string, ref?: string |
   const mine = await entrantByToken(store, token);
   return {
     uni: publicUni(uni),
+    unlock: await unlockMeter(store, uni.id),
     referrer: referrer?.entered_at ? { name: referrer.first_name ?? "A mate", code: referrer.referral_code ?? "" } : null,
     alreadyIn: !!mine?.entered_at,
     draws: nextDraws(),
@@ -499,6 +519,7 @@ export async function mePage(store: GiveawayStore, token: string | null | undefi
     },
     uni: uni ? publicUni(uni, now) : null,
     uniSlug: uni?.slug ?? null,
+    unlock: await unlockMeter(store, me.university_id, drawMonth(now)),
     tally: tally(entries, drawMonth(now), term.key),
     storyThisWeek: await sharedStoryThisWeek(store, me.id, now),
     board: board.map((r) => ({ name: r.name, mates: r.mates, isMe: r.id === me.id })),
@@ -563,7 +584,18 @@ export async function runDraw(store: GiveawayAdminStore, kind: DrawKind, period:
   const earlier = await store.drawsFor(kind, period, universityId);
   const live = earlier.find((d) => d.status !== "voided");
   if (live) return { ok: false as const, error: "This draw has already been run. Redraw it if the winner didn't check out." };
-  const exclude = earlier.filter((d) => d.status === "voided").map((d) => d.winner_id);
+  // A uni's own monthly winner has to be unlocked: OWN_DRAW_AT new sign-ups that month. Below it, they're in the shared draw.
+  if (kind === "monthly" && universityId) {
+    const meter = await unlockMeter(store, universityId, period);
+    if (!meter.unlocked) {
+      const uni = (await store.liveUnis()).find((u) => u.id === universityId);
+      const name = uni ? (creatorFor(uni.slug)?.name ?? shortUniName(uni)) : "This page";
+      return { ok: false as const, error: `${name} had ${meter.signups} new sign-up${meter.signups === 1 ? "" : "s"} in ${monthLabel(period)}, under the ${OWN_DRAW_AT} for its own winner. They're all in the shared draw (Every uni, one winner).` };
+    }
+  }
+  // Nobody wins twice in a month: whoever won another monthly draw this month (and wasn't voided) sits this one out.
+  const winners = kind === "monthly" ? (await store.drawsInPeriod(kind, period)).filter((d) => d.status !== "voided").map((d) => d.winner_id) : [];
+  const exclude = [...earlier.filter((d) => d.status === "voided").map((d) => d.winner_id), ...winners];
   const snapshot = await drawSnapshot(store, kind, period, universityId, exclude);
   const seed = newSeed();
   const winner = await pickWinner(snapshot, seed);

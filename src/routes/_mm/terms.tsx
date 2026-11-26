@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Footer, Header } from "@/components/mm/Chrome";
-import { FRIEND_DISCOUNT_PENCE, LADDER, TERMS, afterTripLine, gbp, longDate } from "@/lib/student/shared";
+import { FRIEND_DISCOUNT_PENCE, LADDER, OWN_DRAW_AT, TERMS, afterTripLine, gbp, longDate } from "@/lib/student/shared";
 // Drafted from Ewan's demo and updated for how the giveaway works. The reply window, the prize rules and the
 // promoter line are drafts for Ewan to confirm. A lawyer should read this before the first draw.
 const TERM_DATES = TERMS.map(
@@ -20,6 +20,8 @@ const DRAW_TERMS = [
   "Double week: every giveaway page that opens after launch week has its own, from the moment it opens until 23:59 UK time seven days later. Entries made on that page then are doubled in the same way, and keep their doubled value. The page shows when its double week ends.",
   "The November 2026 monthly prize is 7 free nights for the winner and a friend of their choice (a dorm bed each), both taken within the same 12 months, on the same terms as the 7 free nights below. Only the November monthly winner brings a friend: later monthly prizes and the termly free trip are for the winner only.",
   `The monthly draw closes at 23:59 UK time on the last day of each month. The termly draw closes at 23:59 UK time on the last day of term: ${TERM_DATES}.`,
+  // Built from the bar itself (giveaway.ts OWN_DRAW_AT), so the terms and the meter on the pages can't disagree.
+  `Own monthly winner: from November 2026, a giveaway page (a uni's or a creator's) that gets ${OWN_DRAW_AT} or more new entrants in a month also has its own monthly draw that month, open only to people who entered on that page. Everyone stays in the shared monthly draw. Someone who wins one draw can't win another in the same month.`,
   "Winners are picked at random, weighted by entries, and contacted on WhatsApp or by email, whichever they gave. Each draw's list of entries and its random seed are kept, so the result can be checked. Winners have 48 hours to reply, and their bonus entries are checked before they're announced. If a winner doesn't reply in 48 hours, or their entries can't be confirmed, another winner is drawn.",
   "7 free nights: seven nights in a dorm bed at any Mad Monkey hostel, taken within 12 months of the draw and subject to availability. Instead of the nights, the winner can swap them for $75 off an ALL IN trip. Free trip: any scheduled Mad Monkey trip, booked within 12 months of the draw and subject to availability. Flights and travel insurance are not included.",
   "By entering, you agree that Mad Monkey can message you on WhatsApp or by email about this giveaway and about Mad Monkey trips and events. Reply STOP, or ask us to stop, at any time.",
