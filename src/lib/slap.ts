@@ -72,6 +72,8 @@ const THEMES: Record<
 };
 
 export type SlapSpec = {
+  /** "calm": the new ALL IN site's look (drawCalm), for the Christmas set. The rest is the launch-week look. */
+  look?: "slap" | "calm";
   theme: SlapTheme;
   /** The photo for the band at the top: a path on this site, or an object URL for their own photo. */
   photo: string;
@@ -397,8 +399,189 @@ function row(ctx: Ctx, text: string, top: number) {
   return h;
 }
 
+// ---------------------------------------------------------------------------
+// The calm look (Ewan, 30 Nov 2026: "the design ... could be better. and more zenfull other than a massive party").
+// The new ALL IN site's: the photo full-bleed, a soft canopy fade, Archivo, an amber eyebrow and an amber button.
+// From the spec it uses `tape` (the eyebrow), `head` (one headline, wrapped), `rows`, `pill` (the line above the
+// button), `gap`, `cta` and `fine`; `theme` and `burst` are the launch-week look's only.
+
+const CANOPY = "#0E2B26";
+const AMBER = "#FFB238";
+const MOON = "#FFF6E6";
+const LAGOON = "#5FE0CF";
+const ARCHIVO = (px: number, weight = 800) =>
+  `${weight} ${Math.round(px)}px Archivo, "Helvetica Neue", Arial, sans-serif`;
+const ARCHIVO_CSS =
+  "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Geist+Mono:wght@400;500&display=swap";
+
+let archivoReady: Promise<void> | null = null;
+function ensureArchivo(): Promise<void> {
+  archivoReady ??= new Promise((resolve) => {
+    const done = () =>
+      Promise.all(
+        ["800 120px Archivo", "700 32px Archivo", "500 40px Archivo"].map((f) =>
+          document.fonts.load(f),
+        ),
+      )
+        .then(() => resolve())
+        .catch(() => resolve());
+    if (
+      [...document.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet]")].some((l) =>
+        l.href.includes("family=Archivo"),
+      )
+    ) {
+      void done();
+      return;
+    }
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = ARCHIVO_CSS;
+    link.onload = done;
+    link.onerror = () => resolve();
+    document.head.append(link);
+  });
+  return archivoReady;
+}
+
+/** The photo over the whole story, cropped to fill it; `focus` 0 keeps its top, 1 its bottom. */
+function cover(ctx: Ctx, img: HTMLImageElement, focus: number) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  const scale = Math.max(SLAP_W / iw, SLAP_H / ih);
+  const w = iw * scale;
+  const h = ih * scale;
+  ctx.drawImage(img, (SLAP_W - w) / 2, (SLAP_H - h) * focus, w, h);
+}
+
+async function drawCalm(canvas: HTMLCanvasElement, spec: SlapSpec) {
+  await ensureArchivo();
+  const [photo, logo] = await Promise.all([loadImage(spec.photo), loadImage(LOGO)]);
+  canvas.width = SLAP_W;
+  canvas.height = SLAP_H;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = CANOPY;
+  ctx.fillRect(0, 0, SLAP_W, SLAP_H);
+  if ("filter" in ctx) ctx.filter = "saturate(1.08) contrast(1.04)";
+  cover(ctx, photo, spec.focus ?? 0.45);
+  if ("filter" in ctx) ctx.filter = "none";
+
+  // A soft fade at the top for the logo, and a long one from the middle down for the words.
+  const top = ctx.createLinearGradient(0, 0, 0, 420);
+  top.addColorStop(0, "rgba(14,43,38,0.62)");
+  top.addColorStop(1, "rgba(14,43,38,0)");
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, SLAP_W, 420);
+  const low = ctx.createLinearGradient(0, SLAP_H * 0.38, 0, SLAP_H);
+  low.addColorStop(0, "rgba(14,43,38,0)");
+  low.addColorStop(0.42, "rgba(14,43,38,0.78)");
+  low.addColorStop(1, "rgba(14,43,38,0.97)");
+  ctx.fillStyle = low;
+  ctx.fillRect(0, SLAP_H * 0.38, SLAP_W, SLAP_H * 0.62);
+
+  const M = 80;
+  const W = SLAP_W - M * 2;
+  const lw = 230;
+  const lh = (lw * (logo.naturalHeight || logo.height)) / (logo.naturalWidth || logo.width);
+  ctx.drawImage(logo, M, 110, lw, lh);
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "right";
+  ctx.font = ARCHIVO(25, 600);
+  track(ctx, 0.04, 25);
+  ctx.fillStyle = "rgba(255,246,230,0.82)";
+  ctx.fillText("#ad · Mad Monkey ambassador", SLAP_W - M, 110 + lh / 2);
+  ctx.textAlign = "left";
+
+  // The words, laid out from the bottom: the button sits above the space left for the link sticker.
+  const headline = spec.head
+    .map((h) => h.text)
+    .filter(Boolean)
+    .join(" ");
+  const eyebrow = spec.tape.join("  ·  ").toUpperCase();
+  const rows = spec.rows ?? [];
+  const ctaTop = 1560;
+  const lowest = spec.gap ? 1020 : 760;
+  let hp = 128;
+  let lines: string[] = [];
+  let blockTop = 0;
+  const rowPx = 40;
+  const rowLh = 54;
+  const metaH = spec.pill ? 64 : 0;
+  for (;;) {
+    ctx.font = ARCHIVO(hp);
+    track(ctx, -0.02, hp);
+    lines = wrap(ctx, headline, W);
+    const h = 48 + lines.length * hp * 1.0 + 34 + rows.length * rowLh + metaH + 50;
+    blockTop = ctaTop - h;
+    if ((blockTop >= lowest && lines.length <= 3) || hp <= 76) break;
+    hp -= 4;
+  }
+
+  let y = blockTop;
+  ctx.textBaseline = "alphabetic";
+  ctx.font = ARCHIVO(28, 700);
+  track(ctx, 0.16, 28);
+  ctx.fillStyle = AMBER;
+  ctx.fillText(`✦  ${eyebrow}`, M, y + 28);
+  y += 48;
+
+  ctx.font = ARCHIVO(hp);
+  track(ctx, -0.02, hp);
+  ctx.fillStyle = MOON;
+  ctx.shadowColor = "rgba(0,0,0,0.25)";
+  ctx.shadowBlur = 24;
+  for (const l of lines) {
+    y += hp;
+    ctx.fillText(l, M - 4, y - hp * 0.12);
+  }
+  ctx.shadowBlur = 0;
+  y += 34;
+
+  ctx.font = ARCHIVO(rowPx, 500);
+  track(ctx, 0, rowPx);
+  for (const r of rows) {
+    ctx.fillStyle = AMBER;
+    ctx.beginPath();
+    ctx.arc(M + 7, y + rowLh / 2 - 2, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,246,230,0.92)";
+    const px = fit(ctx, r, (p) => ARCHIVO(p, 500), rowPx, W - 34, 28);
+    ctx.font = ARCHIVO(px, 500);
+    ctx.fillText(r, M + 32, y + rowLh / 2 + px * 0.34);
+    y += rowLh;
+  }
+
+  if (spec.pill) {
+    ctx.font = ARCHIVO(30, 600);
+    const px = fit(ctx, spec.pill, (p) => ARCHIVO(p, 600), 30, W, 22, 0.02);
+    ctx.font = ARCHIVO(px, 600);
+    ctx.fillStyle = LAGOON;
+    ctx.fillText(spec.pill, M, y + 44);
+  }
+
+  // The button: amber, canopy words.
+  const cta = spec.cta;
+  const cpx = fit(ctx, cta, (p) => ARCHIVO(p, 700), 36, W - 96, 24, 0);
+  ctx.font = ARCHIVO(cpx, 700);
+  const bw = ctx.measureText(cta).width + 96;
+  const bh = 92;
+  roundRect(ctx, M, ctaTop, bw, bh, bh / 2);
+  ctx.fillStyle = AMBER;
+  ctx.fill();
+  ctx.fillStyle = CANOPY;
+  ctx.textBaseline = "middle";
+  ctx.fillText(cta, M + 48, ctaTop + bh / 2 + 2);
+  if (spec.fine) {
+    ctx.font = ARCHIVO(26, 500);
+    track(ctx, 0, 26);
+    ctx.fillStyle = "rgba(255,246,230,0.75)";
+    ctx.textBaseline = "top";
+    ctx.fillText(spec.fine, M, ctaTop + bh + 22);
+  }
+}
+
 /** Draws a story on `canvas` (1080 × 1920). */
 export async function drawSlap(canvas: HTMLCanvasElement, spec: SlapSpec): Promise<void> {
+  if (spec.look === "calm") return drawCalm(canvas, spec);
   await ensureFonts();
   const [photo, logo] = await Promise.all([loadImage(spec.photo), loadImage(LOGO)]);
   const t = THEMES[spec.theme];

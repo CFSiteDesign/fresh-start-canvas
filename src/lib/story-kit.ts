@@ -5,7 +5,7 @@
 // from its day-by-day plan (itineraries.ts). Pure, so it's tested (story-kit.test.ts); slap.ts draws the stories.
 
 import { PHOTOS, type Photo } from "@/lib/story-art";
-import type { SlapSpec, SlapTheme } from "@/lib/slap";
+import type { SlapLine, SlapSpec, SlapTheme } from "@/lib/slap";
 import { DEPOSIT_PENCE, gbp, type Itinerary } from "@/lib/student/shared";
 
 /** The ambassador's trip, as the kit needs it. Built from the live trip page (Marketing.tsx). */
@@ -104,9 +104,11 @@ const NICHE = /burger|hostel-dog|check-in/;
  * in hand only leads where the moment is a party. US ambassadors get no drinks in shot at all (many US students are
  * under 21), as in Story Studio.
  */
-function photoPicker(t: Pick<KitTrip, "destination" | "avoidDrinks">, from = 0) {
+function photoPicker(t: Pick<KitTrip, "destination" | "avoidDrinks">, from = 0, skip?: RegExp) {
   const rank = (p: Photo) => (p.drinks ? 2 : NICHE.test(p.id) ? 1 : 0);
-  const all = photosFor(t.destination).filter((p) => !(t.avoidDrinks && p.drinks));
+  const all = photosFor(t.destination).filter(
+    (p) => !(t.avoidDrinks && p.drinks) && !(skip && skip.test(`${p.id} ${p.label}`)),
+  );
   const pool = [0, 1, 2].flatMap((r) => {
     const group = all.filter((p) => rank(p) === r);
     const k = group.length ? from % group.length : 0;
@@ -660,7 +662,12 @@ export function reelRecipes(t: KitTrip): Recipe[] {
 /** The UK date: year, month (1 to 12), day, and weekday (0 Monday to 6 Sunday). */
 function ukDay(now: Date) {
   const uk = new Date(now.toLocaleString("en-US", { timeZone: "Europe/London" }));
-  return { y: uk.getFullYear(), m: uk.getMonth() + 1, d: uk.getDate(), weekday: (uk.getDay() + 6) % 7 };
+  return {
+    y: uk.getFullYear(),
+    m: uk.getMonth() + 1,
+    d: uk.getDate(),
+    weekday: (uk.getDay() + 6) % 7,
+  };
 }
 
 /** 1 December to 6 January, UK time. */
@@ -669,7 +676,95 @@ export function christmasSeason(now = new Date()) {
   return m === 12 || (m === 1 && d <= 6);
 }
 
-const ORDINAL = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+/** The Christmas set is the calm side of the trip (Ewan, 30 Nov 2026: "more zenfull other than a massive party. they
+ *  will do cool shit too"): no party leads, and no party photos. */
+const PARTY =
+  /party|pub crawl|bar crawl|rave|nestival|karaoke|night out|bingo|beer pong|\bdrinks?\b|beer|bia hoi|booze|cocktail|bucket|club|\bDJ\b|bottomless|dance|stay out|out in |early night/i;
+const PARTY_PHOTO =
+  /party|pubcrawl|pub street|cambodia-2|indonesia-2|indonesia-night|cheers|beer|foam|sax|burger|check-in|hostel-dog|night out/i;
+/** The photo for a calm moment, best first: sunrise for Angkor, the cave for Ninh Binh, the sea for a kayak. */
+const CALM_HINTS: [RegExp, RegExp[]][] = [
+  [/angkor|temple|sunrise|batur|trek/i, [/volcano|sunrise/i]],
+  [/snorkel|manta|turtle|dive/i, [/underwater/i, /sea-float/i]],
+  [/kayak|paddle|swim|float/i, [/sea-float|pov-sea/i]],
+  [/ma pi leng/i, [/ha-giang-mountains/i]],
+  [
+    /loop|pass|ha giang|frontier|villages/i,
+    [/ha-giang-mountains|river-jump|flag-crew|helmet|ha-giang-selfie/i],
+  ],
+  [/cave|ninh binh|tam coc/i, [/cave/i]],
+  [/waterfall/i, [/waterfall/i]],
+  [/sunset|cruise|lake|river|floating/i, [/sea-sunset|sunset-water|pier/i]],
+  [/island|beach|ferry|boat|e-bike|cliffs|hopping/i, [/coast|kohrong|gili|palms|boat-day/i]],
+  [/surf/i, [/sunset-backflip|coast|beach/i]],
+  [/cycling|lantern|hoi an|walking tour|train street|market/i, [/vietnam-hero|palms/i]],
+  [/pool|sauna|ice bath|wellness/i, [/pool-day|pool/i]],
+  [/volleyball|olympics|games/i, [/volleyball/i]],
+];
+
+/**
+ * Photos for a set of calm moments, no repeats while they last. The moments that name something get theirs first, the
+ * most specific rule first (Ma Pi Leng before any other Loop day, Angkor before a day that only mentions a sunrise),
+ * then by the day's other words, then whatever's left.
+ */
+function calmPhotos(t: KitTrip, moments: { lead: string; more: string }[]) {
+  const pool = photosFor(t.destination).filter(
+    (p) =>
+      !(t.avoidDrinks && p.drinks) && !PARTY_PHOTO.test(`${p.id} ${p.label}`) && !NICHE.test(p.id),
+  );
+  const out: (string | undefined)[] = moments.map(() => undefined);
+  const used = new Set<string>();
+  const take = (i: number, photos: RegExp[]) => {
+    for (const re of photos) {
+      const hit = pool.find((p) => !used.has(p.src) && re.test(`${p.id} ${p.label}`));
+      if (hit) {
+        used.add(hit.src);
+        out[i] = hit.src;
+        return;
+      }
+    }
+  };
+  for (const text of [
+    (m: (typeof moments)[number]) => m.lead,
+    (m: (typeof moments)[number]) => `${m.lead} ${m.more}`,
+  ])
+    for (const [moment, photos] of CALM_HINTS)
+      moments.forEach((m, i) => {
+        if (!out[i] && moment.test(text(m))) take(i, photos);
+      });
+  let next = 0;
+  return out.map((src) => {
+    if (src) return src;
+    const free = pool.find((p) => !used.has(p.src));
+    if (free) {
+      used.add(free.src);
+      return free.src;
+    }
+    return pool[next++ % pool.length]?.src ?? PHOTOS[0]!.src;
+  });
+}
+
+/** The trip's calm and adventurous highlights, without their day: "Sunrise over Mount Batur". */
+function calmMoments(t: KitTrip) {
+  return bigMoments(t.itinerary, 8, t.avoidDrinks)
+    .map((m) => m.replace(/^Day \d+: /, ""))
+    .filter((m) => !PARTY.test(m) && !SOMBRE.test(m));
+}
+
+const ORDINAL = [
+  "first",
+  "second",
+  "third",
+  "fourth",
+  "fifth",
+  "sixth",
+  "seventh",
+  "eighth",
+  "ninth",
+  "tenth",
+  "eleventh",
+  "twelfth",
+];
 
 /**
  * The 12 days of Christmas, one a day from 13 to 24 December: day 3 of Christmas is day 3 of the trip, led by its best
@@ -680,10 +775,9 @@ export function twelveDays(t: KitTrip): KitStory[] {
   const days = t.itinerary?.days ?? [];
   if (!days.length) return [];
   const v = voice(t);
-  const off = (x: string) => SOMBRE.test(x) || (t.avoidDrinks && DRINKY.test(x));
-  const pick = photoPicker(t, 1);
+  const off = (x: string) => SOMBRE.test(x) || PARTY.test(x) || (t.avoidDrinks && DRINKY.test(x));
   const led = new Set<string>();
-  return ORDINAL.map((nth, i) => {
+  const stories = ORDINAL.map((nth, i) => {
     const k = i + 1;
     const d = days[i % days.length]!;
     const sentences = d.line
@@ -691,12 +785,16 @@ export function twelveDays(t: KitTrip): KitStory[] {
       .map((x) => x.replace(/\.$/, "").trim())
       .filter((x) => x && !off(x));
     const lead =
-      [...(d.included ?? []).filter((x) => !off(x)), ...sentences.filter((x) => x.length <= 28)].find(
-        (x) => !DULL.test(x) && about(x) && !led.has(about(x)),
-      ) ?? d.place;
+      [
+        ...(d.included ?? []).filter((x) => !off(x)),
+        ...sentences.filter((x) => x.length <= 40),
+      ].find((x) => !DULL.test(x) && about(x) && !led.has(about(x))) ??
+      [d.place, `A free day in ${d.place}`].find((x) => !led.has(about(x))) ??
+      d.place;
     led.add(about(lead));
     const [l1, l2] = twoLines(lead);
     return {
+      lead,
       id: `xmas-day-${k}`,
       group: "christmas" as const,
       title: `Day ${k} of Christmas: ${lead}`,
@@ -704,35 +802,62 @@ export function twelveDays(t: KitTrip): KitStory[] {
         k === 1
           ? "One a day from 13 December, and the twelfth on Christmas Eve. People start checking your story for the next one."
           : `Post it on ${12 + k} December. Same time each day, so people come looking for it.`,
-      steps: stepsFor(null, [k < 12 ? "Post the next day tomorrow, at about the same time." : "That's all twelve. Merry Christmas 🎄"]),
+      steps: stepsFor(null, [
+        k < 12
+          ? "Post the next day tomorrow, at about the same time."
+          : "That's all twelve. Merry Christmas 🎄",
+      ]),
       dm: `It's a real day on the trip too 😄 ${t.days} days in ${t.destination} with ${v.with}, every bed and activity sorted. ${deposit()} holds your spot: ${t.url}`,
       spec: {
+        look: "calm" as const,
         theme: "xmas" as const,
-        photo: pick(...hintsFor(lead)),
-        tape: ["12 days of Christmas", `Day ${k}`, t.destination],
+        photo: "",
+        tape: ["12 days of Christmas", `Day ${k}`],
         burst: `DAY\n${k}`,
         burstSize: 130,
-        head: [{ text: l1 }, { text: l2 || d.place }],
-        pill: `On the ${nth} day of Christmas`,
-        rows: sentences.slice(0, 2),
+        head: [{ text: l1 }, { text: l2 }] as [SlapLine, SlapLine],
+        pill: `On the ${nth} day of Christmas · ${d.place}`,
+        rows: sentences.filter((x) => x !== lead).slice(0, 2),
         cta: k < 12 ? `Day ${k + 1} drops tomorrow ↓` : "All of it's in my link ↓",
       },
+      more: d.line,
     };
   });
+  const photos = calmPhotos(
+    t,
+    stories.map((x) => ({ lead: x.lead, more: x.more })),
+  );
+  return stories.map(({ lead: _lead, more: _more, ...story }, i) => ({
+    ...story,
+    spec: { ...story.spec, photo: photos[i]! },
+  }));
 }
 
 /** The rest of Christmas: the list, the poll, Christmas Day and New Year. */
 export function christmasStories(t: KitTrip): KitStory[] {
   const v = voice(t);
-  const pick = photoPicker(t, 5);
+  const pick = photoPicker(t, 5, PARTY_PHOTO);
+  const moments = calmMoments(t);
   const when = month(t.departs);
   const year = t.departs.slice(0, 4);
   const crew = t.creator ? "With me and the crew" : `With the ${t.uni} crew`;
-  const tape = ["Christmas", t.destination, `${t.days} days`];
+  const tape = ["Christmas", t.destination];
 
-  const list: Sticker = { kind: "Poll", text: "On your list too?", options: ["PUT IT ON MINE 🎁", "SOCKS AGAIN 🧦"] };
-  const jumper: Sticker = { kind: "Poll", text: "Which one?", options: ["JUMPER 🎄", "BOARDSHORTS 🌴"] };
-  const yes: Sticker = { kind: "Poll", text: "Saying yes more in " + year + "?", options: ["I'M IN 🙋", "TALK ME INTO IT 👀"] };
+  const list: Sticker = {
+    kind: "Poll",
+    text: "On your list too?",
+    options: ["PUT IT ON MINE 🎁", "SOCKS AGAIN 🧦"],
+  };
+  const jumper: Sticker = {
+    kind: "Poll",
+    text: "Which one?",
+    options: ["JUMPER 🎄", "BOARDSHORTS 🌴"],
+  };
+  const yes: Sticker = {
+    kind: "Poll",
+    text: "Saying yes more in " + year + "?",
+    options: ["I'M IN 🙋", "TALK ME INTO IT 👀"],
+  };
   return [
     {
       id: "xmas-list",
@@ -743,14 +868,14 @@ export function christmasStories(t: KitTrip): KitStory[] {
       steps: stepsFor(list, [FOLLOW_UP]),
       dm: `Put it on yours 🎁 ${t.days} days in ${t.destination} with ${v.with}, and ${deposit()} holds your spot. Send this to whoever does your Christmas: ${t.url}`,
       spec: {
+        look: "calm",
         theme: "xmas",
-        photo: pick(/crew|group|boat|beach|coast/i),
-        tape,
-        burst: "DEAR\nSANTA",
-        burstSize: 104,
-        head: [{ text: "On my list" }, { text: "this year" }],
-        pill: `${when}. ${t.destination}.`,
-        rows: [`${t.days} days in ${t.destination}`, crew, "Definitely not socks"],
+        photo: pick(/sunrise|sunset|waterfall|coast|underwater/i),
+        tape: ["Dear Santa"],
+        burst: "",
+        head: [{ text: "On my list" }, { text: "this year." }],
+        pill: `${t.days} days in ${t.destination} · ${when}`,
+        rows: [...moments.slice(0, 2), crew],
         gap: 260,
         cta: `${deposit()} holds a spot ↓`,
       },
@@ -764,12 +889,13 @@ export function christmasStories(t: KitTrip): KitStory[] {
       steps: stepsFor(jumper, [FOLLOW_UP]),
       dm: `Ha, whichever you picked, ${when} in ${t.destination} sorts the boardshorts 🌴 ${t.days} days with ${v.with}, ${deposit()} holds your spot: ${t.url}`,
       spec: {
+        look: "calm",
         theme: "xmas",
-        photo: pick(/pool|beach|coast|sea|palms/i),
+        photo: pick(/sea-float|palms|beach|coast|pov-sea/i),
         tape,
-        burst: "PICK\nONE",
+        burst: "",
         head: [{ text: "Jumper" }, { text: "or boardshorts?" }],
-        pill: `Christmas at home, or ${when} in ${t.destination}?`,
+        pill: `Christmas at home, or ${when} in ${t.destination}`,
         gap: 330,
         cta: "The boardshorts are in my link ↓",
       },
@@ -782,14 +908,14 @@ export function christmasStories(t: KitTrip): KitStory[] {
       steps: stepsFor(null),
       dm: `Merry Christmas! 🎄 Come with us in ${when}: ${t.days} days in ${t.destination}, ${deposit()} holds your spot: ${t.url}`,
       spec: {
+        look: "calm",
         theme: "xmas",
-        photo: pick(/sunset|sunrise|sea|coast/i),
-        tape: ["Merry Christmas", t.destination, when],
-        burst: "MERRY\nXMAS",
-        burstSize: 104,
-        head: [{ text: "Home for" }, { text: "Christmas" }],
-        pill: `Gone by ${when}`,
-        rows: [t.route.join(" → "), `${t.days} days, everything sorted`],
+        photo: pick(/sunrise|sunset|pier|sea/i),
+        tape: ["Merry Christmas"],
+        burst: "",
+        head: [{ text: "Home for Christmas." }, { text: `Gone by ${when}.` }],
+        pill: t.route.join(" → "),
+        rows: moments.slice(0, 2),
         cta: t.creator ? "Come with me ↓" : "Come with us ↓",
       },
     },
@@ -802,13 +928,18 @@ export function christmasStories(t: KitTrip): KitStory[] {
       steps: stepsFor(yes, [FOLLOW_UP]),
       dm: `Let's do it 🙌 ${t.days} days in ${t.destination} in ${when}, with ${v.with}. ${deposit()} holds your spot, then it's ${t.weekly}: ${t.url}`,
       spec: {
+        look: "calm",
         theme: "xmas",
-        photo: pick(/crew|volleyball|boat|party|selfie/i),
-        tape: ["New Year", t.destination, `${t.days} days`],
-        burst: "NEW\nYEAR",
-        head: [{ text: `${year}:` }, { text: "say yes more" }],
-        pill: `${t.days} days in ${t.destination}, ${when}`,
-        rows: ["Go somewhere new", "Come home with a crew", "Book it before I talk myself out of it"],
+        photo: pick(/mountains|volcano|flag-crew|cave|sunrise/i),
+        tape: ["New Year"],
+        burst: "",
+        head: [{ text: `${year}:` }, { text: "say yes more." }],
+        pill: `${t.days} days in ${t.destination} · ${when}`,
+        rows: [
+          "Watch the sun come up somewhere new",
+          "Come home with a crew",
+          "Book it before I talk myself out of it",
+        ],
         gap: 220,
         cta: "Start here ↓",
       },
@@ -872,7 +1003,8 @@ export function storyOfTheDay(kit: Kit, now = new Date()): KitStory {
 export function christmasPick(kit: Kit, now = new Date()): KitStory | null {
   const { m, d, weekday } = ukDay(now);
   const find = (id: string) => kit.christmas.find((s) => s.id === id) ?? null;
-  if (m === 12 && d <= 12) return weekday === 0 ? find("xmas-list") : weekday === 4 ? find("xmas-jumper") : null;
+  if (m === 12 && d <= 12)
+    return weekday === 0 ? find("xmas-list") : weekday === 4 ? find("xmas-jumper") : null;
   if (m === 12 && d >= 13 && d <= 24) return kit.twelve[d - 13] ?? null;
   if (m === 12 && d === 25) return find("xmas-home");
   if ((m === 12 && d === 31) || (m === 1 && d === 1)) return find("xmas-new-year");

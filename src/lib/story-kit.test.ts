@@ -265,14 +265,18 @@ describe("the story kit", () => {
       trip({ destination: "Cambodia", itinerary: itineraryFor({ destination: "Cambodia" }) }),
     );
     expect(cambodia).toHaveLength(12);
-    expect(cambodia[0]!.spec.pill).toBe("On the first day of Christmas");
+    expect(cambodia[0]!.spec.pill).toMatch(/^On the first day of Christmas · /);
     expect(cambodia[11]!.spec.cta).toBe("All of it's in my link ↓");
     expect(cambodia.map(words).join("\n")).not.toMatch(/S21|Killing Fields/i);
     const leads = cambodia.map((s) => s.title.replace(/^Day \d+ of Christmas: /, ""));
     expect(new Set(leads).size).toBe(12);
     // A US ambassador's twelve days lead with no drinks.
     const us = twelveDays(
-      trip({ destination: "Cambodia", itinerary: itineraryFor({ destination: "Cambodia" }), avoidDrinks: true }),
+      trip({
+        destination: "Cambodia",
+        itinerary: itineraryFor({ destination: "Cambodia" }),
+        avoidDrinks: true,
+      }),
     );
     expect(us.map((s) => s.title).join("\n")).not.toMatch(/pub crawl|drinks/i);
     expect(twelveDays(trip({ itinerary: null }))).toEqual([]);
@@ -280,7 +284,12 @@ describe("the story kit", () => {
 
   it("writes the Christmas stories with the trip's real details, no em dashes, and never 'uni' for a creator", () => {
     const xmas = christmasStories(trip());
-    expect(xmas.map((s) => s.id)).toEqual(["xmas-list", "xmas-jumper", "xmas-home", "xmas-new-year"]);
+    expect(xmas.map((s) => s.id)).toEqual([
+      "xmas-list",
+      "xmas-jumper",
+      "xmas-home",
+      "xmas-new-year",
+    ]);
     for (const s of xmas) {
       expect(s.dm).toContain("https://x/trip/liverpool");
       expect(words(s)).not.toMatch(/—/);

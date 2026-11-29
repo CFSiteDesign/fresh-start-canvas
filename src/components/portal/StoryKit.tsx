@@ -404,7 +404,9 @@ export function ChristmasStories({
       />
       {twelve.length > 0 && (
         <>
-          <div className="amb-eyebrow text-[#0B6B60]">The 12 days of Christmas · one a day, 13 to 24 December</div>
+          <div className="amb-eyebrow text-[#0B6B60]">
+            The 12 days of Christmas · one a day, 13 to 24 December
+          </div>
           <Row>
             {twelve.map((s) => (
               <StoryCard key={s.id} story={s} link={link} demo={demo} />
@@ -412,7 +414,9 @@ export function ChristmasStories({
           </Row>
         </>
       )}
-      <div className="amb-eyebrow text-[#0B6B60]">The list, the poll, Christmas Day and New Year</div>
+      <div className="amb-eyebrow text-[#0B6B60]">
+        The list, the poll, Christmas Day and New Year
+      </div>
       <Row>
         {more.map((s) => (
           <StoryCard key={s.id} story={s} link={link} demo={demo} />
