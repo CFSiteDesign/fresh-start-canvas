@@ -13,7 +13,7 @@ const BAND_TOP = 96;
 const BAND_H = 619;
 const LOGO = "/stories/logo-white.png";
 
-export type SlapTheme = "purple" | "teal" | "orange" | "magenta" | "gold";
+export type SlapTheme = "purple" | "teal" | "orange" | "magenta" | "gold" | "xmas";
 
 /** The five looks from the launch week set: the rays and shadow colour, and the colour for the tape, burst and words. */
 const THEMES: Record<
@@ -57,6 +57,15 @@ const THEMES: Record<
     shadow: "#a37a00",
     accent: BRAND.yellow,
     tape: BRAND.yellow,
+    burst: BRAND.yellow,
+    cta: BRAND.yellow,
+  },
+  // Christmas (Ewan, 30 Nov 2026): pine rays, a red shadow, gold words.
+  xmas: {
+    ray: "#04240f",
+    shadow: "#c8102e",
+    accent: BRAND.yellow,
+    tape: BRAND.lime,
     burst: BRAND.yellow,
     cta: BRAND.yellow,
   },

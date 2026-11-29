@@ -19,6 +19,7 @@ import { InfoPack } from "@/components/portal/InfoPack";
 import { PushCarousel } from "@/components/portal/PushCarousel";
 import {
   ChatStories,
+  ChristmasStories,
   LiveStories,
   PostToday,
   ReelRecipes,
@@ -46,7 +47,7 @@ import {
   referralValue,
 } from "@/lib/student/shared";
 
-import { selfieStories, storyKit, storyOfTheDay, type KitTrip } from "@/lib/story-kit";
+import { christmasSeason, selfieStories, storyKit, storyOfTheDay, type KitTrip } from "@/lib/story-kit";
 
 export const GUIDE_PDF = "/ambassador/Mad-Monkey-Ambassador-Guide.pdf";
 const NOT_INSTAGRAM =
@@ -286,6 +287,11 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           <Jump id="rtp-today" label="Post today">
             <PostToday story={storyOfTheDay(kit)} link={kitTrip.url} demo={demo} />
           </Jump>
+          {christmasSeason() && (
+            <Jump id="rtp-xmas" label="Christmas">
+              <ChristmasStories twelve={kit.twelve} more={kit.christmas} link={kitTrip.url} demo={demo} />
+            </Jump>
+          )}
           <Jump id="rtp-chats" label="Start chats">
             <ChatStories stories={kit.chat} link={kitTrip.url} demo={demo} />
           </Jump>

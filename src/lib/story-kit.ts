@@ -44,7 +44,7 @@ export type Sticker = {
 
 export type KitStory = {
   id: string;
-  group: "chat" | "reveal" | "live" | "selfie";
+  group: "chat" | "reveal" | "live" | "selfie" | "christmas";
   title: string;
   /** One line: why this one works. */
   why: string;
@@ -160,7 +160,7 @@ const stepsFor = (s: Sticker | null, extra: string[] = []) => [
 ];
 
 const FOLLOW_UP =
-  "The next day, open your story's viewers and message everyone who answered with the message below. A chat is how a maybe becomes a booking.";
+  "The next day, open your story's viewers and message everyone who answered with the message below. A chat is how a maybe becomes one of your crew.";
 
 /** The quiz: the real weekly amount and two bigger guesses, rounded to £5, so the real one always looks the best. */
 export function priceOptions(t: Pick<KitTrip, "weeklyLabel" | "underTen">) {
@@ -270,7 +270,7 @@ export function chatStories(t: KitTrip): KitStory[] {
     why: "Every question is a chat started, and a chance to answer the one thing holding them back.",
     sticker: ask,
     steps: stepsFor(ask, [
-      "Answer each question in a DM, not on your story: a chat is how a maybe becomes a booking.",
+      "Answer each question in a DM, not on your story: a chat is how a maybe becomes one of your crew.",
       "Not sure of an answer? Ask the Concierge (the Ask button) and it'll tell you.",
     ]),
     dm: `Thanks for the question! Here's everything about the trip: ${t.url} ${deposit()} holds your spot, then it's ${t.weekly}.`,
@@ -653,6 +653,169 @@ export function reelRecipes(t: KitTrip): Recipe[] {
   ];
 }
 
+// ---------------------------------------------------------------------------
+// Christmas (Ewan, 30 Nov 2026: "christmas themed ... lifestyle based and awesome"). Everyone's home with family, and a
+// trip is easier to ask for as a present than as a lump sum. Shown from 1 December to 6 January, UK time.
+
+/** The UK date: year, month (1 to 12), day, and weekday (0 Monday to 6 Sunday). */
+function ukDay(now: Date) {
+  const uk = new Date(now.toLocaleString("en-US", { timeZone: "Europe/London" }));
+  return { y: uk.getFullYear(), m: uk.getMonth() + 1, d: uk.getDate(), weekday: (uk.getDay() + 6) % 7 };
+}
+
+/** 1 December to 6 January, UK time. */
+export function christmasSeason(now = new Date()) {
+  const { m, d } = ukDay(now);
+  return m === 12 || (m === 1 && d <= 6);
+}
+
+const ORDINAL = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+
+/**
+ * The 12 days of Christmas, one a day from 13 to 24 December: day 3 of Christmas is day 3 of the trip, led by its best
+ * moment, the way The Reveal leads (nothing sombre, no drinks for US ambassadors). A trip shorter than 12 days goes round
+ * again; a day with nothing on leads with where it is.
+ */
+export function twelveDays(t: KitTrip): KitStory[] {
+  const days = t.itinerary?.days ?? [];
+  if (!days.length) return [];
+  const v = voice(t);
+  const off = (x: string) => SOMBRE.test(x) || (t.avoidDrinks && DRINKY.test(x));
+  const pick = photoPicker(t, 1);
+  const led = new Set<string>();
+  return ORDINAL.map((nth, i) => {
+    const k = i + 1;
+    const d = days[i % days.length]!;
+    const sentences = d.line
+      .split(/(?<=\.)\s+/)
+      .map((x) => x.replace(/\.$/, "").trim())
+      .filter((x) => x && !off(x));
+    const lead =
+      [...(d.included ?? []).filter((x) => !off(x)), ...sentences.filter((x) => x.length <= 28)].find(
+        (x) => !DULL.test(x) && about(x) && !led.has(about(x)),
+      ) ?? d.place;
+    led.add(about(lead));
+    const [l1, l2] = twoLines(lead);
+    return {
+      id: `xmas-day-${k}`,
+      group: "christmas" as const,
+      title: `Day ${k} of Christmas: ${lead}`,
+      why:
+        k === 1
+          ? "One a day from 13 December, and the twelfth on Christmas Eve. People start checking your story for the next one."
+          : `Post it on ${12 + k} December. Same time each day, so people come looking for it.`,
+      steps: stepsFor(null, [k < 12 ? "Post the next day tomorrow, at about the same time." : "That's all twelve. Merry Christmas 🎄"]),
+      dm: `It's a real day on the trip too 😄 ${t.days} days in ${t.destination} with ${v.with}, every bed and activity sorted. ${deposit()} holds your spot: ${t.url}`,
+      spec: {
+        theme: "xmas" as const,
+        photo: pick(...hintsFor(lead)),
+        tape: ["12 days of Christmas", `Day ${k}`, t.destination],
+        burst: `DAY\n${k}`,
+        burstSize: 130,
+        head: [{ text: l1 }, { text: l2 || d.place }],
+        pill: `On the ${nth} day of Christmas`,
+        rows: sentences.slice(0, 2),
+        cta: k < 12 ? `Day ${k + 1} drops tomorrow ↓` : "All of it's in my link ↓",
+      },
+    };
+  });
+}
+
+/** The rest of Christmas: the list, the poll, Christmas Day and New Year. */
+export function christmasStories(t: KitTrip): KitStory[] {
+  const v = voice(t);
+  const pick = photoPicker(t, 5);
+  const when = month(t.departs);
+  const year = t.departs.slice(0, 4);
+  const crew = t.creator ? "With me and the crew" : `With the ${t.uni} crew`;
+  const tape = ["Christmas", t.destination, `${t.days} days`];
+
+  const list: Sticker = { kind: "Poll", text: "On your list too?", options: ["PUT IT ON MINE 🎁", "SOCKS AGAIN 🧦"] };
+  const jumper: Sticker = { kind: "Poll", text: "Which one?", options: ["JUMPER 🎄", "BOARDSHORTS 🌴"] };
+  const yes: Sticker = { kind: "Poll", text: "Saying yes more in " + year + "?", options: ["I'M IN 🙋", "TALK ME INTO IT 👀"] };
+  return [
+    {
+      id: "xmas-list",
+      group: "christmas",
+      title: "On my list this year",
+      why: "Everyone's home with family. A trip on the Christmas list is easier to ask for than a lump sum.",
+      sticker: list,
+      steps: stepsFor(list, [FOLLOW_UP]),
+      dm: `Put it on yours 🎁 ${t.days} days in ${t.destination} with ${v.with}, and ${deposit()} holds your spot. Send this to whoever does your Christmas: ${t.url}`,
+      spec: {
+        theme: "xmas",
+        photo: pick(/crew|group|boat|beach|coast/i),
+        tape,
+        burst: "DEAR\nSANTA",
+        burstSize: 104,
+        head: [{ text: "On my list" }, { text: "this year" }],
+        pill: `${when}. ${t.destination}.`,
+        rows: [`${t.days} days in ${t.destination}`, crew, "Definitely not socks"],
+        gap: 260,
+        cta: `${deposit()} holds a spot ↓`,
+      },
+    },
+    {
+      id: "xmas-jumper",
+      group: "christmas",
+      title: "Jumper or boardshorts?",
+      why: "The easiest poll of December, and every answer is a chat about the trip.",
+      sticker: jumper,
+      steps: stepsFor(jumper, [FOLLOW_UP]),
+      dm: `Ha, whichever you picked, ${when} in ${t.destination} sorts the boardshorts 🌴 ${t.days} days with ${v.with}, ${deposit()} holds your spot: ${t.url}`,
+      spec: {
+        theme: "xmas",
+        photo: pick(/pool|beach|coast|sea|palms/i),
+        tape,
+        burst: "PICK\nONE",
+        head: [{ text: "Jumper" }, { text: "or boardshorts?" }],
+        pill: `Christmas at home, or ${when} in ${t.destination}?`,
+        gap: 330,
+        cta: "The boardshorts are in my link ↓",
+      },
+    },
+    {
+      id: "xmas-home",
+      group: "christmas",
+      title: `Home for Christmas. Gone by ${when}.`,
+      why: "Christmas Day, when everyone's scrolling on the sofa. Short and warm.",
+      steps: stepsFor(null),
+      dm: `Merry Christmas! 🎄 Come with us in ${when}: ${t.days} days in ${t.destination}, ${deposit()} holds your spot: ${t.url}`,
+      spec: {
+        theme: "xmas",
+        photo: pick(/sunset|sunrise|sea|coast/i),
+        tape: ["Merry Christmas", t.destination, when],
+        burst: "MERRY\nXMAS",
+        burstSize: 104,
+        head: [{ text: "Home for" }, { text: "Christmas" }],
+        pill: `Gone by ${when}`,
+        rows: [t.route.join(" → "), `${t.days} days, everything sorted`],
+        cta: t.creator ? "Come with me ↓" : "Come with us ↓",
+      },
+    },
+    {
+      id: "xmas-new-year",
+      group: "christmas",
+      title: `${year}: say yes more`,
+      why: "New Year's Eve and New Year's Day, when everyone's making plans. Be the plan.",
+      sticker: yes,
+      steps: stepsFor(yes, [FOLLOW_UP]),
+      dm: `Let's do it 🙌 ${t.days} days in ${t.destination} in ${when}, with ${v.with}. ${deposit()} holds your spot, then it's ${t.weekly}: ${t.url}`,
+      spec: {
+        theme: "xmas",
+        photo: pick(/crew|volleyball|boat|party|selfie/i),
+        tape: ["New Year", t.destination, `${t.days} days`],
+        burst: "NEW\nYEAR",
+        head: [{ text: `${year}:` }, { text: "say yes more" }],
+        pill: `${t.days} days in ${t.destination}, ${when}`,
+        rows: ["Go somewhere new", "Come home with a crew", "Book it before I talk myself out of it"],
+        gap: 220,
+        cta: "Start here ↓",
+      },
+    },
+  ];
+}
+
 /** The whole kit for a trip. */
 export function storyKit(t: KitTrip, own: string | null, now = new Date()) {
   return {
@@ -661,6 +824,8 @@ export function storyKit(t: KitTrip, own: string | null, now = new Date()) {
     live: liveStories(t, now),
     selfie: selfieStories(t, own),
     reels: reelRecipes(t),
+    twelve: twelveDays(t),
+    christmas: christmasStories(t),
   };
 }
 export type Kit = ReturnType<typeof storyKit>;
@@ -678,6 +843,8 @@ const WEEK = [
 
 /** Today's pick: a different kind of story each day of the week, and the next reveal on Tuesdays. Same all day. */
 export function storyOfTheDay(kit: Kit, now = new Date()): KitStory {
+  const xmas = christmasPick(kit, now);
+  if (xmas) return xmas;
   const uk = new Date(now.toLocaleString("en-US", { timeZone: "Europe/London" }));
   const weekday = (uk.getDay() + 6) % 7;
   const week = Math.floor(
@@ -695,4 +862,19 @@ export function storyOfTheDay(kit: Kit, now = new Date()): KitStory {
       kit.chat[0]!
     );
   return all.find((s) => s.id === slot) ?? kit.chat[0]!;
+}
+
+/**
+ * Christmas days in Post today: the list on Mondays and the jumper poll on Fridays until 12 December, the 12 days of
+ * Christmas from the 13th to Christmas Eve, home for Christmas on the day, and New Year on the 31st and the 1st. Any
+ * other day is the usual pick.
+ */
+export function christmasPick(kit: Kit, now = new Date()): KitStory | null {
+  const { m, d, weekday } = ukDay(now);
+  const find = (id: string) => kit.christmas.find((s) => s.id === id) ?? null;
+  if (m === 12 && d <= 12) return weekday === 0 ? find("xmas-list") : weekday === 4 ? find("xmas-jumper") : null;
+  if (m === 12 && d >= 13 && d <= 24) return kit.twelve[d - 13] ?? null;
+  if (m === 12 && d === 25) return find("xmas-home");
+  if ((m === 12 && d === 31) || (m === 1 && d === 1)) return find("xmas-new-year");
+  return null;
 }

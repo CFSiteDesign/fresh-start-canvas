@@ -218,7 +218,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       target,
       title:
         target === 1 ? `Say hi to ${p.name ?? "your new sign-up"}` : `Say hi to ${target} sign-ups`,
-      why: "They entered your giveaway. A message from you, by name, is what turns a sign-up into a booking.",
+      why: "They entered your giveaway. A message from you, by name, is how a stranger becomes part of your crew.",
       icon: <Send className="h-5 w-5" />,
       done: done.includes("hi"),
       cta: (
@@ -437,7 +437,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
       return;
     }
     setParty(true);
-    toast.success("All three done today. That's how trips fill 🔥");
+    toast.success("All three done. That's how a crew comes together 🔥");
     const t = window.setTimeout(() => setParty(false), 3200);
     return () => window.clearTimeout(t);
   }, [allDone]);
@@ -644,8 +644,8 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
               title="Today's three"
               sub={
                 allDone
-                  ? "All done. Legend. Come back tomorrow."
-                  : "Three small jobs, about five minutes. Little and often is how trips fill."
+                  ? "All three done. Go enjoy your day. See you tomorrow."
+                  : "Three moves, five minutes. Every crew starts with one message."
               }
               right={<DoneRing n={doneCount} of={today.length} />}
             />
@@ -977,7 +977,7 @@ function headline(p: {
   destination: string | null;
 }) {
   const hey = p.first ? `${p.first}, ` : "";
-  if (!p.trip) return p.first ? `Hey ${p.first}. Let's get people in.` : "Let's get people in.";
+  if (!p.trip) return p.first ? `Hey ${p.first}. Let's build your crew.` : "Let's build your crew.";
   if (p.runsTrip && p.toFree > 0)
     return `${hey}${p.toFree} ${p.toFree === 1 ? "booking" : "bookings"} to a free trip.`;
   if (p.runsTrip && p.next) return `Your trip's free. Next up: ${p.next}.`;

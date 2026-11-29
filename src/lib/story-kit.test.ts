@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   chatStories,
+  christmasPick,
+  christmasSeason,
+  christmasStories,
+  twelveDays,
   liveStories,
   priceOptions,
   reelRecipes,
@@ -248,5 +252,58 @@ describe("the story kit", () => {
     expect(twoLines("Mad Monkey boat party")).toEqual(["Mad Monkey", "boat party"]);
     expect(twoLines("Surf camp day 1")).toEqual(["Surf camp", "day 1"]);
     expect(twoLines("Tubing")).toEqual(["Tubing", ""]);
+  });
+  it("runs Christmas from 1 December to 6 January, UK time", () => {
+    expect(christmasSeason(new Date("2026-11-30T23:30:00Z"))).toBe(false);
+    expect(christmasSeason(new Date("2026-12-01T00:30:00Z"))).toBe(true);
+    expect(christmasSeason(new Date("2027-01-06T12:00:00Z"))).toBe(true);
+    expect(christmasSeason(new Date("2027-01-07T00:30:00Z"))).toBe(false);
+  });
+
+  it("gives twelve days of Christmas from the trip's own days, with nothing sombre and no repeats", () => {
+    const cambodia = twelveDays(
+      trip({ destination: "Cambodia", itinerary: itineraryFor({ destination: "Cambodia" }) }),
+    );
+    expect(cambodia).toHaveLength(12);
+    expect(cambodia[0]!.spec.pill).toBe("On the first day of Christmas");
+    expect(cambodia[11]!.spec.cta).toBe("All of it's in my link ↓");
+    expect(cambodia.map(words).join("\n")).not.toMatch(/S21|Killing Fields/i);
+    const leads = cambodia.map((s) => s.title.replace(/^Day \d+ of Christmas: /, ""));
+    expect(new Set(leads).size).toBe(12);
+    // A US ambassador's twelve days lead with no drinks.
+    const us = twelveDays(
+      trip({ destination: "Cambodia", itinerary: itineraryFor({ destination: "Cambodia" }), avoidDrinks: true }),
+    );
+    expect(us.map((s) => s.title).join("\n")).not.toMatch(/pub crawl|drinks/i);
+    expect(twelveDays(trip({ itinerary: null }))).toEqual([]);
+  });
+
+  it("writes the Christmas stories with the trip's real details, no em dashes, and never 'uni' for a creator", () => {
+    const xmas = christmasStories(trip());
+    expect(xmas.map((s) => s.id)).toEqual(["xmas-list", "xmas-jumper", "xmas-home", "xmas-new-year"]);
+    for (const s of xmas) {
+      expect(s.dm).toContain("https://x/trip/liverpool");
+      expect(words(s)).not.toMatch(/—/);
+    }
+    expect(xmas[0]!.spec.rows).toContain("With the Liverpool crew");
+    expect(xmas[2]!.title).toBe("Home for Christmas. Gone by June.");
+    expect(xmas[3]!.title).toBe("2027: say yes more");
+    const amber = christmasStories(trip({ uni: "Amber", creator: true }));
+    for (const s of amber) expect(words(s)).not.toMatch(/\buni\b|Amber crew/i);
+  });
+
+  it("puts Christmas in Post today on the right days", () => {
+    const k = storyKit(trip(), null, NOW);
+    const on = (iso: string) => christmasPick(k, new Date(iso))?.id ?? null;
+    expect(on("2026-12-07T12:00:00Z")).toBe("xmas-list"); // Monday
+    expect(on("2026-12-11T12:00:00Z")).toBe("xmas-jumper"); // Friday
+    expect(on("2026-12-09T12:00:00Z")).toBeNull(); // Wednesday: the usual pick
+    expect(on("2026-12-13T12:00:00Z")).toBe("xmas-day-1");
+    expect(on("2026-12-24T12:00:00Z")).toBe("xmas-day-12");
+    expect(on("2026-12-25T12:00:00Z")).toBe("xmas-home");
+    expect(on("2026-12-31T12:00:00Z")).toBe("xmas-new-year");
+    expect(on("2027-01-01T12:00:00Z")).toBe("xmas-new-year");
+    expect(on("2027-01-04T12:00:00Z")).toBeNull();
+    expect(storyOfTheDay(k, new Date("2026-12-18T12:00:00Z")).id).toBe("xmas-day-6");
   });
 });

@@ -373,10 +373,48 @@ export function ChatStories({
     <section className="amb-card p-5 sm:p-6 space-y-4">
       <Heading
         title="Stories that start chats"
-        sub="Polls, a quiz and questions. Each one comes with the message to send everyone who answers: that's how a post becomes a booking."
+        sub="Polls, a quiz and questions. Each one comes with the message to send everyone who answers: that's how a post turns into a crew."
       />
       <Row>
         {stories.map((s) => (
+          <StoryCard key={s.id} story={s} link={link} demo={demo} />
+        ))}
+      </Row>
+    </section>
+  );
+}
+
+/** Christmas, 1 December to 6 January: the 12 days of Christmas, one a day from the 13th, and the rest of the season. */
+export function ChristmasStories({
+  twelve,
+  more,
+  link,
+  demo,
+}: {
+  twelve: KitStory[];
+  more: KitStory[];
+  link: string;
+  demo?: boolean | undefined;
+}) {
+  return (
+    <section className="amb-card p-5 sm:p-6 space-y-4">
+      <Heading
+        title="Christmas 🎄"
+        sub="Everyone's home, on the sofa, on their phones. A trip on the Christmas list is easier to ask for than a lump sum."
+      />
+      {twelve.length > 0 && (
+        <>
+          <div className="amb-eyebrow text-[#0B6B60]">The 12 days of Christmas · one a day, 13 to 24 December</div>
+          <Row>
+            {twelve.map((s) => (
+              <StoryCard key={s.id} story={s} link={link} demo={demo} />
+            ))}
+          </Row>
+        </>
+      )}
+      <div className="amb-eyebrow text-[#0B6B60]">The list, the poll, Christmas Day and New Year</div>
+      <Row>
+        {more.map((s) => (
           <StoryCard key={s.id} story={s} link={link} demo={demo} />
         ))}
       </Row>
