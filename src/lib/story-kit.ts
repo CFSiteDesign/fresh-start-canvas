@@ -6,7 +6,7 @@
 
 import { PHOTOS, type Photo } from "@/lib/story-art";
 import type { SlapLine, SlapSpec, SlapTheme } from "@/lib/slap";
-import { DEPOSIT_PENCE, gbp, type Itinerary } from "@/lib/student/shared";
+import { DEPOSIT_PENCE, christmasTrip, gbp, type Itinerary } from "@/lib/student/shared";
 
 /** The ambassador's trip, as the kit needs it. Built from the live trip page (Marketing.tsx). */
 export type KitTrip = {
@@ -34,6 +34,8 @@ export type KitTrip = {
   itinerary: Itinerary | null;
   /** US ambassadors: no drinks in shot (many US students are under 21). */
   avoidDrinks: boolean;
+  /** Their giveaway page, for the Christmas Trip Giveaway story. Absent while their giveaway isn't live. */
+  giveawayUrl?: string | null;
 };
 
 export type Sticker = {
@@ -53,6 +55,8 @@ export type KitStory = {
   steps: string[];
   /** The message to send everyone who answers or replies. */
   dm: string;
+  /** The link for the link sticker, when it isn't their trip's (the giveaway story's is their giveaway page). */
+  link?: string;
   spec: SlapSpec;
 };
 
@@ -834,7 +838,7 @@ export function twelveDays(t: KitTrip): KitStory[] {
 }
 
 /** The rest of Christmas: the list, the poll, Christmas Day and New Year. */
-export function christmasStories(t: KitTrip): KitStory[] {
+export function christmasStories(t: KitTrip, now = new Date()): KitStory[] {
   const v = voice(t);
   const pick = photoPicker(t, 5, PARTY_PHOTO);
   const moments = calmMoments(t);
@@ -853,12 +857,44 @@ export function christmasStories(t: KitTrip): KitStory[] {
     text: "Which one?",
     options: ["JUMPER 🎄", "BOARDSHORTS 🌴"],
   };
+  // The Christmas Trip Giveaway (3 to 17 December): the free-trip draw, sold as a whole holiday for Christmas.
+  const xmas = christmasTrip(now);
+  const win: KitStory[] =
+    xmas && t.giveawayUrl
+      ? [
+          {
+            id: "xmas-giveaway",
+            group: "christmas",
+            title: xmas.hook,
+            why: `${xmas.name}: any Mad Monkey trip, drawn ${xmas.drawn}. Free to enter, and every mate on their link is more entries.`,
+            link: t.giveawayUrl,
+            steps: [
+              "Save it, then post it to your story.",
+              "Add a link sticker with your giveaway link (below) in the space at the bottom.",
+              "Reply to everyone who reacts with the message below.",
+            ],
+            dm: `It's free 🎄 Win any Mad Monkey trip you like, drawn ${xmas.drawn}. Already booked? If you win, they refund you. Takes 10 seconds: ${t.giveawayUrl}`,
+            spec: {
+              look: "calm",
+              theme: "xmas",
+              photo: pick(/koh-sdach-pier|sunset|sunrise|volcano|coast/i),
+              tape: [xmas.name],
+              burst: "",
+              head: [{ text: "Win a whole holiday" }, { text: "for Christmas." }],
+              pill: `Any Mad Monkey trip · drawn ${xmas.drawnShort}`,
+              rows: ["Free to enter, takes 10 seconds", xmas.refund],
+              cta: "Enter on my link ↓",
+            },
+          },
+        ]
+      : [];
   const yes: Sticker = {
     kind: "Poll",
     text: "Saying yes more in " + year + "?",
     options: ["I'M IN 🙋", "TALK ME INTO IT 👀"],
   };
   return [
+    ...win,
     {
       id: "xmas-list",
       group: "christmas",
@@ -956,7 +992,7 @@ export function storyKit(t: KitTrip, own: string | null, now = new Date()) {
     selfie: selfieStories(t, own),
     reels: reelRecipes(t),
     twelve: twelveDays(t),
-    christmas: christmasStories(t),
+    christmas: christmasStories(t, now),
   };
 }
 export type Kit = ReturnType<typeof storyKit>;
@@ -1003,8 +1039,15 @@ export function storyOfTheDay(kit: Kit, now = new Date()): KitStory {
 export function christmasPick(kit: Kit, now = new Date()): KitStory | null {
   const { m, d, weekday } = ukDay(now);
   const find = (id: string) => kit.christmas.find((s) => s.id === id) ?? null;
+  // Thursdays to 12 December are the Christmas Trip Giveaway's (from Drop Day, 3 December), while it's on.
   if (m === 12 && d <= 12)
-    return weekday === 0 ? find("xmas-list") : weekday === 4 ? find("xmas-jumper") : null;
+    return weekday === 0
+      ? find("xmas-list")
+      : weekday === 3
+        ? find("xmas-giveaway")
+        : weekday === 4
+          ? find("xmas-jumper")
+          : null;
   if (m === 12 && d >= 13 && d <= 24) return kit.twelve[d - 13] ?? null;
   if (m === 12 && d === 25) return find("xmas-home");
   if ((m === 12 && d === 31) || (m === 1 && d === 1)) return find("xmas-new-year");

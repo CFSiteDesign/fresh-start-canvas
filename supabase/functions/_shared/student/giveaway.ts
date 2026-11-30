@@ -7,7 +7,7 @@
 import { cleanShareCode, privateToken, shareCode, TOKEN_PATTERN } from "./codes.ts";
 import { creatorFor } from "./creators.ts";
 import { parseContact, parseEmail, parseWhatsapp } from "./contact.ts";
-import { FIRST_DRAW_MONTH, doubleEntries, doubleWeek, drawDate, drawMonth, endOfMonth, longDate, monthLabel, termByKey, termDrawDate, termEnd, termFor, weekStart } from "./dates.ts";
+import { FIRST_DRAW_MONTH, doubleEntries, doubleWeek, drawDate, drawMonth, endOfMonth, longDate, monthLabel, termByKey, termDrawDate, termEnd, termFor, ukMidnight, weekStart } from "./dates.ts";
 import { newSeed, pickWinner, totalEntries, type SnapshotRow } from "./draw.ts";
 
 // ---------------------------------------------------------------------------
@@ -19,6 +19,30 @@ export function monthlyPrize(month = drawMonth()) {
   return month === FIRST_DRAW_MONTH ? `${MONTHLY_PRIZE}, for you and a mate` : MONTHLY_PRIZE;
 }
 export const TERMLY_PRIZE = "A free Mad Monkey trip, any trip you like";
+
+/**
+ * The Christmas Trip Giveaway (Ewan, 30 Nov 2026: "a big push into christmas give away for a whole trip!! a holiday").
+ * It's the autumn 2026 free-trip draw, under a Christmas name from Drop Day (00:00 UK, Thursday 3 December) until it
+ * closes at the end of Thursday 17 December. Same prize (TERMLY_PRIZE), same entries: booking a trip never adds entries
+ * (a UK prize draw is free to enter, with an equal chance); if the winner has already booked, we refund them.
+ */
+export const CHRISTMAS_TRIP = { term: "2026-autumn", from: "2026-12-03" } as const;
+
+export function christmasTrip(now = new Date()) {
+  const [y = 2026, m = 12, d = 3] = CHRISTMAS_TRIP.from.split("-").map(Number);
+  const term = termByKey(CHRISTMAS_TRIP.term);
+  if (now.getTime() < ukMidnight(y, m, d).getTime() || now.getTime() > termEnd(term).getTime()) return null;
+  const draw = termDrawDate(term.key);
+  const fmt = (o: Intl.DateTimeFormatOptions) => draw.toLocaleDateString("en-GB", { ...o, timeZone: "Europe/London" });
+  return {
+    name: "The Christmas Trip Giveaway",
+    hook: "Win a whole holiday for Christmas",
+    /** "Thursday 17 December" and "Thu 17 Dec". */
+    drawn: fmt({ weekday: "long", day: "numeric", month: "long" }),
+    drawnShort: fmt({ weekday: "short", day: "numeric", month: "short" }),
+    refund: "Already booked? If you win, we refund you.",
+  };
+}
 
 /** A giveaway page (a uni's or a creator's) with this many new sign-ups in a month unlocks its own monthly winner,
  *  drawn only from people who entered on that page. Everyone is also in the shared monthly draw (Ewan, 26 Nov 2026). */

@@ -9,7 +9,7 @@ import { ShareTools } from "@/components/mm/ShareTools";
 import { SpotsBoard } from "@/components/mm/SpotsBoard";
 import { studentApi, type MeData } from "@/lib/student/api";
 import { myToken, rememberMe } from "@/lib/student/local";
-import { entryValue, inLaunchWeek, monthlyPrize, referralValue, type Tally } from "@/lib/student/shared";
+import { christmasTrip, entryValue, inLaunchWeek, monthlyPrize, referralValue, type Tally } from "@/lib/student/shared";
 
 /** "launch week" or "double week" while every entry counts double, else null. */
 const doubling = (opened: string | null) => (inLaunchWeek() ? "launch week" : entryValue("entered", undefined, opened) > 1 ? "double week" : null);
@@ -79,6 +79,7 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
   // The giveaway's double week (its first week open), when it's on: everything counts double.
   const opened = data.uni?.opened ?? null;
   const dbl = doubling(opened);
+  const xmas = christmasTrip();
 
   return (
     <>
@@ -91,8 +92,18 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
       <section className="mt-8 grid grid-cols-2 gap-3">
         <Total label={`${draws.monthName} · ${monthlyPrize().includes("mate") ? "7 free nights for two" : "7 free nights"}`} n={t.month.total} sub={`Drawn ${draws.monthDate}`} />
         {/* A creator's crew (Amber's) aren't students: same draw, no "term". */}
-        <Total label={data.uni?.creator ? "Free trip draw" : `${draws.termLabel} · free trip`} n={t.term.total} sub={`Drawn ${draws.termDate}`} lime />
+        <Total
+          label={xmas ? "Christmas · a whole holiday" : data.uni?.creator ? "Free trip draw" : `${draws.termLabel} · free trip`}
+          n={t.term.total}
+          sub={`Drawn ${xmas ? xmas.drawn : draws.termDate}`}
+          lime
+        />
       </section>
+      {xmas && (
+        <p className="mm-bubble mt-4 bg-mm-lime text-sm">
+          🎄 {xmas.name}: any Mad Monkey trip you like. {xmas.refund}
+        </p>
+      )}
       <Breakdown t={t} month={draws.monthName} creator={!!data.uni?.creator} />
 
       {me.instagram ? <StoryCard token={token} instagram={me.instagram} done={!!data.storyThisWeek} opened={opened} /> : <AddInstagram token={token} opened={opened} />}

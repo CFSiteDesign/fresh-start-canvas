@@ -904,13 +904,16 @@ export const GIVEAWAY_STORIES: Template[] = [
     photo: "film-koh-sdach-pier",
     build: (g, d, o) => ({
       blocks: [
-        { t: "headline", lines: [{ text: "All I want" }, { text: "for Christmas" }, { text: "is a free trip.", hl: true }], size: 100 },
+        { t: "headline", lines: [{ text: "All I want" }, { text: "for Christmas" }, { text: "is a whole holiday.", hl: true }], size: 100 },
         { t: "photo", id: o.photo, tilt: -1 },
-        { t: "rows", rows: [["Free trip draw", g.termDraw]] },
+        { t: "rows", rows: [["The Christmas Trip Giveaway", g.termDraw], ["Already booked?", "Win and you're refunded"]] },
         fine,
       ],
       footer: footer(o, g.url, d),
-      caption: caption(`All I want for Christmas is a free trip 🎄 The next one's drawn ${g.termDraw}: ${g.url}`),
+      // The Christmas Trip Giveaway (giveaway.ts christmasTrip): the autumn free-trip draw, drawn 17 December.
+      caption: caption(
+        `All I want for Christmas is a whole holiday 🎄 Win any Mad Monkey trip you like, drawn ${g.termDraw}. Already booked? If you win, they refund you. Free to enter: ${g.url}`,
+      ),
     }),
   }),
   gw({

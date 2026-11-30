@@ -315,4 +315,24 @@ describe("the story kit", () => {
     expect(on("2027-01-04T12:00:00Z")).toBeNull();
     expect(storyOfTheDay(k, new Date("2026-12-18T12:00:00Z")).id).toBe("xmas-day-6");
   });
+  it("adds the Christmas Trip Giveaway story from Drop Day, with their giveaway link, and never says booking adds entries", () => {
+    const withLink = trip({ giveawayUrl: "https://x/win/liverpool" });
+    expect(
+      christmasStories(withLink, new Date("2026-12-02T12:00:00Z")).map((s) => s.id),
+    ).not.toContain("xmas-giveaway");
+    const on = christmasStories(withLink, new Date("2026-12-03T00:30:00Z"));
+    const g = on.find((s) => s.id === "xmas-giveaway")!;
+    expect(g.title).toBe("Win a whole holiday for Christmas");
+    expect(g.link).toBe("https://x/win/liverpool");
+    expect(g.dm).toContain("Thursday 17 December");
+    expect(g.spec.rows).toContain("Already booked? If you win, we refund you.");
+    expect(words(g)).not.toMatch(/—|\buni\b|\bterm\b|more entries if you book/i);
+    // No giveaway page, no giveaway story.
+    expect(
+      christmasStories(trip(), new Date("2026-12-03T00:30:00Z")).map((s) => s.id),
+    ).not.toContain("xmas-giveaway");
+    const k = storyKit(withLink, null, new Date("2026-12-03T09:00:00Z"));
+    expect(christmasPick(k, new Date("2026-12-03T09:00:00Z"))?.id).toBe("xmas-giveaway"); // Thursday
+    expect(christmasPick(k, new Date("2026-12-10T09:00:00Z"))?.id).toBe("xmas-giveaway");
+  });
 });

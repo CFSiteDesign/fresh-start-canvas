@@ -121,7 +121,8 @@ export function previousMonth(month = drawMonth()) {
 // Academic terms for the termly draw. Placeholder dates: real ones vary by uni,
 // so set them per year. Breaks roll into the next term.
 export const TERMS = [
-  { key: "2026-autumn", label: "Autumn term", end: "2026-12-11" },
+  // Moved from 11 to 17 December (Ewan, 30 Nov 2026): it's the Christmas Trip Giveaway (giveaway.ts christmasTrip).
+  { key: "2026-autumn", label: "Autumn term", end: "2026-12-17" },
   { key: "2027-spring", label: "Spring term", end: "2027-03-26" },
   { key: "2027-summer", label: "Summer term", end: "2027-06-11" },
 ] as const;

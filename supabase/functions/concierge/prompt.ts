@@ -7,6 +7,7 @@
 
 import { LAUNCH_DAYS, launchDayLabel, launchState } from "../_shared/portal/launch.ts";
 import { bonusFacts } from "../_shared/student/bonuses.ts";
+import { christmasTrip } from "../_shared/student/giveaway.ts";
 import type { Region } from "../_shared/portal/region.ts";
 
 export type TripFact = {
@@ -415,6 +416,10 @@ export function buildContext(who: Who, o: { now: Date; region: Region; code: str
   // Christmas: the Christmas set at the top of Ready to post (src/lib/story-kit.ts), 1 December to 6 January.
   const ukNow = new Date(o.now.toLocaleString("en-US", { timeZone: "Europe/London" }));
   const xmas = ukNow.getMonth() === 11 || (ukNow.getMonth() === 0 && ukNow.getDate() <= 6);
+  // The Christmas Trip Giveaway (giveaway.ts christmasTrip), 3 to 17 December: the free-trip draw under a Christmas name.
+  const trip = christmasTrip(o.now);
+  if (trip)
+    lines.push(`It's ${trip.name}: the free-trip draw (any Mad Monkey trip) is "${trip.hook.toLowerCase()}", drawn ${trip.drawn}. Same draw, same free entries. "${trip.refund}" means: if the winner has already booked a Mad Monkey trip, the prize covers it and Mad Monkey refunds what they've paid. Never say booking adds entries or improves anyone's chance: it doesn't. When they ask what to post about the giveaway, lead with this.`);
   if (who.mode === "ambassador" && xmas)
     lines.push("It's Christmas season: students are home with family. Ready to post has a Christmas set (The 12 days of Christmas from 13 to 24 December, On my list this year, Jumper or boardshorts?, Home for Christmas, New Year). When they ask what to post, Post today first, then the Christmas set. Content ideas can lean festive: the trip as the present, home for Christmas and gone by summer, a New Year's plan worth keeping.");
   if (o.images) lines.push(`They've added ${o.images === 1 ? "a screenshot" : `${o.images} screenshots`} to this message.`);

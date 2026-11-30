@@ -189,7 +189,15 @@ export function PostToday({
             <p className="mt-2 text-[15px] leading-[1.55] opacity-80">{story.why}</p>
           </div>
           <Steps steps={story.steps} dark />
-          <CopyBox label="Your trip link, for the link sticker" text={link} dark />
+          <CopyBox
+            label={
+              story.link
+                ? "Your giveaway link, for the link sticker"
+                : "Your trip link, for the link sticker"
+            }
+            text={story.link ?? link}
+            dark
+          />
           <CopyBox label="Then send everyone who answers" text={story.dm} dark />
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -328,7 +336,14 @@ function HowToPost({
           <Steps steps={story.steps} />
         </div>
         <div className="mt-4 space-y-3">
-          <CopyBox label="Your trip link, for the link sticker" text={link} />
+          <CopyBox
+            label={
+              story.link
+                ? "Your giveaway link, for the link sticker"
+                : "Your trip link, for the link sticker"
+            }
+            text={story.link ?? link}
+          />
           <CopyBox label="Then send everyone who answers" text={story.dm} />
         </div>
         <div className="mt-4 flex flex-wrap gap-2">

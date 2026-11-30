@@ -6,7 +6,7 @@ import { Footer, Header, Skel } from "@/components/mm/Chrome";
 import { HeroPhoto, PrizeDuo, StackEntries, Ticker, TripCarousel, UnlockMeter } from "@/components/mm/Giveaway";
 import { studentApi } from "@/lib/student/api";
 import { firstTouch, myToken, rememberMe, rememberTouch } from "@/lib/student/local";
-import { creatorFor, entryValue, referralValue } from "@/lib/student/shared";
+import { christmasTrip, creatorFor, entryValue, referralValue } from "@/lib/student/shared";
 
 type Search = { r?: string | undefined; src?: string | undefined };
 
@@ -52,6 +52,8 @@ function GiveawaySignup() {
   // Its first week open, every entry counts double (dates.ts doubleWeek).
   const opened = data?.uni?.opened ?? null;
   const week = data?.uni?.doubleWeek ?? null;
+  // From Drop Day (3 Dec) to the draw (17 Dec), the free-trip draw is the Christmas Trip Giveaway.
+  const xmas = christmasTrip();
 
   return (
     <main className="overflow-x-clip">
@@ -71,12 +73,27 @@ function GiveawaySignup() {
           {week && (
             <p className="mm-bubble mt-10 bg-mm-pink text-sm">Double week 🔥 Every entry counts double until {week.label}.</p>
           )}
-          <h1 className="mm-display mm-hero mt-12">
-            Want to win a <span className="mm-mark">free trip</span> to SE Asia?
-          </h1>
-          <p className="mt-5 text-lg font-medium leading-snug">
-            {creator ? `${creator}'s crew, swap the sofa for a beach.` : name ? `${name}, swap the library for a beach.` : <Skel w="14rem" />} {creator ? "A free trip 3 times a year" : "A free trip every term"}, 7 free nights every month.
-          </p>
+          {xmas && <p className="mm-bubble mt-10 bg-mm-lime text-sm">🎄 {xmas.name} · drawn {xmas.drawnShort}</p>}
+          {xmas ? (
+            <>
+              <h1 className="mm-display mm-hero mt-12">
+                Win a whole <span className="mm-mark">holiday</span> for Christmas.
+              </h1>
+              <p className="mt-5 text-lg font-medium leading-snug">
+                {creator ? `${creator}'s crew:` : name ? `${name}:` : <Skel w="6rem" />} any Mad Monkey trip you like, drawn {xmas.drawn}. Free to enter, and 7 free nights every month too.
+              </p>
+              <p className="mm-bubble mt-4 bg-mm-pink text-sm">{xmas.refund}</p>
+            </>
+          ) : (
+            <>
+              <h1 className="mm-display mm-hero mt-12">
+                Want to win a <span className="mm-mark">free trip</span> to SE Asia?
+              </h1>
+              <p className="mt-5 text-lg font-medium leading-snug">
+                {creator ? `${creator}'s crew, swap the sofa for a beach.` : name ? `${name}, swap the library for a beach.` : <Skel w="14rem" />} {creator ? "A free trip 3 times a year" : "A free trip every term"}, 7 free nights every month.
+              </p>
+            </>
+          )}
           {data?.unlock && name && (
             <div className="mt-8">
               <UnlockMeter unlock={data.unlock} name={name} creator={!!creator} />
@@ -103,7 +120,13 @@ function GiveawaySignup() {
         </div>
       </section>
 
-      <Ticker items={[...(name ? [`${name} × Mad Monkey`] : []), "7 free nights every month", creator ? "A free trip 3 times a year" : "A free trip every term", "Free to enter", "All in"]} />
+      <Ticker
+        items={
+          xmas
+            ? [xmas.hook, `Drawn ${xmas.drawnShort}`, ...(name ? [`${name} × Mad Monkey`] : []), "Any trip you like", "Free to enter"]
+            : [...(name ? [`${name} × Mad Monkey`] : []), "7 free nights every month", creator ? "A free trip 3 times a year" : "A free trip every term", "Free to enter", "All in"]
+        }
+      />
 
       <section className="mm-on-bone mm-dots pt-16 pb-14">
         <div className="mx-auto max-w-md px-4">

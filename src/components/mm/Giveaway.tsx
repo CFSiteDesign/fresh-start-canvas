@@ -1,5 +1,5 @@
 import { PHOTOS, TRIPS } from "@/lib/student/prizes";
-import { doubleWeek, drawMonth, entryValue, FIRST_DRAW_MONTH, inLaunchWeek, nextDraws, type Unlock } from "@/lib/student/shared";
+import { christmasTrip, doubleWeek, drawMonth, entryValue, FIRST_DRAW_MONTH, inLaunchWeek, nextDraws, type Unlock } from "@/lib/student/shared";
 import { Starburst } from "./Starburst";
 
 /** A tilted lime band of scrolling copy. Full-bleed: put it outside the page column. */
@@ -24,21 +24,23 @@ export function Ticker({ items }: { items: string[] }) {
 /** The hero photo, polaroid style, with the termly prize carried on a starburst. On a creator's page (Amber's) the
  *  same three draws a year read "3 times a year": her crew aren't students, so "term" means nothing to them. */
 export function HeroPhoto({ creator = false }: { creator?: boolean } = {}) {
+  // The Christmas Trip Giveaway, 3 to 17 December: the same prize, as a holiday for Christmas.
+  const xmas = christmasTrip();
   return (
     <div className="relative mx-auto mt-2 w-[88%] max-w-sm">
       <figure className="mm-polaroid rotate-3">
         <img src={PHOTOS.volleyball.src} alt={PHOTOS.volleyball.alt} className="aspect-[4/3] w-full object-cover" />
         <figcaption className="mt-2 text-center text-xs font-bold tracking-wide text-mm-ink uppercase">
-          {creator ? "This could be your next trip" : "This could be your term break"}
+          {xmas ? "This could be your Christmas present" : creator ? "This could be your next trip" : "This could be your term break"}
         </figcaption>
       </figure>
       <div className="mm-wobble absolute -top-10 -left-5">
         <Starburst size={128} rotate={0} bg="bg-mm-pink">
           <span className="font-mm-sticker text-3xl leading-none normal-case">WIN</span>
           <span className="mt-1 block text-[11px] leading-tight">
-            a free trip
+            {xmas ? "a holiday" : "a free trip"}
             <br />
-            {creator ? "3 times a year" : "every term"}
+            {xmas ? "for Christmas" : creator ? "3 times a year" : "every term"}
           </span>
         </Starburst>
       </div>
@@ -49,6 +51,7 @@ export function HeroPhoto({ creator = false }: { creator?: boolean } = {}) {
 /** Two ways to win: the monthly 7 nights and the termly trip ("3 times a year" on a creator's page). */
 export function PrizeDuo({ creator = false }: { creator?: boolean } = {}) {
   const draws = nextDraws();
+  const xmas = christmasTrip();
   return (
     <div>
       <h2 className="mm-display text-[2.6rem]">Two ways to win.</h2>
@@ -61,12 +64,21 @@ export function PrizeDuo({ creator = false }: { creator?: boolean } = {}) {
           {drawMonth() === FIRST_DRAW_MONTH && <p className="mt-2 inline-block bg-mm-lime px-3 py-1 text-sm font-black uppercase">November: take a mate. 7 nights for two.</p>}
           <p className="mt-4 inline-block bg-mm-ink px-3 py-1.5 text-sm font-black text-mm-pink uppercase">Next draw {draws.monthDate}</p>
         </section>
-        <section className="mm-tile bg-mm-cyan p-5 text-mm-ink">
-          <p className="mm-eyebrow">{creator ? "3 times a year" : "Every term"}</p>
-          <p className="mm-display mt-2 text-5xl">A free trip. Any trip.</p>
-          <p className="mt-2 font-semibold">Pick any Mad Monkey trip. Yes, any.</p>
-          <p className="mt-4 inline-block bg-mm-ink px-3 py-1.5 text-sm font-black text-mm-cyan uppercase">Next draw {draws.termDate}</p>
-        </section>
+        {xmas ? (
+          <section className="mm-tile bg-mm-cyan p-5 text-mm-ink">
+            <p className="mm-eyebrow">For Christmas 🎄</p>
+            <p className="mm-display mt-2 text-5xl">A whole holiday.</p>
+            <p className="mt-2 font-semibold">Any Mad Monkey trip you like. {xmas.refund}</p>
+            <p className="mt-4 inline-block bg-mm-ink px-3 py-1.5 text-sm font-black text-mm-cyan uppercase">Drawn {xmas.drawn}</p>
+          </section>
+        ) : (
+          <section className="mm-tile bg-mm-cyan p-5 text-mm-ink">
+            <p className="mm-eyebrow">{creator ? "3 times a year" : "Every term"}</p>
+            <p className="mm-display mt-2 text-5xl">A free trip. Any trip.</p>
+            <p className="mt-2 font-semibold">Pick any Mad Monkey trip. Yes, any.</p>
+            <p className="mt-4 inline-block bg-mm-ink px-3 py-1.5 text-sm font-black text-mm-cyan uppercase">Next draw {draws.termDate}</p>
+          </section>
+        )}
       </div>
     </div>
   );

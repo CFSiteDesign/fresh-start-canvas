@@ -44,6 +44,7 @@ import {
   itineraryFor,
   longDate,
   nextDraws,
+  christmasTrip,
   referralValue,
 } from "@/lib/student/shared";
 
@@ -111,6 +112,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         }
       : null;
   const draws = nextDraws();
+  // The Christmas Trip Giveaway, 3 to 17 December (giveaway.ts christmasTrip).
+  const xmas = christmasTrip();
   // Launch week, or the giveaway's own double week (its first week open): every entry counts double.
   const opened = uni?.giveaway_opened_at ?? null;
   const doubled = inLaunchWeek() || !!doubleWeek(opened);
@@ -125,7 +128,9 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         {
           title: "Bio link",
           where: "Instagram and TikTok bio",
-          text: `Win a free trip to Southeast Asia 🌴 Free to enter ↓\n${win}`,
+          text: xmas
+            ? `${xmas.hook} 🎄 Any Mad Monkey trip you like, drawn ${xmas.drawnShort}. Free to enter ↓\n${win}`
+            : `Win a free trip to Southeast Asia 🌴 Free to enter ↓\n${win}`,
         },
         {
           title: "Story with a link sticker",
@@ -140,7 +145,9 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         {
           title: "Draw reminder",
           where: "Story, the week of a draw",
-          text: `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+          text: xmas
+            ? `${xmas.hook} 🎄 ${xmas.name} is drawn ${xmas.drawn}: any Mad Monkey trip you like. ${xmas.refund} Free to enter: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`
+            : `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
         },
         {
           title: "Group chat",
@@ -191,7 +198,9 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           {
             title: "Bio link",
             where: "Instagram and TikTok bio",
-            text: `Win a free trip to Southeast Asia 🌴 Free to enter ↓\n${win}`,
+            text: xmas
+            ? `${xmas.hook} 🎄 Any Mad Monkey trip you like, drawn ${xmas.drawnShort}. Free to enter ↓\n${win}`
+            : `Win a free trip to Southeast Asia 🌴 Free to enter ↓\n${win}`,
           },
           {
             title: "Story with a link sticker",
@@ -206,7 +215,9 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           {
             title: "Draw reminder",
             where: "Story, the week of a draw",
-            text: `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+            text: xmas
+            ? `${xmas.hook} 🎄 ${xmas.name} is drawn ${xmas.drawn}: any Mad Monkey trip you like. ${xmas.refund} Free to enter: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`
+            : `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
           },
           {
             title: "Group chat",
@@ -272,6 +283,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           first,
           itinerary: itineraryFor({ destination: trip.destination, itinerary_key: trip.itinerary_key }),
           avoidDrinks: region === "US",
+          giveawayUrl: win,
         }
       : null;
   const kit = kitTrip ? storyKit(kitTrip, null) : null;
