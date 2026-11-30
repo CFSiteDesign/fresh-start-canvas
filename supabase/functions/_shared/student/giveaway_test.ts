@@ -5,7 +5,7 @@ import { cleanShareCode, shareCode, SHARE_CODE_PATTERN } from "./codes.ts";
 import { drawMonth, endOfMonth, termFor, weekStart } from "./dates.ts";
 import { pickWinner } from "./draw.ts";
 import { ENTRIES_PER_IP_PER_HOUR, OWN_DRAW_AT, addInstagram, claimStory, enter, entriesInDraw, entryValue, mePage, proveDraw, redraw, referralValue, runDraw, tally, ukMobile, uniPage, type Entry } from "./giveaway.ts";
-import { deskEntrant, voidEntry, welcomeMessage, welcomeTripFor } from "./desk.ts";
+import { ambassadorWinnerMessage, deskEntrant, voidEntry, welcomeMessage, welcomeTripFor, winnerMessage } from "./desk.ts";
 import { MemoryStore, blankTrip, emptyData } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
 
@@ -423,4 +423,22 @@ Deno.test("the welcome email goes through Gmail as a proper email: from Ewan, an
   const decode = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
   assertEquals(decode(parts[0]!), "Hi Laura! £50 holds your spot");
   assertEquals(decode(parts[1]!), "<p>Hi Laura! £50</p>");
+});
+
+Deno.test("the winner's WhatsApp asks to share their name, and the ambassador gets the name and what to post", () => {
+  const prize = "7 free nights at Mad Monkey, for you and a mate";
+  const toWinner = winnerMessage({ name: "Sophie Clark", instagram: "soph.c", uniSlug: "exeter" }, prize);
+  assert(toWinner.startsWith("Hi Sophie, it's Ewan from Mad Monkey."));
+  assert(toWinner.includes("share your first name and uni"));
+  assert(winnerMessage({ name: "Max", instagram: null, uniSlug: "ambers-crew" }, prize).includes("share your first name?"));
+  const toAmb = ambassadorWinnerMessage(
+    { kind: "monthly", period: "2026-11", prize },
+    { name: "Sophie Clark", instagram: "soph.c", uni: "Exeter", uniSlug: "exeter" },
+    "https://x/win/exeter",
+  );
+  assert(toAmb.startsWith("Hey! 🎉 Exeter's November winner is Sophie (@soph.c). They've won 7 free nights at Mad Monkey, for them and a mate."), toAmb);
+  assert(toAmb.includes("already in December's draw") && toAmb.endsWith("https://x/win/exeter"));
+  assert(!/Clark|—/.test(toAmb));
+  const crew = ambassadorWinnerMessage({ kind: "monthly", period: "2026-12", prize: "7 free nights at Mad Monkey" }, { name: "Max", instagram: null, uni: "Amber's Crew", uniSlug: "ambers-crew" }, "l");
+  assert(crew.startsWith("Hey! 🎉 Your crew's December winner is Max.") && crew.includes("January's draw") && !crew.includes("tagging"), crew);
 });

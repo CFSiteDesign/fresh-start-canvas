@@ -15,11 +15,13 @@ import {
   termFor,
   emailLink,
   winnerMessage,
+  ambassadorWinnerMessage,
   whatsappLink,
   type DeskDraw,
   type DrawKind,
 } from "@/lib/student/shared";
 import { contactLine, csv, download, useGiveawayUnis } from "./common";
+import { copyText, whatsappShare } from "@/components/portal/amb";
 
 const KIND_LABEL: Record<DrawKind, string> = { monthly: "7 free nights", termly: "Free trip" };
 
@@ -163,6 +165,23 @@ export function Draws() {
                   {d.winner.entries} of {d.totalEntries} entries · {d.people} people · drawn {shortDate(d.at)}{d.note ? ` · ${d.note}` : ""}
                 </div>
               </div>
+              {d.status === "confirmed" && (
+                <>
+                  <a
+                    href={whatsappShare(forAmbassador(d))}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-base border-line-strong bg-surface text-ink hover:bg-surface-2"
+                    title="Who won and what to post, ready in WhatsApp: pick the ambassador's chat. Send it once the winner has said yes to their name being shared."
+                  >
+                    WhatsApp the ambassador
+                    <Icon name="external" className="w-3.5 h-3.5" />
+                  </a>
+                  <Btn size="sm" variant="ghost" onClick={() => void copyForAmbassador(d)} tip="The same message, copied.">
+                    Copy
+                  </Btn>
+                </>
+              )}
               <Tag tone={d.status === "confirmed" ? "success" : d.status === "voided" ? "neutral" : "gold"}>{d.status === "drawn" ? "Checking" : d.status === "confirmed" ? "Confirmed" : "Voided"}</Tag>
               <Btn size="sm" variant="ghost" disabled={prove.isPending} onClick={() => prove.mutate(d.id)} tip="Re-runs the draw from the saved list and seed. It must land on the same person.">Prove it</Btn>
               <Btn size="sm" variant="ghost" onClick={() => snapshotCsv(d)} tip="Who was in the hat, with their entries, and the seed.">CSV</Btn>
@@ -172,6 +191,18 @@ export function Draws() {
       </Panel>
     </div>
   );
+}
+
+/** Copies the message for the winner's ambassador: their first name, their Instagram and what to post. */
+function forAmbassador(d: DeskDraw) {
+  const link = `${window.location.origin}/win${d.winner.uniSlug ? `/${d.winner.uniSlug}` : ""}`;
+  return ambassadorWinnerMessage(d, d.winner, link);
+}
+
+async function copyForAmbassador(d: DeskDraw) {
+  if (await copyText(forAmbassador(d)))
+    toast.success(`Copied. Send it to ${d.winner.uni ? `${d.winner.uni}'s ambassador` : "the ambassador"} on WhatsApp.`);
+  else toast.error("Couldn't copy. Try again.");
 }
 
 function WinnerLine({ draw }: { draw: DeskDraw }) {

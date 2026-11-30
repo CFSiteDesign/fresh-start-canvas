@@ -349,11 +349,39 @@ export function emailLink(address: string, subject: string, text: string) {
 }
 
 /** The WhatsApp to a winner, before anything is announced. */
-export function winnerMessage(e: { name: string; instagram: string | null }, prize: string, sender = "Ewan") {
+export function winnerMessage(e: { name: string; instagram: string | null; uniSlug?: string | null }, prize: string, sender = "Ewan") {
   const first = e.name.split(" ")[0] ?? e.name;
+  const creator = !!creatorFor(e.uniSlug);
   return [
     `Hi ${first}, it's ${sender} from Mad Monkey. You've won the giveaway: ${prize.charAt(0).toLowerCase()}${prize.slice(1)}! 🎉`,
     `Reply to this message within 48 hours to claim it${e.instagram ? ` and we'll give @${e.instagram} a quick check` : ""}, then we'll sort the details with you. If we don't hear back in 48 hours, we'll have to draw another winner.`,
+    // So the ambassador has a name to announce (Ewan, 30 Nov 2026), with the winner's say-so.
+    `When we announce the winners, is it OK to share your first name${creator ? "" : " and uni"}? A selfie would be amazing too, but only if you want.`,
+  ].join("\n\n");
+}
+
+/** The message for the ambassador whose uni (or creator page) the winner entered on, once the winner has checked out
+ *  and said yes to their name being shared: who won, and what to post. First name and Instagram only, as in Crew. */
+export function ambassadorWinnerMessage(
+  d: { kind: "monthly" | "termly"; period: string; prize: string },
+  w: { name: string; instagram: string | null; uni: string; uniSlug: string | null },
+  link: string,
+) {
+  const first = w.name.split(" ")[0] ?? w.name;
+  const creator = !!creatorFor(w.uniSlug);
+  const whose = creator ? "Your crew's" : `${w.uni}'s`;
+  let when = "";
+  let next = "the next draw";
+  if (d.kind === "monthly") {
+    const m = Number(d.period.split("-")[1]);
+    const name = (mm: number) => new Date(Date.UTC(2000, mm - 1, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+    when = `${name(m)} `;
+    next = `${name(m === 12 ? 1 : m + 1)}'s draw`;
+  }
+  const won = `${d.prize.charAt(0).toLowerCase()}${d.prize.slice(1)}`.replace("for you and a mate", "for them and a mate");
+  return [
+    `Hey! 🎉 ${whose} ${when}winner is ${first}${w.instagram ? ` (@${w.instagram})` : ""}. They've won ${won}.`,
+    `They're happy for their name to be shared, so give them a shout-out: a story saying congrats${w.instagram ? ", tagging them" : ""}. Then remind everyone they're already in ${next}, and mates still get them more entries: ${link}`,
   ].join("\n\n");
 }
 
