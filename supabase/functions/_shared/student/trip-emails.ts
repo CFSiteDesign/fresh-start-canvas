@@ -23,7 +23,7 @@
 import { tripPackFor } from "../portal/trip-videos.ts";
 import { creatorFor } from "./creators.ts";
 import { PRIVATE_SALE, type GiveawayDeskStore } from "./desk.ts";
-import { shortUniName } from "./giveaway.ts";
+import { christmasTrip, shortUniName } from "./giveaway.ts";
 import { itineraryFor } from "./itineraries.ts";
 import { DEPOSIT_PENCE, FRIEND_DISCOUNT_PENCE, gbp } from "./money.ts";
 import { tripDates } from "./pack-email.ts";
@@ -116,6 +116,10 @@ export type TripEmailInput = {
   brought?: number;
   /** First name of whoever brought them into the giveaway: they get £15 off when they book. */
   invitedBy?: string | null;
+  /** While the Christmas Trip Giveaway is open: when it's drawn, "Thu 17 Dec" (giveaway.ts christmasTrip). */
+  christmasDraw?: string | null;
+  /** December, before the Christmas email takes over: "stick it on your Christmas list". */
+  christmasList?: boolean;
 };
 
 const OPT_OUT = 'P.S. Not for you? Reply "no thanks" and I won\'t email about the trip again.';
@@ -150,7 +154,11 @@ function addressed(firstName: string | null) {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Email `step` (1 to 5): a subject and the email, as plain text and as the same words in simple HTML. Pure, so it's tested. */
+/** Email `step` (1 to 5): a subject and the email, as plain text and as the same words in simple HTML. Pure, so it's tested.
+ *  Ewan, 2 Dec 2026: "make it good and make it sell things - these are students". So: the ALL IN site's voice (short
+ *  lines, full stops, the life not the logistics), the money in student terms (£50 today, the rest weekly), the spots
+ *  left, and the crew. While the Christmas Trip Giveaway is open (3 to 17 Dec) each one also kills the "I'll wait for
+ *  the draw" excuse: if they book and then win, we refund them. Booking never adds entries, and none of this says so. */
 export function tripEmail(step: number, i: TripEmailInput): Email {
   const m = MOMENTS[i.destination];
   if (!m) throw new Error(`No trip emails for ${i.destination}`);
@@ -161,20 +169,23 @@ export function tripEmail(step: number, i: TripEmailInput): Email {
   const atUni = i.creator ? "on the trip" : `at ${i.uni}`;
   const brought = i.brought ?? 0;
   const invited = i.invitedBy?.trim() || null;
+  const left = `${i.spotsLeft} of ${i.spots} spots left.`;
+  const money = `${deposit} today holds your spot. Then it's ${i.weekly}, all paid off before you fly.${i.christmasList ? " Or stick it on your Christmas list." : ""}`;
   let subject: string;
-  let body: (string | string[])[];
+  let body: Paragraph[];
   if (step === 1) {
-    subject = to(`First look: ${whose}`);
+    subject = to(`This summer: ${i.destination}. ${i.spots} spots.`);
     body = [
-      "It's Ewan from Mad Monkey. You entered the giveaway, so I wanted to show you this properly.",
+      "It's Ewan from Mad Monkey. You entered the giveaway, so you get first look at this.",
       i.creator
-        ? `${i.uni} is taking a crew to ${i.destination} this summer: ${i.days} days, ${i.dates}, and there are only ${i.spots} spots.`
-        : `${i.uni} has its own trip this summer: ${i.days} days in ${i.destination}, ${i.dates}, and there are only ${i.spots} spots.`,
-      `If you're thinking about Southeast Asia this summer anyway, start it here: ${m.teaser}. ${m.sorted}`,
-      `Then keep going. Everyone on the trip gets ${afterTripLine()}.`,
-      ...(invited ? [`${invited} brought you into the giveaway, so you get ${mateOff} off when you book.`] : []),
-      `${deposit} holds your spot, then it's ${i.weekly} if you book now: ${i.url}`,
-      "Any questions, just reply. I read every one.",
+        ? `${i.uni} is taking a crew to ${i.destination}. ${i.days} days. ${i.dates}. ${i.spots} spots, and that's it.`
+        : `${i.uni} has its own trip. ${i.days} days in ${i.destination}. ${i.dates}. ${i.spots} spots, and that's it.`,
+      `The plan: ${m.teaser}. ${m.sorted}`,
+      "Come solo. Leave with a crew.",
+      ...(invited ? [`${invited} brought you in, so you're ${mateOff} off already.`] : []),
+      money,
+      `Grab yours: ${i.url}`,
+      "Questions? Just reply. I read every one.",
     ];
   } else if (step === 2) {
     subject = to(i.creator ? "Nobody remembers a summer at home" : "Nobody remembers revision week");
@@ -182,50 +193,55 @@ export function tripEmail(step: number, i: TripEmailInput): Email {
       `Picture ${i.month}.${i.creator ? "" : " Exams done."} Instead of another summer at home, ${m.picture} with people${i.creator ? "" : ` from ${i.uni}`} you didn't know a month ago.`,
       "What's actually on the plan:",
       m.list,
-      `All in for ${i.price} (flights not included). Every day is in the info pack: ${i.pack}`,
-      `${deposit} holds your spot: ${i.url}`,
+      `${i.price} all in. Beds, boats, transfers, the lot. Flights not included. Every day is in the pack: ${i.pack}`,
+      `${deposit} holds your spot. ${left}`,
+      i.url,
     ];
   } else if (step === 3) {
-    const ladder = `Every mate who books on your link gets ${mateOff} off, and you get ${crewLine()}. Whoever brings the most mates ${atUni} goes free too.`;
+    const ladder = `Every mate who books on your link gets ${mateOff} off. You get ${crewLine()}. Whoever brings the most mates ${atUni} goes free too.`;
     if (brought > 0) {
       subject = to("You've already got a crew");
       body = [
-        `You've brought ${plural(brought, "mate")} into the giveaway. That's the start of a crew.`,
+        `You've brought ${plural(brought, "mate")} into the giveaway. That's a crew already.`,
         `So here's the deal for whoever gets the group chat onto ${whose}. ${ladder}`,
-        `${brought === 1 ? "The mate you've already brought counts" : `The ${brought} mates you've already brought count`} too: when they book, it goes towards yours, even if they book before you.`,
-        `You're all doing Southeast Asia this summer anyway. Do the first ${i.days} days together: ${i.url}`,
-        `${deposit} holds a spot each, and the rest is weekly.`,
+        `${brought === 1 ? "The mate you've already brought counts" : `The ${brought} mates you've already brought count`} too: when they book, it goes towards yours, even if they book first.`,
+        `Book yours, then drop your link in the chat: ${i.url}`,
+        `${deposit} each holds the spots. The rest is weekly.`,
       ];
     } else {
       subject = to("Who are you taking?");
       body = [
-        "The best trips are the ones you do with your people.",
-        `If your group chat is already talking about Southeast Asia this summer, do the first ${i.days} days together on ${whose}. Get six or ten of you on it.`,
-        `When you book, you get your own link. ${ladder}`,
-        ...(invited ? [`${invited} brought you into the giveaway, so you're ${mateOff} off already. Book together.`] : []),
-        `Get the group chat going: ${i.url}`,
-        `${deposit} holds a spot each, and you can pay the rest weekly.`,
+        `Every group chat has a "we should go travelling" thread. This is where it stops being talk.`,
+        `Get six or ten of you on ${whose}.`,
+        `Book, and you get your own link. ${ladder}`,
+        ...(invited ? [`${invited} brought you in, so you're ${mateOff} off already. Book together.`] : []),
+        `Send this to the chat: ${i.url}`,
+        `${deposit} each holds the spots. The rest is weekly.`,
       ];
     }
   } else if (step === 4) {
     subject = to("The trip's just the start");
     body = [
-      `Here's the bit people miss about ${whose}: it's where your summer starts, not where it ends.`,
-      `${i.days} days in ${i.destination} with your crew, every bed and transfer sorted. Then you keep going: everyone on the trip gets ${afterTripLine()}.`,
+      `Here's the bit people miss: ${whose} is where your summer starts. Not where it ends.`,
+      `${i.days} days in ${i.destination}, a crew from day one, every bed and transfer sorted. Then keep going. Everyone on the trip gets ${afterTripLine()}.`,
       `That's Mad Monkey in ${ONWARD}. Same crew energy, wherever you go next.`,
-      `The first ${i.days} days are ${i.price} all in, ${deposit} holds your spot, and it's ${i.weekly} after that: ${i.url}`,
+      `${i.price} all in. ${deposit} today. ${cap(i.weekly)} after that: ${i.url}`,
     ];
   } else {
     subject = to("Now's the cheapest it'll be");
     body = [
       "Quick one, then I'll leave you to it.",
-      `${whose} is ${i.dates}. ${i.spotsLeft} of the ${i.spots} spots are still open.`,
-      `Right now it's ${deposit} to hold yours and ${i.weekly} after that. The weekly amount goes up a little each week as ${i.month} gets closer, because there are fewer weeks left to pay it off, so now's the cheapest it'll be.`,
-      `If you've been thinking about it: ${i.url}`,
-      "If you'd rather chat it through first, just reply.",
+      `${whose}. ${i.dates}. ${left}`,
+      `Right now it's ${deposit} to hold yours and ${i.weekly} after that. The weekly bit goes up as ${i.month} gets closer, because there are fewer weeks left to pay it off. Today's the cheapest it'll ever be.`,
+      ...(i.christmasList ? ["Christmas is coming. A trip beats socks."] : []),
+      `In? ${i.url}`,
+      "Rather chat it through first? Just reply.",
     ];
   }
-  return render(subject, [hi, ...body, "Ewan\nMad Monkey", OPT_OUT]);
+  const ps = i.christmasDraw
+    ? [`P.S. Waiting on the Christmas Trip Giveaway first? No need. It's drawn ${i.christmasDraw}. Already booked? If you win, we refund you.`, `P.P.S. ${OPT_OUT.slice(5)}`]
+    : [OPT_OUT];
+  return render(subject, [hi, ...body, "Ewan\nMad Monkey", ...ps]);
 }
 
 /** The day after a booking stopped before the deposit: their spot isn't held yet. */
@@ -385,6 +401,8 @@ export async function sendTripEmails(store: TripStore & Pick<GiveawayDeskStore, 
       pack,
       brought,
       invitedBy: inviter?.first_name ?? null,
+      christmasDraw: christmasTrip(now)?.drawnShort ?? null,
+      christmasList: now < CHRISTMAS.from && now.getUTCMonth() === 11,
     });
     if (results.length) await opts.pause?.();
     const r = await send({ to: e.email, subject: mail.subject, html: mail.html, text: mail.text });
