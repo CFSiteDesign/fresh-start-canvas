@@ -46,6 +46,7 @@ import {
   type SignUp,
 } from "@/components/portal/data";
 import { usePostLog } from "@/components/portal/Streak";
+import { WinnerCards } from "@/components/portal/Winners";
 import { uniShort, useMyUni } from "@/components/portal/useMyUni";
 import { startTour } from "@/lib/tours";
 import {
@@ -638,6 +639,8 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
               </button>
             </div>
           )}
+          {/* Last month's giveaway winners on their page: who won, the DM, the claim and the story. */}
+          <WinnerCards demo={demo} photo={heroPhoto(trip?.destination)} giveawayUrl={giveawayUrl} />
           {/* Today's three moves */}
           <section data-tour="today-moves">
             <Heading

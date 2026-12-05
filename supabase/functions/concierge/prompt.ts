@@ -398,7 +398,7 @@ export function buildSystem(facts: Fact[], trips: TripFact[], who: Who, allowLiv
 }
 
 /** What changes from message to message: today's date, who's asking, what they've added. Sent after the cached rules. */
-export function buildContext(who: Who, o: { now: Date; region: Region; code: string | null; images: number }): string {
+export function buildContext(who: Who, o: { now: Date; region: Region; code: string | null; images: number; winners?: string }): string {
   const uk = (f: Intl.DateTimeFormatOptions) => o.now.toLocaleDateString("en-GB", { ...f, timeZone: "Europe/London" });
   const today = `${uk({ weekday: "long" })} ${uk({ day: "numeric", month: "long", year: "numeric" })}`;
   const lines = ["# RIGHT NOW", `Today is ${today} (UK time).`];
@@ -422,6 +422,8 @@ export function buildContext(who: Who, o: { now: Date; region: Region; code: str
     lines.push(`It's ${trip.name}: the free-trip draw (any Mad Monkey trip) is "${trip.hook.toLowerCase()}", drawn ${trip.drawn}. Same draw, same free entries. "${trip.refund}" means: if the winner has already booked a Mad Monkey trip, the prize covers it and Mad Monkey refunds what they've paid. Never say booking adds entries or improves anyone's chance: it doesn't. When they ask what to post about the giveaway, lead with this.`);
   if (who.mode === "ambassador" && xmas)
     lines.push("It's Christmas season: students are home with family. Ready to post has a Christmas set (The 12 days of Christmas from 13 to 24 December, On my list this year, Jumper or boardshorts?, Home for Christmas, New Year). When they ask what to post, Post today first, then the Christmas set. Content ideas can lean festive: the trip as the present, home for Christmas and gone by summer, a New Year's plan worth keeping.");
+  // Last month's giveaway winners on their page (winners.ts winnersBrief): who won, the DM, Kyle's claim line.
+  if (who.mode === "ambassador" && o.winners) lines.push(o.winners);
   if (o.images) lines.push(`They've added ${o.images === 1 ? "a screenshot" : `${o.images} screenshots`} to this message.`);
   return lines.join("\n");
 }

@@ -58,3 +58,9 @@ Deno.test("in launch week the context names today's job, and after it, nothing",
   const over = buildContext(AMB, { now: new Date("2026-11-08T10:00:00Z"), region: "UK", code: null, images: 0 });
   assert(!over.includes("launch"));
 });
+
+Deno.test("an ambassador's context carries last month's winners on their page; Ewan's never does", () => {
+  const brief = "Liverpool's November giveaway winner:\n- Maisie (@maisie.b): this page's own draw";
+  assert(buildContext(AMB, { now: new Date("2026-12-05T10:00:00Z"), region: "UK", code: null, images: 0, winners: brief }).includes(brief));
+  assert(!buildContext(EWAN, { now: new Date("2026-12-05T10:00:00Z"), region: "UK", code: null, images: 0, winners: brief }).includes("Maisie"));
+});

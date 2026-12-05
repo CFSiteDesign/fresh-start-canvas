@@ -7,6 +7,7 @@ import { creatorFor } from "./creators.ts";
 import { doubleWeek, drawMonth, inLaunchWeek, termFor } from "./dates.ts";
 import { DEPOSIT_PENCE, gbp } from "./money.ts";
 import { tripReady, type TripStore, type UniTrip } from "./trip.ts";
+import { claimLine } from "./winners.ts";
 import {
   confirmDraw,
   displayName,
@@ -354,7 +355,9 @@ export function winnerMessage(e: { name: string; instagram: string | null; uniSl
   const creator = !!creatorFor(e.uniSlug);
   return [
     `Hi ${first}, it's ${sender} from Mad Monkey. You've won the giveaway: ${prize.charAt(0).toLowerCase()}${prize.slice(1)}! 🎉`,
-    `Reply to this message within 48 hours to claim it${e.instagram ? ` and we'll give @${e.instagram} a quick check` : ""}, then we'll sort the details with you. If we don't hear back in 48 hours, we'll have to draw another winner.`,
+    `Reply to this message within 48 hours${e.instagram ? ` and we'll give @${e.instagram} a quick check` : ""}. If we don't hear back in 48 hours, we'll have to draw another winner.`,
+    // How Mad Monkey wants winners to claim (Kyle Kenny, 3 Dec 2026).
+    claimLine(),
     // So the ambassador has a name to announce (Ewan, 30 Nov 2026), with the winner's say-so.
     `When we announce the winners, is it OK to share your first name${creator ? "" : " and uni"}? A selfie would be amazing too, but only if you want.`,
   ].join("\n\n");

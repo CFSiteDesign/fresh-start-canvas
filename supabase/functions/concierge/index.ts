@@ -24,6 +24,7 @@ import { myStats } from "./stats.ts";
 import { SupabaseStudentStore } from "../_shared/student/supabase-store.ts";
 import { AMBASSADOR_FREE_AT } from "../_shared/student/spots.ts";
 import { shortUniName } from "../_shared/student/giveaway.ts";
+import { winnersBrief, winnersFor } from "../_shared/student/winners.ts";
 import { bonusFacts } from "../_shared/student/bonuses.ts";
 import { sendQuestionAlert } from "../_shared/student/notify.ts";
 import { longDate } from "../_shared/student/dates.ts";
@@ -274,6 +275,14 @@ const siteBase = (ctx: Ctx) => String(ctx.settings.student_site_base_url ?? "htt
 /** Their own uni (a signed-in ambassador), or the one named (a team member testing, or Ewan asking about a uni). */
 function uniOf(ctx: Ctx, name?: string | null): Promise<UniRow | null> {
   return ctx.advisor?.university_id ? findUni(supabase, { id: ctx.advisor.university_id }) : findUni(supabase, { name: name || ctx.who.university });
+}
+
+/** Last month's giveaway winners on their own page (winners.ts): for Today's winner card and the Concierge's context. */
+async function myWinners(ctx: Ctx) {
+  const uni = ctx.who.mode === "ambassador" ? await uniOf(ctx) : null;
+  if (!uni) return null;
+  const winners = await winnersFor(new SupabaseStudentStore(supabase), uni.id);
+  return { uni: { name: shortUniName(uni), slug: uni.slug }, winners };
 }
 
 async function runTool(name: string, input: Json, ctx: Ctx): Promise<unknown> {
@@ -547,6 +556,11 @@ Deno.serve(async (req) => {
       return json(out);
     }
 
+    if (action === "winners") {
+      const mine = await myWinners(ctx);
+      return json(mine ?? { uni: null, winners: [] });
+    }
+
     if (action === "draft_trends") {
       if (role !== "team") return json({ error: "Only the team drafts trends." }, 403);
       return json(await draftTrends(anthropic, MODEL));
@@ -595,7 +609,10 @@ Deno.serve(async (req) => {
     // Evidence the honesty check accepts: the facts, what people wrote, what tools returned earlier in this chat,
     // today's date and the giveaway's launch days (the Concierge is told both, so it can say them).
     const now = new Date();
+    const mine = who.mode === "ambassador" ? await myWinners(ctx).catch(() => null) : null;
+    const winners = mine ? winnersBrief(mine.winners, { ambassador: who.name, uni: mine.uni.name, uniSlug: mine.uni.slug }) : "";
     const ev = evidenceFrom(
+      winners,
       ...facts.map((f) => f.body),
       ...trips.map((t) => [t.route_note, t.highlights, t.best_for, t.aliases, t.tease_note, t.notes].filter(Boolean).join(" ")),
       message,
@@ -613,7 +630,7 @@ Deno.serve(async (req) => {
     await supabase.from("concierge_messages").insert({ thread_id: threadId, role: "user", body: shown, ...(images.length ? { meta: { images: images.length } } : {}) });
 
     const system = buildSystem(facts, trips, who, settings.allow_live_dates !== false, body.coach === true);
-    const context = buildContext(who, { now, region: ctx.region, code: advisor?.creator_code ?? null, images: images.length });
+    const context = buildContext(who, { now, region: ctx.region, code: advisor?.creator_code ?? null, images: images.length, winners });
     const said = (m: { role: string; body: unknown; meta: unknown }) => {
       const n = ((m.meta ?? {}) as { images?: number }).images ?? 0;
       // Earlier screenshots aren't kept: the reply after one says what it showed.

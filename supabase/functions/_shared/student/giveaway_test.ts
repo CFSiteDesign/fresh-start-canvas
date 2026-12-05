@@ -431,6 +431,7 @@ Deno.test("the winner's WhatsApp asks to share their name, and the ambassador ge
   const toWinner = winnerMessage({ name: "Sophie Clark", instagram: "soph.c", uniSlug: "exeter" }, prize);
   assert(toWinner.startsWith("Hi Sophie, it's Ewan from Mad Monkey."));
   assert(toWinner.includes("share your first name and uni"));
+  assert(toWinner.includes("To claim it and book your stay, email CS@madmonkeyhostels.com and mention STUDENT AMBASSADOR WIN."), toWinner);
   assert(winnerMessage({ name: "Max", instagram: null, uniSlug: "ambers-crew" }, prize).includes("share your first name?"));
   const toAmb = ambassadorWinnerMessage(
     { kind: "monthly", period: "2026-11", prize },

@@ -14,3 +14,4 @@ export * from "../../../supabase/functions/_shared/student/trip.ts";
 export * from "../../../supabase/functions/_shared/student/earnings.ts";
 export * from "../../../supabase/functions/_shared/student/bonuses.ts";
 export * from "../../../supabase/functions/_shared/student/creators.ts";
+export * from "../../../supabase/functions/_shared/student/winners.ts";
