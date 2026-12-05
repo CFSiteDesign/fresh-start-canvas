@@ -10,6 +10,8 @@ The list the portal and the Concierge read is `supabase/functions/_shared/portal
   Cut by `cut.mjs` from the moments in `clips.json`. A film that isn't portrait is cut to a full-height 9:16
   slice; `"pad": true` keeps the whole frame on a blurred copy instead (for words that run edge to edge).
 - `public/ambassador/library/films`: the whole films with their own sound (`films.mjs`).
+- Activity shorts (in `clips` too): several films' best moments cut together by what's happening, and Today's short,
+  one a day (`shorts/`, see its README).
 - `public/ambassador/library/edits`: our own edits, several films cut together with words on screen and an end
   card (`edits.mjs`, words drawn by `overlays.cjs`).
 - `public/ambassador/trip`: "How the trip works" on the Marketing tab, one set per uni: `<slug>-story` (ends on Tap the

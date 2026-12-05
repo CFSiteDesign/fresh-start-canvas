@@ -2,7 +2,7 @@
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 
 import { GIVEAWAY_KINDS, GIVEAWAY_STORY_INFO, giveawayStoriesIndex } from "./giveaway-stories.ts";
-import { LIBRARY, libraryFile, libraryIndex, libraryPoster, weeklyPicks } from "./library.ts";
+import { DAILY, LIBRARY, dailyShorts, libraryFile, libraryIndex, libraryPoster, weeklyPicks } from "./library.ts";
 
 Deno.test("every video has its own id, a file and a poster next to it", () => {
   assertEquals(new Set(LIBRARY.map((i) => i.id)).size, LIBRARY.length);
@@ -34,4 +34,35 @@ Deno.test("giveaway stories: forty-plus, each in a gallery row, all with a stick
   const rows = giveawayStoriesIndex().rows;
   assertEquals(rows.length, GIVEAWAY_KINDS.length);
   assert(rows.every((r) => r.stories.length > 0), "every row has stories");
+});
+
+Deno.test("every video and poster is in public", () => {
+  for (const i of LIBRARY) {
+    for (const f of [libraryFile(i), libraryPoster(i)]) {
+      assert(Deno.statSync(new URL(`../../../../public${f}`, import.meta.url)).size > 0, `${f} is missing`);
+    }
+  }
+});
+
+Deno.test("today's short: a month and more of them, no repeats, no drinks, the same one all UK day", () => {
+  assert(DAILY.length >= 30, `only ${DAILY.length} days`);
+  assertEquals(new Set(DAILY).size, DAILY.length);
+  for (const id of DAILY) {
+    const i = LIBRARY.find((x) => x.id === id);
+    assert(i, `${id} isn't in the library`);
+    assert(!i.drinks, `${id} has drinks in shot`);
+    assert(i.kind !== "film", `${id} is a whole film, not a short`);
+  }
+  // 5 Dec 2026 is day one; 00:30 and 23:30 UK are the same day, the next morning is the next short.
+  assertEquals(dailyShorts(new Date("2026-12-05T00:30:00Z")).today.id, DAILY[0]);
+  assertEquals(dailyShorts(new Date("2026-12-05T23:30:00Z")).today.id, DAILY[0]);
+  assertEquals(dailyShorts(new Date("2026-12-06T08:00:00Z")).today.id, DAILY[1]);
+  // British Summer Time: 23:30 UTC on 1 June is already 2 June in the UK.
+  const june1 = dailyShorts(new Date("2027-06-01T12:00:00Z")).today.id;
+  assertNotEquals(dailyShorts(new Date("2027-06-01T23:30:00Z")).today.id, june1);
+  // Next up follows on, and the list starts again when it runs out.
+  const d = dailyShorts(new Date("2026-12-05T12:00:00Z"));
+  assertEquals(d.next.map((i) => i.id), DAILY.slice(1, 4));
+  assertEquals(dailyShorts(new Date(Date.UTC(2026, 11, 5 + DAILY.length, 12))).today.id, DAILY[0]);
+  assertEquals(libraryIndex().today.note.length > 0, true);
 });

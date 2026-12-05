@@ -28,7 +28,8 @@ Deno.test("@dest is a clip from their trip's country, and drops out when there i
   const vietnam = kitFor("day-by-day", { destination: "Vietnam", week: 3 });
   assertEquals(vietnam.videos[0]!.dest, "Vietnam");
   assertEquals(vietnam.videos[0]!.kind, "clip");
-  assertEquals(kitFor("day-by-day", { destination: "Laos" }).videos[0]!.id, "edit-uni-trip");
+  // No Thailand clips (it's private sale), so it falls back to the uni-trip edit.
+  assertEquals(kitFor("day-by-day", { destination: "Thailand" }).videos[0]!.id, "edit-uni-trip");
 });
 
 const exeter: HookInput = {

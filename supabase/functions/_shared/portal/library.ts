@@ -20,7 +20,7 @@ export type LibraryItem = {
   sound: boolean;
   /** Words already on screen. */
   words: boolean;
-  dest: "Indonesia" | "Vietnam" | "Cambodia" | "Philippines" | "Any";
+  dest: "Indonesia" | "Vietnam" | "Cambodia" | "Philippines" | "Laos" | "Any";
   /** Alcohol in shot: hidden for US ambassadors by default, like the Story Studio's photos. */
   drinks: boolean;
   for: LibraryFor[];
@@ -84,6 +84,29 @@ export const LIBRARY: LibraryItem[] = [
   clip("wellness-day", "Gym, juice and island views", 6, "Cambodia", "Ice baths, gym and island views", "Ice baths, gym and island views 💪"),
   clip("pov-beach-run", "POV: straight into the sea", 8, "Cambodia", "POV: day one of the trip", "POV: day one of the trip 🏝️"),
 
+  // Activity shorts (Ewan, 5 Dec 2026: "Mad Monkey looking sick ... activity focus ... something to post every single
+  // day"): the best moments from several films, cut together by what's happening. Water, sport, summits, the crew.
+  // No drinks in any of them. How they're cut: docs/student-sites/library/shorts.
+  clip("send-it", "Send it: cliffs, waterfalls, boats", 5, "Any", "Send it.", "Cliffs. Waterfalls. Boats. Send it 🌊"),
+  clip("crew", "Come solo, leave with a crew", 3, "Any", "Come solo. Leave with a crew.", "Come solo. Leave with a crew 🫶"),
+  clip("laos-in-five", "Laos in five seconds", 4, "Laos", "Laos in 5 seconds.", "Balloons, waterfalls, tubing. Laos in five seconds 🇱🇦"),
+  clip("ha-giang-loop", "The Ha Giang Loop", 5, "Vietnam", "4 days. 1 loop. No signal.", "The Ha Giang Loop. Four days you'll talk about forever 🏍️"),
+  clip("underwater", "Turtles and statues, underwater", 3, "Indonesia", "Swimming with turtles.", "Swimming with turtles. Just a Tuesday 🐢"),
+  clip("golden-hour", "Golden hour, every day", 3, "Any", "Golden hour. Every day.", "Golden hour, every single day ☀️"),
+  clip("game-on", "Football with the locals", 3, "Vietnam", "Sunday league, upgraded.", "Sunday league, but make it Vietnam ⚽"),
+  clip("boat-day", "Boat day", 3, "Any", "Phone off. Boat day.", "Phone off. Boat on. Sea everywhere 🛥️"),
+  clip("summits", "Made it to the top", 4, "Any", "Earn the view.", "Earn it. Live it. Frame it 🏔️"),
+  clip("ha-giang-river", "The view, then the jump", 4, "Vietnam", "The view. Then the jump.", "The view. Then the jump 🇻🇳"),
+  clip("locals", "The people you meet", 3, "Vietnam", "The people you meet.", "The best bit? The people you meet 🇻🇳"),
+  clip("pool-hop", "Mad Monkey pools", 3, "Any", "Which pool first?", "Mad Monkey pools. Pick one 🏊"),
+  clip("laos-sky", "Balloons over Laos at sunrise", 4, "Laos", "POV: sunrise over Laos.", "Hot air balloons at sunrise. Yes, really 🎈"),
+  clip("vietnam-river-dive", "Dive in, Vietnam", 4, "Vietnam", "Vietnam hits different.", "Dive in. Vietnam hits different 🇻🇳"),
+  clip("fire-shows", "Fire shows on the beach", 2, "Cambodia", "Nights like this.", "Fire shows on the beach. Nights like this 🔥"),
+  clip("beach-days", "Beach days", 3, "Any", "Out of office.", "Out of office. Indefinitely 🌴"),
+  clip("sunset-boat", "Sunset from the boat", 4, "Vietnam", "POV: sunset from the boat.", "Sunset from the boat. No notes 🌅"),
+  clip("not-just-beaches", "Temples, train street, city nights", 2, "Any", "Not just beaches.", "Temples, train street, city nights. Not just beaches 🛕"),
+  clip("foam-party", "Foam party", 2, "Vietnam", "Foam party > group project.", "Foam party > group project 🫧"),
+
   // The whole films, with their own sound.
   { id: "allin-film", kind: "film", title: "ALL IN trips: the film", seconds: 27, shape: "9:16", sound: true, words: true, dest: "Any", drinks: false, for: ["allin"], onScreen: "", hook: "ALL IN trips: everything's in, you just turn up 🙌" },
   { id: "allin-film-clean", kind: "film", title: "ALL IN, no words", seconds: 27, shape: "9:16", sound: true, words: false, dest: "Any", drinks: false, for: ["allin", "any"], onScreen: "Your next trip 👀", hook: "Your next trip 👀" },
@@ -105,12 +128,45 @@ export function weeklyPicks(week = planWeek(), avoidDrinks = false) {
   return [at(edits, week), at(clips, week * 2), at(clips, week * 2 + 1)];
 }
 
+/** Today's short, one a day in this order: the activity shorts first, then the best of the older clips. None has drinks
+ *  in shot, so it's the same list for every ambassador. Starts again from the top when it runs out. */
+export const DAILY: string[] = [
+  "send-it", "crew", "laos-in-five", "ha-giang-loop", "underwater", "golden-hour", "game-on", "boat-day", "summits",
+  "cliff-jump", "ha-giang-river", "locals", "pool-hop", "sunset-backflip", "laos-sky", "vietnam-river-dive",
+  "fire-shows", "indonesia-water", "beach-days", "sunset-boat", "waterfall-lads", "not-just-beaches", "ha-giang-crew",
+  "pov-beach-run", "foam-party", "sunrise-run", "vietnam-hook", "ha-giang-ride", "wellness-day", "check-in-montage",
+  "get-offline", "pool-day", "foam-and-lanterns", "ha-giang-dinner", "brb-escaping", "edit-strangers-to-mates",
+];
+
+/** Day one of DAILY (5 Dec 2026). */
+const DAILY_START = Date.UTC(2026, 11, 5) / 86_400_000;
+
+/** Which day it is in the UK, as a day count, so everyone's on the same short all day. */
+function ukDay(now: Date) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(now)
+      .map((x) => [x.type, x.value]),
+  );
+  return Date.UTC(Number(p["year"]), Number(p["month"]) - 1, Number(p["day"])) / 86_400_000;
+}
+
+/** Today's short and the next few, so an ambassador always has something to post. */
+export function dailyShorts(now = new Date(), ahead = 3) {
+  const items = DAILY.map((id) => LIBRARY.find((i) => i.id === id)!);
+  const n = items.length;
+  const k = (((ukDay(now) - DAILY_START) % n) + n) % n;
+  return { today: items[k]!, next: Array.from({ length: ahead }, (_, j) => items[(k + j + 1) % n]!) };
+}
+
 /** The library in a few lines, for the Concierge. */
 export function libraryIndex(avoidDrinks = false) {
   const pool = LIBRARY.filter((i) => !(avoidDrinks && i.drinks));
+  const today = dailyShorts().today;
   return {
     where: "The Marketing tab's Video library: tap one, save it to the phone, post it with the words and caption shown.",
     sound: "Clips and our edits have no sound: add a trending sound in Instagram or TikTok, which helps them get seen. Films keep their own sound.",
+    today: { title: today.title, words_to_add: today.onScreen, note: "Today's short, at the top of the Video library: a new one every day." },
     this_week: weeklyPicks(planWeek(), avoidDrinks).map((i) => i.title),
     videos: pool.map((i) => ({
       title: i.title,

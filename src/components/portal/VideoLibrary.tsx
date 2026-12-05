@@ -4,6 +4,7 @@ import { CopyBtn } from "@/components/concierge/Reply";
 import { Btn, Panel, PanelHeader, Segmented, Tag, cn, toast } from "@/components/desk/kit";
 import {
   LIBRARY,
+  dailyShorts,
   libraryFile,
   libraryPoster,
   weeklyPicks,
@@ -60,10 +61,12 @@ export function VideoLibrary({
   useEffect(() => setShowDrinks(region === "UK"), [region]);
   const avoid = !showDrinks;
   const picks = useMemo(() => weeklyPicks(undefined, avoid), [avoid]);
+  // Today's short: a new one every day (none has drinks in shot), so there's always something to post.
+  const daily = useMemo(() => dailyShorts(), []);
   const pool = LIBRARY.filter((i) => !(avoid && i.drinks));
   const list = pool.filter((i) => filter === "all" || i.kind === filter);
-  const [open, setOpen] = useState<string>(picks[0]!.id);
-  const item = pool.find((i) => i.id === open) ?? picks[0]!;
+  const [open, setOpen] = useState<string>(daily.today.id);
+  const item = pool.find((i) => i.id === open) ?? daily.today;
   const detail = useRef<HTMLDivElement>(null);
 
   function pick(id: string) {
@@ -84,6 +87,18 @@ export function VideoLibrary({
           Made from Mad Monkey&apos;s brand films. Clips and our edits have no sound: add a trending
           sound in Instagram or TikTok, it helps them get seen. Full films keep their own sound.
         </p>
+
+        <div>
+          <div className="pb-2 text-[11.5px] uppercase tracking-wide text-muted">
+            Today&apos;s short · a new one every day
+          </div>
+          <div className="grid grid-cols-4 gap-3 max-w-[640px]">
+            <Card item={daily.today} on={daily.today.id === item.id} onPick={pick} big badge="Today" />
+            {daily.next.map((i, j) => (
+              <Card key={i.id} item={i} on={i.id === item.id} onPick={pick} badge={dayLabel(j + 1)} />
+            ))}
+          </div>
+        </div>
 
         <div>
           <div className="pb-2 text-[11.5px] uppercase tracking-wide text-muted">This week&apos;s picks</div>
@@ -131,16 +146,28 @@ export function VideoLibrary({
   );
 }
 
+/** "Tomorrow", then the weekday: when a coming short is up. */
+function dayLabel(ahead: number) {
+  if (ahead === 1) return "Tomorrow";
+  return new Date(Date.now() + ahead * 86_400_000).toLocaleDateString("en-GB", {
+    weekday: "short",
+    timeZone: "Europe/London",
+  });
+}
+
 function Card({
   item,
   on,
   onPick,
   big,
+  badge,
 }: {
   item: LibraryItem;
   on: boolean;
   onPick: (id: string) => void;
   big?: boolean;
+  /** Replaces the kind label, e.g. "Today". */
+  badge?: string;
 }) {
   return (
     <button
@@ -163,7 +190,7 @@ function Card({
           className="h-full w-full object-cover"
         />
         <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10.5px] font-medium text-white">
-          {KIND_LABEL[item.kind]}
+          {badge ?? KIND_LABEL[item.kind]}
         </span>
         <span className="absolute right-1.5 bottom-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10.5px] tabular-nums text-white">
           {item.seconds}s{item.sound ? " · sound" : ""}
