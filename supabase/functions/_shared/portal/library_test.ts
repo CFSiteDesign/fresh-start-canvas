@@ -44,8 +44,9 @@ Deno.test("every video and poster is in public", () => {
   }
 });
 
-Deno.test("today's short: a month and more of them, no repeats, no drinks, the same one all UK day", () => {
-  assert(DAILY.length >= 30, `only ${DAILY.length} days`);
+Deno.test("today's short: six weeks and more of them, no repeats, no drinks, the same one all UK day", () => {
+  // Ewan, 5 Dec 2026: "something to post every single day, so like 30, 45 clips".
+  assert(DAILY.length >= 45, `only ${DAILY.length} days`);
   assertEquals(new Set(DAILY).size, DAILY.length);
   for (const id of DAILY) {
     const i = LIBRARY.find((x) => x.id === id);

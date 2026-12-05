@@ -251,7 +251,7 @@ export function TodayTab({ demo }: { demo?: boolean | undefined }) {
         : "Post one thing today",
     why: week
       ? `Every entry counts double until ${week.label}. A story with your link is the fastest way in.`
-      : "A story, a carousel or a reel. They're made already: pick one, post it, tick it off.",
+      : "Today's short is ready, and so are stories, carousels and reels. Pick one, post it, tick it off.",
     icon: <Flame className="h-5 w-5" />,
     done: postLog.streak.postedToday || done.includes("post"),
     cta: (

@@ -61,12 +61,11 @@ export function VideoLibrary({
   useEffect(() => setShowDrinks(region === "UK"), [region]);
   const avoid = !showDrinks;
   const picks = useMemo(() => weeklyPicks(undefined, avoid), [avoid]);
-  // Today's short: a new one every day (none has drinks in shot), so there's always something to post.
-  const daily = useMemo(() => dailyShorts(), []);
   const pool = LIBRARY.filter((i) => !(avoid && i.drinks));
   const list = pool.filter((i) => filter === "all" || i.kind === filter);
-  const [open, setOpen] = useState<string>(daily.today.id);
-  const item = pool.find((i) => i.id === open) ?? daily.today;
+  // Today's short has its own panel at the top of Marketing (TodaysShort), so the library opens on this week's pick.
+  const [open, setOpen] = useState<string>(picks[0]!.id);
+  const item = pool.find((i) => i.id === open) ?? picks[0]!;
   const detail = useRef<HTMLDivElement>(null);
 
   function pick(id: string) {
@@ -89,20 +88,8 @@ export function VideoLibrary({
         </p>
 
         <div>
-          <div className="pb-2 text-[11.5px] uppercase tracking-wide text-muted">
-            Today&apos;s short · a new one every day
-          </div>
-          <div className="grid grid-cols-4 gap-3 max-w-[640px]">
-            <Card item={daily.today} on={daily.today.id === item.id} onPick={pick} big badge="Today" />
-            {daily.next.map((i, j) => (
-              <Card key={i.id} item={i} on={i.id === item.id} onPick={pick} badge={dayLabel(j + 1)} />
-            ))}
-          </div>
-        </div>
-
-        <div>
           <div className="pb-2 text-[11.5px] uppercase tracking-wide text-muted">This week&apos;s picks</div>
-          <div className="grid grid-cols-3 gap-3 max-w-[520px]">
+          <div className="grid grid-cols-3 items-start gap-3 max-w-[520px]">
             {picks.map((i) => (
               <Card key={i.id} item={i} on={i.id === item.id} onPick={pick} big />
             ))}
@@ -136,10 +123,64 @@ export function VideoLibrary({
             </label>
           )}
         </div>
-        <div className="grid grid-cols-3 min-[560px]:grid-cols-4 min-[900px]:grid-cols-6 gap-3">
+        <div className="grid grid-cols-3 items-start min-[560px]:grid-cols-4 min-[900px]:grid-cols-6 gap-3">
           {list.map((i) => (
             <Card key={i.id} item={i} on={i.id === item.id} onPick={pick} />
           ))}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+/** Today's short, near the top of Marketing: a new one every day, the same for every ambassador (none has drinks in
+ *  shot), so there's always something to post. The next few are there to look ahead to. */
+export function TodaysShort({
+  uni,
+  creator = false,
+  win,
+  trip,
+}: {
+  uni: string;
+  creator?: boolean;
+  win: string | null;
+  trip: { url: string; destination: string; weekly: string } | null;
+}) {
+  const daily = useMemo(() => dailyShorts(), []);
+  const [open, setOpen] = useState<string>(daily.today.id);
+  const item = [daily.today, ...daily.next].find((i) => i.id === open) ?? daily.today;
+  return (
+    <Panel tour="todays-short">
+      <PanelHeader
+        title="Today's short"
+        tip="A new video every day, the same for every ambassador. Save it, add a trending sound, post it."
+        right={
+          <Tag tone="muted" dot={false}>
+            {item.id === daily.today.id ? "Today" : "Coming up"}
+          </Tag>
+        }
+      />
+      <div className="p-4 space-y-4">
+        <Detail item={item} uni={uni} creator={creator} win={win} trip={trip} />
+        <div>
+          <div className="pb-2 text-[11.5px] uppercase tracking-wide text-muted">Coming up</div>
+          <div className="grid grid-cols-4 items-start gap-3 max-w-[520px]">
+            <Card
+              item={daily.today}
+              on={daily.today.id === item.id}
+              onPick={setOpen}
+              badge="Today"
+            />
+            {daily.next.map((i, j) => (
+              <Card
+                key={i.id}
+                item={i}
+                on={i.id === item.id}
+                onPick={setOpen}
+                badge={dayLabel(j + 1)}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </Panel>

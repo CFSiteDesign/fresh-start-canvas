@@ -107,6 +107,20 @@ export const LIBRARY: LibraryItem[] = [
   clip("not-just-beaches", "Temples, train street, city nights", 2, "Any", "Not just beaches.", "Temples, train street, city nights. Not just beaches 🛕"),
   clip("foam-party", "Foam party", 2, "Vietnam", "Foam party > group project.", "Foam party > group project 🫧"),
 
+  // More activity shorts, from the films Cai added in December: Lombok surf camp, Komodo, the new Indonesia film,
+  // Mad Monkey Panglao and north Vietnam. Two are slowed down from 60fps footage. No drinks in any of them.
+  clip("never-surfed", "Never surfed? Perfect.", 6, "Indonesia", "Never surfed? Perfect.", "Never surfed? Perfect. Day one's on the sand, then you're on the wave 🏄"),
+  clip("slow-mo-surf", "Surf, in slow motion", 5, "Indonesia", "This one deserved the slow-mo.", "Lombok waves, in slow-mo. It deserved it 🌊"),
+  clip("jump-in", "Jump in, in slow motion", 6, "Indonesia", "Don't overthink it. Jump.", "Don't overthink it. Jump 🌊"),
+  clip("indonesia-in-five", "Indonesia in five seconds", 5, "Indonesia", "Indonesia in 5 seconds.", "Waterfalls, Padar, surf, turtles, sunsets. Indonesia in five seconds 🇮🇩"),
+  clip("new-mates", "Monkeys, turtles, horses, beach dogs", 2, "Any", "Meet your new mates.", "Monkeys, turtles, horses, beach dogs. Meet your new mates 🐒"),
+  clip("volleyball", "Beach volleyball", 3, "Indonesia", "Beach volleyball > 9am lecture.", "Beach volleyball, then straight in the sea 🏐"),
+  clip("north-vietnam", "North Vietnam: karsts, boats, mountain roads", 4, "Vietnam", "North Vietnam. No filter.", "Karst rivers, rowing boats, mountain passes. North Vietnam 🇻🇳"),
+  clip("waterfalls", "Chasing waterfalls", 3, "Any", "Chasing waterfalls, not deadlines.", "Chasing waterfalls, not deadlines 💦"),
+  clip("panglao", "Mad Monkey Panglao: pool, court, islands", 5, "Philippines", "Pool. Court. Islands next door.", "A pool, a court and islands next door. Mad Monkey Panglao 🇵🇭"),
+  clip("surf-camp-day", "POV: a day at surf camp", 7, "Indonesia", "POV: a day at surf camp.", "Check the forecast. Paddle out. Laugh the whole way. Surf camp in Lombok 🏄"),
+  clip("group-chat", "The group chat after this trip", 4, "Indonesia", "The group chat after this trip.", "The group chat after this trip is unmatched 📸"),
+
   // The whole films, with their own sound.
   { id: "allin-film", kind: "film", title: "ALL IN trips: the film", seconds: 27, shape: "9:16", sound: true, words: true, dest: "Any", drinks: false, for: ["allin"], onScreen: "", hook: "ALL IN trips: everything's in, you just turn up 🙌" },
   { id: "allin-film-clean", kind: "film", title: "ALL IN, no words", seconds: 27, shape: "9:16", sound: true, words: false, dest: "Any", drinks: false, for: ["allin", "any"], onScreen: "Your next trip 👀", hook: "Your next trip 👀" },
@@ -128,14 +142,17 @@ export function weeklyPicks(week = planWeek(), avoidDrinks = false) {
   return [at(edits, week), at(clips, week * 2), at(clips, week * 2 + 1)];
 }
 
-/** Today's short, one a day in this order: the activity shorts first, then the best of the older clips. None has drinks
- *  in shot, so it's the same list for every ambassador. Starts again from the top when it runs out. */
+/** Today's short, one a day in this order: the activity shorts first, then the best of the older clips, with no two
+ *  shorts that share a shot close together. None has drinks in shot, so it's the same list for every ambassador.
+ *  Starts again from the top when it runs out. */
 export const DAILY: string[] = [
-  "send-it", "crew", "laos-in-five", "ha-giang-loop", "underwater", "golden-hour", "game-on", "boat-day", "summits",
-  "cliff-jump", "ha-giang-river", "locals", "pool-hop", "sunset-backflip", "laos-sky", "vietnam-river-dive",
-  "fire-shows", "indonesia-water", "beach-days", "sunset-boat", "waterfall-lads", "not-just-beaches", "ha-giang-crew",
-  "pov-beach-run", "foam-party", "sunrise-run", "vietnam-hook", "ha-giang-ride", "wellness-day", "check-in-montage",
-  "get-offline", "pool-day", "foam-and-lanterns", "ha-giang-dinner", "brb-escaping", "edit-strangers-to-mates",
+  "send-it", "never-surfed", "crew", "north-vietnam", "laos-in-five", "jump-in", "ha-giang-loop", "underwater",
+  "volleyball", "golden-hour", "panglao", "game-on", "waterfalls", "boat-day", "new-mates", "summits", "surf-camp-day",
+  "cliff-jump", "indonesia-in-five", "ha-giang-river", "group-chat", "locals", "slow-mo-surf", "pool-hop",
+  "sunset-backflip", "laos-sky", "vietnam-river-dive", "fire-shows", "indonesia-water", "beach-days", "sunset-boat",
+  "waterfall-lads", "not-just-beaches", "ha-giang-crew", "pov-beach-run", "foam-party", "sunrise-run", "vietnam-hook",
+  "ha-giang-ride", "wellness-day", "check-in-montage", "get-offline", "pool-day", "foam-and-lanterns", "ha-giang-dinner",
+  "brb-escaping", "edit-strangers-to-mates",
 ];
 
 /** Day one of DAILY (5 Dec 2026). */
@@ -166,7 +183,7 @@ export function libraryIndex(avoidDrinks = false) {
   return {
     where: "The Marketing tab's Video library: tap one, save it to the phone, post it with the words and caption shown.",
     sound: "Clips and our edits have no sound: add a trending sound in Instagram or TikTok, which helps them get seen. Films keep their own sound.",
-    today: { title: today.title, words_to_add: today.onScreen, note: "Today's short, at the top of the Video library: a new one every day." },
+    today: { title: today.title, words_to_add: today.onScreen, note: "Today's short, near the top of the Marketing tab, under Post today: a new one every day." },
     this_week: weeklyPicks(planWeek(), avoidDrinks).map((i) => i.title),
     videos: pool.map((i) => ({
       title: i.title,

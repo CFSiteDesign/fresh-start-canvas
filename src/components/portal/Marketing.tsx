@@ -28,7 +28,7 @@ import {
 } from "@/components/portal/StoryKit";
 import { TripCarousel } from "@/components/portal/TripCarousel";
 import { TripReels } from "@/components/portal/TripReels";
-import { VideoLibrary } from "@/components/portal/VideoLibrary";
+import { TodaysShort, VideoLibrary } from "@/components/portal/VideoLibrary";
 import { useAmbassadorFirstName, useTripPage } from "@/components/portal/data";
 import { uniShort, useMyUni, useRegion } from "@/components/portal/useMyUni";
 import {
@@ -287,6 +287,10 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         }
       : null;
   const kit = kitTrip ? storyKit(kitTrip, null) : null;
+  // Their trip, as the video captions need it.
+  const libraryTrip = trip
+    ? { url: trip.url, destination: trip.destination, weekly: trip.weekly.hook }
+    : null;
 
   return (
     <div className="space-y-5">
@@ -295,10 +299,17 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
       <JumpRow />
 
       {kit && kitTrip && (
+        <Jump id="rtp-today" label="Post today">
+          <PostToday story={storyOfTheDay(kit)} link={kitTrip.url} demo={demo} />
+        </Jump>
+      )}
+
+      <Jump id="rtp-short" label="Today's short">
+        <TodaysShort uni={short} creator={!!creator} win={win} trip={libraryTrip} />
+      </Jump>
+
+      {kit && kitTrip && (
         <>
-          <Jump id="rtp-today" label="Post today">
-            <PostToday story={storyOfTheDay(kit)} link={kitTrip.url} demo={demo} />
-          </Jump>
           {christmasSeason() && (
             <Jump id="rtp-xmas" label="Christmas">
               <ChristmasStories twelve={kit.twelve} more={kit.christmas} link={kitTrip.url} demo={demo} />
@@ -385,9 +396,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           uni={short}
           creator={!!creator}
           win={win}
-          trip={
-            trip ? { url: trip.url, destination: trip.destination, weekly: trip.weekly.hook } : null
-          }
+          trip={libraryTrip}
           region={region}
         />
       </Jump>

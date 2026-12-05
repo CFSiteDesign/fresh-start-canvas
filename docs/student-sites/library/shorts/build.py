@@ -1,7 +1,7 @@
 # Builds the activity shorts: each is a list of shots from the brand films, cropped to 9:16, silent.
 # A segment is {"f": film, "s": shot index or [first, last]} or {"f": film, "t": [in, out]}, plus "x" (0 to 1) for
-# where the 9:16 window sits in a landscape frame. Shot bounds come from shots.json (scene cuts); a frame is trimmed
-# off each end so no flash of the next shot gets in.
+# where the 9:16 window sits in a landscape frame, and "speed" (0.5 = half-speed slow motion, for the 60fps films).
+# Shot bounds come from shots.json (scene cuts); a frame is trimmed off each end so no flash of the next shot gets in.
 import json, subprocess, sys, os
 FF = "/opt/homebrew/bin/ffmpeg"
 W = sys.argv[1]
@@ -10,7 +10,9 @@ only = sys.argv[2:]
 shots = json.load(open(os.path.join(W, "shots.json")))
 SRC = {"laos": "laos.mov", "cambodia": "cambodia.mov", "allin916": "allin916.mov", "vietnam3": "vietnam3.mov",
        "hagiang": "hagiang.mov", "sdachfilm": "sdachfilm.mp4", "mmfilm": "mmfilm.mp4", "checkin": "checkin.mp4",
-       "indofilm": "indofilm.mp4"}
+       "indofilm": "indofilm.mp4", "indo916": "indo916.mov", "wave": "wave.mp4", "surfcamp": "surfcamp.mov",
+       "tours": "tours.mov", "global": "global.mp4", "noises": "noises.mov", "mmplo": "mmplo.mp4", "mmyyy": "mmyyy.mov",
+       "ploprop": "ploprop.mp4"}
 SRC.update(plan.get("sources", {}))
 out = os.path.join(W, "out"); rev = os.path.join(W, "review"); os.makedirs(out, exist_ok=True); os.makedirs(rev, exist_ok=True)
 F = 0.04
@@ -30,9 +32,9 @@ for short in plan["shorts"]:
     if only and short["id"] not in only: continue
     args = [FF, "-v", "error", "-y"]; parts = []; total = 0
     for i, seg in enumerate(short["segs"]):
-        a, b = bounds(seg); d = round(b - a, 3); total += d
+        a, b = bounds(seg); d = round(b - a, 3); sp = seg.get("speed", 1); total += d / sp
         args += ["-ss", f"{a:.3f}", "-t", f"{d:.3f}", "-i", os.path.join(W, "src", SRC[seg["f"]])]
-        parts.append(f"[{i}:v]{window(seg)},setsar=1,fps=25,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v{i}]")
+        parts.append(f"[{i}:v]{window(seg)},setsar=1,setpts=(PTS-STARTPTS)/{sp},fps=25,format=yuv420p,settb=AVTB,setpts=PTS-STARTPTS[v{i}]")
     n = len(short["segs"])
     fc = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[out]"
     mp4 = os.path.join(out, short["id"] + ".mp4")

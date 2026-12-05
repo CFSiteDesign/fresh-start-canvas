@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 FF = "/opt/homebrew/bin/ffmpeg"; FP = "/opt/homebrew/bin/ffprobe"
 W = sys.argv[1]
 font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 14)
-allshots = {}
+allshots = json.load(open(os.path.join(W, 'shots.json'))) if os.path.exists(os.path.join(W, 'shots.json')) else {}
 for name in sys.argv[2:]:
     base = name.split(".")[0]
     src = os.path.join(W, "src", name)
@@ -22,11 +22,12 @@ for name in sys.argv[2:]:
     sheet = Image.new("RGB", (cols * (tw + 3), rows * (th + 3)), "black")
     d = ImageDraw.Draw(sheet)
     for i, (a, b) in enumerate(shots):
-        mid = a + (b - a) / 2
+        mid = min(a + (b - a) / 2, dur - 0.12)
         jpg = os.path.join(W, "tmp_shot.jpg")
-        subprocess.check_call([FF, "-v", "error", "-y", "-ss", f"{mid:.3f}", "-i", src, "-frames:v", "1", "-vf", f"scale={tw}:{th}", jpg])
+        ok = subprocess.call([FF, "-v", "quiet", "-y", "-ss", f"{mid:.3f}", "-i", src, "-frames:v", "1", "-vf", f"scale={tw}:{th}", jpg]) == 0 and os.path.exists(jpg)
         x, y = (i % cols) * (tw + 3), (i // cols) * (th + 3)
-        sheet.paste(Image.open(jpg), (x, y))
+        if ok: sheet.paste(Image.open(jpg), (x, y))
+        if os.path.exists(jpg): os.remove(jpg)
         label = f"{i} {a:.2f}-{b:.2f}"
         d.rectangle([x, y, x + 8 + 7.2 * len(label), y + 17], fill="black")
         d.text((x + 3, y + 1), label, fill=("yellow" if b - a >= 0.35 else "red"), font=font)
