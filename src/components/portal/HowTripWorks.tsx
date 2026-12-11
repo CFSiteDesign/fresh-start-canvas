@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { CopyBtn } from "@/components/concierge/Reply";
 import { Btn, Empty, Panel, PanelHeader, Segmented } from "@/components/desk/kit";
+import { TAG_STEP } from "@/lib/good-times";
 import { canSaveToPhone, saveFiles } from "@/lib/save-files";
 import { tripVideoCaption, tripVideoFor, type TripVideoKind } from "@/lib/trip-videos";
 
@@ -72,6 +73,7 @@ export function HowTripWorks({ trip, uni }: { trip: Trip | null; uni: string }) 
           "Open your Instagram story and pick it from your camera roll.",
           "Add a trending sound.",
           'Add the link sticker with your trip link, and put it where the video says "Tap the link".',
+          TAG_STEP,
         ]
       : [
           toPhone ? "Tap Share or save, then Save Video." : "Save it to your phone.",

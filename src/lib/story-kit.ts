@@ -4,9 +4,17 @@
 // so nothing is made up: the price, the weekly amount, the spots and the days are the live trip's, the moments come
 // from its day-by-day plan (itineraries.ts). Pure, so it's tested (story-kit.test.ts); slap.ts draws the stories.
 
-import { PHOTOS, type Photo } from "@/lib/story-art";
+import { TAG_STEP, goodTime } from "@/lib/good-times";
 import type { SlapLine, SlapSpec, SlapTheme } from "@/lib/slap";
-import { DEPOSIT_PENCE, christmasTrip, gbp, type Itinerary } from "@/lib/student/shared";
+import type { Snap } from "@/lib/snap";
+import { PHOTOS, type Photo } from "@/lib/story-art";
+import {
+  DEPOSIT_PENCE,
+  ENTRY_VALUES,
+  christmasTrip,
+  gbp,
+  type Itinerary,
+} from "@/lib/student/shared";
 
 /** The ambassador's trip, as the kit needs it. Built from the live trip page (Marketing.tsx). */
 export type KitTrip = {
@@ -46,7 +54,7 @@ export type Sticker = {
 
 export type KitStory = {
   id: string;
-  group: "chat" | "reveal" | "live" | "selfie" | "christmas";
+  group: "chat" | "reveal" | "live" | "selfie" | "christmas" | "giveaway";
   title: string;
   /** One line: why this one works. */
   why: string;
@@ -70,7 +78,7 @@ export type Recipe = {
   caption: string;
 };
 
-const AD = "#ad Mad Monkey ambassador";
+const AD = "#ad @madmonkeyhostels ambassador";
 const deposit = () => gbp(DEPOSIT_PENCE);
 
 /** How the trip reads in a sentence: "with Liverpool" / "with me", "Liverpool's" / "my", the tape's "Liverpool uni trip". */
@@ -162,8 +170,17 @@ const stepsFor = (s: Sticker | null, extra: string[] = []) => [
       ]
     : []),
   "Add a link sticker with your trip link in the space at the bottom.",
+  TAG_STEP,
   ...extra,
 ];
+
+/** Every story tags Mad Monkey, so they see it (Kyle Kenny, 11 Dec 2026): after the link sticker, or after posting. */
+export function tagged(s: KitStory): KitStory {
+  if (s.steps.includes(TAG_STEP)) return s;
+  const at = s.steps.findIndex((x) => /link sticker/i.test(x));
+  const i = at >= 0 ? at + 1 : Math.min(1, s.steps.length);
+  return { ...s, steps: [...s.steps.slice(0, i), TAG_STEP, ...s.steps.slice(i)] };
+}
 
 const FOLLOW_UP =
   "The next day, open your story's viewers and message everyone who answered with the message below. A chat is how a maybe becomes one of your crew.";
@@ -857,7 +874,8 @@ export function christmasStories(t: KitTrip, now = new Date()): KitStory[] {
     text: "Which one?",
     options: ["JUMPER 🎄", "BOARDSHORTS 🌴"],
   };
-  // The Christmas Trip Giveaway (3 to 17 December): the free-trip draw, sold as a whole holiday for Christmas.
+  // The Christmas Trip Giveaway (3 to 24 December, drawn on Christmas Day): the free-trip draw, sold as a whole holiday
+  // for Christmas. The push (giveawayPush) takes over Post today from the 12th.
   const xmas = christmasTrip(now);
   const win: KitStory[] =
     xmas && t.giveawayUrl
@@ -983,16 +1001,292 @@ export function christmasStories(t: KitTrip, now = new Date()): KitStory[] {
   ];
 }
 
+// ---------------------------------------------------------------------------
+// The Christmas Trip Giveaway push (Ewan, 11 Dec 2026: "we need a big effort for the Christmas giveaway ... more footage
+// and photographical evidence of people having a good time rather than just like displaying the trip"). Real people
+// having a good time fill each story, with a few words on Instagram-style stickers (snap.ts) and the giveaway link on
+// the link sticker. One a day in Post today from 12 December, the last call on Christmas Eve, and on Christmas Day, the
+// day it's drawn, the present. The free trip is for the winner only, so nothing here says a mate comes free.
+
+const FINE = "18+ · free to enter · T&Cs at the link · not affiliated with Instagram";
+
+function snap(s: Snap): SlapSpec {
+  return {
+    look: "snap",
+    theme: "xmas",
+    photo: s.photos[0] ?? "",
+    tape: [],
+    burst: "",
+    head: [{ text: "" }, { text: "" }],
+    cta: "",
+    fine: FINE,
+    snap: s,
+  };
+}
+
+/** A photo by the day, so a story posted twice has a different one. */
+const byDay = <T>(list: T[], day: number) =>
+  list[((day % list.length) + list.length) % list.length]!;
+
+/** The photo and its place sticker, for one full-bleed story. `whereY`: how far down the place sticker sits. */
+function full(id: string, stickers: Snap["stickers"], whereY = 0.31): Snap {
+  const g = goodTime(id);
+  return {
+    layout: "full",
+    photos: [g.src],
+    ...(g.focus === undefined ? {} : { focus: [g.focus] }),
+    stickers: g.where
+      ? [...stickers, { text: g.where, style: "where", x: 0.5, y: whereY, tilt: -2 }]
+      : stickers,
+  };
+}
+
+const LINK_STEP = "Add a link sticker with your giveaway link (below) in the space at the bottom.";
+
+/** The Christmas Trip Giveaway stories for today, while it's open, and the Christmas Day one on the day. None without
+ *  a giveaway page to link to. */
+export function giveawayPush(t: KitTrip, now = new Date()): KitStory[] {
+  const url = t.giveawayUrl;
+  if (!url) return [];
+  const { m, d } = ukDay(now);
+  const xmas = christmasTrip(now);
+  const mates = `every mate who enters on your link is ${ENTRY_VALUES.referral} more entries for you`;
+  const already = "Entered before? You're already in, nothing to do.";
+  const enter = (lead: string) =>
+    `${lead} Win any Mad Monkey trip you like, drawn on ${xmas?.drawn ?? "Christmas Day"}. Free, takes 10 seconds: ${url} ${already} Then send it to your mates: ${mates}.`;
+  const post = (extra: string[] = []) => [
+    "Save it, then post it to your story.",
+    ...extra,
+    LINK_STEP,
+    TAG_STEP,
+    "Message everyone who reacts or replies with the message below.",
+  ];
+
+  if (m === 12 && d === 25)
+    return [
+      {
+        id: "win-day",
+        group: "giveaway",
+        title: "Drawn today 🎁",
+        why: "Christmas Day: the Christmas Trip Giveaway is drawn today. Everyone's on their phone on the sofa. Short and warm.",
+        link: url,
+        steps: post(),
+        dm: `Merry Christmas! 🎄 The Christmas Trip Giveaway is drawn today. Not you this time? The next free trip's already open, free to enter: ${url}`,
+        spec: snap(
+          full("crew-laughing", [
+            { text: "merry christmas 🎄", style: "white", x: 0.5, y: 0.2, tilt: -3, size: 64 },
+            {
+              text: "someone's unwrapping a whole trip today 🎁",
+              style: "amber",
+              x: 0.5,
+              y: 0.73,
+              tilt: 2,
+              size: 50,
+            },
+          ]),
+        ),
+      },
+    ];
+  if (!xmas) return [];
+
+  const sleeps = xmas.sleeps;
+  const stories: KitStory[] = [
+    {
+      id: "win-you",
+      group: "giveaway",
+      title: "You, next summer",
+      why: "A real crew and a few words. It looks like your own story, so people stop on it.",
+      link: url,
+      steps: post(),
+      dm: enter("It's free 🎁"),
+      spec: snap(
+        full(
+          byDay(
+            ["crew-laughing", "surf-camp-laugh", "waterfall-crew", "loop-smile", "crew-rock-on"],
+            d,
+          ),
+          [
+            { text: "you, next summer 👀", style: "white", x: 0.5, y: 0.2, tilt: -3, size: 66 },
+            {
+              text: "🎁 win a whole holiday for christmas",
+              style: "amber",
+              x: 0.5,
+              y: 0.73,
+              tilt: 2,
+              size: 48,
+            },
+          ],
+        ),
+      ),
+    },
+    {
+      id: "win-dump",
+      group: "giveaway",
+      title: "My Christmas list",
+      why: "A photo dump of real trips, like the ones on everyone's feed in December. The prints do the talking.",
+      link: url,
+      steps: post(),
+      dm: enter("On mine too 🎁"),
+      spec: snap({
+        layout: "dump",
+        photos: byDay(
+          [
+            ["jump-in", "loop-flag", "surf-camp-laugh", "sunset-backflip"],
+            ["river-dive", "crew-rock-on", "surf-first", "padar-walk"],
+            ["volleyball-spike", "beach-laugh", "loop-ride", "pool-jump"],
+          ],
+          d,
+        ).map((id) => goodTime(id).src),
+        stickers: [
+          { text: "my christmas list 🎁", style: "white", x: 0.5, y: 0.13, tilt: -2, size: 64 },
+          { text: "win it free ↓", style: "amber", x: 0.5, y: 0.83, tilt: 2, size: 48 },
+        ],
+      }),
+    },
+    {
+      id: "win-count",
+      group: "giveaway",
+      title: `${sleeps} ${sleeps === 1 ? "sleep" : "sleeps"} to go`,
+      why: "A countdown people can tap for a reminder, over a photo that makes them want it. The number changes every day.",
+      link: url,
+      steps: post([
+        `Add Instagram's countdown sticker under ours: call it "Christmas Trip Giveaway", ending 25 December. Anyone who taps it gets a reminder.`,
+      ]),
+      dm: enter("It's drawn on Christmas Day 🎄"),
+      spec: snap(
+        full(
+          byDay(["sunset-backflip", "pool-jump", "jump-in", "river-dive"], d),
+          [
+            {
+              text: "the christmas trip giveaway",
+              style: "count",
+              x: 0.5,
+              y: 0.4,
+              tilt: -2,
+              value: String(sleeps),
+              sub: `${sleeps === 1 ? "sleep" : "sleeps"} till it's drawn`,
+            },
+          ],
+          0.56,
+        ),
+      ),
+    },
+    {
+      id: "win-tag",
+      group: "giveaway",
+      title: "Tag the mate who needs this",
+      why: "Every tag puts it in front of someone new, and every mate who enters on their link is more entries for them.",
+      link: url,
+      sticker: { kind: "Question box", text: "Tag them 👇" },
+      steps: post(['Add a question sticker in the middle: "Tag them 👇".']),
+      dm: `Send them this, it's free 🎁 ${url} Win any Mad Monkey trip, drawn on ${xmas.drawn}. Enter yourself first, then send them your own link: ${mates}.`,
+      spec: snap(
+        full(byDay(["surf-camp-laugh", "crew-rock-on", "loop-flag", "padar-walk"], d), [
+          {
+            text: "tag the mate who needs this",
+            style: "white",
+            x: 0.5,
+            y: 0.17,
+            tilt: -3,
+            size: 62,
+          },
+          {
+            text: "a free trip, drawn christmas day 🎁",
+            style: "black",
+            x: 0.5,
+            y: 0.75,
+            tilt: 2,
+            size: 44,
+          },
+        ]),
+      ),
+    },
+    {
+      id: "win-roll",
+      group: "giveaway",
+      title: "POV: your summer if you win",
+      why: "Six real moments at once, like a camera roll. Nothing to read, everything to want.",
+      link: url,
+      steps: post(),
+      dm: enter("This could be your camera roll 📸"),
+      spec: snap({
+        layout: "grid",
+        photos: [
+          "crew-laughing",
+          "river-dive",
+          "padar-walk",
+          "surf-first",
+          "volleyball-spike",
+          "loop-ride",
+        ].map((id) => goodTime(id).src),
+        stickers: [
+          {
+            text: "POV: your summer if you win",
+            style: "white",
+            x: 0.5,
+            y: 0.47,
+            tilt: -2,
+            size: 50,
+          },
+          { text: "drawn christmas day 🎄", style: "black", x: 0.5, y: 0.53, tilt: 1, size: 40 },
+        ],
+      }),
+    },
+  ];
+  if (m === 12 && d === 24)
+    stories.unshift({
+      id: "win-last",
+      group: "giveaway",
+      title: "Last call 🎁",
+      why: "Christmas Eve: it closes at midnight. The last push is always the biggest.",
+      link: url,
+      steps: post(),
+      dm: enter("Last call 🎁 It closes at midnight."),
+      spec: snap(
+        full("crew-rock-on", [
+          { text: "last call 🎁", style: "white", x: 0.5, y: 0.18, tilt: -3, size: 72 },
+          { text: "closes at midnight", style: "black", x: 0.5, y: 0.24, tilt: 2, size: 44 },
+          {
+            text: "win a whole holiday for christmas",
+            style: "amber",
+            x: 0.5,
+            y: 0.73,
+            tilt: 1,
+            size: 48,
+          },
+        ]),
+      ),
+    });
+  return stories;
+}
+
+/** Post today from 12 December: the giveaway, a different one each day, and the last call on Christmas Eve. */
+const PUSH_DAYS = [
+  "win-you",
+  "win-dump",
+  "win-count",
+  "win-tag",
+  "win-roll",
+  "win-count",
+  "win-you",
+  "win-dump",
+  "win-tag",
+  "win-count",
+  "win-roll",
+  "win-count",
+] as const;
+
 /** The whole kit for a trip. */
 export function storyKit(t: KitTrip, own: string | null, now = new Date()) {
   return {
-    chat: chatStories(t),
-    reveal: revealStories(t),
-    live: liveStories(t, now),
-    selfie: selfieStories(t, own),
+    chat: chatStories(t).map(tagged),
+    reveal: revealStories(t).map(tagged),
+    live: liveStories(t, now).map(tagged),
+    selfie: selfieStories(t, own).map(tagged),
     reels: reelRecipes(t),
-    twelve: twelveDays(t),
-    christmas: christmasStories(t, now),
+    twelve: twelveDays(t).map(tagged),
+    christmas: christmasStories(t, now).map(tagged),
+    push: giveawayPush(t, now).map(tagged),
   };
 }
 export type Kit = ReturnType<typeof storyKit>;
@@ -1032,14 +1326,21 @@ export function storyOfTheDay(kit: Kit, now = new Date()): KitStory {
 }
 
 /**
- * Christmas days in Post today: the list on Mondays and the jumper poll on Fridays until 12 December, the 12 days of
- * Christmas from the 13th to Christmas Eve, home for Christmas on the day, and New Year on the 31st and the 1st. Any
- * other day is the usual pick.
+ * Christmas days in Post today: the list on Mondays and the jumper poll on Fridays until 11 December, then the Christmas
+ * Trip Giveaway every day from the 12th (Ewan, 11 Dec 2026: "we need a big effort"), the last call on Christmas Eve and
+ * "drawn today" on Christmas Day. Without a giveaway page to link to, it's the 12 days of Christmas from the 13th to
+ * Christmas Eve and home for Christmas on the day. New Year on the 31st and the 1st. Any other day is the usual pick.
  */
 export function christmasPick(kit: Kit, now = new Date()): KitStory | null {
   const { m, d, weekday } = ukDay(now);
   const find = (id: string) => kit.christmas.find((s) => s.id === id) ?? null;
-  // Thursdays to 12 December are the Christmas Trip Giveaway's (from Drop Day, 3 December), while it's on.
+  const push = (id: string) => kit.push.find((s) => s.id === id) ?? null;
+  if (kit.push.length && m === 12 && d >= 12 && d <= 25) {
+    const id = d === 25 ? "win-day" : d === 24 ? "win-last" : PUSH_DAYS[d - 12]!;
+    const story = push(id);
+    if (story) return story;
+  }
+  // Thursdays to 11 December are the Christmas Trip Giveaway's (from Drop Day, 3 December), while it's on.
   if (m === 12 && d <= 12)
     return weekday === 0
       ? find("xmas-list")

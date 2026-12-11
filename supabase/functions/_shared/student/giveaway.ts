@@ -22,26 +22,55 @@ export const TERMLY_PRIZE = "A free Mad Monkey trip, any trip you like";
 
 /**
  * The Christmas Trip Giveaway (Ewan, 30 Nov 2026: "a big push into christmas give away for a whole trip!! a holiday").
- * It's the autumn 2026 free-trip draw, under a Christmas name from Drop Day (00:00 UK, Thursday 3 December) until it
- * closes at the end of Thursday 17 December. Same prize (TERMLY_PRIZE), same entries: booking a trip never adds entries
- * (a UK prize draw is free to enter, with an equal chance); if the winner has already booked, we refund them.
+ * It's the autumn 2026 free-trip draw, under a Christmas name from Drop Day (00:00 UK, Thursday 3 December). It closes
+ * at the end of Christmas Eve and is drawn on Christmas Day, "so we can gift it like a present" (Ewan, 11 Dec 2026; it
+ * was the 17th). Same prize (TERMLY_PRIZE), same entries: everyone who has ever entered is in it, with nothing to do.
+ * Booking a trip never adds entries (a UK prize draw is free to enter, with an equal chance); if the winner has already
+ * booked, we refund them.
  */
 export const CHRISTMAS_TRIP = { term: "2026-autumn", from: "2026-12-03" } as const;
+
+/** "Christmas Day" and "Christmas Eve" by name, any other day as "Thursday 17 December". */
+function christmasName(d: Date, o: Intl.DateTimeFormatOptions) {
+  const dm = d.toLocaleDateString("en-GB", { day: "numeric", month: "numeric", timeZone: "Europe/London" });
+  return dm === "25/12" ? "Christmas Day" : dm === "24/12" ? "Christmas Eve" : d.toLocaleDateString("en-GB", { ...o, timeZone: "Europe/London" });
+}
 
 export function christmasTrip(now = new Date()) {
   const [y = 2026, m = 12, d = 3] = CHRISTMAS_TRIP.from.split("-").map(Number);
   const term = termByKey(CHRISTMAS_TRIP.term);
-  if (now.getTime() < ukMidnight(y, m, d).getTime() || now.getTime() > termEnd(term).getTime()) return null;
+  const closes = termEnd(term);
+  if (now.getTime() < ukMidnight(y, m, d).getTime() || now.getTime() > closes.getTime()) return null;
   const draw = termDrawDate(term.key);
   const fmt = (o: Intl.DateTimeFormatOptions) => draw.toLocaleDateString("en-GB", { ...o, timeZone: "Europe/London" });
+  // Sleeps till the draw: whole UK days from today to the draw day. 14 on 11 December, 1 on Christmas Eve.
+  const day = (t: Date) => {
+    const [dd = 1, mm = 1, yy = 1970] = t.toLocaleDateString("en-GB", { timeZone: "Europe/London" }).split("/").map(Number);
+    return Date.UTC(yy, mm - 1, dd) / 86_400_000;
+  };
   return {
     name: "The Christmas Trip Giveaway",
     hook: "Win a whole holiday for Christmas",
-    /** "Thursday 17 December" and "Thu 17 Dec". */
-    drawn: fmt({ weekday: "long", day: "numeric", month: "long" }),
-    drawnShort: fmt({ weekday: "short", day: "numeric", month: "short" }),
+    /** "Christmas Day", for "drawn Christmas Day". */
+    drawn: christmasName(draw, { weekday: "long", day: "numeric", month: "long" }),
+    drawnShort: christmasName(draw, { weekday: "short", day: "numeric", month: "short" }),
+    /** "Friday 25 December". */
+    drawnDate: fmt({ weekday: "long", day: "numeric", month: "long" }),
+    /** "Christmas Eve": entries close at midnight that night. */
+    closes: christmasName(closes, { weekday: "long", day: "numeric", month: "long" }),
+    sleeps: Math.max(0, day(draw) - day(now)),
     refund: "Already booked? If you win, we refund you.",
   };
+}
+
+/** The welcome's first line (the email and the WhatsApp): both draws they're in, naming the Christmas Trip Giveaway
+ *  while it's open, so a new entrant knows what they've just entered (Ewan, 11 Dec 2026: "much, much bigger"). */
+export function bothDraws(now = new Date()) {
+  const nights = monthlyPrize(drawMonth(now)).includes("mate") ? "7 free nights for you and a mate" : "7 free nights";
+  const xmas = christmasTrip(now);
+  return xmas
+    ? `You're in both draws: ${nights} this month, and the Christmas Trip Giveaway, a free trip of your choice, drawn on ${xmas.drawn} 🎁`
+    : `You're in both draws: ${nights} this month, and a free trip this term.`;
 }
 
 /** A giveaway page (a uni's or a creator's) with this many new sign-ups in a month unlocks its own monthly winner,

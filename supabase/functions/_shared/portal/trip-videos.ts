@@ -103,5 +103,5 @@ export function tripPosterFor(t: LiveTrip & { departs?: string | null }) {
 
 /** The caption for TikTok and Reels. The weekly price climbs as departure nears, so it's only ever here. */
 export function tripVideoCaption(t: LiveTrip & { short: string; weeklyHook: string }, flag: string) {
-  return `${t.short} is going to ${t.destination} ${flag} ${t.days} days, ${t.route.length} stops, zero planning. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${t.weeklyHook}. Flights not included. Link in my bio.\n#ad Mad Monkey ambassador`;
+  return `${t.short} is going to ${t.destination} ${flag} ${t.days} days, ${t.route.length} stops, zero planning. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${t.weeklyHook}. Flights not included. Link in my bio.\n#ad @madmonkeyhostels ambassador`;
 }

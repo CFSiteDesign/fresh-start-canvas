@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { GOOD_TIMES, TAG_STEP } from "@/lib/good-times";
 import {
   chatStories,
   christmasPick,
   christmasSeason,
   christmasStories,
   twelveDays,
+  giveawayPush,
   liveStories,
   priceOptions,
   reelRecipes,
@@ -60,6 +62,7 @@ function words(s: KitStory) {
     ...(s.spec.rows ?? []),
     s.spec.cta,
     s.spec.fine ?? "",
+    ...(s.spec.snap?.stickers ?? []).flatMap((x) => [x.text, x.value ?? "", x.sub ?? ""]),
   ].join("\n");
 }
 
@@ -179,7 +182,7 @@ describe("the story kit", () => {
     expect(reels.map((r) => r.id)).toEqual(["pov", "what-it-gets-you", "packing"]);
     expect(reels[1]!.title).toBe("What £13.80 a week gets you");
     expect(reels[1]!.onScreen).toContain("Day 8: Mad Monkey boat party");
-    for (const r of reels) expect(r.caption).toContain("#ad Mad Monkey ambassador");
+    for (const r of reels) expect(r.caption).toContain("#ad @madmonkeyhostels ambassador");
   });
 
   it("never repeats a photo inside a set, and matches the photo to the moment", () => {
@@ -324,7 +327,7 @@ describe("the story kit", () => {
     const g = on.find((s) => s.id === "xmas-giveaway")!;
     expect(g.title).toBe("Win a whole holiday for Christmas");
     expect(g.link).toBe("https://x/win/liverpool");
-    expect(g.dm).toContain("Thursday 17 December");
+    expect(g.dm).toContain("drawn Christmas Day");
     expect(g.spec.rows).toContain("Already booked? If you win, we refund you.");
     expect(words(g)).not.toMatch(/—|\buni\b|\bterm\b|more entries if you book/i);
     // No giveaway page, no giveaway story.
@@ -334,5 +337,75 @@ describe("the story kit", () => {
     const k = storyKit(withLink, null, new Date("2026-12-03T09:00:00Z"));
     expect(christmasPick(k, new Date("2026-12-03T09:00:00Z"))?.id).toBe("xmas-giveaway"); // Thursday
     expect(christmasPick(k, new Date("2026-12-10T09:00:00Z"))?.id).toBe("xmas-giveaway");
+  });
+  it("pushes the Christmas Trip Giveaway with real people having a good time, the link, the tag, and never a free mate", () => {
+    const withLink = trip({ giveawayUrl: "https://x/win/liverpool" });
+    const push = giveawayPush(withLink, new Date("2026-12-11T12:00:00Z"));
+    expect(push.map((s) => s.id)).toEqual([
+      "win-you",
+      "win-dump",
+      "win-count",
+      "win-tag",
+      "win-roll",
+    ]);
+    const ours = new Set(GOOD_TIMES.map((g) => g.src));
+    for (const s of push) {
+      expect(s.spec.look).toBe("snap");
+      expect(s.link).toBe("https://x/win/liverpool");
+      expect(s.steps).toContain(TAG_STEP);
+      expect(s.dm).toContain("https://x/win/liverpool");
+      for (const photo of s.spec.snap!.photos) expect(ours.has(photo)).toBe(true);
+      // The free trip is the winner's alone, booking never adds entries, and no em dashes.
+      expect(words(s)).not.toMatch(
+        /—|you and a mate|for two|mates? (go|goes|come|comes) free|more entries if you book/i,
+      );
+    }
+    expect(push.find((s) => s.id === "win-you")!.dm).toContain("You're already in");
+    // The countdown: 14 sleeps on the 11th, one on Christmas Eve, when the last call leads.
+    const count = push.find((s) => s.id === "win-count")!;
+    expect(count.title).toBe("14 sleeps to go");
+    expect(count.spec.snap!.stickers.find((x) => x.style === "count")?.value).toBe("14");
+    const eve = giveawayPush(withLink, new Date("2026-12-24T12:00:00Z"));
+    expect(eve[0]!.id).toBe("win-last");
+    expect(eve.find((s) => s.id === "win-count")!.title).toBe("1 sleep to go");
+    // Christmas Day: drawn today. Then it's over. And no giveaway page, no push.
+    expect(giveawayPush(withLink, new Date("2026-12-25T12:00:00Z")).map((s) => s.id)).toEqual([
+      "win-day",
+    ]);
+    expect(giveawayPush(withLink, new Date("2026-12-26T12:00:00Z"))).toEqual([]);
+    expect(giveawayPush(trip(), new Date("2026-12-11T12:00:00Z"))).toEqual([]);
+  });
+
+  it("makes Post today the giveaway from 12 December to Christmas Day, when there's a giveaway page", () => {
+    const withLink = trip({ giveawayUrl: "https://x/win/liverpool" });
+    const on = (iso: string) =>
+      christmasPick(storyKit(withLink, null, new Date(iso)), new Date(iso))?.id ?? null;
+    expect(on("2026-12-11T12:00:00Z")).toBe("xmas-jumper"); // Friday, before the push
+    expect(on("2026-12-12T12:00:00Z")).toBe("win-you");
+    expect(on("2026-12-13T12:00:00Z")).toBe("win-dump");
+    expect(on("2026-12-14T12:00:00Z")).toBe("win-count");
+    expect(on("2026-12-23T12:00:00Z")).toBe("win-count");
+    expect(on("2026-12-24T12:00:00Z")).toBe("win-last");
+    expect(on("2026-12-25T12:00:00Z")).toBe("win-day");
+    expect(on("2026-12-31T12:00:00Z")).toBe("xmas-new-year");
+  });
+
+  it("tags Mad Monkey on every story, once, so they see it", () => {
+    const k = storyKit(
+      trip({ giveawayUrl: "https://x/win/liverpool" }),
+      null,
+      new Date("2026-12-11T12:00:00Z"),
+    );
+    const all = [
+      ...k.chat,
+      ...k.reveal,
+      ...k.live,
+      ...k.selfie,
+      ...k.twelve,
+      ...k.christmas,
+      ...k.push,
+    ];
+    expect(all.length).toBeGreaterThan(20);
+    for (const s of all) expect(s.steps.filter((x) => x === TAG_STEP)).toHaveLength(1);
   });
 });

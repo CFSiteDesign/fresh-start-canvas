@@ -24,7 +24,7 @@ export function Ticker({ items }: { items: string[] }) {
 /** The hero photo, polaroid style, with the termly prize carried on a starburst. On a creator's page (Amber's) the
  *  same three draws a year read "3 times a year": her crew aren't students, so "term" means nothing to them. */
 export function HeroPhoto({ creator = false }: { creator?: boolean } = {}) {
-  // The Christmas Trip Giveaway, 3 to 17 December: the same prize, as a holiday for Christmas.
+  // The Christmas Trip Giveaway, 3 to 24 December, drawn on Christmas Day: the same prize, as a holiday for Christmas.
   const xmas = christmasTrip();
   return (
     <div className="relative mx-auto mt-2 w-[88%] max-w-sm">

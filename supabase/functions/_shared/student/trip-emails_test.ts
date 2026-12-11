@@ -85,8 +85,8 @@ Deno.test("the five emails: personal, about the trip, the live facts in, and a w
 });
 
 Deno.test("December: the Christmas Trip Giveaway can't be a reason to wait, and the Christmas list line stops when the Christmas pause starts", async () => {
-  const xmas = tripEmail(1, { ...input, christmasDraw: "Thu 17 Dec", christmasList: true });
-  assert(xmas.text.includes("P.S. Waiting on the Christmas Trip Giveaway first? No need. It's drawn Thu 17 Dec. Already booked? If you win, we refund you."));
+  const xmas = tripEmail(1, { ...input, christmasDraw: "Christmas Day", christmasList: true });
+  assert(xmas.text.includes("P.S. Waiting on the Christmas Trip Giveaway first? No need. It's drawn on Christmas Day. Already booked? If you win, we refund you."));
   assert(xmas.text.includes('P.P.S. Not for you? Reply "no thanks"') && xmas.text.includes("Or stick it on your Christmas list."));
   assert(!/entr(y|ies)|more chances/i.test(xmas.text), "booking never adds entries, and the email never says it does");
   assert(tripEmail(5, { ...input, christmasList: true }).text.includes("A trip beats socks."));
@@ -95,7 +95,7 @@ Deno.test("December: the Christmas Trip Giveaway can't be a reason to wait, and 
   const amy = await signUp(s, "liverpool", "Amy", 1, 6);
   const { sent, send } = outbox();
   await sendTripEmails(s, { site: "https://x", limit: 10, now: new Date("2026-12-05T12:00:00Z"), send });
-  assert(sent[0]!.text.includes("drawn Thu 17 Dec") && sent[0]!.text.includes("Christmas list"));
+  assert(sent[0]!.text.includes("drawn on Christmas Day") && sent[0]!.text.includes("Christmas list"));
   amy.trip_emails_sent = 0;
   amy.trip_emailed_at = null;
   await sendTripEmails(s, { site: "https://x", limit: 10, now: new Date("2026-12-02T12:00:00Z"), send });

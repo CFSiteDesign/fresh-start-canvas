@@ -42,7 +42,7 @@ Deno.test("the caption has the live price, says flights aren't in, carries #ad a
   assert(caption.startsWith("Exeter is going to Cambodia 🇰🇭 14 days, 4 stops, zero planning."));
   assert(caption.includes("£50 holds your spot, the rest is £11.25 a week."));
   assert(caption.includes("Flights not included."));
-  assert(caption.includes("#ad Mad Monkey ambassador"));
+  assert(caption.includes("#ad @madmonkeyhostels ambassador"));
   assert(!/20\d\d|June|July|January/.test(caption));
   // Vietnam's route has five stops, and the caption counts them from the live trip.
   assert(tripVideoCaption({ ...nottingham, short: "Nottingham", weeklyHook: "£17.12 a week" }, "🇻🇳").startsWith("Nottingham is going to Vietnam 🇻🇳 14 days, 5 stops, zero planning."));

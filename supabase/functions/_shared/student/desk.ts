@@ -9,9 +9,9 @@ import { DEPOSIT_PENCE, gbp } from "./money.ts";
 import { tripReady, type TripStore, type UniTrip } from "./trip.ts";
 import { claimLine } from "./winners.ts";
 import {
+  bothDraws,
   confirmDraw,
   displayName,
-  monthlyPrize,
   proveDraw,
   referralValue,
   redraw,
@@ -328,10 +328,9 @@ export function welcomeTripFor(t: UniTrip, origin: string): WelcomeTrip | null {
 /** The welcome Ewan sends by hand to someone who just entered, on WhatsApp or by email. */
 export function welcomeMessage(e: { firstName: string | null }, links: { me: string; share: string }, sender = "Ewan", now = new Date(), via: "whatsapp" | "email" = "whatsapp", trip: WelcomeTrip | null = null, opened: string | null = null) {
   const week = inLaunchWeek(now) ? null : doubleWeek(opened, now);
-  const nights = monthlyPrize(drawMonth(now)).includes("mate") ? "7 free nights for you and a mate" : "7 free nights";
   return [
     `Hi ${e.firstName ?? "there"}! It's ${sender} from Mad Monkey 🐒`,
-    `You're in both draws: ${nights} this month, and a free trip this term.`,
+    bothDraws(now),
     `See your entries: ${links.me}`,
     `Every mate who enters on your link is +${referralValue(now, opened)} entries${inLaunchWeek(now) ? " this week (launch week: double)" : week ? ` until ${week.label} (double week: every entry counts double)` : ""}, no limit: ${links.share}`,
     ...(trip

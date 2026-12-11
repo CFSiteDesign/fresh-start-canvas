@@ -245,8 +245,8 @@ function WinnerCard({
                 <Copy className="h-4 w-4" /> Copy the caption
               </button>
               <p className="text-[12.5px] text-[#E7F0EC]">
-                Tag {w.instagram ? `@${w.instagram}` : "them"} and add a link sticker with your
-                giveaway link.
+                Tag {w.instagram ? `@${w.instagram}` : "them"} and @madmonkeyhostels, and add a link
+                sticker with your giveaway link.
               </p>
             </div>
           </div>

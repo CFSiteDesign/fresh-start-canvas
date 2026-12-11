@@ -121,8 +121,10 @@ export function previousMonth(month = drawMonth()) {
 // Academic terms for the termly draw. Placeholder dates: real ones vary by uni,
 // so set them per year. Breaks roll into the next term.
 export const TERMS = [
-  // Moved from 11 to 17 December (Ewan, 30 Nov 2026): it's the Christmas Trip Giveaway (giveaway.ts christmasTrip).
-  { key: "2026-autumn", label: "Autumn term", end: "2026-12-17" },
+  // The Christmas Trip Giveaway (giveaway.ts christmasTrip): moved from 11 to 17 December (Ewan, 30 Nov 2026), then to
+  // close on Christmas Eve and be drawn on Christmas Day, "so we can gift it like a present" (Ewan, 11 Dec 2026).
+  // `draw` is the day it's drawn, when that isn't the term's last day.
+  { key: "2026-autumn", label: "Autumn term", end: "2026-12-24", draw: "2026-12-25" },
   { key: "2027-spring", label: "Spring term", end: "2027-03-26" },
   { key: "2027-summer", label: "Summer term", end: "2027-06-11" },
 ] as const;
@@ -143,9 +145,14 @@ export function termByKey(key: string): Term {
   return TERMS.find((t) => t.key === key) ?? TERMS[0];
 }
 
-/** The termly draw runs on the term's last day. Noon, for display. */
+/** The termly draw runs on the term's last day, or on its own `draw` day once the term has closed. Noon, for display. */
 export function termDrawDate(key: string) {
-  return new Date(termEnd(termByKey(key)).getTime() + 1 - 12 * 3_600_000);
+  const t = termByKey(key);
+  if ("draw" in t) {
+    const [y = 1970, m = 1, d = 1] = t.draw.split("-").map(Number);
+    return new Date(ukMidnight(y, m, d).getTime() + 12 * 3_600_000);
+  }
+  return new Date(termEnd(t).getTime() + 1 - 12 * 3_600_000);
 }
 
 /** Monday 00:00 of this week, UK time: story shares count once a week. */

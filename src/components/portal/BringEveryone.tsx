@@ -95,6 +95,7 @@ export function BringEveryone({ trip, uni }: { trip: Trip | null; uni: string })
         <p className="text-[13px] text-secondary">
           Three stories that get groups booking {trip.short}&apos;s trip together. Save one, post it
           to your story and add a link sticker with your trip link in the gap under the last line.
+          Tag @madmonkeyhostels too, so Mad Monkey sees it.
         </p>
         <div className="flex gap-3 overflow-x-auto pb-1">
           {set.stories.map((s) => (

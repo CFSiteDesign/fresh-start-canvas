@@ -53,7 +53,7 @@ Deno.test("captions carry the link, the ad label and no em dashes", () => {
   for (const s of BRING_EVERYONE_STORIES) {
     const c = bringEveryoneCaption(s.id, t, "🇰🇭");
     assertStringIncludes(c, t.url);
-    assert(c.endsWith("#ad Mad Monkey ambassador"));
+    assert(c.endsWith("#ad @madmonkeyhostels ambassador"));
     assert(!c.includes("—"));
   }
   assertStringIncludes(bringEveryoneCaption("friends", t, "🇰🇭"), "£15 off");

@@ -17,8 +17,10 @@ import { CampusPoster } from "@/components/portal/CampusPoster";
 import { HowTripWorks } from "@/components/portal/HowTripWorks";
 import { InfoPack } from "@/components/portal/InfoPack";
 import { PushCarousel } from "@/components/portal/PushCarousel";
+import { GiveawayClips } from "@/components/portal/GiveawayClips";
 import {
   ChatStories,
+  ChristmasGiveawayStories,
   ChristmasStories,
   LiveStories,
   PostToday,
@@ -112,7 +114,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         }
       : null;
   const draws = nextDraws();
-  // The Christmas Trip Giveaway, 3 to 17 December (giveaway.ts christmasTrip).
+  // The Christmas Trip Giveaway, 3 to 24 December, drawn on Christmas Day (giveaway.ts christmasTrip).
   const xmas = christmasTrip();
   // Launch week, or the giveaway's own double week (its first week open): every entry counts double.
   const opened = uni?.giveaway_opened_at ?? null;
@@ -135,7 +137,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         {
           title: "Story with a link sticker",
           where: "Instagram story",
-          text: `I've teamed up with Mad Monkey 🐒 They're giving away a free trip every term and 7 free nights every month. Free to enter, takes 10 seconds. Link below 👇\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+          text: `I've teamed up with Mad Monkey 🐒 They're giving away a free trip every term and 7 free nights every month. Free to enter, takes 10 seconds. Link below 👇\n#ad @madmonkeyhostels ambassador\n${NOT_INSTAGRAM}`,
         },
         {
           title: "Post of the week",
@@ -146,8 +148,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           title: "Draw reminder",
           where: "Story, the week of a draw",
           text: xmas
-            ? `${xmas.hook} 🎄 ${xmas.name} is drawn ${xmas.drawn}: any Mad Monkey trip you like. ${xmas.refund} Free to enter: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`
-            : `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+            ? `${xmas.hook} 🎄 ${xmas.name} is drawn ${xmas.drawn}: any Mad Monkey trip you like. ${xmas.refund} Free to enter: ${win}\n#ad @madmonkeyhostels ambassador\n${NOT_INSTAGRAM}`
+            : `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad @madmonkeyhostels ambassador\n${NOT_INSTAGRAM}`,
         },
         {
           title: "Group chat",
@@ -162,26 +164,26 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
         {
           title: "Trip announcement",
           where: "Instagram post or TikTok caption",
-          text: `I'm going to ${trip.destination} and I'm taking a crew 🔥 ${trip.days} days: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Come with me: link in bio.\n#ad Mad Monkey ambassador`,
+          text: `I'm going to ${trip.destination} and I'm taking a crew 🔥 ${trip.days} days: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Come with me: link in bio.\n#ad @madmonkeyhostels ambassador`,
         },
         {
           title: "Who's in?",
           where: "Instagram post, TikTok or story",
-          text: `Building my crew for ${trip.destination} 🌴 ${trip.days} days, ${trip.route.join(" → ")}. Comment "IN" if you're coming and I'll send you the link 👀\n#ad Mad Monkey ambassador`,
+          text: `Building my crew for ${trip.destination} 🌴 ${trip.days} days, ${trip.route.join(" → ")}. Comment "IN" if you're coming and I'll send you the link 👀\n#ad @madmonkeyhostels ambassador`,
         },
         ...(trip.spots.remaining > 0
           ? [
               {
                 title: "Spots going",
                 where: "Story with a link sticker",
-                text: `${spotsWord(trip.spots.remaining)} left on my ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
+                text: `${spotsWord(trip.spots.remaining)} left on my ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad @madmonkeyhostels ambassador`,
               },
             ]
           : []),
         {
           title: "Bring your mates",
           where: "Story or post",
-          text: `Coming to ${trip.destination} with me? Bring your mates: every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
+          text: `Coming to ${trip.destination} with me? Bring your mates: every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad @madmonkeyhostels ambassador`,
         },
         {
           title: "Group chat",
@@ -205,7 +207,7 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
           {
             title: "Story with a link sticker",
             where: "Instagram story",
-            text: `${short} students: Mad Monkey are giving away a free trip every term and 7 free nights every month 🌴 Free to enter, takes 10 seconds. Link below 👇\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+            text: `${short} students: Mad Monkey are giving away a free trip every term and 7 free nights every month 🌴 Free to enter, takes 10 seconds. Link below 👇\n#ad @madmonkeyhostels ambassador\n${NOT_INSTAGRAM}`,
           },
           {
             title: "Post of the week",
@@ -216,8 +218,8 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
             title: "Draw reminder",
             where: "Story, the week of a draw",
             text: xmas
-            ? `${xmas.hook} 🎄 ${xmas.name} is drawn ${xmas.drawn}: any Mad Monkey trip you like. ${xmas.refund} Free to enter: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`
-            : `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`,
+            ? `${xmas.hook} 🎄 ${xmas.name} is drawn ${xmas.drawn}: any Mad Monkey trip you like. ${xmas.refund} Free to enter: ${win}\n#ad @madmonkeyhostels ambassador\n${NOT_INSTAGRAM}`
+            : `Next free trip draw is ${draws.termDate}, and 7 free nights go on ${draws.monthDate} 👀 Not in yet? It's free: ${win}\n#ad @madmonkeyhostels ambassador\n${NOT_INSTAGRAM}`,
           },
           {
             title: "Group chat",
@@ -238,21 +240,21 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
             {
               title: "Trip launch",
               where: "Instagram post or TikTok caption",
-              text: `${short}'s end-of-year trip is HERE 🔥 ${trip.days} days in ${trip.destination}: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Link in bio.\n#ad Mad Monkey ambassador`,
+              text: `${short}'s end-of-year trip is HERE 🔥 ${trip.days} days in ${trip.destination}: ${trip.route.join(" → ")}. From ${longDate(new Date(`${trip.departs}T00:00:00Z`))}. ${gbp(DEPOSIT_PENCE)} holds your spot, the rest is ${trip.weekly.hook}. Only ${trip.spots.tiles} spots. Link in bio.\n#ad @madmonkeyhostels ambassador`,
             },
             ...(trip.spots.remaining > 0
               ? [
                   {
                     title: "Spots going",
                     where: "Story with a link sticker",
-                    text: `${spotsWord(trip.spots.remaining)} left on the ${short} ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad Mad Monkey ambassador`,
+                    text: `${spotsWord(trip.spots.remaining)} left on the ${short} ${trip.destination} trip 👀 A spot's gone the moment a deposit clears. ${gbp(DEPOSIT_PENCE)} holds yours: ${trip.url}\n#ad @madmonkeyhostels ambassador`,
                   },
                 ]
               : []),
             {
               title: "Bring your mates",
               where: "Story or post",
-              text: `Booking ${short}'s ${trip.destination} trip with mates? Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad Mad Monkey ambassador`,
+              text: `Booking ${short}'s ${trip.destination} trip with mates? Every mate who books on your link gets ${gbp(FRIEND_DISCOUNT_PENCE)} off, and you climb the ladder: ${ladder}. Whoever brings the most goes free 🏆\n#ad @madmonkeyhostels ambassador`,
             },
             {
               title: "Group chat",
@@ -301,6 +303,20 @@ export function MarketingTab({ demo }: { demo?: boolean | undefined }) {
       {kit && kitTrip && (
         <Jump id="rtp-today" label="Post today">
           <PostToday story={storyOfTheDay(kit)} link={kitTrip.url} demo={demo} />
+        </Jump>
+      )}
+
+      {/* The Christmas Trip Giveaway push, 12 to 25 December, while their giveaway is live (story-kit.ts giveawayPush). */}
+      {kit && kitTrip && win && kit.push.length > 0 && (
+        <Jump id="rtp-win" label="Christmas giveaway">
+          <ChristmasGiveawayStories
+            stories={kit.push}
+            link={kitTrip.url}
+            drawn={christmasTrip()?.drawn ?? "Christmas Day"}
+            demo={demo}
+          >
+            <GiveawayClips win={win} />
+          </ChristmasGiveawayStories>
         </Jump>
       )}
 

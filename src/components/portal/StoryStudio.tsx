@@ -30,6 +30,7 @@ import {
   type Photo,
   type Poster,
 } from "@/lib/story-art";
+import { MM_INSTAGRAM } from "@/lib/good-times";
 import { TEMPLATES, missing, type Opts, type StudioData, type Template } from "@/lib/story-templates";
 import { studentApi } from "@/lib/student/api";
 import {
@@ -643,12 +644,18 @@ export function StoryStudio({
             </div>
           </>
         )}
-        {built?.poster && (t.sticker || t.when) && (
+        {built?.poster && (t.sticker || t.when || format === "story") && (
           <Panel>
             <div className="p-4 space-y-1.5 text-[13px] leading-[1.5]">
               {t.sticker && (
                 <p className="text-ink">
                   <span className="font-semibold">Add:</span> {t.sticker}
+                </p>
+              )}
+              {format === "story" && (
+                <p className="text-ink">
+                  <span className="font-semibold">Tag:</span> {MM_INSTAGRAM}, in a text box or a
+                  mention sticker, so Mad Monkey sees your story.
                 </p>
               )}
               {t.when && (

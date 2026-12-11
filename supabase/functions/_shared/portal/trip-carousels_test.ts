@@ -35,7 +35,7 @@ Deno.test("unis going to the same place share a set, and a changed trip hides it
 Deno.test("the caption has their uni, their link, the live price and #ad", () => {
   const c = tripCarouselsFor(liverpool)!.caption("route", "Liverpool", "https://x/trip/liverpool");
   assert(c.includes("Liverpool's Indonesia trip") && c.includes("£395") && c.includes("12 days"));
-  assert(c.includes("Book: https://x/trip/liverpool") && c.endsWith("#ad Mad Monkey ambassador"));
+  assert(c.includes("Book: https://x/trip/liverpool") && c.endsWith("#ad @madmonkeyhostels ambassador"));
   assert(!/\{|\}/.test(c));
   for (const id of CAROUSELS.map((x) => x.id)) assert(!/\{|\}/.test(tripCarouselsFor(exeter)!.caption(id, "Exeter", "u")), id);
 });
@@ -68,7 +68,7 @@ Deno.test("each trip has its nightlife and adventure reels, with the live price 
   }
   assertEquals(tripReelsFor(exeter)!.file("nightlife"), "/ambassador/reels/cambodia-nightlife.mp4");
   const c = tripReelsFor(liverpool)!.caption("adventure", "Liverpool", "https://x/trip/liverpool");
-  assert(c.includes("Liverpool's Indonesia trip") && c.includes("£395") && c.endsWith("#ad Mad Monkey ambassador") && !/\{|\}/.test(c));
+  assert(c.includes("Liverpool's Indonesia trip") && c.includes("£395") && c.endsWith("#ad @madmonkeyhostels ambassador") && !/\{|\}/.test(c));
   assertEquals(tripReelsFor({ ...exeter, days: 15 }), null);
   const amber = tripReelsFor({ ...exeter, slug: "ambers-crew" })!;
   assertEquals(amber.file("adventure"), "/ambassador/reels/cambodia-creator-adventure.mp4");

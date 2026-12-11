@@ -114,9 +114,9 @@ export type TripEmailInput = {
   brought?: number;
   /** First name of whoever brought them into the giveaway: they get £15 off when they book. */
   invitedBy?: string | null;
-  /** While the Christmas Trip Giveaway is open: when it's drawn, "Thu 17 Dec" (giveaway.ts christmasTrip). */
+  /** While the Christmas Trip Giveaway is open: when it's drawn, "Christmas Day" (giveaway.ts christmasTrip). */
   christmasDraw?: string | null;
-  /** December, before the Christmas email takes over: "stick it on your Christmas list". */
+  /** December, before the Christmas pause: "stick it on your Christmas list". */
   christmasList?: boolean;
 };
 
@@ -155,7 +155,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Email `step` (1 to 5): a subject and the email, as plain text and as the same words in simple HTML. Pure, so it's tested.
  *  Ewan, 2 Dec 2026: "make it good and make it sell things - these are students". So: the ALL IN site's voice (short
  *  lines, full stops, the life not the logistics), the money in student terms (£50 today, the rest weekly), the spots
- *  left, and the crew. While the Christmas Trip Giveaway is open (3 to 17 Dec) each one also kills the "I'll wait for
+ *  left, and the crew. While the Christmas Trip Giveaway is open (3 to 24 Dec) each one also kills the "I'll wait for
  *  the draw" excuse: if they book and then win, we refund them. Booking never adds entries, and none of this says so. */
 export function tripEmail(step: number, i: TripEmailInput): Email {
   const m = MOMENTS[i.destination];
@@ -237,7 +237,7 @@ export function tripEmail(step: number, i: TripEmailInput): Email {
     ];
   }
   const ps = i.christmasDraw
-    ? [`P.S. Waiting on the Christmas Trip Giveaway first? No need. It's drawn ${i.christmasDraw}. Already booked? If you win, we refund you.`, `P.P.S. ${OPT_OUT.slice(5)}`]
+    ? [`P.S. Waiting on the Christmas Trip Giveaway first? No need. It's drawn on ${i.christmasDraw}. Already booked? If you win, we refund you.`, `P.P.S. ${OPT_OUT.slice(5)}`]
     : [OPT_OUT];
   return render(subject, [hi, ...body, "Ewan\nMad Monkey", ...ps]);
 }

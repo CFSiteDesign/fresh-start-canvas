@@ -85,7 +85,7 @@ export function tripCarouselsFor(t: LiveTrip) {
         .replaceAll("{days}", String(t.days))
         .replaceAll("{price}", gbp(t.price_pence))
         .replaceAll("{deposit}", gbp(DEPOSIT_PENCE))
-        .replaceAll("{mate}", gbp(FRIEND_DISCOUNT_PENCE))}\nBook: ${url}\n#ad Mad Monkey ambassador`,
+        .replaceAll("{mate}", gbp(FRIEND_DISCOUNT_PENCE))}\nBook: ${url}\n#ad @madmonkeyhostels ambassador`,
   };
 }
 
@@ -124,6 +124,6 @@ export function tripReelsFor(t: LiveTrip) {
         .replaceAll("{destination}", t.destination)
         .replaceAll("{days}", String(t.days))
         .replaceAll("{price}", gbp(t.price_pence))
-        .replaceAll("{deposit}", gbp(DEPOSIT_PENCE))}\nBook: ${url}\n#ad Mad Monkey ambassador`,
+        .replaceAll("{deposit}", gbp(DEPOSIT_PENCE))}\nBook: ${url}\n#ad @madmonkeyhostels ambassador`,
   };
 }

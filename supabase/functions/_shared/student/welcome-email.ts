@@ -12,10 +12,10 @@
 //   Both:    STUDENT_EMAIL_FROM (optional for Gmail; `Ewan at Mad Monkey <ewan@madmonkeyhostels.com>` by default),
 //            STUDENT_EMAIL_REPLY_TO (optional), SITE_URL (optional; https://all-in-concierge.lovable.app by default)
 
-import { doubleWeek, drawMonth, inLaunchWeek } from "./dates.ts";
+import { doubleWeek, inLaunchWeek } from "./dates.ts";
 import { welcomeTripFor, type WelcomeTrip } from "./desk.ts";
 import { creatorFor } from "./creators.ts";
-import { monthlyPrize, referralValue, shortUniName } from "./giveaway.ts";
+import { bothDraws, referralValue, shortUniName } from "./giveaway.ts";
 import { DEPOSIT_PENCE, gbp } from "./money.ts";
 import type { Advisor, TripStore, UniTrip } from "./trip.ts";
 
@@ -64,8 +64,7 @@ export const button = (href: string, label: string, bg: string, fg = "#0a0a0a") 
 export function welcomeEmail(i: WelcomeEmailInput): { subject: string; html: string; text: string } {
   const now = i.now ?? new Date();
   const first = i.firstName?.trim() || "there";
-  const nights = monthlyPrize(drawMonth(now)).includes("mate") ? "7 free nights for you and a mate" : "7 free nights";
-  const draws = `You're in both draws: ${nights} this month, and a free trip this term.`;
+  const draws = bothDraws(now);
   const week = inLaunchWeek(now) ? null : doubleWeek(i.opened, now);
   const mates = `Every mate who enters on your link is +${referralValue(now, i.opened)} entries${inLaunchWeek(now) ? " this week (launch week: double)" : week ? ` until ${week.label} (double week: every entry counts double)` : ""}, no limit.`;
   const t = i.trip;

@@ -399,6 +399,39 @@ export function ChatStories({
   );
 }
 
+/** The Christmas Trip Giveaway push (Ewan, 11 Dec 2026: "we need a big effort for the Christmas giveaway"): real people
+ *  having a good time and a few stickers (snap.ts), then the clips to post (`children`). */
+export function ChristmasGiveawayStories({
+  stories,
+  link,
+  drawn,
+  demo,
+  children,
+}: {
+  stories: KitStory[];
+  link: string;
+  /** "Christmas Day". */
+  drawn: string;
+  demo?: boolean | undefined;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="amb-card p-5 sm:p-6 space-y-4">
+      <Heading
+        title="The Christmas Trip Giveaway 🎁"
+        sub={`Drawn on ${drawn}. Real trips, real people, a few words. Post one every day till Christmas Eve, tag @madmonkeyhostels, and message everyone who replies.`}
+      />
+      <div className="amb-eyebrow text-[#0B6B60]">Stories · your giveaway link on each</div>
+      <Row>
+        {stories.map((s) => (
+          <StoryCard key={s.id} story={s} link={link} demo={demo} />
+        ))}
+      </Row>
+      {children}
+    </section>
+  );
+}
+
 /** Christmas, 1 December to 6 January: the 12 days of Christmas, one a day from the 13th, and the rest of the season. */
 export function ChristmasStories({
   twelve,

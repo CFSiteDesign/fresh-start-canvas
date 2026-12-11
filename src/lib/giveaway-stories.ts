@@ -910,7 +910,7 @@ export const GIVEAWAY_STORIES: Template[] = [
         fine,
       ],
       footer: footer(o, g.url, d),
-      // The Christmas Trip Giveaway (giveaway.ts christmasTrip): the autumn free-trip draw, drawn 17 December.
+      // The Christmas Trip Giveaway (giveaway.ts christmasTrip): the autumn free-trip draw, drawn on Christmas Day.
       caption: caption(
         `All I want for Christmas is a whole holiday 🎄 Win any Mad Monkey trip you like, drawn ${g.termDraw}. Already booked? If you win, they refund you. Free to enter: ${g.url}`,
       ),

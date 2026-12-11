@@ -22,15 +22,15 @@ export type LaunchDay = {
 };
 
 export const NOT_INSTAGRAM = "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.";
-const AD = "#ad Mad Monkey ambassador · 18+, T&Cs at the link";
+const AD = "#ad @madmonkeyhostels ambassador · 18+, T&Cs at the link";
 
 /** The Thursday before the giveaway opens: the first day of the plan. */
 export const LAUNCH_PLAN_START = "2026-10-29";
 
 /** "I'm a Mad Monkey ambassador": the words for Owen's video (Marketing tab), for anyone's first day. */
 export const ANNOUNCE_CAPTION =
-  "Officially a Mad Monkey ambassador at {uni} 🐒 Group trips round Southeast Asia that actually make it out of the group chat. Got questions about the trips? Ask me anything 🌴\n#ad Mad Monkey ambassador";
-export const ANNOUNCE_STORY = "Big news: I'm a Mad Monkey ambassador at {uni} 🐒\nAsk me anything about the trips 👇\n#ad Mad Monkey ambassador";
+  "Officially a Mad Monkey ambassador at {uni} 🐒 Group trips round Southeast Asia that actually make it out of the group chat. Got questions about the trips? Ask me anything 🌴\n#ad @madmonkeyhostels ambassador";
+export const ANNOUNCE_STORY = "Big news: I'm a Mad Monkey ambassador at {uni} 🐒\nAsk me anything about the trips 👇\n#ad @madmonkeyhostels ambassador";
 
 export const LAUNCH_DAYS: LaunchDay[] = [
   {

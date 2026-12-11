@@ -140,14 +140,17 @@ Deno.test("the announcement: first name and Instagram, what they won, and what's
   assertEquals(a.tape, ["Liverpool's November winner"]);
   assertEquals(a.head, ["Congrats", "Maisie."]);
   assertEquals(a.rows, ["7 free nights at Mad Monkey", "For them and a mate"]);
-  assertEquals(a.pill, "The Christmas Trip Giveaway is open now, drawn Thu 17 Dec.");
+  assertEquals(a.pill, "The Christmas Trip Giveaway is open now, drawn Christmas Day.");
   assert(
     a.caption.startsWith(
-      "November's winner is @maisie.b 🎉 7 free nights at Mad Monkey, for them and a mate. The Christmas Trip Giveaway is open now, drawn Thu 17 Dec.",
+      "November's winner is @maisie.b 🎉 7 free nights at Mad Monkey, for them and a mate. The Christmas Trip Giveaway is open now, drawn Christmas Day.",
     ),
     a.caption,
   );
-  assert(a.caption.endsWith("https://x/win/liverpool"));
+  assert(
+    a.caption.endsWith("https://x/win/liverpool\n#ad @madmonkeyhostels ambassador"),
+    "tags Mad Monkey and says it's an ad",
+  );
   const jan = winnerAnnouncement(
     { ...W, instagram: null },
     { ambassador: "Amber", uni: "Amber's Crew", uniSlug: "ambers-crew" },
@@ -158,7 +161,7 @@ Deno.test("the announcement: first name and Instagram, what they won, and what's
   assert(
     jan.caption.includes("winner is Maisie 🎉") &&
       jan.caption.includes("January's draw is open now.") &&
-      jan.caption.endsWith("link in my bio"),
+      jan.caption.endsWith("link in my bio\n#ad @madmonkeyhostels ambassador"),
     jan.caption,
   );
 });

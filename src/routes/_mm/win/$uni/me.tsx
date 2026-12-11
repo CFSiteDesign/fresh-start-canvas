@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Footer, Header, Skel } from "@/components/mm/Chrome";
 import { UnlockMeter } from "@/components/mm/Giveaway";
+import { ChristmasIn } from "@/components/mm/GoodTimes";
 import { QrCode } from "@/components/mm/QrCode";
 import { ShareTools } from "@/components/mm/ShareTools";
 import { SpotsBoard } from "@/components/mm/SpotsBoard";
@@ -99,11 +100,8 @@ function Entered({ data, token, slug }: { data: MeData; token: string; slug: str
           lime
         />
       </section>
-      {xmas && (
-        <p className="mm-bubble mt-4 bg-mm-lime text-sm">
-          🎄 {xmas.name}: any Mad Monkey trip you like. {xmas.refund}
-        </p>
-      )}
+      {/* At Christmas, the film of what they could win (Ewan, 11 Dec 2026: "more footage ... of people having a good time"). */}
+      {xmas && <ChristmasIn sleeps={xmas.sleeps} drawn={xmas.drawn} mates={referralValue(undefined, opened)} refund={xmas.refund} />}
       <Breakdown t={t} month={draws.monthName} creator={!!data.uni?.creator} />
 
       {me.instagram ? <StoryCard token={token} instagram={me.instagram} done={!!data.storyThisWeek} opened={opened} /> : <AddInstagram token={token} opened={opened} />}

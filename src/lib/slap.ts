@@ -5,6 +5,7 @@
 // action above the gap left for the link sticker. Drawn here rather than made ahead, so every story carries the
 // ambassador's own trip, today's price and today's spots, and their own photo can go in it.
 
+import { drawSnap, type Snap } from "@/lib/snap";
 import { BRAND, ensureFonts, loadImage } from "@/lib/story-art";
 
 export const SLAP_W = 1080;
@@ -72,8 +73,10 @@ const THEMES: Record<
 };
 
 export type SlapSpec = {
-  /** "calm": the new ALL IN site's look (drawCalm), for the Christmas set. The rest is the launch-week look. */
-  look?: "slap" | "calm";
+  /** "calm": the new ALL IN site's look (drawCalm), for the Christmas set. "snap": real photos and a few stickers
+   *  (snap.ts), drawn from `snap` alone. The rest is the launch-week look. */
+  look?: "slap" | "calm" | "snap";
+  snap?: Snap;
   theme: SlapTheme;
   /** The photo for the band at the top: a path on this site, or an object URL for their own photo. */
   photo: string;
@@ -582,6 +585,7 @@ async function drawCalm(canvas: HTMLCanvasElement, spec: SlapSpec) {
 /** Draws a story on `canvas` (1080 × 1920). */
 export async function drawSlap(canvas: HTMLCanvasElement, spec: SlapSpec): Promise<void> {
   if (spec.look === "calm") return drawCalm(canvas, spec);
+  if (spec.look === "snap") return drawSnap(canvas, spec);
   await ensureFonts();
   const [photo, logo] = await Promise.all([loadImage(spec.photo), loadImage(LOGO)]);
   const t = THEMES[spec.theme];

@@ -56,6 +56,9 @@ export const LIBRARY: LibraryItem[] = [
   // Our own edits: several films cut together, words on screen and an end card. Silent.
   { id: "edit-win-a-trip", kind: "edit", title: "Win a free trip", seconds: 13, shape: "9:16", sound: false, words: true, dest: "Any", drinks: false, for: ["giveaway"], onScreen: "", hook: "Free trip to Southeast Asia, and it's free to enter 🌴" },
   { id: "edit-uni-trip", kind: "edit", title: "POV: you said yes to the uni trip", seconds: 12, shape: "9:16", sound: false, words: true, dest: "Any", drinks: false, for: ["trip"], onScreen: "", hook: "POV: you said yes to the uni trip 🌴" },
+  // Eleven moments of real people having a good time, no words (Ewan, 11 Dec 2026), for the Christmas Trip Giveaway.
+  // Every frame checked: no drinks, cups or bar signs.
+  { id: "edit-christmas-good-times", kind: "edit", title: "10 seconds of good times", seconds: 10, shape: "9:16", sound: false, words: false, dest: "Any", drinks: false, for: ["giveaway", "any"], onScreen: "win this for christmas 🎁", hook: "This could be your summer 🎁" },
   { id: "edit-strangers-to-mates", kind: "edit", title: "Day 1 strangers, day 3 best mates", seconds: 11, shape: "9:16", sound: false, words: true, dest: "Any", drinks: false, for: ["trip", "allin", "any"], onScreen: "", hook: "Day one: strangers. Day three: best mates 🫶" },
 
   // Mini clips: one film each, silent, 9:16.
@@ -102,7 +105,8 @@ export const LIBRARY: LibraryItem[] = [
   clip("laos-sky", "Balloons over Laos at sunrise", 4, "Laos", "POV: sunrise over Laos.", "Hot air balloons at sunrise. Yes, really 🎈"),
   clip("vietnam-river-dive", "Dive in, Vietnam", 4, "Vietnam", "Vietnam hits different.", "Dive in. Vietnam hits different 🇻🇳"),
   clip("fire-shows", "Fire shows on the beach", 2, "Cambodia", "Nights like this.", "Fire shows on the beach. Nights like this 🔥"),
-  clip("beach-days", "Beach days", 3, "Any", "Out of office.", "Out of office. Indefinitely 🌴"),
+  // A can in someone's hand at 1.7 seconds (seen 11 Dec 2026).
+  clip("beach-days", "Beach days", 3, "Any", "Out of office.", "Out of office. Indefinitely 🌴", { drinks: true }),
   clip("sunset-boat", "Sunset from the boat", 4, "Vietnam", "POV: sunset from the boat.", "Sunset from the boat. No notes 🌅"),
   clip("not-just-beaches", "Temples, train street, city nights", 2, "Any", "Not just beaches.", "Temples, train street, city nights. Not just beaches 🛕"),
   clip("foam-party", "Foam party", 2, "Vietnam", "Foam party > group project.", "Foam party > group project 🫧"),
@@ -149,11 +153,13 @@ export const DAILY: string[] = [
   "send-it", "never-surfed", "crew", "north-vietnam", "laos-in-five", "jump-in", "ha-giang-loop", "underwater",
   "volleyball", "golden-hour", "panglao", "game-on", "waterfalls", "boat-day", "new-mates", "summits", "surf-camp-day",
   "cliff-jump", "indonesia-in-five", "ha-giang-river", "group-chat", "locals", "slow-mo-surf", "pool-hop",
-  "sunset-backflip", "laos-sky", "vietnam-river-dive", "fire-shows", "indonesia-water", "beach-days", "sunset-boat",
+  "sunset-backflip", "laos-sky", "vietnam-river-dive", "fire-shows", "indonesia-water", "edit-uni-trip", "sunset-boat",
   "waterfall-lads", "not-just-beaches", "ha-giang-crew", "pov-beach-run", "foam-party", "sunrise-run", "vietnam-hook",
   "ha-giang-ride", "wellness-day", "check-in-montage", "get-offline", "pool-day", "foam-and-lanterns", "ha-giang-dinner",
   "brb-escaping", "edit-strangers-to-mates",
 ];
+
+// 3 Jan 2027 was Beach days, until a can turned up in it (11 Dec 2026): now the uni trip edit, so no other day moves.
 
 /** Day one of DAILY (5 Dec 2026). */
 const DAILY_START = Date.UTC(2026, 11, 5) / 86_400_000;

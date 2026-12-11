@@ -109,7 +109,7 @@ export type Template = {
   show?: (d: StudioData) => boolean;
 };
 
-export const AD = "#ad Mad Monkey ambassador";
+export const AD = "#ad @madmonkeyhostels ambassador";
 export const IG_LINE =
   "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.";
 export const GIVEAWAY_FINE = `Free to enter, no purchase necessary. 18+ students at participating UK unis. ${IG_LINE}`;

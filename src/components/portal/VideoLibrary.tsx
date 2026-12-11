@@ -10,6 +10,7 @@ import {
   weeklyPicks,
   type LibraryItem,
 } from "@/lib/library";
+import { MM_INSTAGRAM } from "@/lib/good-times";
 
 const NOT_INSTAGRAM =
   "This promotion is not sponsored, endorsed or administered by, or associated with, Instagram.";
@@ -32,10 +33,10 @@ export function bestPurpose(item: LibraryItem, c: CaptionCtx): Purpose {
 /** A caption for a video, with their uni, link and trip in. */
 export function videoCaption(item: LibraryItem, purpose: Purpose, c: CaptionCtx) {
   return purpose === "giveaway" && c.win
-    ? `${item.hook} ${c.creator ? "I've teamed up with Mad Monkey: they're giving away" : `Mad Monkey are giving ${c.uni} students`} a free trip every term, plus 7 free nights every month. Free to enter: ${c.win}\n#ad Mad Monkey ambassador\n${NOT_INSTAGRAM}`
+    ? `${item.hook} ${c.creator ? "I've teamed up with Mad Monkey: they're giving away" : `Mad Monkey are giving ${c.uni} students`} a free trip every term, plus 7 free nights every month. Free to enter: ${c.win}\n#ad @madmonkeyhostels ambassador\n${NOT_INSTAGRAM}`
     : purpose === "trip" && c.trip
-      ? `${item.hook} ${c.creator ? `Come to ${c.trip.destination} with me` : `${c.uni}'s trip to ${c.trip.destination}`}: £50 holds your spot, the rest is ${c.trip.weekly}. ${c.trip.url}\n#ad Mad Monkey ambassador`
-      : `${item.hook} ALL IN trips: a crew of about 20, everything in, zero planning. DM me for dates.\n#ad Mad Monkey ambassador`;
+      ? `${item.hook} ${c.creator ? `Come to ${c.trip.destination} with me` : `${c.uni}'s trip to ${c.trip.destination}`}: £50 holds your spot, the rest is ${c.trip.weekly}. ${c.trip.url}\n#ad @madmonkeyhostels ambassador`
+      : `${item.hook} ALL IN trips: a crew of about 20, everything in, zero planning. DM me for dates.\n#ad @madmonkeyhostels ambassador`;
 }
 
 const KIND_LABEL = { edit: "Our edit", clip: "Clip", film: "Full film" } as const;
@@ -312,6 +313,8 @@ function Detail({
     purpose === "allin"
       ? "Post it, and tell people to DM you."
       : "On a story, add the link sticker. On a post, say link in bio.",
+    // Kyle Kenny (Mad Monkey), 11 Dec 2026: "make sure all the content is tagging our pages so I can view".
+    `On a story, add a mention sticker for ${MM_INSTAGRAM} so Mad Monkey sees it. On a post, the caption tags them.`,
   ];
 
   return (

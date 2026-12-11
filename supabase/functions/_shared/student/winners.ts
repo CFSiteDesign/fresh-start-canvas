@@ -124,7 +124,8 @@ export function winnerAnnouncement(
     rows: [what!, ...(extra ? [cap(extra)] : [])],
     pill: next,
     cta: "Enter the next one ↓",
-    caption: `${w.month}'s winner is ${tag} 🎉 ${won}. ${next} Free to enter${link ? `: ${link}` : ", link in my bio"}`,
+    // Tags Mad Monkey, so they see it (Kyle Kenny, 11 Dec 2026), and says it's an ad, like every caption.
+    caption: `${w.month}'s winner is ${tag} 🎉 ${won}. ${next} Free to enter${link ? `: ${link}` : ", link in my bio"}\n#ad @madmonkeyhostels ambassador`,
   };
 }
 

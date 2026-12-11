@@ -2,9 +2,9 @@
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 
 import { cleanShareCode, shareCode, SHARE_CODE_PATTERN } from "./codes.ts";
-import { drawMonth, endOfMonth, termFor, weekStart } from "./dates.ts";
+import { drawMonth, endOfMonth, termDrawDate, termFor, weekStart } from "./dates.ts";
 import { pickWinner } from "./draw.ts";
-import { ENTRIES_PER_IP_PER_HOUR, OWN_DRAW_AT, addInstagram, christmasTrip, claimStory, enter, entriesInDraw, entryValue, mePage, proveDraw, redraw, referralValue, runDraw, tally, ukMobile, uniPage, type Entry } from "./giveaway.ts";
+import { ENTRIES_PER_IP_PER_HOUR, OWN_DRAW_AT, addInstagram, christmasTrip, claimStory, enter, entriesInDraw, entryValue, mePage, nextDraws, proveDraw, redraw, referralValue, runDraw, tally, ukMobile, uniPage, type Entry } from "./giveaway.ts";
 import { ambassadorWinnerMessage, deskEntrant, voidEntry, welcomeMessage, welcomeTripFor, winnerMessage } from "./desk.ts";
 import { MemoryStore, blankTrip, emptyData } from "./memory.ts";
 import { seedDemo } from "./seed.ts";
@@ -26,9 +26,11 @@ Deno.test("months and weeks run on the UK clock", () => {
   assertEquals(endOfMonth("2026-09").toISOString(), "2026-09-30T22:59:59.999Z"); // still BST
   // Wednesday 7 Oct 2026: the week started Monday 5 Oct, 00:00 UK (23:00 UTC on the 4th).
   assertEquals(weekStart(new Date("2026-10-07T12:00:00Z")).toISOString(), "2026-10-04T23:00:00.000Z");
-  // The autumn draw is the Christmas Trip Giveaway, drawn on Thursday 17 December.
-  assertEquals(termFor(new Date("2026-12-17T20:00:00Z")).key, "2026-autumn");
-  assertEquals(termFor(new Date("2026-12-18T09:00:00Z")).key, "2027-spring");
+  // The autumn draw is the Christmas Trip Giveaway: it closes at the end of Christmas Eve and is drawn on Christmas Day.
+  assertEquals(termFor(new Date("2026-12-24T23:59:00Z")).key, "2026-autumn");
+  assertEquals(termFor(new Date("2026-12-25T00:00:01Z")).key, "2027-spring");
+  assertEquals(termDrawDate("2026-autumn").toISOString(), "2026-12-25T12:00:00.000Z");
+  assertEquals(termDrawDate("2027-spring").toISOString(), "2027-03-26T12:00:00.000Z");
 });
 
 Deno.test("share codes are pegged to the name", () => {
@@ -189,6 +191,17 @@ Deno.test("voiding a mate takes the +5 with it", async () => {
   assert((await voidEntry(store, referralEntry.id)).ok);
   assertEquals(tally(await store.liveEntries(jackId)).month.total, entryValue("entered"));
   assertEquals((await store.referralById(detail.mates![0]!.referralId))?.status, "voided");
+});
+
+Deno.test("the welcome names the Christmas Trip Giveaway while it's open, and the term's free trip otherwise", () => {
+  const links = { me: "m", share: "s" };
+  const xmas = welcomeMessage({ firstName: "Jack" }, links, "Ewan", new Date("2026-12-11T12:00:00Z"));
+  assert(xmas.includes("and the Christmas Trip Giveaway, a free trip of your choice, drawn on Christmas Day 🎁"), xmas);
+  assert(!/you and a mate.*Christmas|trip for two/i.test(xmas));
+  const before = welcomeMessage({ firstName: "Jack" }, links, "Ewan", new Date("2026-12-01T12:00:00Z"));
+  assert(before.includes("and a free trip this term.") && !before.includes("Christmas"), before);
+  const after = welcomeMessage({ firstName: "Jack" }, links, "Ewan", new Date("2026-12-25T12:00:00Z"));
+  assert(after.includes("and a free trip this term."), after);
 });
 
 Deno.test("the welcome WhatsApp carries both links", () => {
@@ -445,12 +458,18 @@ Deno.test("the winner's WhatsApp asks to share their name, and the ambassador ge
   assert(crew.startsWith("Hey! 🎉 Your crew's December winner is Max.") && crew.includes("January's draw") && !crew.includes("tagging"), crew);
 });
 
-Deno.test("the Christmas Trip Giveaway switches on at 00:00 UK on 3 December and off when the draw closes on the 17th", () => {
+Deno.test("the Christmas Trip Giveaway switches on at 00:00 UK on 3 December, closes at the end of Christmas Eve and is drawn on Christmas Day", () => {
   assertEquals(christmasTrip(new Date("2026-12-02T23:59:00Z")), null);
   const on = christmasTrip(new Date("2026-12-03T00:00:00Z"))!;
   assertEquals(on.name, "The Christmas Trip Giveaway");
-  assertEquals(on.drawn, "Thursday 17 December");
-  assertEquals(on.drawnShort, "Thu 17 Dec");
-  assert(christmasTrip(new Date("2026-12-17T23:59:00Z")));
-  assertEquals(christmasTrip(new Date("2026-12-18T00:00:01Z")), null);
+  assertEquals(on.drawn, "Christmas Day");
+  assertEquals(on.drawnShort, "Christmas Day");
+  assertEquals(on.drawnDate, "Friday 25 December");
+  assertEquals(on.closes, "Christmas Eve");
+  assertEquals(on.sleeps, 22);
+  assertEquals(christmasTrip(new Date("2026-12-11T09:00:00Z"))!.sleeps, 14);
+  assertEquals(christmasTrip(new Date("2026-12-24T23:59:00Z"))!.sleeps, 1);
+  assertEquals(christmasTrip(new Date("2026-12-25T00:00:01Z")), null);
+  // The prize tiles and the terms say the same day.
+  assertEquals(nextDraws(new Date("2026-12-11T09:00:00Z")).termDate, "25 December 2026");
 });
